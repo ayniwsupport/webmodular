@@ -367,6 +367,15 @@
           const code = I18N[langCode] ? langCode : 'zh-CN';
           if (persist) {
             AppState.settings = Store.saveSettings({ language: code });
+
+            // ↓ 新增以下清理逻辑
+            if (typeof PersonaManager !== 'undefined') {
+              PersonaManager.said = [];
+              PersonaManager.pending = [];
+            }
+            if (typeof this.setPersonaCaption === 'function') {
+              this.setPersonaCaption('');
+            }
           } else {
             AppState.settings.language = code;
           }
