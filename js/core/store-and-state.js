@@ -212,49 +212,49 @@
       const DEFAULT_SKILLS = [
         {
           id: 'weekly-report',
-          name: '周报整理',
-          description: '将本周记忆卡片、待办事项或当前打开的文档提炼成结构化周报（本周产出 / 风险卡点 / 下周计划）',
+          name: 'Weekly Report',
+          description: 'Synthesize recent memory cards, action items, or the currently open document into a structured weekly report (Deliverables / Risks & Blockers / Next Week Plan).',
           instructions: [
-            '# 周报整理 SOP',
-            '1. 先调用 `search_vault`（query 留空）检索近期已归档的记忆卡片与待办；如果当前有打开的文档或表格，也调用 `read_current_doc` 读取。',
-            '2. 结合用户本轮补充的内容，提炼输出以下四个部分（使用标准 Markdown）：',
-            '   - **## 本周核心产出**：按项目/主题归类，每条用动词开头，突出可量化结果，去掉口水话。',
-            '   - **## 风险与卡点**：列出阻塞项、依赖项或待协调问题（若无则写“暂无明显卡点”）。',
-            '   - **## 下周重点计划**：列出 3-5 条可执行事项。',
-            '   - **## 待办追踪表**：用 Markdown 表格（事项 | 状态 | 备注）汇总未完成待办。',
-            '3. 语言简洁务实，直接输出周报正文，不加客套开场白。'
+            '# Weekly Report SOP',
+            '1. Call `search_vault` (with an empty query) to retrieve recently archived memory cards and action items; if a document or spreadsheet is currently open, also call `read_current_doc`.',
+            '2. Combine with any additional context provided by the user and output the following four sections in clean Markdown (respond in the user\'s language):',
+            '   - **## Key Deliverables**: Group by project or theme, start each bullet with an action verb, highlight quantifiable outcomes, and eliminate fluff.',
+            '   - **## Risks & Blockers**: List blockers, dependencies, or items needing alignment (state "None" if there are no notable blockers).',
+            '   - **## Next Week\'s Priorities**: List 3–5 concrete, actionable items.',
+            '   - **## Action Items Tracker**: Summarize open tasks in a Markdown table (`Item | Status | Notes`).',
+            '3. Keep the tone crisp and pragmatic. Output the report directly without filler or pleasantries.'
           ].join('\n'),
           enabled: true,
           updatedAt: 1700000001000
         },
         {
           id: 'doc-deep-dive',
-          name: '深度文档拆解',
-          description: '对当前阅读器中打开的 PDF/Word/表格/TXT 文档做结构化深度拆解、提炼核心结论与行动建议',
+          name: 'Document Deep Dive',
+          description: 'Perform a structured deep dive on the PDF, Word, spreadsheet, or TXT document currently open in the reader, extracting core takeaways and next steps.',
           instructions: [
-            '# 深度文档拆解 SOP',
-            '1. 调用 `read_current_doc` 获取当前打开文档或表格的内容。',
-            '2. 严格按以下 Markdown 结构输出分析报告：',
-            '   - **## 一句话核心结论**：用 1-2 句话概括文档本质。',
-            '   - **## 关键要点与数据**：分点提炼最重要的论点、指标或表格趋势。',
-            '   - **## 盲点与潜在风险**：指出文档中缺失的前提、逻辑漏洞或需要注意的风险。',
-            '   - **## 可执行下一步**：给出 3 条具体、可落地的后续动作。'
+            '# Document Deep Dive SOP',
+            '1. Call `read_current_doc` to load the content of the currently open document or spreadsheet.',
+            '2. Output a structured analysis report in Markdown (respond in the user\'s language) following these exact sections:',
+            '   - **## Executive Summary**: Capture the essence of the document in 1–2 concise sentences.',
+            '   - **## Key Insights & Data**: Extract the most important arguments, metrics, or table trends as bullet points.',
+            '   - **## Blind Spots & Risks**: Identify unstated assumptions, logical gaps, or risks worth watching.',
+            '   - **## Actionable Next Steps**: Provide 3 specific, practical follow-up actions.'
           ].join('\n'),
           enabled: true,
           updatedAt: 1700000002000
         },
         {
           id: 'meeting-minutes',
-          name: '会议纪要提炼',
-          description: '将零散讨论记录或语音转写整理为正式会议纪要（结论 / 分歧点 / Action Items 表格）',
+          name: 'Meeting Minutes',
+          description: 'Distill scattered discussion notes or voice transcripts into formal meeting minutes (Decisions / Open Points / Action Items table).',
           instructions: [
-            '# 会议纪要提炼 SOP',
-            '1. 若用户未提供完整文本，先调用 `search_vault` 或 `read_current_doc` 获取相关讨论内容。',
-            '2. 按以下 Markdown 结构整理：',
-            '   - **## 会议主题与核心结论**',
-            '   - **## 关键讨论与分歧点**',
-            '   - **## Action Items（待办分工表）**：使用 Markdown 表格（任务 | 负责人 | 截止时间 | 优先级），未明确的信息标注“待定”。',
-            '3. 保持客观准确，不编造未提及的人名或日期。'
+            '# Meeting Minutes SOP',
+            '1. If the user has not provided the full notes, call `search_vault` or `read_current_doc` first to retrieve relevant discussion context.',
+            '2. Organize the output in clean Markdown (respond in the user\'s language) with the following sections:',
+            '   - **## Topic & Key Decisions**',
+            '   - **## Key Discussions & Open Disagreements**',
+            '   - **## Action Items**: Use a Markdown table (`Task | Owner | Due Date | Priority`), marking any unspecified fields as "TBD".',
+            '3. Stay strictly factual and never invent names, owners, or dates that were not mentioned.'
           ].join('\n'),
           enabled: true,
           updatedAt: 1700000003000
