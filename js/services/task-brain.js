@@ -823,13 +823,16 @@
           const btn = document.getElementById('pdfFullOverviewBtn');
           if (!btn) return;
           const active = this.isOverviewTaskActive(this.currentDoc);
+          const labelTxt = active ? t('pdfFullOverviewRunning') : t('pdfFullOverviewBtn');
           btn.disabled = active;
           btn.classList.toggle('is-overview-loading', active);
           btn.setAttribute('aria-busy', active ? 'true' : 'false');
+          btn.setAttribute('title', labelTxt);
+          btn.setAttribute('aria-label', labelTxt);
           if (active) {
-            btn.innerHTML = '<span class="pdf-overview-spinner" aria-hidden="true"></span><span>' + UI.escapeHtml(t('pdfFullOverviewRunning')) + '</span>';
+            btn.innerHTML = '<span class="pdf-overview-spinner" aria-hidden="true"></span>';
           } else {
-            btn.textContent = t('pdfFullOverviewBtn');
+            btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>';
           }
         },
 
@@ -2805,11 +2808,13 @@
                   '</div>' +
                   '<div class="task-card-footer">' +
                     '<div class="task-card-actions-left">' +
-                      '<button type="button" class="task-card-act-btn is-primary" data-task-open-win="' + esc(c.id) + '">阅读报告</button>' +
-                      (!isErr ? '<button type="button" class="task-card-act-btn" data-task-vault="' + esc(c.id) + '">' + esc(t('taskBtnVault')) + '</button>' : '') +
+                      '<button type="button" class="task-card-act-btn is-icon-btn is-primary" data-task-open-win="' + esc(c.id) + '" title="' + esc(t('taskBtnReadReport')) + '" aria-label="' + esc(t('taskBtnReadReport')) + '">' +
+                        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>' +
+                      '</button>' +
+                      (!isErr ? '<button type="button" class="task-card-act-btn is-icon-btn" data-task-vault="' + esc(c.id) + '" title="' + esc(t('taskBtnVault')) + '" aria-label="' + esc(t('taskBtnVault')) + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg></button>' : '') +
                     '</div>' +
                     '<div class="task-card-more-wrap">' +
-                      '<button type="button" class="task-card-act-btn" data-task-more-toggle="' + esc(c.id) + '" aria-label="更多操作">⋯</button>' +
+                      '<button type="button" class="task-card-act-btn is-icon-btn" data-task-more-toggle="' + esc(c.id) + '" title="More" aria-label="More">⋯</button>' +
                       '<div class="task-card-more-menu hidden" data-task-more-menu="' + esc(c.id) + '">' +
                         '<button type="button" class="task-card-more-item" data-task-rerun="' + esc(c.id) + '">' + esc(t('taskBtnRerun')) + '</button>' +
                         '<button type="button" class="task-card-more-item is-danger" data-task-del="' + esc(c.id) + '">' + esc(t('taskBtnDelete')) + '</button>' +
@@ -3170,11 +3175,13 @@
 
           const setFullscreen = function (active) {
             const on = !!active;
+            const fsTip = on ? t('pdfFullscreenExit') : t('pdfFullscreenEnter');
             modal.classList.toggle('is-fullscreen', on);
             if (fsBtn) {
               fsBtn.classList.toggle('is-active', on);
               fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-              fsBtn.textContent = on ? '退出全屏' : '全屏阅读';
+              fsBtn.setAttribute('title', fsTip);
+              fsBtn.setAttribute('aria-label', fsTip);
             }
           };
           setFullscreen(false);
@@ -3185,16 +3192,19 @@
           }
           const winExportPdfBtn = document.getElementById('taskResultWinExportPdfBtn');
           if (winExportPdfBtn) {
-            winExportPdfBtn.textContent = t('summaryExportPdfBtn');
+            winExportPdfBtn.setAttribute('title', t('summaryExportPdfBtn'));
+            winExportPdfBtn.setAttribute('aria-label', t('summaryExportPdfBtn'));
           }
 
           const self = this;
           if (vaultBtn) {
-            vaultBtn.textContent = t('taskBtnVault');
+            vaultBtn.setAttribute('title', t('taskBtnVault'));
+            vaultBtn.setAttribute('aria-label', t('taskBtnVault'));
             vaultBtn.onclick = function () { self.saveToVault(hit.id); };
           }
           if (rerunBtn) {
-            rerunBtn.textContent = t('taskBtnRerun');
+            rerunBtn.setAttribute('title', t('taskBtnRerun'));
+            rerunBtn.setAttribute('aria-label', t('taskBtnRerun'));
             rerunBtn.onclick = function () {
               setFullscreen(false);
               modal.classList.add('hidden');
@@ -3202,7 +3212,8 @@
             };
           }
           if (delBtn) {
-            delBtn.textContent = t('taskBtnDelete');
+            delBtn.setAttribute('title', t('taskBtnDelete'));
+            delBtn.setAttribute('aria-label', t('taskBtnDelete'));
             delBtn.onclick = function () {
               setFullscreen(false);
               modal.classList.add('hidden');
@@ -3211,7 +3222,8 @@
             };
           }
           if (closeBtn) {
-            closeBtn.textContent = t('summaryCloseBtn');
+            closeBtn.setAttribute('title', t('summaryCloseBtn'));
+            closeBtn.setAttribute('aria-label', t('summaryCloseBtn'));
             closeBtn.onclick = function () {
               setFullscreen(false);
               modal.classList.add('hidden');

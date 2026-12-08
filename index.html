@@ -156,9 +156,9 @@
       <div class="stage-status-wrap">
         <div class="state-pill">
           <span id="stateDot" class="dot dot-amber"></span>
-          <span id="stateLabel">未配置 API · 无法聊天</span>
+          <span id="stateLabel">未配置 API · 无法闲聊</span>
         </div>
-        <p id="subHint" class="sub-hint">请先配置 API 密钥后开启聊天 · 长按聊天按钮约 2 秒可进入或退出阅读和工作</p>
+        <p id="subHint" class="sub-hint">请先配置 API 密钥后开启闲聊 · 长按闲聊按钮约 2 秒可进入或退出阅读和工作</p>
       </div>
 
       <!-- 前台任务卡片插槽（统一承载运行中任务及未来定时/扩展任务） -->
@@ -190,21 +190,21 @@
           <div id="voiceSessionWrap" class="hidden" style="position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;">
             <button id="voiceSessionMainBtn" type="button" class="listen-master-btn is-active" aria-pressed="true">
               <span id="voiceSessionMainIcon" style="display:inline-flex;align-items:center;"></span>
-              <span id="voiceSessionMainLabel">暂停聊天</span>
+              <span id="voiceSessionMainLabel">暂停闲聊</span>
             </button>
           </div>
           <div id="textModeStageStack" class="text-mode-stage-stack hidden">
             <div id="textSessionCapsule" class="text-session-capsule" role="group" aria-label="文字静音输入">
               <div id="textCapsuleWorkWrap" class="text-capsule-work-wrap">
-                <button id="textCapsuleWorkHoldBtn" type="button" class="text-capsule-work-hold-btn" title="点击选择聊天/任务模式 · 长按 2 秒进入阅读和工作模式">
+                <button id="textCapsuleWorkHoldBtn" type="button" class="text-capsule-work-hold-btn" title="点击选择闲聊/任务模式 · 长按 2 秒进入阅读和工作模式">
                   <span id="textCapsuleModeIcon" style="display:inline-flex;align-items:center;flex-shrink:0;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
-                  <span id="textCapsuleWorkLabel">聊天</span>
+                  <span id="textCapsuleWorkLabel">闲聊</span>
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.8;flex-shrink:0;"><polyline points="6 9 12 15 18 9"/></svg>
                 </button>
                 <div id="textCapsuleModeMenu" class="text-capsule-mode-menu hidden" role="menu">
                   <button type="button" class="text-capsule-mode-item is-selected" data-capsule-intent="chat" role="menuitemradio" aria-checked="true">
                     <span style="display:inline-flex;align-items:center;color:#34d399;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
-                    <span>聊天</span>
+                    <span>闲聊</span>
                   </button>
                   <button type="button" class="text-capsule-mode-item" data-capsule-intent="task" role="menuitemradio" aria-checked="false">
                     <span style="display:inline-flex;align-items:center;color:#38bdf8;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
@@ -712,17 +712,28 @@
             <button id="pdfZoomInBtn" type="button" class="pdf-zoom-btn" title="放大">+</button>
             <button id="pdfZoomResetBtn" type="button" class="pdf-zoom-btn" title="重置缩放">1:1</button>
           </div>
-          <button id="pdfFullscreenBtn" type="button" class="btn-ghost pdf-fs-btn" title="全屏沉浸阅读（F / Esc）" aria-pressed="false">
-            <svg id="pdfFullscreenIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button id="pdfFullscreenBtn" type="button" class="icon-action-btn pdf-fs-btn" title="全屏阅读" aria-label="全屏阅读" aria-pressed="false">
+            <svg id="pdfFullscreenIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="15 3 21 3 21 9"></polyline>
               <polyline points="9 21 3 21 3 15"></polyline>
               <line x1="21" y1="3" x2="14" y2="10"></line>
               <line x1="3" y1="21" x2="10" y2="14"></line>
             </svg>
-            <span id="pdfFullscreenLabel">全屏</span>
           </button>
-          <button id="pdfFullOverviewBtn" type="button" class="btn-primary" style="padding:7px 14px;font-size:12px;">全文概览</button>
-          <button id="closePdfReaderBtn" type="button" class="btn-ghost">关闭</button>
+          <button id="pdfFullOverviewBtn" type="button" class="icon-action-btn is-primary" title="全文概览" aria-label="全文概览">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="8" y1="13" x2="16" y2="13"></line>
+              <line x1="8" y1="17" x2="13" y2="17"></line>
+            </svg>
+          </button>
+          <button id="closePdfReaderBtn" type="button" class="icon-action-btn" title="关闭" aria-label="关闭">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
         </div>
       </div>
 
@@ -775,15 +786,15 @@
 
         <div id="pdfFsTextBar" class="pdf-fs-text-bar hidden" role="group" aria-label="阅读模式输入">
           <div id="pdfReaderModeWrap" class="text-capsule-work-wrap">
-            <button id="pdfReaderModeBtn" type="button" class="text-capsule-work-hold-btn" title="点击切换聊天 / 任务模式">
+            <button id="pdfReaderModeBtn" type="button" class="text-capsule-work-hold-btn" title="点击切换闲聊 / 任务模式">
               <span id="pdfReaderModeIcon" style="display:inline-flex;align-items:center;flex-shrink:0;color:#34d399;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
-              <span id="pdfReaderModeLabel">聊天</span>
+              <span id="pdfReaderModeLabel">闲聊</span>
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.8;flex-shrink:0;"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <div id="pdfReaderModeMenu" class="text-capsule-mode-menu hidden" role="menu">
               <button type="button" class="text-capsule-mode-item is-selected" data-reader-intent="chat" role="menuitemradio" aria-checked="true">
                 <span style="display:inline-flex;align-items:center;color:#34d399;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
-                <span>聊天</span>
+                <span>闲聊</span>
               </button>
               <button type="button" class="text-capsule-mode-item" data-reader-intent="task" role="menuitemradio" aria-checked="false">
                 <span style="display:inline-flex;align-items:center;color:#38bdf8;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
@@ -866,12 +877,46 @@
           <span id="taskResultWinMeta" style="font-size:11.5px;color:var(--text-secondary);white-space:nowrap;"></span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0;">
-          <button id="taskResultWinExportPdfBtn" type="button" class="btn-ghost" style="padding:5px 12px;font-size:12px;border-color:rgba(56,189,248,0.42);color:#bae6fd;">导出 PDF</button>
-          <button id="taskResultWinVaultBtn" type="button" class="btn-ghost" style="padding:5px 12px;font-size:12px;"></button>
-          <button id="taskResultWinRerunBtn" type="button" class="btn-ghost" style="padding:5px 12px;font-size:12px;"></button>
-          <button id="taskResultWinFullscreenBtn" type="button" class="btn-ghost pdf-fs-btn" title="全屏阅读" aria-pressed="false">全屏阅读</button>
-          <button id="taskResultWinDelBtn" type="button" class="btn-ghost btn-danger-outline" style="padding:5px 12px;font-size:12px;"></button>
-          <button id="closeTaskResultWinBtn" type="button" class="btn-primary" style="padding:6px 14px;font-size:12px;"></button>
+          <button id="taskResultWinExportPdfBtn" type="button" class="icon-action-btn" aria-label="导出 MD">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+          </button>
+          <button id="taskResultWinVaultBtn" type="button" class="icon-action-btn" aria-label="存入记忆库">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </button>
+          <button id="taskResultWinRerunBtn" type="button" class="icon-action-btn" aria-label="重新研究">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+          </button>
+          <button id="taskResultWinFullscreenBtn" type="button" class="icon-action-btn pdf-fs-btn" aria-label="全屏阅读" aria-pressed="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <polyline points="9 21 3 21 3 15"></polyline>
+              <line x1="21" y1="3" x2="14" y2="10"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+          </button>
+          <button id="taskResultWinDelBtn" type="button" class="icon-action-btn is-danger" aria-label="删除">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6"></path>
+              <path d="M14 11v6"></path>
+            </svg>
+          </button>
+          <button id="closeTaskResultWinBtn" type="button" class="icon-action-btn is-primary" aria-label="关闭">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
         </div>
       </div>
       <div id="taskResultWinBody" class="task-result-window-body selectable"></div>

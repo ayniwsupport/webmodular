@@ -4284,3 +4284,66 @@
       0%, 100% { box-shadow: 0 0 12px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
       50% { box-shadow: 0 0 24px rgba(52, 211, 153, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22); }
     }
+
+    /* ==================== Icon Action Buttons & Tooltips ==================== */
+    .icon-action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      min-width: 30px;
+      height: 30px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .icon-action-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .icon-action-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    .icon-action-btn.is-active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.56);
+      color: #bae6fd;
+    }
+
+    .icon-action-btn.is-primary {
+      background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+      border: 1px solid rgba(167, 243, 208, 0.45);
+      color: #052016;
+      font-weight: 600;
+    }
+
+    .icon-action-btn.is-danger {
+      border-color: rgba(251, 113, 133, 0.36);
+      color: #fda4af;
+      background: rgba(251, 113, 133, 0.08);
+    }
+
+    .icon-action-btn.is-danger:hover:not(:disabled) {
+      border-color: rgba(251, 113, 133, 0.68);
+      background: rgba(251, 113, 133, 0.18);
+      color: #ffe4e6;
+    }
+
+    .task-card-act-btn.is-icon-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      justify-content: center;
+    }

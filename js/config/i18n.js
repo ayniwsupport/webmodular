@@ -94,7 +94,7 @@
           topOpenHelpBtn: '使用指南 · Help',
           modeChatShort: '闲聊',
           modeTaskShort: '任务',
-          pdfFullscreenEnter: '全屏',
+          pdfFullscreenEnter: '全屏阅读',
           pdfFullscreenExit: '退出全屏',
           pdfFullOverviewBtn: '全文概览',
           helpModalTitle: '使用指南 · Help',
@@ -457,7 +457,8 @@
           diagFallback: "语音识别失败（{code}），已停止自动重试。",
           profile: {"title": "个人画像", "sub": "Ayn 通过聊天自然地了解你，无需手动填写。画像保存在本机浏览器；使用时，摘要会随对话发送给你配置的模型服务商，用来让回复更贴合你。", "progress": "已了解", "nick": "昵称", "name": "姓名", "gender": "性别", "birthday": "生日", "age": "年龄", "locked": "已锁定", "chat": "聊天获取", "na": "未获取", "nickHint": "仅在你主动提出修改时更新", "lockHint": "一旦获取便锁定，不再询问", "catPref": "偏好与习惯", "catFocus": "长期关注", "catRoutine": "作息与语境", "emptyCat": "暂无", "summary": "画像摘要", "noSummary": "尚未沉淀。和 Ayn 聊天并归档后会逐步积累。", "updated": "最近更新", "never": "尚未更新", "remove": "移除"},
           rt: {"wx": {"clear": "晴朗", "mainlyClear": "大部晴朗", "partlyCloudy": "多云", "overcast": "阴天", "fog": "有雾", "drizzle": "毛毛雨", "rain": "降雨", "snow": "降雪", "showers": "阵雨", "snowShowers": "阵雪", "thunder": "雷暴", "unknown": "天气状况未知"}, "errMissingCity": "你想查哪个城市的天气呢？", "errRateLimit": "查得太快，行情接口暂时限流了，等一会儿再试。", "errWeatherNotFound": "没找到这个地点的天气数据，换个城市名试试。", "errFxNotFound": "没查到这个币种组合的汇率。", "errCoinNotFound": "没查到这个币种的行情，换个名称试试。", "errNetwork": "刚才查数据时网络有点卡，没拿到最新结果。", "errGeneric": "刚才实时查询没成功，晚点再试。", "stalePrefix": "这是大约{m}分钟前的数据。", "rainChance": "，今天降水概率{pop}%", "weatherSpoken": "{stale}{place}现在{cond}，{temp}度，体感{feels}度{rain}。", "fxSpoken": "{stale}{amount}{from}约合{converted}{to}。", "cryptoUp": "上涨", "cryptoDown": "下跌", "cryptoChg": "，24小时{dir}{pct}%", "cryptoSpoken": "{stale}{label}现在{price}{vs}{chg}。"}
-        },
+        ,
+          taskBtnReadReport: '阅读报告'},
 
         'zh-TW': {
           pdfFullOverviewRunning: '背景解讀中…',
@@ -539,7 +540,7 @@
           topOpenHelpBtn: '使用指南 · Help',
           modeChatShort: '閒聊',
           modeTaskShort: '任務',
-          pdfFullscreenEnter: '全螢幕',
+          pdfFullscreenEnter: '全螢幕閱讀',
           pdfFullscreenExit: '退出全螢幕',
           pdfFullOverviewBtn: '全文概覽',
           helpModalTitle: '使用指南 · Help',
@@ -901,7 +902,8 @@
           diagFallback: "語音辨識失敗（{code}），已停止自動重試。",
           profile: {"title": "個人畫像", "sub": "Ayn 透過聊天自然地了解你，無需手動填寫。畫像儲存在本機瀏覽器；使用時，摘要會隨對話傳送給你設定的模型服務商，用來讓回覆更貼合你。", "progress": "已了解", "nick": "暱稱", "name": "姓名", "gender": "性別", "birthday": "生日", "age": "年齡", "locked": "已鎖定", "chat": "聊天獲取", "na": "未獲取", "nickHint": "僅在你主動提出修改時更新", "lockHint": "一旦獲取便鎖定，不再詢問", "catPref": "偏好與習慣", "catFocus": "長期關注", "catRoutine": "作息與語境", "emptyCat": "暫無", "summary": "畫像摘要", "noSummary": "尚未沉澱。和 Ayn 聊天並歸檔後會逐步累積。", "updated": "最近更新", "never": "尚未更新", "remove": "移除"},
           rt: {"wx": {"clear": "晴朗", "mainlyClear": "大部晴朗", "partlyCloudy": "多雲", "overcast": "陰天", "fog": "有霧", "drizzle": "毛毛雨", "rain": "降雨", "snow": "降雪", "showers": "陣雨", "snowShowers": "陣雪", "thunder": "雷暴", "unknown": "天氣狀況未知"}, "errMissingCity": "你想查哪個城市的天氣呢？", "errRateLimit": "查得太快，行情介面暫時限流了，等一會兒再試。", "errWeatherNotFound": "沒找到這個地點的天氣資料，換個城市名試試。", "errFxNotFound": "沒查到這個幣種組合的匯率。", "errCoinNotFound": "沒查到這個幣種的行情，換個名稱試試。", "errNetwork": "剛才查資料時網路有點卡，沒拿到最新結果。", "errGeneric": "剛才即時查詢沒成功，晚點再試。", "stalePrefix": "這是大約{m}分鐘前的資料。", "rainChance": "，今天降水機率{pop}%", "weatherSpoken": "{stale}{place}現在{cond}，{temp}度，體感{feels}度{rain}。", "fxSpoken": "{stale}{amount}{from}約合{converted}{to}。", "cryptoUp": "上漲", "cryptoDown": "下跌", "cryptoChg": "，24小時{dir}{pct}%", "cryptoSpoken": "{stale}{label}現在{price}{vs}{chg}。"}
-        },
+        ,
+          taskBtnReadReport: '閱讀報告'},
 
         'en-US': {
           pdfFullOverviewRunning: 'Analyzing…',
@@ -1272,8 +1274,8 @@
           taskBtnRemove: 'Remove',
           taskBtnSpeak: 'Speak',
           taskBtnVault: 'Save to Vault',
-          taskBtnRerun: 'Re-run',
-          taskBtnDelete: 'Delete',
+          taskBtnRerun: 'Re-run Task',
+          taskBtnDelete: 'Delete Task',
           taskQueuedTag: 'Queued',
           taskSpokenTag: 'Spoken',
           taskEmptyState: 'No background research tasks yet.<br/>Ask Ayn to deeply research open-ended topics, breaking developments, or specific web pages; it will iteratively fetch and evaluate until sufficient.',
@@ -1346,7 +1348,8 @@
           diagFallback: "Speech recognition failed ({code}); auto-retry stopped.",
           profile: {"title": "My Profile", "sub": "Ayn learns about you naturally through conversation, no forms to fill in. The profile is stored in this browser; when used, a summary is sent with the conversation to your configured model provider to personalize replies.", "progress": "Known", "nick": "Nickname", "name": "Name", "gender": "Gender", "birthday": "Birthday", "age": "Age", "locked": "Locked", "chat": "From chat", "na": "Not yet known", "nickHint": "Updated only when you ask to change it", "lockHint": "Locked once known, never asked again", "catPref": "Preferences & Habits", "catFocus": "Ongoing Focus", "catRoutine": "Routines & Context", "emptyCat": "None yet", "summary": "Profile Summary", "noSummary": "Nothing yet. It grows naturally as you chat with Ayn and archive sessions.", "updated": "Last updated", "never": "Never", "remove": "Remove"},
           rt: {"wx": {"clear": "Clear sky", "mainlyClear": "Mainly clear", "partlyCloudy": "Partly cloudy", "overcast": "Overcast", "fog": "Foggy", "drizzle": "Drizzle", "rain": "Rain", "snow": "Snow", "showers": "Rain showers", "snowShowers": "Snow showers", "thunder": "Thunderstorm", "unknown": "Variable conditions"}, "errMissingCity": "Which city should I check?", "errRateLimit": "Rate limited right now, please try again shortly.", "errWeatherNotFound": "Could not find weather for that location.", "errFxNotFound": "Could not find exchange rate for that pair.", "errCoinNotFound": "Could not find price for that coin.", "errNetwork": "Network hiccup while fetching live data.", "errGeneric": "Live lookup failed, please try again later.", "stalePrefix": "This is about {m} minutes old. ", "rainChance": ", rain chance {pop}%", "weatherSpoken": "{stale}{place} now: {cond}, {temp}C, feels like {feels}C{rain}.", "fxSpoken": "{stale}{amount} {from} is about {converted} {to}.", "cryptoUp": "+", "cryptoDown": "-", "cryptoChg": ", 24h {dir}{pct}%", "cryptoSpoken": "{stale}{label} is {price} {vs}{chg}."}
-        },
+        ,
+          taskBtnReadReport: 'Read Report'},
 
         'ja-JP': {
           pdfFullOverviewRunning: 'バックグラウンド解析中…',
@@ -1428,7 +1431,7 @@
           topOpenHelpBtn: '使い方ガイド · Help',
           modeChatShort: '雑談',
           modeTaskShort: 'タスク',
-          pdfFullscreenEnter: '全画面',
+          pdfFullscreenEnter: '全画面表示',
           pdfFullscreenExit: '全画面終了',
           pdfFullOverviewBtn: '全文要約',
           helpModalTitle: '使い方ガイド · Help',
@@ -1718,7 +1721,7 @@
           taskBtnSpeak: '読み上げ',
           taskBtnVault: '記憶庫へ保存',
           taskBtnRerun: '再調査',
-          taskBtnDelete: '消去',
+          taskBtnDelete: '削除',
           taskQueuedTag: '待機中',
           taskSpokenTag: '読上済',
           taskEmptyState: 'バックグラウンド調査タスクはありません。<br/>最新情勢や専門トピックなど複雑なWeb調査を Ayn に頼むと、ここで複数ラウンドの収集と十分性評価を自動実行します。',
@@ -1791,7 +1794,8 @@
           diagFallback: "音声認識に失敗しました（{code}）。自動再試行を停止しました。",
           profile: {"title": "パーソナルプロファイル", "sub": "Ayn は会話を通じて自然にあなたのことを学びます（手入力不要）。プロファイルはこのブラウザ内に保存され、応答をパーソナライズするために要約のみが設定済みモデルへ送信されます。", "progress": "把握済み", "nick": "ニックネーム", "name": "氏名", "gender": "性別", "birthday": "誕生日", "age": "年齢", "locked": "ロック済み", "chat": "会話から取得", "na": "未取得", "nickHint": "変更を依頼したときのみ更新", "lockHint": "取得後はロックされ再度尋ねません", "catPref": "好みと習慣", "catFocus": "関心テーマ", "catRoutine": "生活リズムと状況", "emptyCat": "なし", "summary": "プロファイル要約", "noSummary": "まだありません。Ayn との会話をアーカイブすると少しずつ蓄積されます。", "updated": "最終更新", "never": "未更新", "remove": "削除"},
           rt: {"wx": {"clear": "快晴", "mainlyClear": "おおむね晴れ", "partlyCloudy": "晴れ時々曇り", "overcast": "曇り", "fog": "霧", "drizzle": "霧雨", "rain": "雨", "snow": "雪", "showers": "にわか雨", "snowShowers": "にわか雪", "thunder": "雷雨", "unknown": "変わりやすい天気"}, "errMissingCity": "どの都市の天気を調べましょうか？", "errRateLimit": "アクセスが集中して制限がかかりました。少し待ってからお試しください。", "errWeatherNotFound": "その地域の天気データが見つかりませんでした。別の都市名でお試しください。", "errFxNotFound": "その通貨ペアの為替レートが見つかりませんでした。", "errCoinNotFound": "その銘柄の価格データが見つかりませんでした。", "errNetwork": "データ取得中に通信が不安定になり、最新結果を取得できませんでした。", "errGeneric": "リアルタイム照会に失敗しました。後ほどお試しください。", "stalePrefix": "約{m}分前のデータです。", "rainChance": "、今日の降水確率は{pop}%", "weatherSpoken": "{stale}{place}は現在{cond}、気温{temp}度、体感{feels}度{rain}です。", "fxSpoken": "{stale}{amount}{from}は約{converted}{to}です。", "cryptoUp": "上昇", "cryptoDown": "下落", "cryptoChg": "、24時間比{pct}%{dir}", "cryptoSpoken": "{stale}{label}は現在{price}{vs}{chg}です。"}
-        },
+        ,
+          taskBtnReadReport: 'レポートを読む'},
 
         'ko-KR': {
           pdfFullOverviewRunning: '백그라운드 분석 중…',
@@ -2236,7 +2240,8 @@
           diagFallback: "음성 인식 실패({code}). 자동 재시도를 중지했습니다.",
           profile: {"title": "내 프로필", "sub": "Ayn은 대화를 통해 자연스럽게 당신을 알아가므로 직접 입력할 필요가 없습니다. 프로필은 이 브라우저에만 저장되며, 맞춤 응답을 위해 요약만 설정된 모델 제공자로 전송됩니다.", "progress": "파악됨", "nick": "닉네임", "name": "이름", "gender": "성별", "birthday": "생일", "age": "나이", "locked": "잠금됨", "chat": "대화 수집", "na": "미확인", "nickHint": "직접 변경을 요청할 때만 업데이트", "lockHint": "확인 후 잠기며 다시 묻지 않음", "catPref": "선호 및 습관", "catFocus": "지속 관심사", "catRoutine": "생활 패턴 및 맥락", "emptyCat": "없음", "summary": "프로필 요약", "noSummary": "아직 기록이 없습니다. Ayn과 대화하고 보관하면 차곡차곡 쌓입니다.", "updated": "최근 업데이트", "never": "없음", "remove": "삭제"},
           rt: {"wx": {"clear": "맑음", "mainlyClear": "대체로 맑음", "partlyCloudy": "구름 조금", "overcast": "흐림", "fog": "안개", "drizzle": "이슬비", "rain": "비", "snow": "눈", "showers": "소나기", "snowShowers": "소낙눈", "thunder": "뇌우", "unknown": "변화무쌍한 날씨"}, "errMissingCity": "어느 도시의 날씨를 확인할까요?", "errRateLimit": "요청이 너무 빨라 일시적으로 제한되었습니다. 잠시 후 다시 시도해 주세요.", "errWeatherNotFound": "해당 지역의 날씨 데이터를 찾지 못했습니다. 다른 도시명으로 시도해 보세요.", "errFxNotFound": "해당 통화 조합의 환율을 찾지 못했습니다.", "errCoinNotFound": "해당 코인의 시세를 찾지 못했습니다.", "errNetwork": "실시간 데이터를 가져오는 중 네트워크가 불안정했습니다.", "errGeneric": "실시간 조회에 실패했습니다. 잠시 후 다시 시도해 주세요.", "stalePrefix": "약 {m}분 전 데이터입니다. ", "rainChance": ", 오늘 강수 확률 {pop}%", "weatherSpoken": "{stale}{place} 현재 {cond}, 기온 {temp}도, 체감 {feels}도{rain}입니다.", "fxSpoken": "{stale}{amount} {from}은 약 {converted} {to}입니다.", "cryptoUp": "상승", "cryptoDown": "하락", "cryptoChg": ", 24시간 {pct}% {dir}", "cryptoSpoken": "{stale}{label} 현재가는 {price} {vs}{chg}입니다."}
-        },
+        ,
+          taskBtnReadReport: '보고서 읽기'},
 
         'fr-FR': {
           pdfFullOverviewRunning: 'Analyse en cours…',
@@ -2681,7 +2686,8 @@
           diagFallback: "Échec de la reconnaissance vocale ({code}) ; relance automatique arrêtée.",
           profile: {"title": "Mon profil", "sub": "Ayn apprend à vous connaître naturellement au fil des discussions, sans formulaire. Le profil reste dans ce navigateur ; un résumé est transmis à votre fournisseur IA pour personnaliser les réponses.", "progress": "Connu", "nick": "Surnom", "name": "Nom", "gender": "Genre", "birthday": "Anniversaire", "age": "Âge", "locked": "Verrouillé", "chat": "Appris en chat", "na": "Inconnu", "nickHint": "Mis à jour uniquement sur votre demande", "lockHint": "Verrouillé une fois connu, plus redemandé", "catPref": "Préférences & Habitudes", "catFocus": "Centres d’intérêt", "catRoutine": "Routines & Contexte", "emptyCat": "Aucun", "summary": "Résumé du profil", "noSummary": "Pas encore de résumé. Il s’enrichit au fil de vos échanges archivés.", "updated": "Dernière mise à jour", "never": "Jamais", "remove": "Retirer"},
           rt: {"wx": {"clear": "Ciel dégagé", "mainlyClear": "Plutôt dégagé", "partlyCloudy": "Partiellement nuageux", "overcast": "Couvert", "fog": "Brouillard", "drizzle": "Bruine", "rain": "Pluie", "snow": "Neige", "showers": "Averses", "snowShowers": "Averses de neige", "thunder": "Orage", "unknown": "Temps variable"}, "errMissingCity": "Quelle ville voulez-vous vérifier ?", "errRateLimit": "Limite de requêtes atteinte, réessayez dans un instant.", "errWeatherNotFound": "Météo introuvable pour ce lieu.", "errFxNotFound": "Taux de change introuvable pour cette paire.", "errCoinNotFound": "Cours introuvable pour cette cryptomonnaie.", "errNetwork": "Souci réseau lors de la récupération des données en direct.", "errGeneric": "La recherche en direct a échoué, réessayez plus tard.", "stalePrefix": "Données d’il y a environ {m} minutes. ", "rainChance": ", risque de pluie {pop}%", "weatherSpoken": "{stale}{place} actuellement : {cond}, {temp} °C, ressenti {feels} °C{rain}.", "fxSpoken": "{stale}{amount} {from} vaut environ {converted} {to}.", "cryptoUp": "+", "cryptoDown": "-", "cryptoChg": ", {dir}{pct}% sur 24h", "cryptoSpoken": "{stale}{label} est à {price} {vs}{chg}."}
-        },
+        ,
+          taskBtnReadReport: 'Lire le rapport'},
 
         'es-ES': {
           pdfFullOverviewRunning: 'Analizando…',
@@ -3126,7 +3132,8 @@
           diagFallback: "Error de reconocimiento de voz ({code}); reintento automático detenido.",
           profile: {"title": "Mi perfil", "sub": "Ayn te conoce de forma natural conversando, sin formularios. El perfil se guarda en este navegador y solo se envía un resumen a tu proveedor IA para personalizar las respuestas.", "progress": "Conocido", "nick": "Apodo", "name": "Nombre", "gender": "Género", "birthday": "Cumpleaños", "age": "Edad", "locked": "Bloqueado", "chat": "De la charla", "na": "Aún sin datos", "nickHint": "Solo se actualiza si pides cambiarlo", "lockHint": "Bloqueado al conocerse, no se vuelve a preguntar", "catPref": "Preferencias y Hábitos", "catFocus": "Temas de interés", "catRoutine": "Rutinas y Contexto", "emptyCat": "Ninguno", "summary": "Resumen del perfil", "noSummary": "Aún no hay resumen. Se irá formando al conversar y archivar sesiones.", "updated": "Última actualización", "never": "Nunca", "remove": "Quitar"},
           rt: {"wx": {"clear": "Despejado", "mainlyClear": "Mayormente despejado", "partlyCloudy": "Parcialmente nublado", "overcast": "Nublado", "fog": "Niebla", "drizzle": "Llovizna", "rain": "Lluvia", "snow": "Nieve", "showers": "Chubascos", "snowShowers": "Chubascos de nieve", "thunder": "Tormenta", "unknown": "Tiempo variable"}, "errMissingCity": "¿De qué ciudad quieres consultar el tiempo?", "errRateLimit": "Límite de consultas alcanzado, inténtalo en un momento.", "errWeatherNotFound": "No encontré datos del tiempo para ese lugar.", "errFxNotFound": "No encontré el tipo de cambio para ese par.", "errCoinNotFound": "No encontré el precio de esa moneda.", "errNetwork": "Hubo un problema de red al consultar los datos en vivo.", "errGeneric": "No se pudo completar la consulta en vivo, inténtalo más tarde.", "stalePrefix": "Datos de hace unos {m} minutos. ", "rainChance": ", probabilidad de lluvia {pop}%", "weatherSpoken": "{stale}{place} ahora: {cond}, {temp} °C, sensación {feels} °C{rain}.", "fxSpoken": "{stale}{amount} {from} equivale a unos {converted} {to}.", "cryptoUp": "+", "cryptoDown": "-", "cryptoChg": ", 24h {dir}{pct}%", "cryptoSpoken": "{stale}{label} está a {price} {vs}{chg}."}
-        }
+        ,
+          taskBtnReadReport: 'Leer informe'}
       };
 
       function applyThemeSkin() {
