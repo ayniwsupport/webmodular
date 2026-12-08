@@ -2993,15 +2993,14 @@
           sections.push(
             '<div class="task-reader-toolbar">' +
               '<div class="task-reader-nav-pills">' +
-                '<button type="button" class="task-reader-jump-btn" data-jump-target="reader-section-body">正文阅读 (' + blocks.length + ' 段)</button>' +
+                '<button type="button" class="task-reader-jump-btn" data-jump-target="reader-section-body">' + esc(t('taskReaderBodyBtn', { n: blocks.length })) + '</button>' +
                 (totalVisualCount > 0
-                  ? '<button type="button" class="task-reader-jump-btn" data-jump-target="reader-section-media">图文索引 (' + totalVisualCount + ')</button>'
+                  ? '<button type="button" class="task-reader-jump-btn" data-jump-target="reader-section-media">' + esc(t('taskReaderMediaBtn', { n: totalVisualCount })) + '</button>'
                   : '') +
                 (normSources.length > 0
                   ? '<button type="button" class="task-reader-jump-btn" data-jump-target="reader-section-sources">' + esc(t('taskSourcesTitle')) + ' (' + normSources.length + ')</button>'
                   : '') +
               '</div>' +
-              '<span style="font-size:11px;color:var(--text-muted);">点击段落内图卡可放大查看，点击索引可定位对应段落</span>' +
             '</div>'
           );
 

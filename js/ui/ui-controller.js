@@ -1090,12 +1090,14 @@ setText('topMenuNetLabel', t('topMenuNetLabel'));
             el.style.maxWidth = '';
             el.style.whiteSpace = '';
             el.onclick = null;
+            const closeTip = this.escapeHtml(t('pdfReplyBubbleClose'));
             el.innerHTML =
               '<div class="persona-bubble-head">' +
                 '<span class="persona-bubble-title"><span class="dot dot-mint"></span><span>Ayn</span></span>' +
                 '<span class="persona-bubble-actions">' +
-                  '<button type="button" class="persona-bubble-btn" data-bubble-action="history">记录</button>' +
-                  '<button type="button" class="persona-bubble-btn" data-bubble-action="close">收起</button>' +
+                  '<button type="button" class="icon-action-btn" data-bubble-action="close" style="min-width:24px;height:24px;padding:0;" title="' + closeTip + '" aria-label="' + closeTip + '">' +
+                    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>' +
+                  '</button>' +
                 '</span>' +
               '</div>' +
               '<div class="persona-bubble-body md-content selectable"></div>';
@@ -1104,15 +1106,6 @@ setText('topMenuNetLabel', t('topMenuNetLabel'));
               bodyEl.innerHTML = (typeof UI !== 'undefined' && UI.renderMarkdown) ? UI.renderMarkdown(clean) : clean;
               if (typeof UI !== 'undefined' && UI.bindBubbleMediaEvents) UI.bindBubbleMediaEvents(bodyEl);
               bodyEl.scrollTop = 0;
-            }
-            const historyBtn = el.querySelector('[data-bubble-action="history"]');
-            if (historyBtn) {
-              historyBtn.addEventListener('click', function (ev) {
-                ev.stopPropagation();
-                if (typeof UI !== 'undefined' && UI.openSessionSummaryModal) {
-                  UI.openSessionSummaryModal();
-                }
-              });
             }
             const closeBtn = el.querySelector('[data-bubble-action="close"]');
             if (closeBtn) {
