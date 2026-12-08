@@ -156,9 +156,9 @@
       <div class="stage-status-wrap">
         <div class="state-pill">
           <span id="stateDot" class="dot dot-amber"></span>
-          <span id="stateLabel">未配置 API · 无法闲聊</span>
+          <span id="stateLabel">未配置 API · 无法聊天</span>
         </div>
-        <p id="subHint" class="sub-hint">请先配置 API 密钥后开启闲聊 · 长按闲聊按钮约 2 秒可进入或退出阅读和工作</p>
+        <p id="subHint" class="sub-hint">请先配置 API 密钥后开启聊天 · 长按聊天按钮约 2 秒可进入或退出阅读和工作</p>
       </div>
 
       <!-- 前台任务卡片插槽（统一承载运行中任务及未来定时/扩展任务） -->
@@ -190,21 +190,21 @@
           <div id="voiceSessionWrap" class="hidden" style="position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;">
             <button id="voiceSessionMainBtn" type="button" class="listen-master-btn is-active" aria-pressed="true">
               <span id="voiceSessionMainIcon" style="display:inline-flex;align-items:center;"></span>
-              <span id="voiceSessionMainLabel">暂停闲聊</span>
+              <span id="voiceSessionMainLabel">暂停聊天</span>
             </button>
           </div>
           <div id="textModeStageStack" class="text-mode-stage-stack hidden">
             <div id="textSessionCapsule" class="text-session-capsule" role="group" aria-label="文字静音输入">
               <div id="textCapsuleWorkWrap" class="text-capsule-work-wrap">
-                <button id="textCapsuleWorkHoldBtn" type="button" class="text-capsule-work-hold-btn" title="点击选择闲聊/任务模式 · 长按 2 秒进入阅读和工作模式">
+                <button id="textCapsuleWorkHoldBtn" type="button" class="text-capsule-work-hold-btn" title="点击选择聊天/任务模式 · 长按 2 秒进入阅读和工作模式">
                   <span id="textCapsuleModeIcon" style="display:inline-flex;align-items:center;flex-shrink:0;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
-                  <span id="textCapsuleWorkLabel">闲聊</span>
+                  <span id="textCapsuleWorkLabel">聊天</span>
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.8;flex-shrink:0;"><polyline points="6 9 12 15 18 9"/></svg>
                 </button>
                 <div id="textCapsuleModeMenu" class="text-capsule-mode-menu hidden" role="menu">
                   <button type="button" class="text-capsule-mode-item is-selected" data-capsule-intent="chat" role="menuitemradio" aria-checked="true">
                     <span style="display:inline-flex;align-items:center;color:#34d399;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
-                    <span>闲聊</span>
+                    <span>聊天</span>
                   </button>
                   <button type="button" class="text-capsule-mode-item" data-capsule-intent="task" role="menuitemradio" aria-checked="false">
                     <span style="display:inline-flex;align-items:center;color:#38bdf8;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
@@ -775,15 +775,15 @@
 
         <div id="pdfFsTextBar" class="pdf-fs-text-bar hidden" role="group" aria-label="阅读模式输入">
           <div id="pdfReaderModeWrap" class="text-capsule-work-wrap">
-            <button id="pdfReaderModeBtn" type="button" class="text-capsule-work-hold-btn" title="点击切换闲聊 / 任务模式">
+            <button id="pdfReaderModeBtn" type="button" class="text-capsule-work-hold-btn" title="点击切换聊天 / 任务模式">
               <span id="pdfReaderModeIcon" style="display:inline-flex;align-items:center;flex-shrink:0;color:#34d399;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
-              <span id="pdfReaderModeLabel">闲聊</span>
+              <span id="pdfReaderModeLabel">聊天</span>
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.8;flex-shrink:0;"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <div id="pdfReaderModeMenu" class="text-capsule-mode-menu hidden" role="menu">
               <button type="button" class="text-capsule-mode-item is-selected" data-reader-intent="chat" role="menuitemradio" aria-checked="true">
                 <span style="display:inline-flex;align-items:center;color:#34d399;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
-                <span>闲聊</span>
+                <span>聊天</span>
               </button>
               <button type="button" class="text-capsule-mode-item" data-reader-intent="task" role="menuitemradio" aria-checked="false">
                 <span style="display:inline-flex;align-items:center;color:#38bdf8;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
