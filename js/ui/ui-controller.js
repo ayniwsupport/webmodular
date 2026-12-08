@@ -3641,7 +3641,7 @@ const moreBtn = document.getElementById('topMoreBtn');
               a.download = 'ayn-skills-' + new Date().toISOString().slice(0, 10) + '.md';
               a.click();
               setTimeout(function () { try { URL.revokeObjectURL(a.href); } catch (_) {} }, 1500);
-              UI.toast('已导出全部技能 MD', 'success');
+              UI.toast('Exported all skills as Markdown', 'success');
             });
           }
           const skillImportBtn = document.getElementById('skillImportBtn');
@@ -3654,7 +3654,7 @@ const moreBtn = document.getElementById('topMoreBtn');
               if (!file) return;
               try {
                                 if (!/\.(md|markdown|txt)$/i.test(file.name || '') && file.type && !/markdown|plain/i.test(file.type)) {
-                  UI.toast('请选择 Markdown（.md）技能文件', 'warn');
+                  UI.toast('Please select a Markdown (.md) skill file', 'warn');
                   return;
                 }
                 const rawText = typeof file.text === 'function' ? await file.text() : await new Response(file).text();
@@ -3689,15 +3689,15 @@ const moreBtn = document.getElementById('topMoreBtn');
                   self.selectedSkillId = lastId;
                   self.renderSkillsTab();
                   if (autoDisabledCount > 0) {
-                    UI.toast('已导入 ' + importedCount + ' 个技能（其中 ' + autoDisabledCount + ' 个因达到同时启用上限 ' + SkillStore.MAX_ENABLED_SKILLS + ' 个已默认停用）', 'warn');
+                    UI.toast('Imported ' + importedCount + ' skill(s) (' + autoDisabledCount + ' disabled by default due to the max ' + SkillStore.MAX_ENABLED_SKILLS + ' enabled limit)', 'warn');
                   } else {
-                    UI.toast('成功导入 ' + importedCount + ' 个技能', 'success');
+                    UI.toast('Successfully imported ' + importedCount + ' skill(s)', 'success');
                   }
                 } else {
-                  UI.toast('未能从文件中解析到有效技能', 'warn');
+                  UI.toast('No valid skills could be parsed from the file', 'warn');
                 }
               } catch (err) {
-                UI.toast('导入技能失败：' + (err && err.message ? err.message : String(err)), 'error');
+                UI.toast('Failed to import skills: ' + (err && err.message ? err.message : String(err)), 'error');
               }
             });
           }

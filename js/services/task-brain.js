@@ -503,6 +503,7 @@
             if (sel && sel.removeAllRanges) sel.removeAllRanges();
           } catch (_) {}
           this.syncFullscreenBubble();
+          this.syncOverviewBtnState();
           const askBox2 = document.getElementById('pdfTextSelectionAskBox');
           if (askBox2) {
             const isTextSilent2 = !!(AppState.textMode || AppState.sessionInputMode === 'text');
@@ -568,7 +569,7 @@
         openById: async function (docId) {
           const entry = this.docsById[docId];
           if (!entry) {
-            UI.toast('该 PDF 缓存已过期，请重新上传', 'warn');
+            UI.toast('This PDF cache has expired. Please upload it again.', 'warn');
             return;
           }
           await this.openEntry(entry);
@@ -635,7 +636,7 @@
             AppState.settings = Store.saveSettings({ alwaysListen: true });
             Conversation.applyAlwaysListen(true, false);
           }
-          UI.toast('已保持当前工作对话，继续阅读吧', 'success');
+          UI.toast('Work session kept active. Continue reading.', 'success');
         },
 
         openEntry: async function (entry) {
@@ -674,6 +675,7 @@
             setTimeout(function () { try { if (!askInputOpen.disabled) askInputOpen.focus(); } catch (e) {} }, 60);
           }
           this.syncFullscreenBubble();
+          this.syncOverviewBtnState();
 
           if (pdfReaderOrb) {
             pdfReaderOrb.setMuted((!isTextModeNow && !AppState.settings.alwaysListen) || !Store.hasActiveApiKey());
@@ -807,12 +809,48 @@
           return this.selectedText;
         },
 
+        isOverviewTaskActive: function (doc) {
+          const target = doc || this.currentDoc;
+          if (!target || !target.overviewTaskId || typeof TaskBrain === 'undefined' || !TaskBrain.state) return false;
+          const tid = target.overviewTaskId;
+          const running = TaskBrain.state.running;
+          if (running && running.id === tid) return true;
+          const q = Array.isArray(TaskBrain.state.queue) ? TaskBrain.state.queue : [];
+          return q.some(function (item) { return item && item.id === tid; });
+        },
+
+        syncOverviewBtnState: function () {
+          const btn = document.getElementById('pdfFullOverviewBtn');
+          if (!btn) return;
+          const active = this.isOverviewTaskActive(this.currentDoc);
+          btn.disabled = active;
+          btn.classList.toggle('is-overview-loading', active);
+          btn.setAttribute('aria-busy', active ? 'true' : 'false');
+          if (active) {
+            btn.innerHTML = '<span class="pdf-overview-spinner" aria-hidden="true"></span><span>' + UI.escapeHtml(t('pdfFullOverviewRunning')) + '</span>';
+          } else {
+            btn.textContent = t('pdfFullOverviewBtn');
+          }
+        },
+
         enqueueFullOverview: function () {
           if (!this.currentDoc || !this.currentDoc.text) return;
+          if (this.isOverviewTaskActive(this.currentDoc)) return;
+          if (!Store.hasActiveApiKey()) {
+            UI.toast(t('msgEnterApiKey'), 'warn');
+            return;
+          }
           const cleanName = this.currentDoc.fileName.replace(/\.pdf$/i, '');
           const taskTitle = t('workPdfTaskTitlePrefix', { name: cleanName }).slice(0, 32);
           const taskQuery = t('workPdfTaskQuery', { name: this.currentDoc.fileName, content: this.currentDoc.text });
-          TaskBrain.enqueueOrAppend({ action: 'new', title: taskTitle, query: taskQuery });
+          const taskId = TaskBrain.enqueueOrAppend({ action: 'new', title: taskTitle, query: taskQuery });
+          if (taskId) {
+            this.currentDoc.overviewTaskId = taskId;
+          }
+          if (typeof pdfReaderOrb !== 'undefined' && pdfReaderOrb) {
+            pdfReaderOrb.burstFlash = 0.72;
+          }
+          this.syncOverviewBtnState();
           UI.toast(t('workPdfQueuedToast', { title: taskTitle }), 'success');
         },
 
@@ -1589,6 +1627,7 @@
           this.renderUI();
           Logger.info('task', '新任务已加入后台队列', { id: task.id, title: task.title, queueLen: this.state.queue.length });
           this.processNext();
+          return task.id;
         },
 
         cancelRunning: function () {
@@ -2097,7 +2136,7 @@
               const res = await this.generateImageWithProvider(imgPrompt, ratio);
               Logger.info('task', 'generate_image 工具返回', { ok: !!res.ok, provider: res.provider || '', error: res.ok ? '' : (res.message || '') });
               if (!res.ok) {
-                UI.toast(res.message || '图片生成失败', 'error');
+                UI.toast(res.message || 'Image generation failed', 'error');
                 return res.message || 'Image generation failed.';
               }
               if (taskId && res.blob) {
@@ -2664,6 +2703,7 @@
             this.renderDrawer();
           }
           if (typeof StageTaskSlot !== 'undefined') StageTaskSlot.sync(Date.now());
+          if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.syncOverviewBtnState) WorkModePdfReader.syncOverviewBtnState();
         },
 
         renderDrawer: function () {

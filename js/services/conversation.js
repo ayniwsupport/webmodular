@@ -1205,7 +1205,7 @@
                 Logger.info('bookmark', '已通过文字聊天添加书签', { id: savedBm.id, title: savedBm.title, tag: savedBm.tag, url: savedBm.url });
                 if (typeof UI !== 'undefined') {
                   if (UI.activeWorkspaceTab === 'bookmarks' && UI.renderBookmarksTab) UI.renderBookmarksTab();
-                  if (UI.toast) UI.toast('已加入书签：「' + savedBm.title + '」[' + savedBm.tag + ']', 'success');
+                  if (UI.toast) UI.toast('Bookmarked: "' + savedBm.title + '" [' + savedBm.tag + ']', 'success');
                 }
               }
             }
@@ -1268,7 +1268,7 @@
             if (UI.renderStatusPills) UI.renderStatusPills();
             if (UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
             if (!silent && UI.toast) {
-              UI.toast('已完全结束当前对话流程', 'info');
+              UI.toast('Current conversation ended', 'info');
             }
           }
           Logger.info('conv', '已完全结束当前对话流程并清空活跃会话');

@@ -4230,3 +4230,57 @@
       line-height: 1.65;
       color: var(--text-secondary);
     }
+
+    /* ==================== PDF Full Overview Background Loading Effect ==================== */
+    #pdfFullOverviewBtn {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    #pdfFullOverviewBtn.is-overview-loading {
+      opacity: 0.9 !important;
+      cursor: progress !important;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.24) 0%, rgba(56, 189, 248, 0.26) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.58);
+      color: #e0f2fe;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      animation: overviewBreath 1.8s ease-in-out infinite;
+    }
+
+    #pdfFullOverviewBtn.is-overview-loading::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: linear-gradient(105deg, transparent 0%, rgba(167, 243, 208, 0.36) 48%, transparent 100%);
+      transform: translateX(-120%);
+      animation: overviewShimmer 1.6s ease-in-out infinite;
+    }
+
+    #pdfFullOverviewBtn.is-overview-loading > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .pdf-overview-spinner {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      border: 2px solid rgba(167, 243, 208, 0.28);
+      border-top-color: #6ee7b7;
+      animation: aynSpin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes overviewShimmer {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(120%); }
+    }
+
+    @keyframes overviewBreath {
+      0%, 100% { box-shadow: 0 0 12px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+      50% { box-shadow: 0 0 24px rgba(52, 211, 153, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22); }
+    }
