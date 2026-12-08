@@ -98,7 +98,7 @@
       }
 
       function mountBrandLogosAndMeta() {
-        document.title = 'All you need is Ayn';
+        document.title = 'Ayn';
         const slots = [
           ['mainHeaderLogo', 28],
           ['workspaceHeaderLogo', 24],
