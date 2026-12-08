@@ -38,7 +38,7 @@
   <!-- ==================== Mobile Unsupported Overlay ==================== -->
   <div id="mobileUnsupportedOverlay" class="mobile-unsupported-overlay" role="dialog" aria-modal="true" aria-label="Desktop Only">
     <div class="glass-panel mobile-unsupported-card">
-      <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
         <line x1="8" y1="21" x2="16" y2="21"></line>
         <line x1="12" y1="17" x2="12" y2="21"></line>
@@ -121,10 +121,18 @@
               <div class="top-menu-divider"></div>
             </div>
             <button id="topLockNowBtn" type="button" class="btn-ghost"
-              style="width:100%;justify-content:center;border-color:rgba(251,191,36,0.34);color:#fde68a;">锁定</button>
+              style="width:100%;justify-content:center;border-color:var(--amber-border);color:var(--text-amber);">锁定</button>
             <div class="top-menu-row">
               <span id="topMenuLangLabel">语言</span>
               <select id="topLangSelect" class="lang-pill-select" aria-label="Language"></select>
+            </div>
+            <div class="top-menu-row">
+              <span id="topMenuSkinLabel">外观皮肤</span>
+              <select id="topSkinSelect" class="lang-pill-select" aria-label="Theme Skin">
+                <option value="dark">暗黑翡翠</option>
+                <option value="light">浅色翡翠</option>
+                <option value="auto">跟随系统</option>
+              </select>
             </div>
 
             <div class="top-menu-divider"></div>
@@ -136,7 +144,7 @@
               </span>
             </div>
             <button id="topOpenHelpBtn" type="button" class="btn-ghost"
-              style="width:100%;justify-content:center;border-color:rgba(52,211,153,0.34);color:#a7f3d0;">使用指南 · Help</button>
+              style="width:100%;justify-content:center;border-color:var(--accent-border);color:var(--text-mint);">使用指南 · Help</button>
             <button id="topCheckConnBtn" type="button" class="btn-ghost"
               style="width:100%;justify-content:center;">测试当前模型连通</button>
           </div>
@@ -203,11 +211,11 @@
                 </button>
                 <div id="textCapsuleModeMenu" class="text-capsule-mode-menu hidden" role="menu">
                   <button type="button" class="text-capsule-mode-item is-selected" data-capsule-intent="chat" role="menuitemradio" aria-checked="true">
-                    <span style="display:inline-flex;align-items:center;color:#34d399;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+                    <span style="display:inline-flex;align-items:center;color:var(--accent);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
                     <span>闲聊</span>
                   </button>
                   <button type="button" class="text-capsule-mode-item" data-capsule-intent="task" role="menuitemradio" aria-checked="false">
-                    <span style="display:inline-flex;align-items:center;color:#38bdf8;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+                    <span style="display:inline-flex;align-items:center;color:var(--sky);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
                     <span>任务</span>
                   </button>
                 </div>
@@ -222,7 +230,7 @@
         <!-- 已有对话停顿超过 20 秒后柔和浮现 -->
         <div id="stopArchiveWrap" class="stop-archive-wrap hidden">
           <button id="stopArchiveBtn" type="button" class="stop-archive-btn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 8v13H3V8" />
               <path d="M1 3h22v5H1z" />
@@ -385,7 +393,7 @@
 <!-- Tab 1.8: 统一查询服务开关 -->
         <section id="tab-services" class="ws-panel hidden">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;flex-shrink:0;">
-            <div id="srvHeaderTitle" style="font-size:13.5px;font-weight:600;color:#fff;">查询服务</div>
+            <div id="srvHeaderTitle" style="font-size:13.5px;font-weight:600;color:var(--text-primary);">查询服务</div>
             <div id="srvHeaderSub" style="font-size:12px;color:var(--text-secondary);">由 Ayn 统一配置与维护，可按需开启或停用</div>
           </div>
           <div id="srvList" style="display:flex;flex-direction:column;gap:10px;"></div>
@@ -398,17 +406,17 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
               <div>
                 <div style="display:flex;align-items:center;gap:8px;">
-                  <span id="wsPersonaCardTitle" style="font-size:14px;font-weight:600;color:#fff;">Ayn 的个性</span>
+                  <span id="wsPersonaCardTitle" style="font-size:14px;font-weight:600;color:var(--text-primary);">Ayn 的个性</span>
                   <span id="wsPersonaLockedBadge" class="persona-badge">极简</span>
                   <span id="wsPersonaLockedTag"
-                    style="padding:2px 8px;border-radius:999px;font-size:10.5px;color:#fde68a;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.28);">已锁定</span>
+                    style="padding:2px 8px;border-radius:999px;font-size:10.5px;color:var(--text-amber);background:var(--amber-soft);border:1px solid var(--amber-border);">已锁定</span>
                 </div>
-                <div id="wsPersonaLockedDesc" style="font-size:12.5px;color:#cbd5e1;margin-top:6px;line-height:1.55;">
+                <div id="wsPersonaLockedDesc" style="font-size:12.5px;color:var(--text-primary);margin-top:6px;line-height:1.55;">
                 </div>
               </div>
             </div>
             <div
-              style="padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);display:flex;flex-direction:column;gap:6px;">
+              style="padding-top:10px;border-top:1px solid var(--hairline);display:flex;flex-direction:column;gap:6px;">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <span id="wsPersonaRhythmLabel" style="font-size:12px;color:var(--text-secondary);">自动匹配对话节奏</span>
                 <span id="wsPersonaRhythmTag" class="rhythm-chip" style="margin-top:0;display:none;"></span>
@@ -424,13 +432,13 @@
             <div style="display:flex;flex-direction:column;gap:6px;">
               <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);">
                 <label id="wsRateLabel" for="wsRateSlider">朗读语速</label>
-                <span id="wsRateValue" style="color:#a7f3d0;">1.0x</span>
+                <span id="wsRateValue" style="color:var(--text-mint);">1.0x</span>
               </div>
               <input id="wsRateSlider" type="range" min="0.7" max="1.4" step="0.05" value="1"
-                style="accent-color:#34d399;margin-top:8px;" />
+                style="accent-color:var(--accent);margin-top:8px;" />
             </div>
-            <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);cursor:pointer;"><input id="wsHeadphoneToggle" type="checkbox" style="accent-color:#34d399;" /><span id="wsHeadphoneText"></span></label>
-            <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);margin-top:8px;"><span id="wsPersonaFreqText"></span><select id="wsPersonaFreqSelect" style="background:rgba(255,255,255,0.06);color:inherit;border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:3px 8px;"><option value="low"></option><option value="normal"></option><option value="high"></option></select></label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);cursor:pointer;"><input id="wsHeadphoneToggle" type="checkbox" style="accent-color:var(--accent);" /><span id="wsHeadphoneText"></span></label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);margin-top:8px;"><span id="wsPersonaFreqText"></span><select id="wsPersonaFreqSelect" style="background:var(--control-bg);color:inherit;border:1px solid var(--control-border);border-radius:8px;padding:3px 8px;"><option value="low"></option><option value="normal"></option><option value="high"></option></select></label>
             <div style="display:flex;flex-direction:column;gap:6px;">
               <label id="wsLangLabel" for="wsLangSelect"
                 style="font-size:12px;color:var(--text-secondary);">界面与语音语言</label>
@@ -451,14 +459,14 @@
         <!-- Tab 3: 模型与密钥 -->
         <section id="tab-model" class="ws-panel hidden">
           <div style="display:flex;flex-direction:column;gap:8px;">
-            <div id="msSelectProviderTitle" style="font-size:13px;font-weight:600;color:#fff;">选择大模型服务商</div>
+            <div id="msSelectProviderTitle" style="font-size:13px;font-weight:600;color:var(--text-primary);">选择大模型服务商</div>
             <div id="msProviderTabs" class="provider-tabs"></div>
           </div>
 
           <div class="glass-soft" style="border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
               <div>
-                <div id="msProviderTitle" style="font-size:15px;font-weight:600;color:#fff;"></div>
+                <div id="msProviderTitle" style="font-size:15px;font-weight:600;color:var(--text-primary);"></div>
                 <div id="msProviderDesc" style="font-size:12px;color:var(--text-secondary);margin-top:3px;"></div>
               </div>
               <span id="msProviderStatusChip" class="status-pill"></span>
@@ -549,7 +557,7 @@
         <div style="display:flex;align-items:center;gap:9px;">
           <div id="summaryHeaderLogo" class="brand-logo-slot" style="width:24px;height:24px;"></div>
           <div>
-            <div id="summaryModalTitle" style="font-size:14px;font-weight:600;color:#fff;">本次与 Ayn 的对话记录</div>
+            <div id="summaryModalTitle" style="font-size:14px;font-weight:600;color:var(--text-primary);">本次与 Ayn 的对话记录</div>
             <div id="summaryMetaText" style="font-size:11.5px;color:var(--text-secondary);"></div>
           </div>
         </div>
@@ -559,14 +567,14 @@
       <div id="summaryMsgList" class="msg-list selectable"></div>
 
       <div
-        style="padding:14px 18px;border-top:1px solid rgba(255,255,255,0.08);display:flex;flex-direction:column;gap:12px;">
-        <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:#e2e8f0;cursor:pointer;">
+        style="padding:14px 18px;border-top:1px solid var(--hairline);display:flex;flex-direction:column;gap:12px;">
+        <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-primary);cursor:pointer;">
           <input id="summaryArchiveCheckbox" type="checkbox"
-            style="width:16px;height:16px;accent-color:#34d399;" />
+            style="width:16px;height:16px;accent-color:var(--accent);" />
           <span id="summaryArchiveLabel">将本次对话整理为记忆卡片并存入 Ayn 记忆资料库（默认关闭）</span>
         </label>
         <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
-          <button id="summaryExportPdfBtn" type="button" class="btn-ghost hidden" style="border-color:rgba(56,189,248,0.42);color:#bae6fd;">导出 MD</button>
+          <button id="summaryExportPdfBtn" type="button" class="btn-ghost hidden" style="border-color:var(--sky-border);color:var(--text-sky);">导出 MD</button>
           <button id="summaryDiscardBtn" type="button" class="btn-ghost">保留记录稍后再聊</button>
           <button id="summaryConfirmBtn" type="button" class="btn-primary">结束对话</button>
         </div>
@@ -646,7 +654,7 @@
   <!-- ==================== 自定义确认弹窗 ==================== -->
   <div id="confirmModal" class="overlay overlay-confirm hidden" role="dialog" aria-modal="true">
     <div class="glass-panel modal-enter confirm-card">
-      <div id="confirmTitle" style="font-size:15px;font-weight:600;color:#fff;">请确认</div>
+      <div id="confirmTitle" style="font-size:15px;font-weight:600;color:var(--text-primary);">请确认</div>
       <div id="confirmMessage" style="font-size:13px;color:var(--text-secondary);line-height:1.6;"></div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
         <button id="confirmCancelBtn" type="button" class="btn-ghost">取消</button>
@@ -660,7 +668,7 @@
     <div class="task-drawer">
       <div class="task-drawer-header">
         <div style="display:flex;align-items:center;gap:8px;">
-          <span id="taskDrawerTitle" style="font-size:15px;font-weight:700;color:#fff;">后台深度研究队列</span>
+          <span id="taskDrawerTitle" style="font-size:15px;font-weight:700;color:var(--text-primary);">后台深度研究队列</span>
           <span id="taskDrawerModeBadge" class="persona-badge">单线程待命</span>
         </div>
         <button id="closeTaskDrawerBtn" type="button" class="btn-ghost">收起</button>
@@ -673,7 +681,7 @@
   <div id="globalLoadingOverlay" class="loading-overlay hidden" role="status" aria-live="assertive" aria-busy="true">
     <div class="glass-panel modal-enter loading-card">
       <div class="loading-spinner"></div>
-      <div id="globalLoadingText" style="font-size:14px;font-weight:600;color:#f8fafc;">正在整理对话并存入记忆资料库…</div>
+      <div id="globalLoadingText" style="font-size:14px;font-weight:600;color:var(--text-primary);">正在整理对话并存入记忆资料库…</div>
       <div id="globalLoadingSub" style="font-size:12px;color:var(--text-secondary);line-height:1.5;">请稍候，整理完成后会自动恢复操作</div>
     </div>
   </div>
@@ -686,12 +694,12 @@
         <div id="lockPersonaBubble" class="persona-bubble" role="status" aria-live="polite"></div>
       </div>
       <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
-        <h2 id="lockScreenTitle" style="font-size:17px;font-weight:700;color:#fff;"><span class="brand-name" style="font-size:inherit;letter-spacing:0.14em;">AYN</span> 已锁定</h2>
+        <h2 id="lockScreenTitle" style="font-size:17px;font-weight:700;color:var(--text-primary);"><span class="brand-name" style="font-size:inherit;letter-spacing:0.14em;">AYN</span> 已锁定</h2>
         <p id="lockScreenSub" style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;">深呼吸，慢下来</p>
       </div>
       <form id="lockUnlockForm" autocomplete="off" style="width:100%;display:flex;flex-direction:column;gap:10px;text-align:left;">
         <input id="lockUnlockInput" type="text" class="field-input masked-pwd-input" placeholder="输入锁屏密码…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" />
-        <div id="lockUnlockError" style="font-size:12px;color:#fda4af;min-height:16px;"></div>
+        <div id="lockUnlockError" style="font-size:12px;color:var(--text-rose);min-height:16px;"></div>
         <button id="lockUnlockBtn" type="submit" class="btn-primary" style="width:100%;">解锁</button>
       </form>
     </div>
@@ -702,7 +710,7 @@
     <div class="glass-panel modal-enter pdf-reader-dialog" style="width:min(1080px,100%);height:min(88dvh,760px);border-radius:22px;display:flex;flex-direction:column;overflow:hidden;">
       <div class="onboard-header" style="gap:10px;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
-          <span id="pdfReaderTitle" style="font-size:14px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">PDF 阅读器</span>
+          <span id="pdfReaderTitle" style="font-size:14px;font-weight:700;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">PDF 阅读器</span>
           <span id="pdfReaderMeta" style="font-size:11.5px;color:var(--text-secondary);white-space:nowrap;"></span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -738,7 +746,7 @@
       </div>
 
       <div id="pdfReaderIdleBanner" class="pdf-idle-banner hidden" role="status" aria-live="polite">
-        <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#e0f2fe;">
+        <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-sky);">
           <span class="dot dot-sky pulse-dot"></span>
           <span id="pdfReaderIdleBannerText">阅读和工作模式静默已满 10 分钟，是否继续保持当前阅读对话？</span>
         </div>
@@ -749,8 +757,8 @@
       </div>
 
       <div class="pdf-reader-body-grid" style="flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,1fr);gap:14px;padding:14px;overflow:hidden;">
-        <div id="pdfReaderPagesWrap" class="glass-soft selectable" style="position:relative;overflow:auto;padding:14px;border-radius:16px;display:flex;flex-direction:column;gap:16px;background:rgba(8,13,20,0.85);cursor:grab;">
-          <div id="pdfReaderTextFallback" style="white-space:pre-wrap;line-height:1.75;font-size:13px;color:#e2e8f0;"></div>
+        <div id="pdfReaderPagesWrap" class="glass-soft selectable" style="position:relative;overflow:auto;padding:14px;border-radius:16px;display:flex;flex-direction:column;gap:16px;background:var(--surface-pdf-wrap);cursor:grab;">
+          <div id="pdfReaderTextFallback" style="white-space:pre-wrap;line-height:1.75;font-size:13px;color:var(--text-primary);"></div>
         </div>
 
         <div id="pdfReaderFloatAura" class="pdf-reader-orb-float" aria-hidden="true">
@@ -759,7 +767,7 @@
 
         <div id="pdfFsSelectionBubble" class="pdf-fs-selection-bubble hidden" role="region" aria-live="polite" aria-label="全屏选中段落确认">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#6ee7b7;">
+            <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--text-mint);">
               <span class="dot dot-mint"></span>
               <span id="pdfSelBubbleTitle">已选中待了解内容</span>
               <span id="pdfFsBubbleCount" style="font-size:11px;font-weight:400;color:var(--text-secondary);"></span>
@@ -775,7 +783,7 @@
 
         <div id="pdfFsReplyBubble" class="pdf-fs-reply-bubble hidden" role="status" aria-live="polite" aria-label="Ayn 全屏文字回复">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#6ee7b7;">
+            <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--text-mint);">
               <span class="dot dot-mint"></span>
               <span id="pdfReplyBubbleTitle">Ayn 的回复</span>
             </span>
@@ -787,17 +795,17 @@
         <div id="pdfFsTextBar" class="pdf-fs-text-bar hidden" role="group" aria-label="阅读模式输入">
           <div id="pdfReaderModeWrap" class="text-capsule-work-wrap">
             <button id="pdfReaderModeBtn" type="button" class="text-capsule-work-hold-btn" title="点击切换闲聊 / 任务模式">
-              <span id="pdfReaderModeIcon" style="display:inline-flex;align-items:center;flex-shrink:0;color:#34d399;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+              <span id="pdfReaderModeIcon" style="display:inline-flex;align-items:center;flex-shrink:0;color:var(--accent);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
               <span id="pdfReaderModeLabel">闲聊</span>
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.8;flex-shrink:0;"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <div id="pdfReaderModeMenu" class="text-capsule-mode-menu hidden" role="menu">
               <button type="button" class="text-capsule-mode-item is-selected" data-reader-intent="chat" role="menuitemradio" aria-checked="true">
-                <span style="display:inline-flex;align-items:center;color:#34d399;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+                <span style="display:inline-flex;align-items:center;color:var(--accent);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
                 <span>闲聊</span>
               </button>
               <button type="button" class="text-capsule-mode-item" data-reader-intent="task" role="menuitemradio" aria-checked="false">
-                <span style="display:inline-flex;align-items:center;color:#38bdf8;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+                <span style="display:inline-flex;align-items:center;color:var(--sky);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
                 <span>任务</span>
               </button>
             </div>
@@ -817,11 +825,11 @@
       <div class="onboard-header" style="gap:10px;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
           <span class="brand-name" style="font-size:15px;">AYN</span>
-          <span id="helpModalTitle" style="font-size:14px;font-weight:700;color:#fff;white-space:nowrap;">使用指南 · Help</span>
+          <span id="helpModalTitle" style="font-size:14px;font-weight:700;color:var(--text-primary);white-space:nowrap;">使用指南 · Help</span>
           <span id="helpSourceBadge" class="persona-badge" style="font-family:var(--font-mono);font-size:10.5px;">GitHub MD · Live</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button id="helpLangSwitchBtn" type="button" class="btn-ghost" style="border-color:rgba(56,189,248,0.42);color:#bae6fd;">中 / EN</button>
+          <button id="helpLangSwitchBtn" type="button" class="btn-ghost" style="border-color:var(--sky-border);color:var(--text-sky);">中 / EN</button>
           <a id="helpRawMdLink" href="https://raw.githubusercontent.com/ayniw/ayn-help/main/help-zh.md" target="_blank" rel="noopener noreferrer" class="btn-ghost" style="text-decoration:none;">GitHub MD 链接</a>
           <button id="helpRefreshBtn" type="button" class="btn-ghost">刷新文档</button>
           <button id="closeHelpReaderBtn" type="button" class="btn-primary" style="padding:7px 14px;font-size:12px;">返回首页</button>
@@ -829,8 +837,8 @@
       </div>
 
       <div class="pdf-reader-body-grid" style="flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr);gap:14px;padding:14px;overflow:hidden;">
-        <div id="helpDocScrollPane" class="glass-soft selectable" style="overflow-y:auto;overscroll-behavior:contain;padding:20px 24px;border-radius:16px;background:rgba(8,13,20,0.88);display:flex;flex-direction:column;gap:12px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.08);">
+        <div id="helpDocScrollPane" class="glass-soft selectable" style="overflow-y:auto;overscroll-behavior:contain;padding:20px 24px;border-radius:16px;background:var(--surface-pdf-wrap);display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--hairline);">
             <span id="helpDocUrlLabel" style="font-family:var(--font-mono);font-size:11px;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
             <button id="helpCopyLinkBtn" type="button" class="btn-ghost" style="padding:4px 10px;font-size:11px;">复制 MD 链接</button>
           </div>
@@ -839,11 +847,11 @@
 
         <aside class="glass-soft pdf-reader-side-panel" style="border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;">
-            <span id="helpGuideChatTitle" style="font-size:13px;font-weight:700;color:#a7f3d0;">循序渐进引导对话</span>
+            <span id="helpGuideChatTitle" style="font-size:13px;font-weight:700;color:var(--text-mint);">循序渐进引导对话</span>
             <button id="helpQuickHowToBtn" type="button" class="btn-ghost" style="padding:4px 10px;font-size:11px;">我该如何使用 Ayn？</button>
           </div>
           <div id="helpQuickChips" style="display:flex;flex-wrap:wrap;gap:6px;flex-shrink:0;"></div>
-          <div id="helpChatLog" class="selectable" style="flex:1;min-height:120px;overflow-y:auto;overscroll-behavior:contain;padding:10px;border-radius:12px;background:rgba(7,11,17,0.65);border:1px solid rgba(255,255,255,0.08);display:flex;flex-direction:column;gap:10px;"></div>
+          <div id="helpChatLog" class="selectable" style="flex:1;min-height:120px;overflow-y:auto;overscroll-behavior:contain;padding:10px;border-radius:12px;background:var(--surface-card-sub);border:1px solid var(--hairline);display:flex;flex-direction:column;gap:10px;"></div>
           <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
             <input id="helpChatInput" type="text" class="field-input" style="padding:8px 12px;font-size:12.5px;" placeholder="提问：我该如何使用 Ayn？" autocomplete="off" />
             <button id="helpChatSendBtn" type="button" class="btn-primary" style="padding:8px 14px;font-size:12px;flex-shrink:0;">发送</button>
@@ -857,7 +865,7 @@
   <div id="imageLightboxModal" class="overlay overlay-top hidden" role="dialog" aria-modal="true" aria-label="图片预览">
     <div class="glass-panel modal-enter img-lightbox-card">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-        <span id="imageLightboxCaption" style="font-size:12.5px;color:#cbd5e1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">图片预览（仅内存暂存，刷新后清除）</span>
+        <span id="imageLightboxCaption" style="font-size:12.5px;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">图片预览（仅内存暂存，刷新后清除）</span>
         <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
           <a id="imageLightboxDownloadBtn" href="#" download="ayn-image.png" class="btn-primary" style="padding:6px 14px;font-size:12px;text-decoration:none;">下载原图</a>
           <button id="closeImageLightboxBtn" type="button" class="btn-ghost">关闭</button>
@@ -873,7 +881,7 @@
       <div class="onboard-header" style="gap:10px;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
           <span id="taskResBadge" class="persona-badge" style="font-size:11px;">任务结果</span>
-          <span id="taskResultWinTitle" style="font-size:15px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+          <span id="taskResultWinTitle" style="font-size:15px;font-weight:700;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
           <span id="taskResultWinMeta" style="font-size:11.5px;color:var(--text-secondary);white-space:nowrap;"></span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0;">

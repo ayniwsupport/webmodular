@@ -460,7 +460,9 @@
         ,
           taskBtnReadReport: '阅读报告',
           taskReaderBodyBtn: '正文阅读 ({n} 段)',
-          taskReaderMediaBtn: '图文索引 ({n})'},
+          taskReaderMediaBtn: '图文索引 ({n})',
+          topSkinLight: '浅色翡翠',
+          topSkinAuto: '跟随系统'},
 
         'zh-TW': {
           pdfFullOverviewRunning: '背景解讀中…',
@@ -907,7 +909,9 @@
         ,
           taskBtnReadReport: '閱讀報告',
           taskReaderBodyBtn: '正文閱讀 ({n} 段)',
-          taskReaderMediaBtn: '圖文索引 ({n})'},
+          taskReaderMediaBtn: '圖文索引 ({n})',
+          topSkinLight: '淺色翡翠',
+          topSkinAuto: '跟隨系統'},
 
         'en-US': {
           pdfFullOverviewRunning: 'Analyzing…',
@@ -1355,7 +1359,9 @@
         ,
           taskBtnReadReport: 'Read Report',
           taskReaderBodyBtn: 'Article ({n} paras)',
-          taskReaderMediaBtn: 'Media Index ({n})'},
+          taskReaderMediaBtn: 'Media Index ({n})',
+          topSkinLight: 'Light Jade',
+          topSkinAuto: 'System'},
 
         'ja-JP': {
           pdfFullOverviewRunning: 'バックグラウンド解析中…',
@@ -1803,7 +1809,9 @@
         ,
           taskBtnReadReport: 'レポートを読む',
           taskReaderBodyBtn: '本文 ({n} 段落)',
-          taskReaderMediaBtn: '画像索引 ({n})'},
+          taskReaderMediaBtn: '画像索引 ({n})',
+          topSkinLight: 'ライト翡翠',
+          topSkinAuto: 'システム連動'},
 
         'ko-KR': {
           pdfFullOverviewRunning: '백그라운드 분석 중…',
@@ -2251,7 +2259,9 @@
         ,
           taskBtnReadReport: '보고서 읽기',
           taskReaderBodyBtn: '본문 읽기 ({n}단락)',
-          taskReaderMediaBtn: '이미지 색인 ({n})'},
+          taskReaderMediaBtn: '이미지 색인 ({n})',
+          topSkinLight: '라이트 비취',
+          topSkinAuto: '시스템 설정'},
 
         'fr-FR': {
           pdfFullOverviewRunning: 'Analyse en cours…',
@@ -2699,7 +2709,9 @@
         ,
           taskBtnReadReport: 'Lire le rapport',
           taskReaderBodyBtn: 'Texte ({n} par.)',
-          taskReaderMediaBtn: 'Index médias ({n})'},
+          taskReaderMediaBtn: 'Index médias ({n})',
+          topSkinLight: 'Jade clair',
+          topSkinAuto: 'Système'},
 
         'es-ES': {
           pdfFullOverviewRunning: 'Analizando…',
@@ -3147,16 +3159,35 @@
         ,
           taskBtnReadReport: 'Leer informe',
           taskReaderBodyBtn: 'Lectura ({n} párr.)',
-          taskReaderMediaBtn: 'Índice visual ({n})'}
+          taskReaderMediaBtn: 'Índice visual ({n})',
+          topSkinLight: 'Jade claro',
+          topSkinAuto: 'Sistema'}
       };
 
-      function applyThemeSkin() {
-        document.documentElement.setAttribute('data-theme', 'dark');
+      function resolveEffectiveTheme(mode) {
+        const m = (mode === 'light' || mode === 'auto' || mode === 'dark') ? mode : 'dark';
+        if (m === 'auto') {
+          const prefersDark = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          return prefersDark ? 'dark' : 'light';
+        }
+        return m;
+      }
+
+      function applyThemeSkin(mode) {
+        const chosen = (mode === 'light' || mode === 'auto' || mode === 'dark')
+          ? mode
+          : ((typeof AppState !== 'undefined' && AppState.settings && AppState.settings.theme) || 'dark');
+        const eff = resolveEffectiveTheme(chosen);
+        document.documentElement.setAttribute('data-theme', eff);
         const metaTheme = document.querySelector('meta[name="theme-color"]');
         if (metaTheme) {
-          metaTheme.setAttribute('content', '#090e15');
+          metaTheme.setAttribute('content', eff === 'light' ? '#F3F7F5' : '#090e15');
         }
-        return 'dark';
+        const sel = document.getElementById('topSkinSelect');
+        if (sel && sel.value !== chosen) {
+          sel.value = chosen;
+        }
+        return eff;
       }
 
       function getLangCode() {

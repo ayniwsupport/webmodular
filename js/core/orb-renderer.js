@@ -264,9 +264,14 @@
             58 * scale * (1 + breath + inhale + liveAudio * 0.13 + flash * 0.075)
           );
 
+          const isLightSkin = (typeof document !== 'undefined' && document.documentElement && document.documentElement.getAttribute('data-theme') === 'light');
+          const shadowCenter = isLightSkin ? 'rgba(11, 42, 31, 0.20)' : ORB_THEME.shadow.center;
+          const shadowEdge = isLightSkin ? 'rgba(11, 42, 31, 0)' : ORB_THEME.shadow.edge;
+          const glowScale = isLightSkin ? 0.55 : 1;
+
           const shadowGrad = ctx.createRadialGradient(0, baseRadius * 0.22, baseRadius * 0.4, 0, baseRadius * 0.22, baseRadius * 1.4);
-          shadowGrad.addColorStop(0, ORB_THEME.shadow.center);
-          shadowGrad.addColorStop(1, ORB_THEME.shadow.edge);
+          shadowGrad.addColorStop(0, shadowCenter);
+          shadowGrad.addColorStop(1, shadowEdge);
           ctx.fillStyle = shadowGrad;
           ctx.beginPath();
           ctx.arc(0, baseRadius * 0.22, baseRadius * 1.4, 0, Math.PI * 2);
@@ -284,7 +289,7 @@
           const ag = ORB_THEME.ambientGlow;
           const ambientAlpha = Math.min(
             1,
-            Math.max(0, ag.baseAlpha + w.listening * (ag.listenBaseAlpha + lv * ag.listenLevelGain) + flash * ag.flashGain)
+            Math.max(0, (ag.baseAlpha + w.listening * (ag.listenBaseAlpha + lv * ag.listenLevelGain) + flash * ag.flashGain) * glowScale)
           );
           const ambientGlow = ctx.createRadialGradient(0, 0, baseRadius * 0.58, 0, 0, baseRadius * 1.52);
           ambientGlow.addColorStop(0, 'rgba(' + ag.rgb + ', ' + ambientAlpha.toFixed(3) + ')');
@@ -549,12 +554,15 @@
             /* 倾听/边说边想外侧接收波纹：左右两侧弧形声波自外向内汇聚到球体 */
             const listenWaveW = Math.max(w.listening, w.blended * 0.55);
             if (listenWaveW > 0.008) {
-              const waveRgb = (w.blended > w.listening) ? '125, 211, 252' : '162, 214, 188';
+              const waveRgb = isLightSkin
+                ? ((w.blended > w.listening) ? '3, 105, 161' : '11, 127, 88')
+                : ((w.blended > w.listening) ? '125, 211, 252' : '162, 214, 188');
+              const rippleGain = isLightSkin ? 1.45 : 1;
               for (let side = -1; side <= 1; side += 2) {
                 for (let k = 0; k < 3; k++) {
                   const ph = (t * 0.85 + k / 3) % 1;
                   const rad = baseRadius * (1.34 - ph * 0.28);
-                  const a = listenWaveW * Math.sin(ph * Math.PI) * (0.2 + lv * 0.42);
+                  const a = Math.min(1, listenWaveW * Math.sin(ph * Math.PI) * (0.2 + lv * 0.42) * rippleGain);
                   const half = 0.32 + lv * 0.12;
                   const mid = side === 1 ? 0 : Math.PI;
                   ctx.beginPath();

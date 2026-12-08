@@ -61,7 +61,7 @@
         if (providerId === 'openai') {
           return (
             '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-            '<g stroke="#e2e8f0" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' +
+            '<g stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' +
             '<path d="M12 3.2A4.1 4.1 0 0 1 16.1 7.3V11.2L12.7 9.2"/>' +
             '<path d="M19.6 7.6A4.1 4.1 0 0 1 18.1 13.2L14.7 15.1V11.2"/>' +
             '<path d="M19.6 16.4A4.1 4.1 0 0 1 14 17.9L10.6 15.9L14 14"/>' +
@@ -98,7 +98,7 @@
       }
 
       function mountBrandLogosAndMeta() {
-        document.title = 'Ayn';
+        document.title = 'All you need is Ayn';
         const slots = [
           ['mainHeaderLogo', 28],
           ['workspaceHeaderLogo', 24],

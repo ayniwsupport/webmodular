@@ -1038,7 +1038,7 @@
             const isTask = (readerSelectedIntent === 'task');
             if (readerModeIconEl) {
               readerModeIconEl.innerHTML = isTask ? READER_ICON_TASK : READER_ICON_CHAT;
-              readerModeIconEl.style.color = isTask ? '#38bdf8' : '#34d399';
+              readerModeIconEl.style.color = isTask ? 'var(--sky)' : 'var(--accent)';
             }
             if (readerModeLabelEl) {
               readerModeLabelEl.textContent = isTask ? t('modeTaskShort') : t('modeChatShort');
@@ -2741,13 +2741,13 @@
               '<div class="task-section-title"><span>' + esc(t('taskSecRunning')) + '</span></div>' +
               '<div class="task-card is-running ' + (this.highlightedTaskId === r.id ? 'is-highlighted' : '') + '" data-task-card-id="' + esc(r.id) + '">' +
                 '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">' +
-                  '<span style="font-size:13.5px;font-weight:600;color:#f8fafc;line-height:1.4;">' + esc(r.title) + '</span>' +
+                  '<span style="font-size:13.5px;font-weight:600;color:var(--text-primary);line-height:1.4;">' + esc(r.title) + '</span>' +
                   '<div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">' +
                     (r.merged ? '<span class="task-tag-merged">' + esc(t('taskMergedTag')) + '</span>' : '') +
                     '<button type="button" id="taskCancelRunningBtn" class="btn-ghost btn-danger-outline" style="padding:2px 9px;font-size:11px;">' + esc(t('taskBtnCancel')) + '</button>' +
                   '</div>' +
                 '</div>' +
-                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:#7dd3fc;">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--text-sky);">' +
                   '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(r.stage || '') + '</span>' +
                   (elapsedStr ? '<span style="color:var(--text-secondary);flex-shrink:0;">' + esc(elapsedStr) + '</span>' : '') +
                 '</div>' +
@@ -2763,7 +2763,7 @@
               return (
                 '<div class="task-card is-queued">' +
                   '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-                    '<span style="font-size:13px;font-weight:500;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (idx + 1) + '. ' + esc(q.title) + '</span>' +
+                    '<span style="font-size:13px;font-weight:500;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (idx + 1) + '. ' + esc(q.title) + '</span>' +
                     '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
                       '<span class="persona-badge" style="font-size:10px;">' + esc(t('taskQueuedTag')) + '</span>' +
                       '<button type="button" class="btn-ghost" data-task-remove="' + esc(q.id) + '" style="padding:2px 8px;font-size:11px;">' + esc(t('taskBtnRemove')) + '</button>' +
@@ -2800,7 +2800,7 @@
               return (
                 '<div class="task-card ' + (isErr ? 'is-error' : '') + ' ' + (self.highlightedTaskId === c.id ? 'is-highlighted' : '') + '" data-task-card-id="' + esc(c.id) + '">' +
                   '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">' +
-                    '<span data-task-open-win="' + esc(c.id) + '" style="font-size:13.5px;font-weight:600;color:#f8fafc;line-height:1.4;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(c.title) + '</span>' +
+                    '<span data-task-open-win="' + esc(c.id) + '" style="font-size:13.5px;font-weight:600;color:var(--text-primary);line-height:1.4;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(c.title) + '</span>' +
                     '<span style="font-size:11px;color:var(--text-secondary);white-space:nowrap;flex-shrink:0;">' + esc(metaBits) + '</span>' +
                   '</div>' +
                   '<div class="task-card-summary" data-task-open-win="' + esc(c.id) + '">' +
@@ -3056,7 +3056,7 @@
           if (genImgs.length) {
             streamParts.push(
               '<article id="reader-section-gen-imgs" class="task-reader-block">' +
-                '<div style="font-size:12.5px;font-weight:600;color:#a7f3d0;">生成图片预览（仅内存暂存 · 刷新清除）</div>' +
+                '<div style="font-size:12.5px;font-weight:600;color:var(--text-mint);">生成图片预览（仅内存暂存 · 刷新清除）</div>' +
                 '<div class="task-search-img-grid">' +
                 genImgs.map(function (im, idx) {
                   return (
@@ -3081,15 +3081,15 @@
             sections.push(
               '<div id="reader-section-media" class="task-reader-stream">' +
                 '<div class="glass-soft" style="border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;">' +
-                  '<div style="font-size:12.5px;font-weight:600;color:#bae6fd;">图文索引与段落定位 (' + visualIndexItems.length + ')</div>' +
+                  '<div style="font-size:12.5px;font-weight:600;color:var(--text-sky);">图文索引与段落定位 (' + visualIndexItems.length + ')</div>' +
                   '<div class="task-media-index-grid">' +
                   visualIndexItems.map(function (vi, i) {
                     const targetBlockId = 'reader-block-' + vi.blockIndex;
                     return (
                       '<button type="button" class="task-media-index-item" data-scroll-block="' + esc(targetBlockId) + '" data-lightbox-url="' + esc(vi.url) + '" data-lightbox-cap="' + esc(vi.alt || ('配图 #' + (i + 1))) + '">' +
                         '<img class="task-media-index-thumb" src="' + esc(vi.url) + '" alt="' + esc(vi.alt || '配图') + '" />' +
-                        '<span style="font-size:11.5px;font-weight:600;color:#f1f5f9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(vi.alt || ('配图 #' + (i + 1))) + '</span>' +
-                        '<span style="font-size:10.5px;color:#6ee7b7;">定位至第 ' + (vi.blockIndex + 1) + ' 段 ↵</span>' +
+                        '<span style="font-size:11.5px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(vi.alt || ('配图 #' + (i + 1))) + '</span>' +
+                        '<span style="font-size:10.5px;color:var(--text-mint);">定位至第 ' + (vi.blockIndex + 1) + ' 段 ↵</span>' +
                       '</button>'
                     );
                   }).join('') +
@@ -3103,12 +3103,12 @@
             sections.push(
               '<div id="reader-section-sources" class="task-reader-stream">' +
                 '<div class="glass-soft" style="border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;">' +
-                  '<div style="font-size:12px;font-weight:600;color:#94a3b8;">' + esc(t('taskSourcesTitle')) + ' (' + normSources.length + ')</div>' +
+                  '<div style="font-size:12px;font-weight:600;color:var(--text-secondary);">' + esc(t('taskSourcesTitle')) + ' (' + normSources.length + ')</div>' +
                   '<div style="display:flex;flex-direction:column;gap:5px;">' +
                   normSources.map(function (ns) {
                     return (
                       '<a class="task-source-chip" style="border-radius:8px;padding:5px 10px;justify-content:flex-start;" href="' + esc(ns.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(ns.url) + '">' +
-                        '<span style="color:#64748b;">[' + ns.index + ']</span> ' +
+                        '<span style="color:var(--text-muted);">[' + ns.index + ']</span> ' +
                         '<span style="overflow:hidden;text-overflow:ellipsis;">' + esc(ns.label) + ' · ' + esc(ns.url) + '</span>' +
                       '</a>'
                     );
