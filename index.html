@@ -17,7 +17,111 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/main.css" />
+  <!-- ==================== Pre-Hydration Boot Gate (Prevents Slow-Network Unconfigured API Flash) ==================== -->
+  <script>
+    (function () {
+      var theme = 'dark';
+      try {
+        var apRaw = window.localStorage.getItem('ayn_appearance_config_v4');
+        var ap = apRaw ? JSON.parse(apRaw) : null;
+        if (ap && (ap.theme === 'light' || ap.theme === 'dark')) {
+          theme = ap.theme;
+        } else {
+          var stRaw = window.localStorage.getItem('ayn_web_settings_v5');
+          var st = stRaw ? JSON.parse(stRaw) : null;
+          if (st && st.themeSkin === 'light') theme = 'light';
+          else if (st && st.themeSkin === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+            theme = 'light';
+          }
+        }
+      } catch (e) { /* ignore storage errors */ }
+      document.documentElement.setAttribute('data-theme', theme);
+      document.documentElement.classList.add('ayn-booting');
+
+      var released = false;
+      window.__aynBootRelease = function () {
+        if (released) return;
+        released = true;
+        document.documentElement.classList.remove('ayn-booting');
+        var splash = document.getElementById('aynBootSplash');
+        if (splash) {
+          splash.classList.add('is-done');
+          setTimeout(function () {
+            if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+          }, 260);
+        }
+      };
+      // Failsafe: never block the UI forever if an external script stalls
+      setTimeout(function () {
+        if (window.__aynBootRelease) window.__aynBootRelease();
+      }, 8000);
+    })();
+  </script>
+  <style id="aynBootSplashStyle">
+    html.ayn-booting .app-shell {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    .ayn-boot-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483645;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background-color: #091016;
+      background-image:
+        radial-gradient(ellipse 72% 65% at 50% 45%, rgba(218, 232, 228, 0.24) 0%, rgba(62, 88, 92, 0.08) 50%, transparent 85%),
+        linear-gradient(180deg, #0b1319 0%, #060a0f 100%);
+      color: #EDF6F4;
+      font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      transition: opacity 0.24s ease, visibility 0.24s ease;
+    }
+    html[data-theme="light"] .ayn-boot-splash {
+      background-color: #F5F9F8;
+      background-image:
+        radial-gradient(circle at 50% 42%, rgba(20, 156, 140, 0.10) 0%, transparent 54%),
+        linear-gradient(180deg, #F5F9F8 0%, #E7F0EE 100%);
+      color: #102420;
+    }
+    .ayn-boot-splash.is-done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .ayn-boot-spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 2.5px solid rgba(45, 212, 191, 0.22);
+      border-top-color: #2DD4BF;
+      animation: aynBootSpin 0.85s linear infinite;
+    }
+    html[data-theme="light"] .ayn-boot-spinner {
+      border-color: rgba(12, 110, 92, 0.18);
+      border-top-color: #0C6E5C;
+    }
+    .ayn-boot-brand {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      color: #2DD4BF;
+    }
+    html[data-theme="light"] .ayn-boot-brand {
+      color: #0C6E5C;
+    }
+    .ayn-boot-sub {
+      font-size: 12px;
+      opacity: 0.65;
+    }
+    @keyframes aynBootSpin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
   <!-- ==================== External CDN Dependencies (PDF.js Official Mozilla Releases / npm pdfjs-dist) ==================== -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf_viewer.min.css" crossorigin="anonymous" />
   <link id="aynPdfJsWorkerSrc" rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js" crossorigin="anonymous" />
@@ -35,6 +139,13 @@
 </head>
 
 <body>
+  <!-- ==================== Instant Boot Splash (Hidden Automatically Once App Hydrates) ==================== -->
+  <div id="aynBootSplash" class="ayn-boot-splash" role="status" aria-live="polite" aria-label="Loading AYN">
+    <div class="ayn-boot-spinner" aria-hidden="true"></div>
+    <div class="ayn-boot-brand">AYN</div>
+    <div class="ayn-boot-sub">Loading workspace...</div>
+  </div>
+
   <!-- ==================== Mobile Unsupported Overlay ==================== -->
   <div id="mobileUnsupportedOverlay" class="mobile-unsupported-overlay" role="dialog" aria-modal="true" aria-label="Desktop Only">
     <div class="glass-panel mobile-unsupported-card">
@@ -163,10 +274,10 @@
 
       <div class="stage-status-wrap">
         <div class="state-pill">
-          <span id="stateDot" class="dot dot-amber"></span>
-          <span id="stateLabel">未配置 API · 无法闲聊</span>
+          <span id="stateDot" class="dot"></span>
+          <span id="stateLabel">Initializing...</span>
         </div>
-        <p id="subHint" class="sub-hint">请先配置 API 密钥后开启闲聊 · 长按闲聊按钮约 2 秒可进入或退出阅读和工作</p>
+        <p id="subHint" class="sub-hint"></p>
       </div>
 
       <!-- 前台任务卡片插槽（统一承载运行中任务及未来定时/扩展任务） -->
@@ -934,7 +1045,7 @@
   <!-- ==================== Toast 提示容器 ==================== -->
   <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
-    <script src="js/config/app-config.js"></script>
+  <script src="js/config/app-config.js"></script>
   <script src="js/config/services.js"></script>
   <script src="js/config/i18n.js"></script>
   <script src="js/core/storage.js"></script>
@@ -953,6 +1064,22 @@
   <script src="js/ui/bootstrap.js"></script>
   <script src="js/services/help-guide.js"></script>
   <script src="js/services/compliance.js"></script>
+  <script>
+    (function () {
+      function revealApp() {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            if (window.__aynBootRelease) window.__aynBootRelease();
+          });
+        });
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', revealApp, { once: true });
+      } else {
+        revealApp();
+      }
+    })();
+  </script>
 </body>
 
 </html>
