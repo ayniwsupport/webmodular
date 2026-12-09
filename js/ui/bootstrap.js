@@ -600,7 +600,7 @@
               listening: listening,
               convState: AppState.convState,
               proactivity: AppState.settings.personaFreq || 'high',
-              targetLanguage: t('llmReplyLang'), // ← 新增这一行
+              targetLanguage: t('llmReplyLang'),
               localTime: d.toLocaleTimeString(),
               localHour: d.getHours(),
               weekday: d.getDay(),

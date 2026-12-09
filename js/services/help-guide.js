@@ -20,7 +20,7 @@
             '3. 建议分别配置**对话模型（快脑）**与**任务模型（慢脑）**，点击**保存并测试连通**。',
             '',
             '## 第二步：选择对话方式与模式',
-            '- **语音聊天**：开启后直接开口说话，停顿后 Ayn 会自然回应；再次点击可暂停聊天。',
+            '- **语音聊天**：开启后直接开口说话，停顿后 Ayn 会自然回应；再次点击可暂停闲聊。',
             '- **文字静音**：全程静默文字交流，不触发语音播报，适合安静环境。',
             '- **阅读和工作**：长按约 2 秒进入或退出专注阅读与工作状态，可上传 PDF / Word / 表格 / TXT 进行阅读与划词探讨。',
             '',
@@ -290,8 +290,8 @@
             const isUser = m.role === 'user';
             const who = isUser ? (isEn ? 'You' : '我') : 'Ayn';
             const bg = isUser
-              ? 'background:rgba(52,211,153,0.16);border:1px solid rgba(52,211,153,0.32);color:#ecfdf5;align-self:flex-end;'
-              : 'background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#e2e8f0;align-self:flex-start;';
+              ? 'background:var(--accent-soft);border:1px solid var(--accent-border);color:var(--text-primary);align-self:flex-end;'
+              : 'background:var(--control-bg);border:1px solid var(--control-border);color:var(--text-primary);align-self:flex-start;';
             const bodyHtml = (!isUser && typeof UI !== 'undefined' && UI.renderMarkdown)
               ? UI.renderMarkdown(m.text)
               : ('<span style="white-space:pre-wrap;">' + UI.escapeHtml(m.text) + '</span>');

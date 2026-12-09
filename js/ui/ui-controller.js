@@ -367,8 +367,6 @@
           const code = I18N[langCode] ? langCode : 'zh-CN';
           if (persist) {
             AppState.settings = Store.saveSettings({ language: code });
-
-            // ↓ 新增以下清理逻辑
             if (typeof PersonaManager !== 'undefined') {
               PersonaManager.said = [];
               PersonaManager.pending = [];
@@ -402,7 +400,15 @@
           setAttr('netStatusPill', 'title', t('netTitle'));
           setText('topMoreBtn', t('topMoreBtn'));
           setText('topMenuLangLabel', t('topMenuLangLabel'));
-setText('topMenuNetLabel', t('topMenuNetLabel'));
+          setText('topMenuSkinLabel', t('topMenuSkinLabel'));
+          const _skinSel = document.getElementById('topSkinSelect');
+          if (_skinSel && _skinSel.options.length >= 3) {
+            _skinSel.options[0].textContent = t('topSkinDark');
+            _skinSel.options[1].textContent = t('topSkinLight');
+            _skinSel.options[2].textContent = t('topSkinAuto');
+            _skinSel.value = (AppState.settings && AppState.settings.theme) || 'dark';
+          }
+          setText('topMenuNetLabel', t('topMenuNetLabel'));
           if (typeof UI !== 'undefined' && UI.renderWorkModeUI) UI.renderWorkModeUI();
           setText('topCheckConnBtn', t('topCheckConnBtn'));
           setAttr('providerTaskPill', 'title', t('taskPillTitle'));
@@ -732,7 +738,7 @@ setText('topMenuNetLabel', t('topMenuNetLabel'));
                     '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"></polygon></svg>' +
                   '</span>' +
                   '<span class="chat-embed-title">' + safeAlt + '</span>' +
-                  '<button type="button" class="persona-bubble-btn" data-embed-activate="1" style="padding:4px 12px;font-size:11.5px;color:#a7f3d0;border-color:rgba(52,211,153,0.45);background:rgba(52,211,153,0.14);">▶ 播放视频</button>' +
+                  '<button type="button" class="persona-bubble-btn" data-embed-activate="1" style="padding:4px 12px;font-size:11.5px;color:var(--text-mint);border-color:var(--accent-border);background:var(--accent-soft);">▶ 播放视频</button>' +
                 '</div>' +
                 '<div class="chat-media-bar">' +
                   '<span class="chat-media-cap">▶ ' + safePlatform + ' · ' + safeAlt + '</span>' +
@@ -1466,10 +1472,10 @@ setText('topMenuNetLabel', t('topMenuNetLabel'));
             voiceMainBtn.classList.toggle('is-paused', !listeningOn);
             voiceMainBtn.setAttribute('aria-pressed', String(listeningOn));
             if (listeningOn) {
-              voiceMainIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.4" stroke-linecap="round"><path d="M15 5v14M9 5v14"/></svg>';
+              voiceMainIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5v14M9 5v14"/></svg>';
               voiceMainLabel.textContent = AppState.workMode ? t('voiceWorkListening') : t('masterPause');
             } else {
-              voiceMainIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#052016" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
+              voiceMainIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
               voiceMainLabel.textContent = AppState.workMode ? t('voiceWorkPaused') : t('masterStart');
             }
           }
@@ -1516,7 +1522,7 @@ if (!hasKey) {
             masterBtn.classList.add('is-locked');
             masterBtn.setAttribute('aria-pressed', 'false');
             masterIcon.innerHTML =
-              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
               '<path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>' +
               '</svg>';
             masterLabel.textContent = t('masterNeedKey');
@@ -1535,10 +1541,10 @@ if (!hasKey) {
             masterIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>';
             masterLabel.textContent = t('workModeBtn');
           } else if (listeningOn) {
-            masterIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.4" stroke-linecap="round"><path d="M15 5v14M9 5v14"/></svg>';
+            masterIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5v14M9 5v14"/></svg>';
             masterLabel.textContent = t('masterPause');
           } else {
-            masterIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#052016" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
+            masterIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
             masterLabel.textContent = t('masterStart');
           }
 
@@ -1691,9 +1697,9 @@ if (!hasKey) {
               '<div style="display:flex;flex-direction:column;gap:6px;">' +
               '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);">' +
               '<label for="obRateSlider">' + this.escapeHtml(t('obRateLabel')) + '</label>' +
-              '<span id="obRateVal" style="color:#a7f3d0;">' + rateDisplay + '</span>' +
+              '<span id="obRateVal" style="color:var(--text-mint);">' + rateDisplay + '</span>' +
               '</div>' +
-              '<input id="obRateSlider" type="range" min="0.7" max="1.4" step="0.05" value="' + AppState.settings.rate + '" style="accent-color:#34d399;" />' +
+              '<input id="obRateSlider" type="range" min="0.7" max="1.4" step="0.05" value="' + AppState.settings.rate + '" style="accent-color:var(--accent);" />' +
               '</div>' +
               '<button id="obPreviewBtn" type="button" class="btn-ghost" style="align-self:flex-start;">' + this.escapeHtml(t('obPreviewBtn', { text: sampleText })) + '</button>' +
               '</div>' +
@@ -1725,12 +1731,12 @@ if (!hasKey) {
               '</div>' +
               '<div class="glass-soft" style="border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px;">' +
               '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
-              '<span style="font-size:12.5px;color:#e2e8f0;">' + this.escapeHtml(t('obMicRealtimeLabel')) + '</span>' +
+              '<span style="font-size:12.5px;color:var(--text-primary);">' + this.escapeHtml(t('obMicRealtimeLabel')) + '</span>' +
               '<button id="obMicAuthBtn" type="button" class="btn-primary" style="padding:7px 14px;font-size:12px;">' + this.escapeHtml(t('obMicAuthBtn')) + '</button>' +
               '</div>' +
               '<div class="meter-track"><div id="obMicMeterFill" class="meter-fill"></div></div>' +
               '</div>' +
-              '<div id="obHeardBox" class="glass-soft" style="border-radius:14px;padding:13px 14px;font-size:12.5px;color:#cbd5e1;min-height:54px;display:flex;align-items:center;">' +
+              '<div id="obHeardBox" class="glass-soft" style="border-radius:14px;padding:13px 14px;font-size:12.5px;color:var(--text-primary);min-height:54px;display:flex;align-items:center;">' +
               this.escapeHtml(stt.supported ? t('obMicIdleHint') : t('obMicNoStt')) +
               '</div>';
 
@@ -1785,7 +1791,7 @@ if (!hasKey) {
             '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">' + this.escapeHtml(t('obModelHint')) + '</div>' +
             '<div class="preset-chip-wrap" id="obPresetChips" style="margin-bottom:8px;">' + presetBtns + '</div>' +
             '<input id="obModelInput" type="text" class="field-input" value="' + this.escapeHtml(cfg.model || meta.defaultModel) + '" placeholder="' + this.escapeHtml(t('obModelPlaceholder')) + '" spellcheck="false" />' +
-            '<div style="font-size:11.5px;color:var(--text-muted);margin-top:6px;">' + this.escapeHtml(t('obSlowBrainAutoHint')).replace('{model}', '<span style="color:#7dd3fc;">' + this.escapeHtml(cfg.taskModel || meta.defaultTaskModel || meta.defaultModel) + '</span>') + '</div>' +
+            '<div style="font-size:11.5px;color:var(--text-muted);margin-top:6px;">' + this.escapeHtml(t('obSlowBrainAutoHint')).replace('{model}', '<span style="color:var(--text-sky);">' + this.escapeHtml(cfg.taskModel || meta.defaultTaskModel || meta.defaultModel) + '</span>') + '</div>' +
             '</div>' +
             '<div>' +
             '<label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:5px;">' + this.escapeHtml(t('obBaseUrlLabel')) + '</label>' +
@@ -1829,21 +1835,21 @@ if (!hasKey) {
             const urlVal = document.getElementById('obBaseUrlInput').value.trim();
             const msgEl = document.getElementById('obTestConnMsg');
             if (!keyVal) {
-              msgEl.style.color = '#fde68a';
+              msgEl.style.color = 'var(--text-amber)';
               msgEl.textContent = t('msgEnterApiKey');
               return;
             }
-            msgEl.style.color = '#7dd3fc';
+            msgEl.style.color = 'var(--text-sky)';
             msgEl.textContent = t('msgVerifying');
             const res = await LLM.verify({ providerId: pId, config: { apiKey: keyVal, model: modelVal, baseUrl: urlVal } });
             if (res.ok) {
               AppState.settings = Store.saveSettings({ activeProvider: pId });
               AppState.providers = Store.saveProviderConfig(pId, { apiKey: keyVal, model: modelVal, baseUrl: urlVal });
               AppState.providerStatus = 'ok';
-              msgEl.style.color = '#6ee7b7';
+              msgEl.style.color = 'var(--text-mint)';
               msgEl.textContent = t('obConnOk', { name: meta.shortName });
             } else {
-              msgEl.style.color = '#fda4af';
+              msgEl.style.color = 'var(--text-rose)';
               msgEl.textContent = res.error || t('msgVerifyFailed');
             }
           });
@@ -1865,7 +1871,7 @@ if (!hasKey) {
               '<label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:5px;">' + this.escapeHtml(t('obStep5ConfirmLabel')) + '</label>' +
               '<input id="obLockPwdConfirmInput" type="text" class="field-input masked-pwd-input" value="' + this.escapeHtml(LockScreen.draftConfirm) + '" placeholder="' + this.escapeHtml(t('obStep5ConfirmPlaceholder')) + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" />' +
               '</div>' +
-              '<div id="obLockPwdErr" style="font-size:12px;color:#fda4af;min-height:16px;"></div>' +
+              '<div id="obLockPwdErr" style="font-size:12px;color:var(--text-rose);min-height:16px;"></div>' +
               '</div>' +
               '<div class="lock-notice">' + this.escapeHtml(t('obStep5Notice')) + '</div>';
 
@@ -1961,7 +1967,7 @@ if (!hasKey) {
                 '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
                   '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">' +
                     '<span class="dot dot-mint"></span>' +
-                    '<span style="font-size:13.5px;font-weight:600;color:#f8fafc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + self.escapeHtml(b.title) + '</span>' +
+                    '<span style="font-size:13.5px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + self.escapeHtml(b.title) + '</span>' +
                     '<span class="skill-id-pill">' + self.escapeHtml(b.tag || '默认') + '</span>' +
                     '<span class="persona-badge">' + self.escapeHtml(t('bmEnabledBadge')) + '</span>' +
                   '</div>' +
@@ -1969,7 +1975,7 @@ if (!hasKey) {
                     '<button type="button" class="btn-ghost btn-danger-outline bm-del-btn" data-bm-id="' + self.escapeHtml(b.id) + '">' + self.escapeHtml(t('bmDeleteBtn')) + '</button>' +
                   '</div>' +
                 '</div>' +
-                '<div style="font-size:11.5px;color:#93c5fd;word-break:break-all;font-family:var(--font-mono);">' + self.escapeHtml(b.url) + '</div>' +
+                '<div style="font-size:11.5px;color:var(--text-sky);word-break:break-all;font-family:var(--font-mono);">' + self.escapeHtml(b.url) + '</div>' +
                 (b.note ? ('<div style="font-size:12px;color:var(--text-secondary);">' + self.escapeHtml(b.note) + '</div>') : '') +
               '</div>'
             );
@@ -2024,7 +2030,7 @@ if (!hasKey) {
                 '<div class="vault-item ' + (isSel ? 'is-selected' : '') + '" data-skill-select="' + self.escapeHtml(s.id) + '" style="cursor:pointer;">' +
                 '<div class="skill-item-row">' +
                 '<div style="min-width:0;display:flex;flex-direction:column;gap:4px;">' +
-                '<div style="font-size:13px;font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + self.escapeHtml(s.name) + '</div>' +
+                '<div style="font-size:13px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + self.escapeHtml(s.name) + '</div>' +
                 '<div><span class="skill-id-pill">/' + self.escapeHtml(s.id) + '</span></div>' +
                 '</div>' +
                 '<label class="toggle-switch" data-skill-toggle-wrap="1" title="' + self.escapeHtml(t('srvToggleTitle')) + '">' +
@@ -2083,7 +2089,7 @@ if (!hasKey) {
           const isNew = !!this.creatingNewSkill;
           editorEl.innerHTML =
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-            '<div style="font-size:14px;font-weight:700;color:#fff;">' + (isNew ? self.escapeHtml(t('skillCreateTitle')) : self.escapeHtml(t('skillEditTitle', { name: current.name }))) + '</div>' +
+            '<div style="font-size:14px;font-weight:700;color:var(--text-primary);">' + (isNew ? self.escapeHtml(t('skillCreateTitle')) : self.escapeHtml(t('skillEditTitle', { name: current.name }))) + '</div>' +
             '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
             (isNew ? '' : '<button type="button" id="skillExportMdBtn" class="btn-ghost" style="padding:5px 11px;font-size:11.5px;">' + self.escapeHtml(t('skillExportMdBtn')) + '</button>') +
             (isNew ? '' : '<button type="button" id="skillDeleteBtn" class="btn-ghost btn-danger-outline" style="padding:5px 11px;font-size:11.5px;">' + self.escapeHtml(t('bmDeleteBtn')) + '</button>') +
@@ -2184,7 +2190,7 @@ if (!hasKey) {
               '<div class="glass-soft" style="border-radius:14px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:14px;">' +
               '<div style="min-width:0;display:flex;flex-direction:column;gap:4px;">' +
               '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-              '<span style="font-size:13.5px;font-weight:600;color:#fff;">' + self.escapeHtml(s.nameKey ? t(s.nameKey) : (s.name || s.id)) + '</span>' +
+              '<span style="font-size:13.5px;font-weight:600;color:var(--text-primary);">' + self.escapeHtml(s.nameKey ? t(s.nameKey) : (s.name || s.id)) + '</span>' +
               '<span class="skill-id-pill">' + self.escapeHtml(s.id) + '</span>' +
               '</div>' +
               '<div style="font-size:12px;color:var(--text-secondary);line-height:1.5;">' + self.escapeHtml(s.descKey ? t(s.descKey) : (s.description || '')) + '</div>' +
@@ -2235,8 +2241,8 @@ if (!hasKey) {
 
           const badge = function (locked) {
             return locked
-              ? '<span style="margin-left:6px;padding:1px 6px;border-radius:999px;font-size:10px;color:#fde68a;background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.35);">' + L.locked + '</span>'
-              : '<span style="margin-left:6px;padding:1px 6px;border-radius:999px;font-size:10px;color:var(--text-muted);background:rgba(255,255,255,0.05);">' + L.chat + '</span>';
+              ? '<span style="margin-left:6px;padding:1px 6px;border-radius:999px;font-size:10px;color:var(--text-amber);background:var(--amber-soft);border:1px solid var(--amber-border);">' + L.locked + '</span>'
+              : '<span style="margin-left:6px;padding:1px 6px;border-radius:999px;font-size:10px;color:var(--text-muted);background:var(--control-bg);">' + L.chat + '</span>';
           };
           const fields = [
             [L.nick, id.nickname, false, L.nickHint],
@@ -2249,7 +2255,7 @@ if (!hasKey) {
           const identityHtml = fields.map(function (f) {
             return '<div class="glass-soft" style="border-radius:12px;padding:10px 12px;">' +
               '<div style="color:var(--text-muted);font-size:11px;">' + f[0] + (f[1] ? badge(f[2]) : '') + '</div>' +
-              '<div style="color:' + (f[1] ? '#fff' : 'var(--text-muted)') + ';margin-top:4px;font-size:13.5px;">' + esc(f[1] || L.na) + '</div>' +
+              '<div style="color:' + (f[1] ? 'var(--text-primary)' : 'var(--text-muted)') + ';margin-top:4px;font-size:13.5px;">' + esc(f[1] || L.na) + '</div>' +
               (f[3] ? '<div style="color:var(--text-muted);font-size:10.5px;margin-top:4px;">' + f[3] + '</div>' : '') +
               '</div>';
           }).join('');
@@ -2258,14 +2264,14 @@ if (!hasKey) {
             const items = prof[pair[0]] || [];
             const chips = items.length
               ? items.map(function (item) {
-                  return '<span class="task-source-chip" style="color:#e2e8f0;gap:6px;padding:4px 10px;">' +
+                  return '<span class="task-source-chip" style="color:var(--text-primary);gap:6px;padding:4px 10px;">' +
                     '<span>' + esc(item.text) + '</span>' +
-                    '<button type="button" data-del-profile-cat="' + esc(pair[0]) + '" data-del-profile-id="' + esc(item.id) + '" style="color:#fda4af;font-weight:700;padding:0 2px;" title="' + L.remove + '">×</button>' +
+                    '<button type="button" data-del-profile-cat="' + esc(pair[0]) + '" data-del-profile-id="' + esc(item.id) + '" style="color:var(--text-rose);font-weight:700;padding:0 2px;" title="' + L.remove + '">×</button>' +
                     '</span>';
                 }).join('')
               : '<span style="font-size:12px;color:var(--text-muted);">' + L.emptyCat + '</span>';
             return '<div style="display:flex;flex-direction:column;gap:8px;">' +
-              '<div style="font-size:12px;color:#6ee7b7;font-weight:600;">' + pair[1] + ' · ' + items.length + '</div>' +
+              '<div style="font-size:12px;color:var(--text-mint);font-weight:600;">' + pair[1] + ' · ' + items.length + '</div>' +
               '<div style="display:flex;flex-wrap:wrap;gap:6px;">' + chips + '</div></div>';
           }).join('');
 
@@ -2274,14 +2280,14 @@ if (!hasKey) {
           cardEl.innerHTML =
             '<div style="display:flex;flex-direction:column;gap:6px;">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-            '<span style="font-size:15px;font-weight:700;color:#fff;">' + L.title + '</span>' +
+            '<span style="font-size:15px;font-weight:700;color:var(--text-primary);">' + L.title + '</span>' +
             '<span style="font-size:11.5px;color:var(--text-muted);">' + L.progress + ' ' + known + ' / ' + fields.length + '</span></div>' +
             '<div style="font-size:12px;color:var(--text-secondary);line-height:1.6;">' + L.sub + '</div></div>' +
             '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;">' + identityHtml + '</div>' +
             '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">' + catsHtml + '</div>' +
             '<div class="glass-soft" style="border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;">' +
             '<div style="font-size:11px;color:var(--text-muted);">' + L.summary + '</div>' +
-            '<div style="font-size:12.5px;color:' + (prof.summary ? '#e2e8f0' : 'var(--text-muted)') + ';line-height:1.6;">' + esc(prof.summary || L.noSummary) + '</div></div>' +
+            '<div style="font-size:12.5px;color:' + (prof.summary ? 'var(--text-primary)' : 'var(--text-muted)') + ';line-height:1.6;">' + esc(prof.summary || L.noSummary) + '</div></div>' +
             '<div style="font-size:11px;color:var(--text-muted);">' + L.updated + '：' + esc(updatedText) + '</div>';
 
           cardEl.querySelectorAll('[data-del-profile-id]').forEach(function (btn) {
@@ -2354,7 +2360,7 @@ if (!hasKey) {
             return (
               '<button type="button" class="vault-item ' + (m.id === AppState.selectedMemoryId ? 'is-selected' : '') + '" data-mem-id="' + self.escapeHtml(m.id) + '">' +
               '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
-              '<span style="font-size:13px;font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + self.escapeHtml(m.title) + '</span>' +
+              '<span style="font-size:13px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + self.escapeHtml(m.title) + '</span>' +
               '<span class="persona-badge" style="font-size:10px;padding:1px 7px;">' + self.escapeHtml(m.topic || t('defaultTopic')) + '</span>' +
               '</div>' +
               '<div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text-muted);">' +
@@ -2381,12 +2387,12 @@ if (!hasKey) {
 
           const todosHtml = (card.todos && card.todos.length)
             ? '<div style="display:flex;flex-direction:column;gap:8px;">' +
-            '<div style="font-size:12px;font-weight:600;color:#fde68a;">' + this.escapeHtml(t('vaultTodos')) + '</div>' +
+            '<div style="font-size:12px;font-weight:600;color:var(--text-amber);">' + this.escapeHtml(t('vaultTodos')) + '</div>' +
             '<div style="display:flex;flex-direction:column;gap:6px;">' +
             card.todos.map(function (td) {
               return (
-                '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:' + (td.done ? 'var(--text-muted)' : '#e2e8f0') + ';text-decoration:' + (td.done ? 'line-through' : 'none') + ';cursor:pointer;">' +
-                '<input type="checkbox" data-todo-id="' + self.escapeHtml(td.id) + '" ' + (td.done ? 'checked' : '') + ' style="accent-color:#34d399;" />' +
+                '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:' + (td.done ? 'var(--text-muted)' : 'var(--text-primary)') + ';text-decoration:' + (td.done ? 'line-through' : 'none') + ';cursor:pointer;">' +
+                '<input type="checkbox" data-todo-id="' + self.escapeHtml(td.id) + '" ' + (td.done ? 'checked' : '') + ' style="accent-color:var(--accent);" />' +
                 '<span>' + self.escapeHtml(td.text) + '</span>' +
                 '</label>'
               );
@@ -2416,9 +2422,9 @@ if (!hasKey) {
           });
 
           const archivedTasksHtml = archivedTaskList.length
-            ? '<div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid rgba(255,255,255,0.08);padding-top:12px;">' +
+            ? '<div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--hairline);padding-top:12px;">' +
               '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-              '<span style="font-size:12px;font-weight:600;color:#6ee7b7;">' + this.escapeHtml(t('vaultArchivedTasksTitle')) + ' (' + archivedTaskList.length + ')</span>' +
+              '<span style="font-size:12px;font-weight:600;color:var(--text-mint);">' + this.escapeHtml(t('vaultArchivedTasksTitle')) + ' (' + archivedTaskList.length + ')</span>' +
               '<span class="persona-badge" style="font-size:10px;">' + this.escapeHtml(t('vaultArchivedTaskBadge')) + '</span>' +
               '</div>' +
               archivedTaskList.map(function (tk) {
@@ -2430,14 +2436,14 @@ if (!hasKey) {
                   : '';
                 const srcs = Array.isArray(tk.sources) ? tk.sources : [];
                 const srcsHtml = srcs.length
-                  ? '<div style="margin-top:4px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.07);display:flex;flex-direction:column;gap:4px;">' +
-                    '<div style="font-size:11px;font-weight:600;color:#94a3b8;">' + self.escapeHtml(t('taskSourcesTitle')) + ' (' + srcs.length + ')</div>' +
+                  ? '<div style="margin-top:4px;padding-top:6px;border-top:1px solid var(--hairline);display:flex;flex-direction:column;gap:4px;">' +
+                    '<div style="font-size:11px;font-weight:600;color:var(--text-secondary);">' + self.escapeHtml(t('taskSourcesTitle')) + ' (' + srcs.length + ')</div>' +
                     srcs.map(function (s, idx) {
                       const u = typeof s === 'string' ? s : s.url;
                       const label = (typeof s === 'object' && s.title) ? s.title : u.replace(/^https?:\/\//, '');
                       return (
                         '<a class="task-source-chip" style="border-radius:8px;padding:4px 8px;justify-content:flex-start;" href="' + self.escapeHtml(u) + '" target="_blank" rel="noopener noreferrer" title="' + self.escapeHtml(u) + '">' +
-                        '<span style="color:#64748b;">[' + (idx + 1) + ']</span> ' +
+                        '<span style="color:var(--text-muted);">[' + (idx + 1) + ']</span> ' +
                         '<span style="overflow:hidden;text-overflow:ellipsis;">' + self.escapeHtml(label) + ' · ' + self.escapeHtml(u) + '</span>' +
                         '</a>'
                       );
@@ -2448,11 +2454,11 @@ if (!hasKey) {
                 return (
                   '<div class="task-card ' + (isErr ? 'is-error' : '') + '" data-vault-archived-task="' + self.escapeHtml(tk.id) + '">' +
                   '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-                  '<span style="font-size:13.5px;font-weight:600;color:#fff;">' + self.escapeHtml(tk.title) + '</span>' +
-                  '<span style="font-size:11px;color:' + (isErr ? '#fda4af' : '#6ee7b7') + ';">' + self.escapeHtml(statusText) + '</span>' +
+                  '<span style="font-size:13.5px;font-weight:600;color:var(--text-primary);">' + self.escapeHtml(tk.title) + '</span>' +
+                  '<span style="font-size:11px;color:' + (isErr ? 'var(--text-rose)' : 'var(--text-mint)') + ';">' + self.escapeHtml(statusText) + '</span>' +
                   '</div>' +
                   queryLine +
-                  '<div class="md-content" style="font-size:12.5px;color:#e2e8f0;line-height:1.6;">' + self.renderMarkdown(tk.result || '') + '</div>' +
+                  '<div class="md-content" style="font-size:12.5px;color:var(--text-primary);line-height:1.6;">' + self.renderMarkdown(tk.result || '') + '</div>' +
                   srcsHtml +
                   '</div>'
                 );
@@ -2469,7 +2475,7 @@ if (!hasKey) {
             return (
               '<div style="font-size:12.5px;line-height:1.6;">' +
               '<span style="font-weight:600;color:' + (tr.role === 'user' ? 'var(--accent)' : 'var(--sky)') + ';">' + self.escapeHtml(tr.role === 'user' ? t('roleMe') : t('roleAyn')) + '：</span>' +
-              (tr.role === 'user' ? ('<span style="color:#cbd5e1;white-space:pre-wrap;">' + self.escapeHtml(tr.text) + '</span>') : ('<div class="md-content" style="color:#cbd5e1;margin-top:2px;">' + self.renderMarkdown(tr.text) + '</div>')) +
+              (tr.role === 'user' ? ('<span style="color:var(--text-primary);white-space:pre-wrap;">' + self.escapeHtml(tr.text) + '</span>') : ('<div class="md-content" style="color:var(--text-primary);margin-top:2px;">' + self.renderMarkdown(tr.text) + '</div>')) +
               refBadge +
               '</div>'
             );
@@ -2478,18 +2484,18 @@ if (!hasKey) {
           detailEl.innerHTML =
             '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">' +
             '<div>' +
-            '<h3 style="font-size:17px;font-weight:700;color:#fff;">' + this.escapeHtml(card.title) + '</h3>' +
+            '<h3 style="font-size:17px;font-weight:700;color:var(--text-primary);">' + this.escapeHtml(card.title) + '</h3>' +
             '<div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">' + this.escapeHtml(card.topic || t('defaultTopic')) + ' · ' + fullTime + '</div>' +
             '</div>' +
             '<button type="button" id="vaultDeleteCardBtn" class="btn-ghost btn-danger-outline">' + this.escapeHtml(t('vaultDeleteBtn')) + '</button>' +
             '</div>' +
             '<div style="display:flex;flex-direction:column;gap:8px;">' +
-            '<div style="font-size:12px;font-weight:600;color:#a7f3d0;">' + this.escapeHtml(t('vaultCorePoints')) + '</div>' +
-            '<ul style="padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:13px;color:#e2e8f0;line-height:1.55;">' + pointsHtml + '</ul>' +
+            '<div style="font-size:12px;font-weight:600;color:var(--text-mint);">' + this.escapeHtml(t('vaultCorePoints')) + '</div>' +
+            '<ul style="padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--text-primary);line-height:1.55;">' + pointsHtml + '</ul>' +
             '</div>' +
             todosHtml +
             archivedTasksHtml +
-            '<div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid rgba(255,255,255,0.08);padding-top:12px;">' +
+            '<div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--hairline);padding-top:12px;">' +
             '<div style="font-size:12px;font-weight:600;color:var(--text-secondary);">' + this.escapeHtml(t('vaultTranscript')) + '</div>' +
             '<div style="display:flex;flex-direction:column;gap:8px;">' + transcriptHtml + '</div>' +
             '</div>';
@@ -2774,7 +2780,7 @@ if (!hasKey) {
                 '<button type="button" class="summary-pdf-tag" data-summary-open-pdf="' + self.escapeHtml(turn.pdfDocId) + '">' +
                 '<span class="summary-pdf-pill">PDF</span>' +
                 '<span>' + self.escapeHtml(labelName + charsTag) + '</span>' +
-                '<span style="font-size:11px;color:#7dd3fc;">↗ 重新打开阅读器</span>' +
+                '<span style="font-size:11px;color:var(--text-sky);">↗ 重新打开阅读器</span>' +
                 '</button>' +
                 '<span style="font-size:10.5px;color:var(--text-muted);padding:0 4px;">' + self.escapeHtml(t('roleMe')) + ' · ' + timeStr + '</span>' +
                 '</div>'
@@ -2846,6 +2852,29 @@ if (!hasKey) {
           document.getElementById('topLangSelect').addEventListener('change', onLanguageChange);
           document.getElementById('welcomeLangSelect').addEventListener('change', onLanguageChange);
           document.getElementById('wsLangSelect').addEventListener('change', onLanguageChange);
+
+          const skinSelectEl = document.getElementById('topSkinSelect');
+          if (skinSelectEl) {
+            skinSelectEl.value = (AppState.settings && AppState.settings.theme) || 'dark';
+            skinSelectEl.addEventListener('change', function (e) {
+              const val = (e.target.value === 'light' || e.target.value === 'auto') ? e.target.value : 'dark';
+              AppState.settings = Store.saveSettings({ theme: val });
+              applyThemeSkin(val);
+            });
+          }
+          if (typeof window !== 'undefined' && window.matchMedia) {
+            const _sysThemeMq = window.matchMedia('(prefers-color-scheme: dark)');
+            const _onSysThemeChange = function () {
+              if (AppState.settings && AppState.settings.theme === 'auto') {
+                applyThemeSkin('auto');
+              }
+            };
+            if (typeof _sysThemeMq.addEventListener === 'function') {
+              _sysThemeMq.addEventListener('change', _onSysThemeChange);
+            } else if (typeof _sysThemeMq.addListener === 'function') {
+              _sysThemeMq.addListener(_onSysThemeChange);
+            }
+          }
 
           document.getElementById('welcomeStartBtn').addEventListener('click', function () { self.openOnboarding(true); });
           const unlockForm = document.getElementById('lockUnlockForm');
@@ -3312,7 +3341,7 @@ const moreBtn = document.getElementById('topMoreBtn');
             const isTask = (selectedCapsuleIntent === 'task');
             if (textModeIconEl) {
               textModeIconEl.innerHTML = isTask ? ICON_TASK_SVG : ICON_CHAT_SVG;
-              textModeIconEl.style.color = isTask ? '#38bdf8' : '#34d399';
+              textModeIconEl.style.color = isTask ? 'var(--sky)' : 'var(--accent)';
             }
             if (textWorkLabelEl) {
               textWorkLabelEl.textContent = isTask ? t('modeTaskShort') : t('modeChatShort');
@@ -3895,7 +3924,7 @@ const moreBtn = document.getElementById('topMoreBtn');
             self.renderModelTab();
             self.renderStatusPills();
             const msgEl = document.getElementById('msSaveMsg');
-            msgEl.style.color = keyVal ? '#6ee7b7' : '#fde68a';
+            msgEl.style.color = keyVal ? 'var(--text-mint)' : 'var(--text-amber)';
             msgEl.textContent = keyVal ? t('msgSavedLocal') : t('msgClearedKey');
           });
 
@@ -3912,12 +3941,12 @@ const moreBtn = document.getElementById('topMoreBtn');
               AppState.providerStatus = 'unconfigured';
               Conversation.enforceApiKeyGate();
               self.renderModelTab();
-              msgEl.style.color = '#fde68a';
+              msgEl.style.color = 'var(--text-amber)';
               msgEl.textContent = t('msgEnterApiKey');
               return;
             }
 
-            msgEl.style.color = '#7dd3fc';
+            msgEl.style.color = 'var(--text-sky)';
             msgEl.textContent = t('msgVerifying');
             const res = await self.verifyActiveProvider({ apiKey: keyVal, model: modelVal, taskModel: taskModelVal, baseUrl: urlVal });
             if (res.ok) {
@@ -3925,14 +3954,14 @@ const moreBtn = document.getElementById('topMoreBtn');
               Conversation.enforceApiKeyGate();
               self.renderModelTab();
               self.renderStatusPills();
-              msgEl.style.color = '#6ee7b7';
+              msgEl.style.color = 'var(--text-mint)';
               const timingInfo = (res.fastMs && res.slowMs)
                 ? t('verifyDualTiming', { fast: res.fastMs, slow: res.slowMs })
                 : '';
               msgEl.textContent = t('msgVerifiedSaved') + timingInfo;
               self.toast(t('toastModelConnected', { name: PROVIDERS_META[pId].shortName }), 'success');
             } else {
-              msgEl.style.color = '#fda4af';
+              msgEl.style.color = 'var(--text-rose)';
               msgEl.textContent = res.error || t('msgVerifyFailed');
             }
           });
@@ -3946,7 +3975,7 @@ const moreBtn = document.getElementById('topMoreBtn');
             self.renderModelTab();
             self.renderStatusPills();
             const msgEl = document.getElementById('msSaveMsg');
-            msgEl.style.color = '#fde68a';
+            msgEl.style.color = 'var(--text-amber)';
             msgEl.textContent = t('msgClearedAndStopped');
             self.toast(t('toastKeyCleared'), 'warn');
           });
