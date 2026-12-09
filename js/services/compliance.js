@@ -5,7 +5,7 @@
        * ============================================================================ */
       (function initComplianceModule() {
         const SUPPORT_EMAIL = 'ayniwsupport@gmail.com';
-        const PRICE_USD = '$20 USD';
+        const PRICE_USD = '$0 USD';
         const DOCS = {
           pricing: [
             '<h3>Ayn Lifetime License — One-Time Purchase (' + PRICE_USD + ')</h3>',
