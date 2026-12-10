@@ -3,7 +3,7 @@
 /* ============================================================================
        * 0. 发布总开关（发布上线前改为 false 即可隐藏所有调试入口）
        * ============================================================================ */
-      const DEBUG_MODE = false;
+      const DEBUG_MODE = true;
       const AYN_RELEASE_VERSION = 'ayn_v2_34';
       const AYN_RELEASE_DATE = '2026-12-02';
       window.AYN_VERSION = Object.freeze({ version: 'ayn_v2_34', date: '2026-12-08' });

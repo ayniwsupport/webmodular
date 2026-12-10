@@ -185,8 +185,31 @@
 
       const StageTaskSlot = {
         completedPopupTaskId: '',
+        activeScheduleCard: null,
+        scheduleAutoHideTimer: 0,
         dismissedIds: new Set(),
         lastRenderedSig: '',
+
+        notifySchedule: function (item, reason) {
+          if (!item || !item.id) return;
+          clearTimeout(this.scheduleAutoHideTimer);
+          this.activeScheduleCard = { item: item, reason: reason || 'created', shownAt: Date.now() };
+          this.lastRenderedSig = '';
+          this.sync(Date.now());
+          const self = this;
+          this.scheduleAutoHideTimer = setTimeout(function () {
+            if (self.activeScheduleCard && self.activeScheduleCard.item && self.activeScheduleCard.item.id === item.id) {
+              self.dismissSchedule();
+            }
+          }, 22000);
+        },
+
+        dismissSchedule: function () {
+          clearTimeout(this.scheduleAutoHideTimer);
+          this.activeScheduleCard = null;
+          this.lastRenderedSig = '';
+          this.sync(Date.now());
+        },
 
         notifyCompleted: function (task) {
           if (!task || !task.id) return;
@@ -271,7 +294,46 @@
             slot.innerHTML = '';
           };
 
-          if (locked || obOpen || archiving || !this.completedPopupTaskId) {
+          if (locked || obOpen || archiving) {
+            hideCard(this);
+            return;
+          }
+
+          if (this.activeScheduleCard && this.activeScheduleCard.item) {
+            const sc = this.activeScheduleCard.item;
+            const rsn = this.activeScheduleCard.reason;
+            const badgeLabel = rsn === 'triggered' ? '定时任务已执行' : (rsn === 'due' ? '日程到点' : (rsn === 'upcoming' ? '即将到来' : (sc.kind === 'cron' ? '定时任务已建立' : '日程已记录')));
+            const timeMeta = sc.kind === 'cron'
+              ? ((sc.recurrence === 'weekdays' ? '交易日 ' : (sc.recurrence === 'interval' ? ('每 ' + sc.intervalMin + 'm') : '每日 ')) + (sc.recurrence === 'interval' ? '' : (sc.timeOfDay || '')))
+              : (sc.dueAt ? new Date(sc.dueAt).toLocaleString(getLangConfig().locale, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
+            const vm = {
+              id: sc.id,
+              kind: 'schedule',
+              accent: (rsn === 'due' || rsn === 'upcoming') ? 'amber' : 'mint',
+              badgeText: badgeLabel,
+              metaText: timeMeta,
+              title: sc.title || '日程提醒',
+              summaryText: sc.lastResult || (sc.kind === 'cron' ? '将在设定时间自动执行并在右侧推送结果。' : '点击可打开工作台查看或管理全部日程。'),
+              cancellable: true,
+              cancelLabel: '关闭',
+              onOpen: function () {
+                StageTaskSlot.dismissSchedule();
+                if (typeof UI !== 'undefined' && UI.openWorkspace) UI.openWorkspace('schedule');
+              },
+              onCancel: function () {
+                StageTaskSlot.dismissSchedule();
+              }
+            };
+            const sSig = 'sched||' + vm.id + '||' + vm.badgeText + '||' + vm.summaryText;
+            slot.classList.remove('hidden');
+            if (sSig !== this.lastRenderedSig || !slot.querySelector('.stage-task-card')) {
+              this.lastRenderedSig = sSig;
+              AynComponentSystem.renderInto(slot, 'StageTaskCard', vm);
+            }
+            return;
+          }
+
+          if (!this.completedPopupTaskId) {
             hideCard(this);
             return;
           }
@@ -326,7 +388,33 @@
       };
 
       const UI = {
+        applySavedThemeOnBoot: function () {
+          const savedTheme = (typeof AppState !== 'undefined' && AppState.settings && AppState.settings.theme) || 'dark';
+          const applyEffective = function (effective) {
+            if (effective === 'mono') {
+              document.documentElement.setAttribute('data-theme', 'mono');
+              if (document.body) document.body.setAttribute('data-theme', 'mono');
+            } else if (effective === 'light') {
+              document.documentElement.setAttribute('data-theme', 'light');
+              if (document.body) document.body.setAttribute('data-theme', 'light');
+            } else {
+              document.documentElement.setAttribute('data-theme', 'dark');
+              if (document.body) document.body.setAttribute('data-theme', 'dark');
+            }
+          };
+          if (savedTheme === 'auto') {
+            const prefersDark = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            applyEffective(prefersDark ? 'dark' : 'light');
+          } else {
+            applyEffective(savedTheme);
+          }
+          const sel = document.getElementById('topSkinSelect');
+          if (sel) sel.value = savedTheme;
+        },
+
         init: function () {
+          this.applySavedThemeOnBoot();
+          
           this.populateLanguageSelectors();
           this.applyDebugMode();
           this.loadVoices();
@@ -335,6 +423,9 @@
           }
           this.bindEvents();
           this.applyLanguage(getLangCode(), false);
+          if (typeof this.ensureScheduleWorkbenchTab === 'function') this.ensureScheduleWorkbenchTab();
+          if (typeof ReadingWritingStudio !== 'undefined') ReadingWritingStudio.mount();
+          setTimeout(function () { if (typeof orb !== 'undefined' && orb && orb.resize) orb.resize(); }, 60);
         },
 
         applyDebugMode: function () {
@@ -873,9 +964,7 @@
               ev.stopPropagation();
               const src = img.getAttribute('data-bubble-preview-img') || img.getAttribute('src') || '';
               const alt = img.getAttribute('data-bubble-preview-alt') || img.getAttribute('alt') || '';
-              if (src && typeof TransientImageStore !== 'undefined' && TransientImageStore.openLightbox) {
-                TransientImageStore.openLightbox(src, alt);
-              }
+              /* click-to-zoom disabled */
             });
             img.addEventListener('error', function () {
               const card = img.closest('.chat-media-card');
@@ -1391,8 +1480,9 @@
             stageUploadBtn.style.top = '';
             stageUploadBtn.style.transform = '';
             if (isTextModeNow && capsuleEl) {
-              if (stageUploadBtn.parentElement !== capsuleEl || capsuleEl.firstElementChild !== stageUploadBtn) {
-                capsuleEl.insertBefore(stageUploadBtn, capsuleEl.firstElementChild);
+              const targetSlot = capsuleEl.querySelector('.composer-actions-left') || capsuleEl;
+              if (stageUploadBtn.parentElement !== targetSlot) {
+                targetSlot.appendChild(stageUploadBtn);
               }
             } else if (isVoiceModeNow && voiceWrapEl && voiceMainBtnEl) {
               if (stageUploadBtn.parentElement !== voiceWrapEl || stageUploadBtn.previousElementSibling !== voiceMainBtnEl) {
@@ -1449,8 +1539,9 @@
             uploadBtnEl.style.top = '';
             uploadBtnEl.style.transform = '';
             if (isTextLocked && capsuleEl) {
-              if (uploadBtnEl.parentElement !== capsuleEl || capsuleEl.firstElementChild !== uploadBtnEl) {
-                capsuleEl.insertBefore(uploadBtnEl, capsuleEl.firstElementChild);
+              const targetSlot = capsuleEl.querySelector('.composer-actions-left') || capsuleEl;
+              if (uploadBtnEl.parentElement !== targetSlot) {
+                targetSlot.appendChild(uploadBtnEl);
               }
             } else if (isVoiceLocked && voiceWrap && voiceMainBtn) {
               if (uploadBtnEl.parentElement !== voiceWrap || uploadBtnEl.previousElementSibling !== voiceMainBtn) {
@@ -1896,13 +1987,42 @@ if (!hasKey) {
           document.getElementById('workspaceModal').classList.add('hidden');
         },
 
+        syncWorkspaceHeaderMeta: function (tab) {
+          const wsHeader = document.querySelector('#workspaceModal .ws-header');
+          if (!wsHeader) return;
+          let metaBox = document.getElementById('wsHeaderContextMeta');
+          if (!metaBox) {
+            metaBox = document.createElement('div');
+            metaBox.id = 'wsHeaderContextMeta';
+            metaBox.className = 'ws-header-context-meta';
+            const left = wsHeader.querySelector('.ws-header-left') || wsHeader.firstElementChild;
+            if (left) left.appendChild(metaBox);
+          }
+          const map = {
+            vault: { title: '记忆资料库', sub: '本地存储的对话摘要、待办与归档报告' },
+            schedule: { title: '日常与生活', sub: '日程提醒与自动化定时任务总览' },
+            skills: { title: '系统技能配置', sub: '内置能力与执行规范设置' },
+            bookmarks: { title: '智能书签', sub: '常用参考资料与多行笔记收藏' },
+            services: { title: '扩展服务', sub: '实时数据与工具能力开关' },
+            voice: { title: '个性与用户档案', sub: '交互风格、语音参数与本地记忆画像' },
+            model: { title: '模型与密钥', sub: 'BYOK 多模型提供商与双脑配置' },
+            logs: { title: '运行日志', sub: '本地调试与状态追踪' }
+          };
+          const info = map[tab] || map.vault;
+          metaBox.innerHTML =
+            '<span class="ws-header-divider">/</span>' +
+            '<span class="ws-header-section-title">' + this.escapeHtml(info.title) + '</span>' +
+            '<span class="ws-header-section-sub">' + this.escapeHtml(info.sub) + '</span>';
+        },
+
         switchWorkspaceTab: function (tabName) {
           const tab = (tabName === 'logs' && !DEBUG_MODE) ? 'vault' : tabName;
           AppState.activeWorkspaceTab = tab;
+          this.syncWorkspaceHeaderMeta(tab);
           document.querySelectorAll('.ws-tab').forEach(function (btn) {
             btn.classList.toggle('is-active', btn.dataset.tab === tab);
           });
-          ['vault', 'skills', 'bookmarks', 'services', 'voice', 'model', 'logs'].forEach(function (id) {
+          ['vault', 'schedule', 'skills', 'bookmarks', 'services', 'voice', 'model', 'logs'].forEach(function (id) {
             const sec = document.getElementById('tab-' + id);
             if (sec) {
               sec.classList.toggle('hidden', id !== tab);
@@ -1910,6 +2030,7 @@ if (!hasKey) {
             }
           });
           if (tab === 'vault') this.renderVaultTab();
+          if (tab === 'schedule' && typeof this.renderScheduleTab === 'function') this.renderScheduleTab();
           if (tab === 'skills') this.renderSkillsTab();
           if (tab === 'bookmarks') this.renderBookmarksTab();
           if (tab === 'services') this.renderServicesTab();
@@ -1976,7 +2097,7 @@ if (!hasKey) {
                   '</div>' +
                 '</div>' +
                 '<div style="font-size:11.5px;color:var(--text-sky);word-break:break-all;font-family:var(--font-mono);">' + self.escapeHtml(b.url) + '</div>' +
-                (b.note ? ('<div style="font-size:12px;color:var(--text-secondary);">' + self.escapeHtml(b.note) + '</div>') : '') +
+                (b.note ? ('<div class="bm-note-multiline" style="font-size:12.5px;line-height:1.6;color:var(--text-secondary);white-space:pre-wrap;word-break:break-word;">' + self.escapeHtml(b.note) + '</div>') : '') +
               '</div>'
             );
           }).join('');
@@ -1992,6 +2113,11 @@ if (!hasKey) {
 
                 renderSkillsTab: function () {
           const self = this;
+          const _newSkillBtn = document.getElementById('skillNewBtn');
+          if (_newSkillBtn) _newSkillBtn.classList.add('hidden');
+          const _impSkillBtn = document.getElementById('skillImportBtn');
+          if (_impSkillBtn) _impSkillBtn.classList.add('hidden');
+          self.creatingNewSkill = false;
           const listEl = document.getElementById('skillList');
           const searchEl = document.getElementById('skillSearchInput');
           if (!listEl || typeof SkillStore === 'undefined') return;
@@ -2086,14 +2212,15 @@ if (!hasKey) {
             return;
           }
 
-          const isNew = !!this.creatingNewSkill;
           editorEl.innerHTML =
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-            '<div style="font-size:14px;font-weight:700;color:var(--text-primary);">' + (isNew ? self.escapeHtml(t('skillCreateTitle')) : self.escapeHtml(t('skillEditTitle', { name: current.name }))) + '</div>' +
             '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-            (isNew ? '' : '<button type="button" id="skillExportMdBtn" class="btn-ghost" style="padding:5px 11px;font-size:11.5px;">' + self.escapeHtml(t('skillExportMdBtn')) + '</button>') +
-            (isNew ? '' : '<button type="button" id="skillDeleteBtn" class="btn-ghost btn-danger-outline" style="padding:5px 11px;font-size:11.5px;">' + self.escapeHtml(t('bmDeleteBtn')) + '</button>') +
-            '<button type="button" id="skillSaveBtn" class="btn-primary" style="padding:6px 15px;font-size:12px;">' + self.escapeHtml(t('skillSaveBtn')) + '</button>' +
+            '<span style="font-size:14.5px;font-weight:700;color:var(--text-primary);">' + self.escapeHtml(current.name) + '</span>' +
+            '<span class="skill-id-pill">系统内置技能</span>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+            '<button type="button" id="skillExportMdBtn" class="btn-ghost" style="padding:5px 11px;font-size:12px;">' + self.escapeHtml(t('skillExportMdBtn')) + '</button>' +
+            '<button type="button" id="skillSaveBtn" class="btn-primary" style="padding:6px 15px;font-size:12.5px;">保存配置</button>' +
             '</div>' +
             '</div>' +
             '<div class="dual-field-row">' +
@@ -2103,7 +2230,7 @@ if (!hasKey) {
             '</div>' +
             '<div style="display:flex;flex-direction:column;gap:5px;">' +
             '<label for="skillIdInput" style="font-size:11.5px;color:var(--text-secondary);">' + self.escapeHtml(t('skillIdLabel')) + '</label>' +
-            '<input id="skillIdInput" type="text" class="field-input" placeholder="' + self.escapeHtml(t('skillIdPlaceholder')) + '" value="' + self.escapeHtml(current.id) + '" spellcheck="false" />' +
+            '<input id="skillIdInput" type="text" class="field-input" readonly value="' + self.escapeHtml(current.id) + '" spellcheck="false" />' +
             '</div>' +
             '</div>' +
             '<div style="display:flex;flex-direction:column;gap:5px;">' +
@@ -2855,11 +2982,32 @@ if (!hasKey) {
 
           const skinSelectEl = document.getElementById('topSkinSelect');
           if (skinSelectEl) {
+            if (!Array.from(skinSelectEl.options || []).some(function (o) { return o.value === 'mono'; })) {
+              const monoOpt = document.createElement('option');
+              monoOpt.value = 'mono';
+              monoOpt.textContent = '纯黑白排版 (Mono)';
+              skinSelectEl.appendChild(monoOpt);
+            }
             skinSelectEl.value = (AppState.settings && AppState.settings.theme) || 'dark';
             skinSelectEl.addEventListener('change', function (e) {
-              const val = (e.target.value === 'light' || e.target.value === 'auto') ? e.target.value : 'dark';
+              const v = e.target.value;
+              const val = (v === 'light' || v === 'mono' || v === 'auto') ? v : 'dark';
               AppState.settings = Store.saveSettings({ theme: val });
-              applyThemeSkin(val);
+              const targetTheme = (val === 'auto')
+                ? ((typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light')
+                : val;
+              document.documentElement.setAttribute('data-theme', targetTheme);
+              if (document.body) document.body.setAttribute('data-theme', targetTheme);
+                  self.renderStateUI();
+              self.renderVoiceAndPersonaTab();
+              self.renderProfileCard();
+              self.renderModelTab();
+              if (typeof ReadingWritingStudio !== 'undefined' && ReadingWritingStudio.isOpen()) {
+                ReadingWritingStudio.render();
+              }
+              if (typeof TaskBrain !== 'undefined' && TaskBrain.renderUI) {
+                TaskBrain.renderUI();
+              }
             });
           }
           if (typeof window !== 'undefined' && window.matchMedia) {
@@ -3274,7 +3422,9 @@ const moreBtn = document.getElementById('topMoreBtn');
                 vmTriggered = true;
                 vmTimer = 0;
                 clearVm(true);
-                if (typeof UI !== 'undefined' && UI.setWorkMode) {
+                if (typeof ReadingWritingStudio !== 'undefined') {
+                  ReadingWritingStudio.toggle();
+                } else if (typeof UI !== 'undefined' && UI.setWorkMode) {
                   UI.setWorkMode(!AppState.workMode, { endConversationFlow: false });
                 }
                 playVmSweep();
@@ -3326,9 +3476,60 @@ const moreBtn = document.getElementById('topMoreBtn');
           }
 
           const textSessCapsule = document.getElementById('textSessionCapsule');
-          const textSessInput = document.getElementById('textSessionInput');
+          let textSessInput = document.getElementById('textSessionInput');
+          if (textSessInput && textSessInput.tagName === 'INPUT') {
+            const ta = document.createElement('textarea');
+            ta.id = textSessInput.id;
+            ta.className = (textSessInput.className || 'text-session-input') + ' text-session-textarea';
+            ta.rows = 2;
+            ta.placeholder = textSessInput.placeholder || '输入想法、待办或定时任务… (Enter 发送，Shift + Enter 换行)';
+            ta.value = textSessInput.value || '';
+            ta.disabled = !!textSessInput.disabled;
+            if (textSessInput.getAttribute('aria-label')) ta.setAttribute('aria-label', textSessInput.getAttribute('aria-label'));
+            textSessInput.parentNode.replaceChild(ta, textSessInput);
+            textSessInput = ta;
+          }
+          const autoResizeTextSessionInput = function () {
+            if (!textSessInput || textSessInput.tagName !== 'TEXTAREA') return;
+            textSessInput.style.height = 'auto';
+            textSessInput.style.height = Math.min(200, Math.max(52, textSessInput.scrollHeight)) + 'px';
+          };
           const textSessSend = document.getElementById('textSessionSendBtn');
           const textWorkHoldBtn = document.getElementById('textCapsuleWorkHoldBtn');
+
+          // Upgrade #textSessionCapsule into a spacious 2-row composer card
+          if (textSessCapsule && textSessInput && !textSessCapsule.querySelector('.composer-bottom-bar')) {
+            const workWrap = textWorkHoldBtn ? (textWorkHoldBtn.closest('.text-capsule-work-wrap') || textWorkHoldBtn) : null;
+            const bottomBar = document.createElement('div');
+            bottomBar.className = 'composer-bottom-bar';
+            const leftGrp = document.createElement('div');
+            leftGrp.className = 'composer-actions-left';
+            const rightGrp = document.createElement('div');
+            rightGrp.className = 'composer-actions-right';
+
+            if (workWrap) leftGrp.appendChild(workWrap);
+            const enterWorkBtn = document.createElement('button');
+            enterWorkBtn.type = 'button';
+            enterWorkBtn.id = 'composerEnterWorkHoldBtn';
+            enterWorkBtn.className = 'text-capsule-work-hold-btn composer-work-trigger-btn';
+            enterWorkBtn.title = '长按 2 秒进入阅读和工作模式';
+            enterWorkBtn.innerHTML =
+              '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>' +
+              '<span>阅读和工作</span>' +
+              '<span class="composer-hold-badge">长按进入</span>';
+            leftGrp.appendChild(enterWorkBtn);
+
+            const shortcutTip = document.createElement('span');
+            shortcutTip.className = 'composer-shortcut-hint';
+            shortcutTip.textContent = 'Shift+Enter 换行';
+            rightGrp.appendChild(shortcutTip);
+            if (textSessSend) rightGrp.appendChild(textSessSend);
+
+            bottomBar.appendChild(leftGrp);
+            bottomBar.appendChild(rightGrp);
+            textSessCapsule.appendChild(textSessInput);
+            textSessCapsule.appendChild(bottomBar);
+          }
           const textModeMenu = document.getElementById('textCapsuleModeMenu');
           const textModeIconEl = document.getElementById('textCapsuleModeIcon');
           const textWorkLabelEl = document.getElementById('textCapsuleWorkLabel');
@@ -3379,6 +3580,7 @@ const moreBtn = document.getElementById('topMoreBtn');
             AppState.textMode = true;
             AppState.forcedNextInputIntent = shouldForceTask ? 'task' : '';
             textSessInput.value = '';
+            autoResizeTextSessionInput();
             closeCapsuleModeMenu();
             if (typeof Conversation !== 'undefined' && typeof Conversation.runTurn === 'function') {
               Conversation.runTurn(q);
@@ -3401,17 +3603,19 @@ const moreBtn = document.getElementById('topMoreBtn');
           };
 
           if (textSessInput) {
-            textSessInput.addEventListener('input', touchTextTypingActivity);
+            textSessInput.addEventListener('input', function () {
+              autoResizeTextSessionInput();
+              touchTextTypingActivity();
+            });
             textSessInput.addEventListener('keydown', function (e) {
               if (e.isComposing) return;
-              if (e.key === 'Enter' && e.shiftKey) {
-                e.preventDefault();
-                sendSilentText(true);
-              } else if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
                 sendSilentText(false);
               }
+              // Shift + Enter inserts a natural line break in the multi-line textarea
             });
+            autoResizeTextSessionInput();
           }
 
           if (textModeMenu) {
@@ -3448,49 +3652,8 @@ const moreBtn = document.getElementById('topMoreBtn');
             });
           }
 
-          if (textWorkHoldBtn && textSessCapsule) {
-            const TW_LONG_MS = 2000;
-            let twTimer = 0;
-            let twRaf = 0;
-            let twStart = 0;
-            let twTriggered = false;
-            let twSweepTimer = 0;
+          if (textWorkHoldBtn) {
             let lastMenuToggleAt = 0;
-
-            const setTwProg = function (v) {
-              textSessCapsule.style.setProperty('--lp-progress', Math.max(0, Math.min(1, Number(v) || 0)).toFixed(3));
-            };
-            const playTwSweep = function () {
-              setTwProg(1);
-              let sw = textSessCapsule.querySelector('.work-sweep-layer');
-              if (!sw) {
-                sw = document.createElement('span');
-                sw.className = 'work-sweep-layer';
-                textSessCapsule.appendChild(sw);
-              }
-              textSessCapsule.classList.remove('is-work-applied');
-              void textSessCapsule.offsetWidth;
-              textSessCapsule.classList.add('is-work-applied');
-              if (twSweepTimer) clearTimeout(twSweepTimer);
-              twSweepTimer = setTimeout(function () {
-                twSweepTimer = 0;
-                textSessCapsule.classList.remove('is-work-applied');
-                setTwProg(0);
-              }, 680);
-            };
-            const tickTw = function () {
-              if (!twStart) return;
-              const r = (performance.now() - twStart) / TW_LONG_MS;
-              setTwProg(r);
-              if (r < 1 && twTimer) twRaf = requestAnimationFrame(tickTw);
-            };
-            const clearTw = function (done) {
-              if (twTimer) { clearTimeout(twTimer); twTimer = 0; }
-              if (twRaf) { cancelAnimationFrame(twRaf); twRaf = 0; }
-              twStart = 0;
-              textWorkHoldBtn.classList.remove('is-holding');
-              if (!done) setTwProg(0);
-            };
             const toggleCapsuleModeMenu = function () {
               const now = Date.now();
               if (now - lastMenuToggleAt < 220) return;
@@ -3516,42 +3679,79 @@ const moreBtn = document.getElementById('topMoreBtn');
                 textModeMenu.classList.add('hidden');
               }
             };
-
-            textWorkHoldBtn.addEventListener('pointerdown', function () {
-              if (AppState.workMode) return;
-              twTriggered = false;
-              clearTw(false);
-              twStart = performance.now();
-              textWorkHoldBtn.classList.add('is-holding');
-              setTwProg(0.02);
-              twRaf = requestAnimationFrame(tickTw);
-              twTimer = setTimeout(function () {
-                twTriggered = true;
-                twTimer = 0;
-                clearTw(true);
-                closeCapsuleModeMenu();
-                if (!AppState.workMode && typeof UI !== 'undefined' && UI.setWorkMode) {
-                  UI.setWorkMode(true, { endConversationFlow: false });
-                }
-                playTwSweep();
-              }, TW_LONG_MS);
-            });
-            textWorkHoldBtn.addEventListener('pointerup', function () {
-              const wasShortPress = !twTriggered && twStart > 0;
-              clearTw(false);
-              if (wasShortPress) {
-                toggleCapsuleModeMenu();
-              }
-            });
-            textWorkHoldBtn.addEventListener('pointerleave', function () { clearTw(false); });
-            textWorkHoldBtn.addEventListener('pointercancel', function () { clearTw(false); });
             textWorkHoldBtn.addEventListener('click', function (ev) {
+              ev.preventDefault();
               ev.stopPropagation();
-              if (twTriggered) {
-                twTriggered = false;
+              toggleCapsuleModeMenu();
+            });
+          }
+
+          const composerWorkTrigger = document.getElementById('composerEnterWorkHoldBtn');
+          if (composerWorkTrigger) {
+            const CW_LONG_MS = 2000;
+            let cwTimer = 0;
+            let cwRaf = 0;
+            let cwStart = 0;
+            let cwTriggered = false;
+
+            const setCwProg = function (v) {
+              composerWorkTrigger.style.setProperty('--hold-pct', (Math.max(0, Math.min(1, Number(v) || 0)) * 100).toFixed(1) + '%');
+            };
+            const clearCw = function (done) {
+              if (cwTimer) { clearTimeout(cwTimer); cwTimer = 0; }
+              if (cwRaf) { cancelAnimationFrame(cwRaf); cwRaf = 0; }
+              cwStart = 0;
+              composerWorkTrigger.classList.remove('is-holding');
+              if (!done) setCwProg(0);
+            };
+            const tickCw = function () {
+              if (!cwStart) return;
+              const r = (performance.now() - cwStart) / CW_LONG_MS;
+              setCwProg(r);
+              if (r < 1 && cwTimer) cwRaf = requestAnimationFrame(tickCw);
+            };
+            const triggerWorkSparkAndMode = function () {
+              if (typeof orb !== 'undefined' && orb) {
+                if (typeof orb.celebrate === 'function') orb.celebrate();
+                if (typeof orb.replayGoldArch === 'function') orb.replayGoldArch();
+                orb.burstFlash = 1.0;
+                orb.setWorkMode(true);
+              }
+              if (typeof ReadingWritingStudio !== 'undefined') {
+                ReadingWritingStudio.open('write');
+              } else if (typeof UI !== 'undefined' && UI.setWorkMode) {
+                UI.setWorkMode(true, { endConversationFlow: false });
+              }
+              setTimeout(function () {
+                setCwProg(0);
+              }, 650);
+            };
+
+            composerWorkTrigger.addEventListener('pointerdown', function () {
+              cwTriggered = false;
+              clearCw(false);
+              cwStart = performance.now();
+              composerWorkTrigger.classList.add('is-holding');
+              setCwProg(0.02);
+              cwRaf = requestAnimationFrame(tickCw);
+              cwTimer = setTimeout(function () {
+                cwTriggered = true;
+                cwTimer = 0;
+                clearCw(true);
+                triggerWorkSparkAndMode();
+              }, CW_LONG_MS);
+            });
+            composerWorkTrigger.addEventListener('pointerup', function () { clearCw(false); });
+            composerWorkTrigger.addEventListener('pointerleave', function () { clearCw(false); });
+            composerWorkTrigger.addEventListener('pointercancel', function () { clearCw(false); });
+            composerWorkTrigger.addEventListener('click', function (ev) {
+              if (cwTriggered) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                cwTriggered = false;
                 return;
               }
-              toggleCapsuleModeMenu();
+              UI.toast('请长按 2 秒进入阅读和工作模式', 'info');
             });
           }
 
@@ -5183,3 +5383,1260 @@ const moreBtn = document.getElementById('topMoreBtn');
           });
         }
       };
+
+
+
+      /* ============================================================================
+       * Ayn 2.0: 工作台「日程与定时任务」面板动态注入（无需修改 index.html 即可生效）
+       * ============================================================================ */
+      UI.ensureScheduleWorkbenchTab = function () {
+        const wsModal = document.querySelector('#workspaceModal .ws-modal');
+        const tabsBar = document.querySelector('#workspaceModal .ws-tabs');
+        const wsBody = document.querySelector('#workspaceModal .ws-body');
+        if (!tabsBar || !wsBody) return;
+
+        // Move workbench menu out of top header into a dedicated left sidebar
+        if (wsModal && !wsModal.querySelector('.ws-shell')) {
+          const shell = document.createElement('div');
+          shell.className = 'ws-shell';
+          const sidebar = document.createElement('aside');
+          sidebar.className = 'ws-sidebar';
+          const lbl = document.createElement('div');
+          lbl.className = 'ws-sidebar-section-label';
+          lbl.textContent = '工作台';
+          sidebar.appendChild(lbl);
+          sidebar.appendChild(tabsBar);
+          wsBody.parentNode.insertBefore(shell, wsBody);
+          shell.appendChild(sidebar);
+          shell.appendChild(wsBody);
+        }
+
+        if (!document.getElementById('wsTabSchedule')) {
+          const btn = document.createElement('button');
+          btn.id = 'wsTabSchedule';
+          btn.type = 'button';
+          btn.className = 'ws-tab';
+          btn.dataset.tab = 'schedule';
+          btn.innerHTML = '<svg class="ws-tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span class="ws-tab-label">日常与生活</span>';
+          btn.addEventListener('click', function () { UI.switchWorkspaceTab('schedule'); });
+          const vaultTab = document.getElementById('wsTabVault');
+          if (vaultTab && vaultTab.nextSibling) tabsBar.insertBefore(btn, vaultTab.nextSibling);
+          else tabsBar.appendChild(btn);
+        }
+        if (!document.getElementById('tab-schedule')) {
+          const sec = document.createElement('section');
+          sec.id = 'tab-schedule';
+          sec.className = 'ws-panel hidden';
+          wsBody.appendChild(sec);
+        }
+      };
+
+      UI.renderScheduleTab = function () {
+        this.ensureScheduleWorkbenchTab();
+        const panel = document.getElementById('tab-schedule');
+        if (!panel || typeof ScheduleStore === 'undefined') return;
+        const esc = this.escapeHtml.bind(this);
+        const all = ScheduleStore.getAll();
+        const todos = all.filter(function (x) { return x.kind === 'todo'; });
+        const crons = all.filter(function (x) { return x.kind === 'cron'; });
+
+        const todoCards = todos.length
+          ? todos.map(function (td) {
+              const dtStr = td.dueAt ? new Date(td.dueAt).toLocaleString(getLangConfig().locale, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '未设定时间';
+              return (
+                '<div class="sched-card">' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+                    '<label style="display:flex;align-items:center;gap:10px;cursor:pointer;flex:1;min-width:0;">' +
+                      '<input type="checkbox" data-sched-done="' + esc(td.id) + '" ' + (td.done ? 'checked' : '') + ' style="width:18px;height:18px;accent-color:var(--accent);" />' +
+                      '<span class="sched-card-title" style="' + (td.done ? 'text-decoration:line-through;opacity:0.55;' : '') + '">' + esc(td.title) + '</span>' +
+                    '</label>' +
+                    '<button type="button" class="btn-ghost btn-danger-outline" data-sched-del="' + esc(td.id) + '">删除</button>' +
+                  '</div>' +
+                  '<div class="sched-card-meta">时间：' + esc(dtStr) + '</div>' +
+                '</div>'
+              );
+            }).join('')
+          : '<div class="glass-soft" style="border-radius:14px;padding:18px;color:var(--text-secondary);">暂无待办事件。直接对 Ayn 说「明天下午3点提醒我开会」即可自动创建。</div>';
+
+        const cronCards = crons.length
+          ? crons.map(function (cr) {
+              const ruleStr = cr.recurrence === 'weekdays'
+                ? ('每个交易日 ' + cr.timeOfDay)
+                : (cr.recurrence === 'interval' ? ('每隔 ' + cr.intervalMin + ' 分钟') : ('每天 ' + cr.timeOfDay));
+              return (
+                '<div class="sched-card">' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+                    '<span class="sched-card-title">' + esc(cr.title) + '</span>' +
+                    '<div style="display:flex;align-items:center;gap:8px;">' +
+                      '<button type="button" class="btn-ghost" data-sched-run="' + esc(cr.id) + '">立即运行</button>' +
+                      '<label class="toggle-switch"><input type="checkbox" data-sched-toggle="' + esc(cr.id) + '" ' + (cr.enabled ? 'checked' : '') + ' /><span class="toggle-track"></span></label>' +
+                      '<button type="button" class="btn-ghost btn-danger-outline" data-sched-del="' + esc(cr.id) + '">删除</button>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="sched-card-meta">周期：' + esc(ruleStr) + ' · 服务：' + esc(cr.service || 'reminder') + '</div>' +
+                  (cr.lastResult ? ('<div class="sched-card-result">' + esc(cr.lastResult) + '</div>') : '') +
+                '</div>'
+              );
+            }).join('')
+          : '<div class="glass-soft" style="border-radius:14px;padding:18px;color:var(--text-secondary);">暂无定时自动化任务。直接说「每个交易日早上9:30查一下 AAPL 和 NVDA 的股价」即可建立。</div>';
+
+        panel.innerHTML =
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">' +
+            '<div>' +
+              '<h3 style="font-size:18px;font-weight:700;color:var(--text-primary);">日常与生活</h3>' +
+              '<div style="font-size:13.5px;color:var(--text-secondary);margin-top:4px;">可直接通过首页输入框告诉 Ayn 添加日程或定时任务；到点或临近时会在右侧弹出提醒卡片</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="sched-grid">' +
+            '<div class="sched-col"><div style="font-size:14.5px;font-weight:700;color:var(--text-primary);">📅 日常待办与提醒 (' + todos.length + ')</div>' + todoCards + '</div>' +
+            '<div class="sched-col"><div style="font-size:14.5px;font-weight:700;color:var(--text-primary);">⏱ 周期性生活与定时 (' + crons.length + ')</div>' + cronCards + '</div>' +
+          '</div>';
+
+        const addQuick = function () {
+          const inp = document.getElementById('schedQuickInput');
+          const txt = String(inp ? inp.value : '').trim();
+          if (!txt) return;
+          const parsed = ScheduleStore.parseNaturalCommand(txt) || { kind: 'todo', title: txt, dueAt: Date.now() + 3600000, service: 'reminder', payload: {} };
+          const saved = ScheduleStore.add(parsed);
+          if (inp) inp.value = '';
+          UI.renderScheduleTab();
+          if (typeof StageTaskSlot !== 'undefined' && StageTaskSlot.notifySchedule) {
+            StageTaskSlot.notifySchedule(saved, 'created');
+          }
+          UI.toast('已添加：' + saved.title, 'success');
+        };
+        const addBtn = document.getElementById('schedQuickAddBtn');
+        const quickInp = document.getElementById('schedQuickInput');
+        if (addBtn) addBtn.addEventListener('click', addQuick);
+        if (quickInp) quickInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') addQuick(); });
+
+        panel.querySelectorAll('[data-sched-done]').forEach(function (cb) {
+          cb.addEventListener('change', function () {
+            ScheduleStore.update(cb.dataset.schedDone, { done: cb.checked });
+            UI.renderScheduleTab();
+          });
+        });
+        panel.querySelectorAll('[data-sched-toggle]').forEach(function (cb) {
+          cb.addEventListener('change', function () {
+            ScheduleStore.update(cb.dataset.schedToggle, { enabled: cb.checked });
+            UI.toast(cb.checked ? '定时任务已开启' : '定时任务已暂停', 'info');
+          });
+        });
+        panel.querySelectorAll('[data-sched-run]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            btn.disabled = true;
+            btn.textContent = '执行中…';
+            await ScheduleDaemon.runNow(btn.dataset.schedRun);
+            UI.renderScheduleTab();
+          });
+        });
+        panel.querySelectorAll('[data-sched-del]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            ScheduleStore.remove(btn.dataset.schedDel);
+            UI.renderScheduleTab();
+            UI.toast('已删除', 'info');
+          });
+        });
+      };
+
+      /* ============================================================================
+       * Ayn 2.0: 统一「阅读与写作」全屏工作室 (v9)
+       * 1. 阅读划词不再触发整页重绘导致跳回开头，保留当前滚动位置与选区高亮
+       * 2. 写作模式输入/换行时自动平滑滚动到底部，避免最后一行被底栏遮挡
+       * 3. 阅读模式不主动上传作者全文；仅当用户有划词选中时，将选中片段一起发送给模型
+       * 4. 移除阅读与写作模式中的陪伴机器人，专注读写
+       * 5. 读写模式下的所有问答统一写入 AppState.turns（聊天记录）并持久化
+       * ============================================================================ */
+      const ReadingWritingStudio = {
+        mounted: false,
+        mode: 'write', // 'write' | 'read'
+        isFullscreen: false,
+        draft: null,
+        docs: [],
+        activeDocId: '',
+        selectedPassage: '',
+        selectionRect: null,
+        floatingReply: '',
+        floatingTitle: '',
+        scalePercent: 100,
+        renderToken: 0,
+
+        mount: function () {
+          if (this.mounted || typeof document === 'undefined' || !document.body) return;
+          this.mounted = true;
+          this.draft = (typeof WriterDraftStore !== 'undefined')
+            ? WriterDraftStore.getCurrent()
+            : { id: 'draft_1', title: '', content: '', images: [] };
+
+          const wrap = document.createElement('div');
+          wrap.id = 'rwStudioOverlay';
+          wrap.className = 'rw-studio-overlay hidden';
+          wrap.innerHTML =
+            '<div class="rw-studio-dialog glass-panel">' +
+              '<div class="rw-studio-header">' +
+                '<div style="display:flex;align-items:center;gap:12px;">' +
+                  '<div class="rw-studio-tabs">' +
+                    '<button type="button" class="rw-studio-tab-btn is-active" data-rw-tab="write">✍ 沉浸写作</button>' +
+                    '<button type="button" class="rw-studio-tab-btn" data-rw-tab="read">📖 文档伴读</button>' +
+                  '</div>' +
+                  '<span id="rwStudioWordCount" style="font-size:12.5px;color:var(--text-muted);font-family:var(--font-mono);">0 字</span>' +
+                '</div>' +
+                '<div id="rwStudioHeaderRight" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                  '<button type="button" id="rwStudioFullscreenBtn" class="btn-ghost">⛶ 全屏模式</button>' +
+                  '<button type="button" id="rwStudioCloseBtn" class="btn-ghost">退出</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="rw-studio-body" id="rwStudioBody"></div>' +
+              '<input type="file" id="rwStudioImageInput" accept="image/*" multiple class="hidden" />' +
+              '<input type="file" id="rwStudioDocInput" accept=".pdf,.md,.markdown,.txt,.docx,.xlsx,.xls,.csv" multiple class="hidden" />' +
+            '</div>';
+          document.body.appendChild(wrap);
+
+          const self = this;
+          wrap.querySelectorAll('[data-rw-tab]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              self.mode = btn.dataset.rwTab;
+              self.selectedPassage = '';
+              self.selectionRect = null;
+              self.floatingReply = '';
+              self.render();
+            });
+          });
+          document.getElementById('rwStudioFullscreenBtn').addEventListener('click', function () {
+            self.isFullscreen = !self.isFullscreen;
+            wrap.classList.toggle('is-fullscreen', self.isFullscreen);
+            this.textContent = self.isFullscreen ? '退出全屏' : '⛶ 全屏模式';
+          });
+          document.getElementById('rwStudioCloseBtn').addEventListener('click', function () { self.close(); });
+          document.getElementById('rwStudioImageInput').addEventListener('change', function (e) {
+            self.handleImageFiles(e.target.files);
+            e.target.value = '';
+          });
+          document.getElementById('rwStudioDocInput').addEventListener('change', function (e) {
+            self.handleDocFiles(e.target.files);
+            e.target.value = '';
+          });
+          window.addEventListener('keydown', function (e) {
+            if (!self.isOpen()) return;
+            if (e.key === 'Escape') {
+              if (self.floatingReply) {
+                self.floatingReply = '';
+                self.syncFloatingBubbleDom();
+                return;
+              }
+              if (self.isFullscreen) {
+                self.isFullscreen = false;
+                wrap.classList.remove('is-fullscreen');
+                const fb = document.getElementById('rwStudioFullscreenBtn');
+                if (fb) fb.textContent = '⛶ 全屏模式';
+              } else {
+                self.close();
+              }
+            }
+          });
+        },
+
+        isOpen: function () {
+          const el = document.getElementById('rwStudioOverlay');
+          return !!(el && !el.classList.contains('hidden'));
+        },
+
+        open: function (mode) {
+          this.mount();
+          if (mode) this.mode = mode;
+          if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.currentDoc) {
+            const cd = WorkModePdfReader.currentDoc;
+            if (!this.docs.some(function (d) { return d.id === cd.id; })) {
+              const isPdf = !!(cd.file && (/\.pdf$/i.test(cd.file.name || '') || cd.file.type === 'application/pdf'));
+              this.docs.unshift({
+                id: cd.id,
+                name: cd.fileName || '已导入文档',
+                file: isPdf ? cd.file : null,
+                isPdf: isPdf,
+                text: cd.text || '',
+                html: (cd.info && (cd.info.mdHtml || cd.info.html)) || '',
+                kind: isPdf ? 'pdf' : ((cd.info && cd.info.isMd) ? 'md' : ((cd.info && (cd.info.isDocx || cd.info.isSheet)) ? 'html' : 'text'))
+              });
+              if (!this.activeDocId) this.activeDocId = cd.id;
+            }
+          }
+          const el = document.getElementById('rwStudioOverlay');
+          if (el) el.classList.remove('hidden');
+          this.render();
+        },
+
+        close: function () {
+          const el = document.getElementById('rwStudioOverlay');
+          if (el) {
+            el.classList.add('hidden');
+            el.classList.remove('is-fullscreen');
+          }
+          this.isFullscreen = false;
+          this.selectedPassage = '';
+          this.selectionRect = null;
+          this.floatingReply = '';
+        },
+
+        toggle: function () {
+          if (this.isOpen()) this.close();
+          else this.open(this.mode || 'write');
+        },
+
+        insertImageAtCursor: function (dataUrl, fileName) {
+          const ta = document.getElementById('rwContentTextarea');
+          const curVal = ta ? ta.value : (this.draft.content || '');
+          const start = ta && typeof ta.selectionStart === 'number' ? ta.selectionStart : curVal.length;
+          const end = ta && typeof ta.selectionEnd === 'number' ? ta.selectionEnd : curVal.length;
+          const imgId = 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+          const safeName = String(fileName || '粘贴图片.png').replace(/[\[\]]/g, '');
+          const token = '\n![' + safeName + '](' + imgId + ')\n';
+
+          this.draft.images = (this.draft.images || []).concat([{
+            id: imgId,
+            name: safeName,
+            dataUrl: dataUrl
+          }]);
+          this.draft.content = curVal.slice(0, start) + token + curVal.slice(end);
+          if (typeof WriterDraftStore !== 'undefined') WriterDraftStore.saveCurrent(this.draft);
+          this.render();
+          UI.toast('已在光标位置插入图片：' + safeName, 'success');
+        },
+
+        handleImageFiles: function (fileList) {
+          const self = this;
+          const files = Array.from(fileList || []).filter(function (f) { return f && /^image\//i.test(f.type); });
+          if (!files.length) return;
+          files.slice(0, 6).forEach(function (file) {
+            const reader = new FileReader();
+            reader.onload = function () {
+              const dataUrl = String(reader.result || '');
+              if (!dataUrl) return;
+              self.insertImageAtCursor(dataUrl, file.name || '粘贴图片.png');
+            };
+            reader.readAsDataURL(file);
+          });
+        },
+
+        handleDocFiles: async function (fileList) {
+          const files = Array.from(fileList || []);
+          if (!files.length) return;
+          for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            const fName = String(file.name || 'document');
+            const fMime = String(file.type || '');
+            const isMd = fMime === 'text/markdown' || fMime === 'text/x-markdown' || /\.(md|markdown)$/i.test(fName);
+            const isTxt = isMd || fMime === 'text/plain' || /\.txt$/i.test(fName);
+            const isPdf = fMime === 'application/pdf' || /\.pdf$/i.test(fName);
+            const isDocx = fMime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || /\.docx$/i.test(fName);
+            const isCsv = fMime === 'text/csv' || /\.csv$/i.test(fName);
+            const isSheet = isCsv || fMime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || fMime === 'application/vnd.ms-excel' || /\.(xlsx|xls)$/i.test(fName);
+
+            try {
+              let text = '';
+              let html = '';
+              let kind = 'text';
+              if (isPdf) {
+                kind = 'pdf';
+                if (typeof LocalPdfParser !== 'undefined' && LocalPdfParser.extractText) {
+                  text = await LocalPdfParser.extractText(file).catch(function () { return ''; });
+                }
+              } else if (isTxt) {
+                text = (typeof file.text === 'function' ? await file.text() : await new Response(file).text()).replace(/\r\n/g, '\n').trim();
+                if (isMd && text) {
+                  kind = 'md';
+                  html = (typeof UI !== 'undefined' && UI.renderMarkdown) ? UI.renderMarkdown(text) : '';
+                }
+              } else if (isDocx && window.mammoth && typeof window.mammoth.convertToHtml === 'function') {
+                const ab = await file.arrayBuffer();
+                const htmlRes = await window.mammoth.convertToHtml({ arrayBuffer: ab });
+                const rawRes = await window.mammoth.extractRawText({ arrayBuffer: ab });
+                text = String((rawRes && rawRes.value) || '').trim();
+                html = (window.DOMPurify && typeof window.DOMPurify.sanitize === 'function')
+                  ? window.DOMPurify.sanitize(String((htmlRes && htmlRes.value) || ''))
+                  : String((htmlRes && htmlRes.value) || '');
+                kind = 'html';
+              } else if (isSheet && window.XLSX && typeof window.XLSX.read === 'function') {
+                const wb = isCsv
+                  ? window.XLSX.read(await file.text(), { type: 'string' })
+                  : window.XLSX.read(await file.arrayBuffer(), { type: 'array' });
+                const esc = UI.escapeHtml.bind(UI);
+                const htmlParts = [];
+                const txtParts = [];
+                (wb.SheetNames || []).forEach(function (sn) {
+                  const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '' }) || [];
+                  if (!rows.length) return;
+                  const rowsHtml = rows.slice(0, 300).map(function (r, rIdx) {
+                    const tag = rIdx === 0 ? 'th' : 'td';
+                    return '<tr>' + r.map(function (c) { return '<' + tag + '>' + esc(c) + '</' + tag + '>'; }).join('') + '</tr>';
+                  }).join('');
+                  htmlParts.push('<div class="sheet-section"><div class="sheet-section-header"><span>' + esc(sn) + '</span><span>' + rows.length + ' 行</span></div><div class="sheet-table-wrap"><table class="sheet-table"><tbody>' + rowsHtml + '</tbody></table></div></div>');
+                  txtParts.push('### ' + sn + '\n' + rows.slice(0, 120).map(function (r) { return r.join(' | '); }).join('\n'));
+                });
+                html = htmlParts.join('');
+                text = txtParts.join('\n\n');
+                kind = 'html';
+              } else {
+                UI.toast('暂不支持该文件格式：' + fName, 'warn');
+                continue;
+              }
+
+              const docObj = {
+                id: 'rwdoc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                name: fName,
+                file: isPdf ? file : null,
+                isPdf: isPdf,
+                text: String(text || '').slice(0, 200000),
+                html: html,
+                kind: kind
+              };
+              this.docs.unshift(docObj);
+              this.activeDocId = docObj.id;
+              this.selectedPassage = '';
+              this.selectionRect = null;
+              this.floatingReply = '';
+              UI.toast('已添加到阅读侧边栏：' + fName, 'success');
+            } catch (err) {
+              UI.toast('解析文档失败：' + (err && err.message ? err.message : String(err)), 'error');
+            }
+          }
+          this.mode = 'read';
+          this.render();
+        },
+
+        renderPdfPagesInto: async function (containerEl, docObj) {
+          if (!containerEl || !docObj || !docObj.file || !window.pdfjsLib || typeof window.pdfjsLib.getDocument !== 'function') {
+            return;
+          }
+          const myToken = ++this.renderToken;
+          const baseScale = 1.25;
+          containerEl.innerHTML = '<div style="padding:24px;color:var(--text-secondary);font-size:14px;">正在渲染 PDF 页面…</div>';
+          try {
+            const ab = await docObj.file.arrayBuffer();
+            if (myToken !== this.renderToken) return;
+            const isFileProto = window.location.protocol === 'file:';
+            const workerUrl = (window.AYN_CDN_ASSETS && window.AYN_CDN_ASSETS.pdfJsWorkerUrl) || '';
+            if (window.pdfjsLib.GlobalWorkerOptions && !isFileProto && workerUrl) {
+              window.pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+            }
+            const pdfDoc = await window.pdfjsLib.getDocument({
+              data: ab,
+              disableWorker: isFileProto || !workerUrl,
+              useSystemFonts: true
+            }).promise;
+            if (myToken !== this.renderToken) return;
+            containerEl.innerHTML = '';
+
+            const maxPages = Math.min(pdfDoc.numPages || 1, 35);
+            for (let p = 1; p <= maxPages; p++) {
+              if (myToken !== this.renderToken) return;
+              const page = await pdfDoc.getPage(p);
+              const vp = page.getViewport({ scale: baseScale });
+              const sheetW = Math.floor(vp.width);
+              const sheetH = Math.floor(vp.height);
+
+              const sheet = document.createElement('div');
+              sheet.className = 'rw-pdf-page-sheet';
+              sheet.style.width = sheetW + 'px';
+              sheet.style.height = sheetH + 'px';
+
+              const canvas = document.createElement('canvas');
+              canvas.width = sheetW;
+              canvas.height = sheetH;
+              sheet.appendChild(canvas);
+
+              const textLayer = document.createElement('div');
+              textLayer.className = 'rw-pdf-text-overlay';
+              textLayer.style.width = sheetW + 'px';
+              textLayer.style.height = sheetH + 'px';
+              sheet.appendChild(textLayer);
+
+              containerEl.appendChild(sheet);
+              await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+
+              try {
+                const tc = await page.getTextContent();
+                const items = Array.isArray(tc && tc.items) ? tc.items : [];
+                let extractedForDoc = '';
+                items.forEach(function (it) {
+                  if (!it || typeof it.str !== 'string' || !it.str.trim()) return;
+                  extractedForDoc += it.str + ' ';
+                  const tx = window.pdfjsLib.Util.transform(vp.transform, it.transform);
+                  const fontHeight = Math.hypot(tx[2], tx[3]) || 12;
+                  const angle = Math.atan2(tx[1], tx[0]);
+                  const span = document.createElement('span');
+                  span.textContent = it.str;
+                  span.style.left = tx[4] + 'px';
+                  span.style.top = (tx[5] - fontHeight * 0.85) + 'px';
+                  span.style.fontSize = fontHeight + 'px';
+                  span.style.lineHeight = '1';
+                  if (it.width && vp.scale) {
+                    const targetW = it.width * vp.scale;
+                    span.style.display = 'inline-block';
+                    span.style.width = targetW + 'px';
+                  }
+                  if (Math.abs(angle) > 0.005) {
+                    span.style.transform = 'rotate(' + angle + 'rad)';
+                  }
+                  textLayer.appendChild(span);
+                });
+                if (!docObj.text && extractedForDoc.trim()) {
+                  docObj.text = (docObj.text + '\n' + extractedForDoc.trim()).slice(0, 200000);
+                }
+              } catch (_) {}
+            }
+            this.applyReadZoom();
+          } catch (err) {
+            if (myToken === this.renderToken) {
+              containerEl.innerHTML = '<div class="rw-read-content">' + UI.escapeHtml(docObj.text || ('PDF 渲染失败：' + (err && err.message ? err.message : String(err)))) + '</div>';
+            }
+          }
+        },
+
+        applyReadZoom: function () {
+          const pct = Math.max(75, Math.min(160, Number(this.scalePercent) || 100));
+          this.scalePercent = pct;
+          const lbl = document.getElementById('rwZoomPctLabel');
+          if (lbl) lbl.textContent = pct + '%';
+
+          const proseWrap = document.querySelector('#rwStudioBody .rw-read-prose-wrap');
+          if (!proseWrap) return;
+          const factor = pct / 100;
+          proseWrap.style.fontSize = (17 * factor).toFixed(2) + 'px';
+          proseWrap.querySelectorAll('.rw-read-content, .rw-read-content p, .rw-read-content li, .rw-read-content td, .rw-read-content th').forEach(function (node) {
+            node.style.fontSize = (17 * factor).toFixed(2) + 'px';
+          });
+          proseWrap.querySelectorAll('.rw-pdf-page-sheet').forEach(function (sheet) {
+            const baseW = parseFloat(sheet.dataset.baseW || sheet.style.width || '0') || sheet.offsetWidth;
+            const baseH = parseFloat(sheet.dataset.baseH || sheet.style.height || '0') || sheet.offsetHeight;
+            if (!sheet.dataset.baseW && baseW) sheet.dataset.baseW = String(baseW);
+            if (!sheet.dataset.baseH && baseH) sheet.dataset.baseH = String(baseH);
+            if (baseW) sheet.style.width = Math.round(baseW * factor) + 'px';
+            if (baseH) sheet.style.height = Math.round(baseH * factor) + 'px';
+            const cv = sheet.querySelector('canvas');
+            const tl = sheet.querySelector('.rw-pdf-text-overlay');
+            if (cv) {
+              cv.style.width = Math.round(baseW * factor) + 'px';
+              cv.style.height = Math.round(baseH * factor) + 'px';
+            }
+            if (tl) {
+              tl.style.width = baseW + 'px';
+              tl.style.height = baseH + 'px';
+              tl.style.transformOrigin = '0 0';
+              tl.style.transform = 'scale(' + factor.toFixed(4) + ')';
+            }
+          });
+        },
+
+        // Update selection popover in-place without re-rendering the reading scroll area
+        syncSelectionPopoverDom: function () {
+          const self = this;
+          const body = document.getElementById('rwStudioBody');
+          if (!body) return;
+          let popEl = document.getElementById('rwSelectionPopover');
+          if (!this.selectedPassage) {
+            if (popEl) popEl.remove();
+            return;
+          }
+          if (!popEl) {
+            popEl = document.createElement('div');
+            popEl.id = 'rwSelectionPopover';
+            popEl.className = 'rw-selection-popover';
+            body.appendChild(popEl);
+          }
+          const esc = UI.escapeHtml.bind(UI);
+          popEl.innerHTML =
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+              '<span style="font-size:12.5px;font-weight:700;color:var(--text-primary);">✦ 已划选片段（发送时将一并带上）</span>' +
+              '<button type="button" id="rwPopCloseBtn" style="color:var(--text-muted);font-size:15px;">×</button>' +
+            '</div>' +
+            '<div class="rw-selection-popover-quote">' + esc(this.selectedPassage) + '</div>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+              '<span style="font-size:11.5px;color:var(--text-muted);">在下方输入问题后发送</span>' +
+              '<button type="button" id="rwQuoteToWriteBtn" class="btn-ghost" style="min-height:30px;padding:3px 11px;font-size:12px;">引用到写作</button>' +
+            '</div>';
+
+          const footerAskEl = document.querySelector('#rwStudioBody .rw-read-footer-ask, #rwStudioBody .rw-write-composer-box');
+          const footerTop = footerAskEl ? footerAskEl.getBoundingClientRect().top : (window.innerHeight - 130);
+          const popEstHeight = 165;
+          const safeBottomLimit = Math.max(96, footerTop - popEstHeight - 16);
+
+          if (this.selectionRect) {
+            const r = this.selectionRect;
+            const left = Math.max(16, Math.min(window.innerWidth - 368, r.left));
+            const preferredBelow = r.bottom + 10;
+            let top;
+            if (preferredBelow <= safeBottomLimit) {
+              top = Math.max(76, preferredBelow);
+            } else {
+              top = Math.max(76, Math.min(safeBottomLimit, r.top - popEstHeight - 10));
+            }
+            popEl.style.left = left + 'px';
+            popEl.style.top = top + 'px';
+            popEl.style.right = 'auto';
+            popEl.style.bottom = 'auto';
+          } else {
+            const bottomPx = Math.max(150, Math.round(window.innerHeight - footerTop + 20));
+            popEl.style.right = '32px';
+            popEl.style.bottom = bottomPx + 'px';
+            popEl.style.left = 'auto';
+            popEl.style.top = 'auto';
+          }
+
+          const closeBtn = document.getElementById('rwPopCloseBtn');
+          if (closeBtn) {
+            closeBtn.addEventListener('click', function () {
+              self.selectedPassage = '';
+              self.selectionRect = null;
+              self.syncSelectionPopoverDom();
+            });
+          }
+          const quoteBtn = document.getElementById('rwQuoteToWriteBtn');
+          if (quoteBtn) {
+            quoteBtn.addEventListener('click', function () {
+              const quoteBlock = '> ' + self.selectedPassage.replace(/\n+/g, '\n> ') + '\n\n';
+              self.draft.content = (self.draft.content ? (self.draft.content.trimEnd() + '\n\n') : '') + quoteBlock;
+              if (typeof WriterDraftStore !== 'undefined') WriterDraftStore.saveCurrent(self.draft);
+              self.selectedPassage = '';
+              self.selectionRect = null;
+              self.mode = 'write';
+              self.render();
+              UI.toast('已引用到写作稿', 'success');
+            });
+          }
+        },
+
+        // Update floating AI answer bubble in-place without re-rendering writing editor
+        syncFloatingBubbleDom: function () {
+          const self = this;
+          const body = document.getElementById('rwStudioBody');
+          if (!body) return;
+          let bubbleEl = document.getElementById('rwFloatingAnswerBubble');
+          if (!this.floatingReply) {
+            if (bubbleEl) bubbleEl.remove();
+            return;
+          }
+          if (!bubbleEl) {
+            bubbleEl = document.createElement('div');
+            bubbleEl.id = 'rwFloatingAnswerBubble';
+            bubbleEl.className = 'rw-floating-bubble glass-panel';
+            body.appendChild(bubbleEl);
+          }
+          const esc = UI.escapeHtml.bind(UI);
+          bubbleEl.innerHTML =
+            '<div class="rw-floating-bubble-head">' +
+              '<span style="font-size:13px;font-weight:700;color:var(--text-primary);">' + esc(this.floatingTitle || '✦ Ayn') + '</span>' +
+              '<button type="button" id="rwCloseFloatingBubbleBtn" style="color:var(--text-muted);font-size:15px;">×</button>' +
+            '</div>' +
+            '<div class="rw-floating-bubble-body md-content selectable">' +
+              ((typeof UI !== 'undefined' && UI.renderMarkdown) ? UI.renderMarkdown(this.floatingReply) : esc(this.floatingReply)) +
+            '</div>';
+
+          const closeBtn = document.getElementById('rwCloseFloatingBubbleBtn');
+          if (closeBtn) {
+            closeBtn.addEventListener('click', function () {
+              self.floatingReply = '';
+              self.syncFloatingBubbleDom();
+            });
+          }
+        },
+
+        // Record Q&A into AppState.turns (统一纳入聊天记录)
+        appendTurnToChatHistory: function (userDisplayText, assistantReplyText) {
+          if (typeof AppState === 'undefined' || typeof Store === 'undefined') return;
+          const nowTs = Date.now();
+          const newTurns = [];
+          if (userDisplayText) {
+            newTurns.push({ role: 'user', text: String(userDisplayText), at: nowTs });
+          }
+          if (assistantReplyText) {
+            newTurns.push({ role: 'assistant', text: String(assistantReplyText), at: nowTs + 1 });
+          }
+          if (!newTurns.length) return;
+          AppState.turns = (Array.isArray(AppState.turns) ? AppState.turns : []).concat(newTurns);
+          AppState.lastTurnAt = nowTs + 1;
+          Store.saveTurns(AppState.turns);
+          if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
+          if (typeof UI !== 'undefined' && UI.updateIdleArchivePrompt) UI.updateIdleArchivePrompt();
+        },
+
+        sendFloatingQuestion: async function (questionText, modeKind) {
+          const q = String(questionText || '').trim();
+          const sel = String(this.selectedPassage || '').trim();
+          if (!q && !sel) return;
+          if (!Store.hasActiveApiKey()) { UI.toast('请先配置 API Key', 'warn'); return; }
+
+          this.floatingTitle = modeKind === 'read' ? '✦ Ayn 伴读气泡' : '✦ Ayn 写作助手';
+          this.floatingReply = '正在思考…';
+          this.syncFloatingBubbleDom();
+
+          // Reading mode does NOT auto-upload full author text; only attaches selected passage if user highlighted text
+          const promptParts = [];
+          if (modeKind === 'read' && sel) {
+            promptParts.push('【划选片段】\n' + sel);
+          }
+          promptParts.push('【问题】\n' + (q || ('请解读划选片段：' + sel)));
+          const finalPrompt = promptParts.join('\n\n');
+          const historyUserText = (modeKind === 'read' && sel)
+            ? ((q ? (q + '\n') : '') + '【划选片段】' + sel)
+            : (q || sel);
+
+          try {
+            const active = Store.getActiveProviderConfig();
+            const reply = await LLM.call({
+              providerId: active.providerId,
+              config: active.config,
+              tier: 'fast',
+              system: 'You are Ayn, a concise and insightful assistant. Respond clearly in ' + t('llmReplyLang') + '.',
+              messages: [{ role: 'user', content: finalPrompt }],
+              json: false,
+              timeoutMs: 22000
+            });
+            const cleanReply = String(reply || '').trim();
+            this.floatingReply = cleanReply;
+            this.syncFloatingBubbleDom();
+            this.appendTurnToChatHistory(historyUserText, cleanReply);
+          } catch (e) {
+            const errMsg = '请求失败：' + (e && e.message ? e.message : String(e));
+            this.floatingReply = errMsg;
+            this.syncFloatingBubbleDom();
+            this.appendTurnToChatHistory(historyUserText, errMsg);
+          }
+        },
+
+        buildInlineArticleFlowHtml: function (draftObj, esc) {
+          const d = draftObj || { title: '', content: '', images: [] };
+          const str = String(d.content || '');
+          const imgMap = new Map();
+          (d.images || []).forEach(function (im) { if (im && im.id) imgMap.set(im.id, im); });
+
+          const parts = str.split(/(!\[[^\]]*\]\([^)]+\))/g);
+          const usedIds = new Set();
+          const chunks = parts.map(function (seg) {
+            if (!seg) return '';
+            const m = seg.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+            if (m && imgMap.has(m[2])) {
+              const im = imgMap.get(m[2]);
+              usedIds.add(im.id);
+              return (
+                '<div class="studio-inline-image-card" contenteditable="false">' +
+                  '<img src="' + esc(im.dataUrl) + '" alt="' + esc(im.name) + '" data-rw-preview-img="' + esc(im.id) + '" />' +
+                  '<div class="studio-inline-image-bar">' +
+                    '<span>' + esc(im.name) + '</span>' +
+                    '<button type="button" class="btn-ghost btn-danger-outline" style="min-height:26px;padding:2px 10px;font-size:12px;" data-rw-del-img="' + esc(im.id) + '">移除</button>' +
+                  '</div>' +
+                '</div>'
+              );
+            }
+            return '<span class="rw-flow-text-seg">' + esc(seg) + '</span>';
+          });
+
+          (d.images || []).forEach(function (im) {
+            if (im && !usedIds.has(im.id)) {
+              chunks.push(
+                '<div class="studio-inline-image-card" contenteditable="false">' +
+                  '<img src="' + esc(im.dataUrl) + '" alt="' + esc(im.name) + '" data-rw-preview-img="' + esc(im.id) + '" />' +
+                  '<div class="studio-inline-image-bar">' +
+                    '<span>' + esc(im.name) + '</span>' +
+                    '<button type="button" class="btn-ghost btn-danger-outline" style="min-height:26px;padding:2px 10px;font-size:12px;" data-rw-del-img="' + esc(im.id) + '">移除</button>' +
+                  '</div>' +
+                '</div>'
+              );
+            }
+          });
+
+          return chunks.filter(Boolean).join('');
+        },
+
+        render: function () {
+          const self = this;
+          const body = document.getElementById('rwStudioBody');
+          const overlay = document.getElementById('rwStudioOverlay');
+          const headerRight = document.getElementById('rwStudioHeaderRight');
+          if (!body || !overlay) return;
+          overlay.querySelectorAll('[data-rw-tab]').forEach(function (btn) {
+            btn.classList.toggle('is-active', btn.dataset.rwTab === self.mode);
+          });
+
+          const esc = UI.escapeHtml.bind(UI);
+          const countEl = document.getElementById('rwStudioWordCount');
+
+          if (headerRight) {
+            let zoomWrap = document.getElementById('rwHeaderZoomGroup');
+            if (this.mode === 'read') {
+              if (!zoomWrap) {
+                zoomWrap = document.createElement('div');
+                zoomWrap.id = 'rwHeaderZoomGroup';
+                zoomWrap.className = 'pdf-zoom-group';
+                zoomWrap.innerHTML =
+                  '<button type="button" class="pdf-zoom-btn" id="rwZoomOutBtn" title="缩小">−</button>' +
+                  '<span class="pdf-zoom-label" id="rwZoomPctLabel">' + this.scalePercent + '%</span>' +
+                  '<button type="button" class="pdf-zoom-btn" id="rwZoomInBtn" title="放大">+</button>';
+                headerRight.insertBefore(zoomWrap, headerRight.firstChild);
+                document.getElementById('rwZoomOutBtn').addEventListener('click', function () {
+                  self.scalePercent = Math.max(75, Number(self.scalePercent || 100) - 10);
+                  self.applyReadZoom();
+                });
+                document.getElementById('rwZoomInBtn').addEventListener('click', function () {
+                  self.scalePercent = Math.min(160, Number(self.scalePercent || 100) + 10);
+                  self.applyReadZoom();
+                });
+              } else {
+                const lbl = document.getElementById('rwZoomPctLabel');
+                if (lbl) lbl.textContent = this.scalePercent + '%';
+              }
+            } else if (zoomWrap) {
+              zoomWrap.remove();
+            }
+          }
+
+          /* ---------------- Reading Mode ---------------- */
+          if (this.mode === 'read') {
+            const activeDoc = this.docs.find(function (d) { return d.id === self.activeDocId; }) || this.docs[0] || null;
+            if (activeDoc) this.activeDocId = activeDoc.id;
+            if (countEl) {
+              countEl.textContent = activeDoc
+                ? ((activeDoc.isPdf ? 'PDF 原版' : ((activeDoc.text || '').length + ' 字')) + ' · 共 ' + this.docs.length + ' 份')
+                : ('共 ' + this.docs.length + ' 份文档');
+            }
+
+            const docListHtml = this.docs.length
+              ? this.docs.map(function (doc) {
+                  const isAct = activeDoc && doc.id === activeDoc.id;
+                  return (
+                    '<div class="rw-doc-item ' + (isAct ? 'is-active' : '') + '" data-rw-select-doc="' + esc(doc.id) + '">' +
+                      '<div style="min-width:0;flex:1;">' +
+                        '<div class="rw-doc-item-name">' + esc(doc.name) + '</div>' +
+                        '<div class="rw-doc-item-meta">' + (doc.isPdf ? 'PDF 原版渲染' : ((doc.text || '').length + ' 字')) + '</div>' +
+                      '</div>' +
+                      '<button type="button" class="rw-doc-del-btn" data-rw-del-doc="' + esc(doc.id) + '" title="移除文档">×</button>' +
+                    '</div>'
+                  );
+                }).join('')
+              : '<div style="padding:18px 8px;text-align:center;font-size:13px;color:var(--text-muted);line-height:1.6;">尚未添加文档<br/>点击上方按钮导入 PDF、MD、Word、表格或 TXT</div>';
+
+            let mainContentHtml = '';
+            if (!activeDoc) {
+              mainContentHtml =
+                '<div class="rw-read-scroll">' +
+                  '<div class="rw-read-prose-wrap" style="align-items:center;text-align:center;padding:72px 16px;">' +
+                    '<h3 style="font-size:21px;font-weight:700;color:var(--text-primary);">在左侧添加文档开始沉浸阅读</h3>' +
+                    '<p style="font-size:15.5px;color:var(--text-secondary);max-width:46ch;">划选段落后会将选中内容随问题一起发送；未划选时仅发送你的问题，不主动上传全文。</p>' +
+                    '<button type="button" id="rwEmptyAddDocBtn" class="btn-primary" style="margin-top:6px;">+ 添加本地文档</button>' +
+                  '</div>' +
+                '</div>';
+            } else {
+              const renderedBody = activeDoc.isPdf
+                ? '<div id="rwPdfPagesContainer" class="rw-pdf-pages-stack"></div>'
+                : ((activeDoc.kind === 'md' || activeDoc.kind === 'html') && activeDoc.html
+                  ? '<div id="rwReadContentArea" class="rw-read-content ' + (activeDoc.kind === 'md' ? 'md-content' : 'doc-rich-block') + '">' + activeDoc.html + '</div>'
+                  : '<div id="rwReadContentArea" class="rw-read-content">' + esc(activeDoc.text) + '</div>');
+
+              mainContentHtml =
+                '<div class="rw-read-scroll" id="rwReadScrollContainer">' +
+                  '<div class="rw-read-prose-wrap">' +
+                    '<div class="rw-read-doc-title">' + esc(activeDoc.name) + '</div>' +
+                    renderedBody +
+                  '</div>' +
+                '</div>' +
+                '<div class="rw-read-footer-ask">' +
+                  '<div class="rw-read-composer-box is-compact">' +
+                    '<textarea id="rwReadAskTextarea" class="rw-multiline-textarea is-single-line" rows="1" placeholder="有什么想问的，在这里输入后发送…（Shift+Enter 换行）"></textarea>' +
+                    '<div class="rw-composer-bottom-row">' +
+                      '<span class="rw-composer-hint">Shift + Enter 换行</span>' +
+                      '<button type="button" id="rwReadAskSendBtn" class="ayn-send-btn">发送</button>' +
+                    '</div>' +
+                  '</div>' +
+                '</div>';
+            }
+
+            body.innerHTML =
+              '<div class="rw-read-layout">' +
+                '<aside class="rw-read-sidebar">' +
+                  '<button type="button" id="rwSidebarAddDocBtn" class="btn-primary" style="width:100%;">+ 添加文档</button>' +
+                  '<div class="rw-read-doc-list">' + docListHtml + '</div>' +
+                '</aside>' +
+                '<section class="rw-read-main">' + mainContentHtml + '</section>' +
+              '</div>';
+
+            self.syncSelectionPopoverDom();
+            self.syncFloatingBubbleDom();
+
+            if (activeDoc && activeDoc.isPdf) {
+              const pdfContainer = document.getElementById('rwPdfPagesContainer');
+              this.renderPdfPagesInto(pdfContainer, activeDoc);
+            } else {
+              this.applyReadZoom();
+            }
+
+            const triggerAddDoc = function () {
+              const inp = document.getElementById('rwStudioDocInput');
+              if (inp) inp.click();
+            };
+            const sideAddBtn = document.getElementById('rwSidebarAddDocBtn');
+            if (sideAddBtn) sideAddBtn.addEventListener('click', triggerAddDoc);
+            const emptyAddBtn = document.getElementById('rwEmptyAddDocBtn');
+            if (emptyAddBtn) emptyAddBtn.addEventListener('click', triggerAddDoc);
+
+            body.querySelectorAll('[data-rw-select-doc]').forEach(function (item) {
+              item.addEventListener('click', function (ev) {
+                if (ev.target && ev.target.closest && ev.target.closest('[data-rw-del-doc]')) return;
+                self.activeDocId = item.dataset.rwSelectDoc;
+                self.selectedPassage = '';
+                self.selectionRect = null;
+                self.floatingReply = '';
+                self.render();
+              });
+            });
+            body.querySelectorAll('[data-rw-del-doc]').forEach(function (btn) {
+              btn.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                const delId = btn.dataset.rwDelDoc;
+                self.docs = self.docs.filter(function (d) { return d.id !== delId; });
+                if (self.activeDocId === delId) self.activeDocId = self.docs[0] ? self.docs[0].id : '';
+                self.selectedPassage = '';
+                self.selectionRect = null;
+                self.floatingReply = '';
+                self.render();
+              });
+            });
+
+            // Capture selection WITHOUT re-rendering the scroll view so scroll position stays put
+            const readScroll = document.getElementById('rwReadScrollContainer');
+            if (readScroll) {
+              readScroll.addEventListener('mouseup', function (ev) {
+                if (ev.target && ev.target.closest && ev.target.closest('#rwSelectionPopover, #rwFloatingAnswerBubble')) return;
+                setTimeout(function () {
+                  const selObj = window.getSelection ? window.getSelection() : null;
+                  const sel = selObj ? String(selObj.toString() || '').trim() : '';
+                  if (sel && sel.length >= 2) {
+                    let rect = null;
+                    try {
+                      if (selObj.rangeCount > 0) {
+                        const br = selObj.getRangeAt(0).getBoundingClientRect();
+                        if (br && (br.width > 0 || br.height > 0)) {
+                          rect = { left: br.left, top: br.top, bottom: br.bottom };
+                        }
+                      }
+                    } catch (_) {}
+                    self.selectedPassage = sel.slice(0, 2000);
+                    self.selectionRect = rect;
+                    self.syncSelectionPopoverDom();
+                  }
+                }, 10);
+              });
+            }
+
+            const askTa = document.getElementById('rwReadAskTextarea');
+            const askSend = document.getElementById('rwReadAskSendBtn');
+            const resizeAskTa = function () {
+              if (!askTa) return;
+              askTa.style.height = '34px';
+              askTa.style.height = Math.min(110, Math.max(34, askTa.scrollHeight)) + 'px';
+            };
+            const submitReadAsk = function () {
+              const q = String(askTa ? askTa.value : '').trim();
+              if (!q && !self.selectedPassage) return;
+              if (askTa) { askTa.value = ''; resizeAskTa(); }
+              self.sendFloatingQuestion(q, 'read');
+            };
+            if (askSend) askSend.addEventListener('click', submitReadAsk);
+            if (askTa) {
+              askTa.addEventListener('input', resizeAskTa);
+              askTa.addEventListener('keydown', function (e) {
+                if (e.isComposing) return;
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  submitReadAsk();
+                }
+              });
+            }
+            return;
+          }
+
+          /* ---------------- Writing Mode ---------------- */
+          const d = this.draft || { title: '', content: '', images: [] };
+          if (countEl) countEl.textContent = (d.content || '').length + ' 字 · ' + (d.images || []).length + ' 图';
+
+          const hasImages = Array.isArray(d.images) && d.images.length > 0;
+          const editorMainHtml = hasImages
+            ? ('<div id="rwInlineRichEditor" class="rw-inline-rich-editor" contenteditable="true" data-placeholder="在这里专注写作… 插入图片后会按位置实时显示（Shift+Enter 换行）。">' +
+                self.buildInlineArticleFlowHtml(d, esc) +
+               '</div>' +
+               '<textarea id="rwContentTextarea" class="hidden">' + esc(d.content) + '</textarea>')
+            : ('<textarea id="rwContentTextarea" class="studio-writer-textarea" placeholder="在这里专注写作… 插入图片后会按位置实时显示（Shift+Enter 换行）。">' + esc(d.content) + '</textarea>');
+
+          body.innerHTML =
+            '<div class="rw-write-shell">' +
+              '<div class="rw-write-scroll" id="rwWriteScrollContainer">' +
+                '<div class="studio-writer-pane">' +
+                  '<div class="studio-writer-toolbar">' +
+                    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                      '<button type="button" id="rwInsertImgBtn" class="btn-ghost">🖼 插入图片（支持 Cmd/Ctrl+V 贴图）</button>' +
+                      '<button type="button" id="rwPolishBtn" class="btn-ghost btn-ai-accent">✦ 校对与排版</button>' +
+                    '</div>' +
+                    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                      '<button type="button" id="rwExportMdBtn" class="btn-ghost">导出 MD</button>' +
+                      '<button type="button" id="rwSaveVaultBtn" class="btn-primary">存入记忆库</button>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div id="rwAiSuggestionBox" class="hidden"></div>' +
+                  '<input id="rwTitleInput" type="text" class="studio-writer-title" placeholder="输入文章标题…" value="' + esc(d.title) + '" />' +
+                  editorMainHtml +
+                '</div>' +
+              '</div>' +
+              '<div class="rw-write-composer-box">' +
+                '<div class="rw-write-composer-inner is-compact">' +
+                  '<textarea id="rwWriteQuickInput" class="rw-multiline-textarea is-single-line" rows="1" placeholder="想向 Ayn 问什么？输入后发送将以悬浮气泡展示…（Shift+Enter 换行）"></textarea>' +
+                  '<div class="rw-composer-bottom-row">' +
+                    '<span class="rw-composer-hint">Shift + Enter 换行</span>' +
+                    '<button type="button" id="rwWriteQuickSendBtn" class="ayn-send-btn">发送</button>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+
+          self.syncFloatingBubbleDom();
+
+          const titleInp = document.getElementById('rwTitleInput');
+          const contentTa = document.getElementById('rwContentTextarea');
+          const richEditor = document.getElementById('rwInlineRichEditor');
+          const writeScroll = document.getElementById('rwWriteScrollContainer');
+
+          // Keep the bottom line comfortably visible above the composer footer when typing/wrapping
+          const keepWriterBottomVisible = function () {
+            if (!writeScroll) return;
+            requestAnimationFrame(function () {
+              writeScroll.scrollTop = Math.max(0, writeScroll.scrollHeight - writeScroll.clientHeight + 28);
+            });
+          };
+
+          const syncFromRichEditor = function () {
+            if (!richEditor || !contentTa) return;
+            const serializeNode = function (node) {
+              if (!node) return '';
+              if (node.nodeType === 3) return String(node.nodeValue || '');
+              if (node.nodeType !== 1) return '';
+              const el = node;
+              if (el.classList && el.classList.contains('studio-inline-image-card')) {
+                const imgId = (el.querySelector('[data-rw-del-img]') && el.querySelector('[data-rw-del-img]').dataset.rwDelImg) || '';
+                const altName = (el.querySelector('img') && el.querySelector('img').alt) || '图片';
+                return imgId ? ('\n![' + altName + '](' + imgId + ')\n') : '';
+              }
+              const tag = (el.tagName || '').toUpperCase();
+              if (tag === 'BR') return '\n';
+              let out = '';
+              Array.from(el.childNodes || []).forEach(function (ch) { out += serializeNode(ch); });
+              if ((tag === 'DIV' || tag === 'P') && out && !out.endsWith('\n')) out += '\n';
+              return out;
+            };
+            let rawOut = '';
+            Array.from(richEditor.childNodes || []).forEach(function (ch) { rawOut += serializeNode(ch); });
+            contentTa.value = rawOut.replace(/\n{3,}/g, '\n\n');
+          };
+
+          const saveDraft = function () {
+            if (richEditor) syncFromRichEditor();
+            self.draft.title = titleInp.value;
+            self.draft.content = contentTa.value;
+            if (typeof WriterDraftStore !== 'undefined') WriterDraftStore.saveCurrent(self.draft);
+            if (countEl) countEl.textContent = self.draft.content.length + ' 字 · ' + (self.draft.images || []).length + ' 图';
+            keepWriterBottomVisible();
+          };
+
+          titleInp.addEventListener('input', saveDraft);
+          if (contentTa && !richEditor) {
+            contentTa.addEventListener('input', saveDraft);
+            contentTa.addEventListener('keyup', keepWriterBottomVisible);
+          }
+          if (richEditor) {
+            richEditor.addEventListener('input', saveDraft);
+            richEditor.addEventListener('keyup', keepWriterBottomVisible);
+          }
+
+          const pasteTarget = richEditor || contentTa;
+          if (pasteTarget) {
+            pasteTarget.addEventListener('paste', function (ev) {
+              const items = ev.clipboardData && ev.clipboardData.items ? Array.from(ev.clipboardData.items) : [];
+              const imgFiles = items.filter(function (it) { return it.type && it.type.indexOf('image/') === 0; }).map(function (it) { return it.getAsFile(); }).filter(Boolean);
+              if (imgFiles.length) {
+                ev.preventDefault();
+                self.handleImageFiles(imgFiles);
+              }
+            });
+          }
+
+          document.getElementById('rwInsertImgBtn').addEventListener('click', function () {
+            const inp = document.getElementById('rwStudioImageInput');
+            if (inp) inp.click();
+          });
+
+          body.querySelectorAll('[data-rw-del-img]').forEach(function (btn) {
+            btn.addEventListener('click', function (ev) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              const delId = btn.dataset.rwDelImg;
+              self.draft.images = (self.draft.images || []).filter(function (x) { return x.id !== delId; });
+              self.draft.content = String(self.draft.content || '').replace(new RegExp('\\n*!\\[[^\\]]*\\]\\(' + delId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\)\\n*', 'g'), '\n').trim();
+              if (typeof WriterDraftStore !== 'undefined') WriterDraftStore.saveCurrent(self.draft);
+              self.render();
+            });
+          });
+          body.querySelectorAll('[data-rw-preview-img]').forEach(function (imgEl) {
+            imgEl.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              /* click-to-zoom disabled */
+            });
+          });
+
+          const quickInp = document.getElementById('rwWriteQuickInput');
+          const quickSend = document.getElementById('rwWriteQuickSendBtn');
+          const resizeQuickTa = function () {
+            if (!quickInp) return;
+            quickInp.style.height = '34px';
+            quickInp.style.height = Math.min(110, Math.max(34, quickInp.scrollHeight)) + 'px';
+          };
+          const submitWriteQuick = function () {
+            const q = String(quickInp ? quickInp.value : '').trim();
+            if (!q) return;
+            if (quickInp) { quickInp.value = ''; resizeQuickTa(); }
+            self.sendFloatingQuestion(q, 'write');
+          };
+          if (quickSend) quickSend.addEventListener('click', submitWriteQuick);
+          if (quickInp) {
+            quickInp.addEventListener('input', resizeQuickTa);
+            quickInp.addEventListener('keydown', function (e) {
+              if (e.isComposing) return;
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                submitWriteQuick();
+              }
+            });
+          }
+
+          // Enable selection popover in writing mode (textarea selection or rich-editor selection)
+          const writeScrollArea = document.getElementById('rwWriteScrollContainer');
+          if (writeScrollArea) {
+            const captureWriteSelection = function (ev) {
+              if (ev && ev.target && ev.target.closest && ev.target.closest('#rwSelectionPopover, #rwFloatingAnswerBubble')) return;
+              setTimeout(function () {
+                let selText = '';
+                let rect = null;
+                if (contentTa && document.activeElement === contentTa && typeof contentTa.selectionStart === 'number') {
+                  selText = String(contentTa.value || '').slice(contentTa.selectionStart, contentTa.selectionEnd).trim();
+                  const br = contentTa.getBoundingClientRect();
+                  if (br && selText.length >= 2) {
+                    rect = { left: br.left + 24, top: br.top + 24, bottom: Math.min(window.innerHeight - 160, br.top + 80) };
+                  }
+                } else {
+                  const selObj = window.getSelection ? window.getSelection() : null;
+                  selText = selObj ? String(selObj.toString() || '').trim() : '';
+                  if (selText.length >= 2 && selObj && selObj.rangeCount > 0) {
+                    try {
+                      const br = selObj.getRangeAt(0).getBoundingClientRect();
+                      if (br && (br.width > 0 || br.height > 0)) {
+                        rect = { left: br.left, top: br.top, bottom: br.bottom };
+                      }
+                    } catch (_) {}
+                  }
+                }
+                if (selText.length >= 2) {
+                  self.selectedPassage = selText.slice(0, 2000);
+                  self.selectionRect = rect;
+                  self.syncSelectionPopoverDom();
+                }
+              }, 10);
+            };
+            writeScrollArea.addEventListener('mouseup', captureWriteSelection);
+            writeScrollArea.addEventListener('keyup', captureWriteSelection);
+          }
+
+          document.getElementById('rwExportMdBtn').addEventListener('click', function () {
+            const md = '# ' + (self.draft.title || '未命名文稿') + '\n\n' + (self.draft.content || '') + '\n';
+            const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = (self.draft.title || 'ayn-draft').replace(/[\\/:*?"<>|]+/g, '_') + '.md';
+            a.click();
+            setTimeout(function () { try { URL.revokeObjectURL(a.href); } catch (_) {} }, 1200);
+            UI.toast('已导出 Markdown', 'success');
+          });
+
+          document.getElementById('rwSaveVaultBtn').addEventListener('click', function () {
+            if (!self.draft.title.trim() && !self.draft.content.trim()) {
+              UI.toast('请先输入内容', 'warn');
+              return;
+            }
+            const card = {
+              id: 'mem_write_' + Date.now(),
+              createdAt: Date.now(),
+              title: self.draft.title.trim() || '写作草稿',
+              topic: '写作',
+              points: self.draft.content.split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 6),
+              todos: [],
+              transcript: [{ role: 'user', text: self.draft.content, at: Date.now() }]
+            };
+            AppState.memories = Store.saveMemories([card].concat(AppState.memories || []));
+            if (UI.renderVaultTab) UI.renderVaultTab();
+            UI.toast('已存入记忆资料库', 'success');
+          });
+
+          document.getElementById('rwPolishBtn').addEventListener('click', async function () {
+            const btn = this;
+            const txt = (contentTa.value || '').trim();
+            if (!txt) { UI.toast('请先写一点正文内容', 'warn'); return; }
+            if (!Store.hasActiveApiKey()) { UI.toast('请先配置 API Key', 'warn'); return; }
+            btn.disabled = true;
+            btn.textContent = '校对中…';
+            try {
+              const active = Store.getActiveProviderConfig();
+              const checked = await LLM.call({
+                providerId: active.providerId,
+                config: active.config,
+                tier: 'fast',
+                system: [
+                  'You are a strict copy-editor and proofreader. Your ONLY job is to:',
+                  '1. Fix typos, spelling errors, wrong characters, and punctuation mistakes.',
+                  '2. Fix clear grammatical errors or missing/duplicated words.',
+                  '3. Clean up paragraph breaks, spacing, and Markdown formatting for neat readability.',
+                  'STRICT PROHIBITIONS:',
+                  '- Do NOT rewrite, expand, embellish, summarize, or noticeably alter the author\'s original content, wording, voice, or ideas.',
+                  '- Keep the original sentences and style intact as much as possible.',
+                  'Output ONLY the corrected and neatly formatted text without any preamble or commentary.'
+                ].join('\n'),
+                messages: [{ role: 'user', content: txt.slice(0, 8000) }],
+                json: false,
+                timeoutMs: 22000
+              });
+              const box = document.getElementById('rwAiSuggestionBox');
+              if (box && checked) {
+                box.className = 'studio-ai-banner';
+                box.innerHTML =
+                  '<div style="font-weight:700;">✦ 校对与排版结果（仅修正错别字、语法与格式，保留原文内容）</div>' +
+                  '<div style="white-space:pre-wrap;">' + esc(checked.trim()) + '</div>' +
+                  '<div style="display:flex;gap:8px;">' +
+                    '<button type="button" id="rwApplyPolishBtn" class="btn-primary" style="min-height:34px;padding:6px 14px;font-size:13px;">采纳替换</button>' +
+                    '<button type="button" id="rwDismissPolishBtn" class="btn-ghost" style="min-height:34px;padding:6px 14px;font-size:13px;">忽略</button>' +
+                  '</div>';
+                document.getElementById('rwApplyPolishBtn').addEventListener('click', function () {
+                  contentTa.value = checked.trim();
+                  saveDraft();
+                  box.className = 'hidden';
+                  UI.toast('已应用校对与排版', 'success');
+                });
+                document.getElementById('rwDismissPolishBtn').addEventListener('click', function () {
+                  box.className = 'hidden';
+                });
+              }
+            } catch (e) {
+              UI.toast('校对失败：' + (e && e.message ? e.message : String(e)), 'error');
+            } finally {
+              btn.disabled = false;
+              btn.textContent = '✦ 校对与排版';
+            }
+          });
+        }
+      };
+
+
+
+

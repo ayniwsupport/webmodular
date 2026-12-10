@@ -8,7 +8,8 @@
         : [
             { id: 'weather', nameKey: 'srvWeatherName', descKey: 'srvWeatherDesc', kind: 'weather', enabled: true },
             { id: 'fx', nameKey: 'srvFxName', descKey: 'srvFxDesc', kind: 'fx', enabled: true },
-            { id: 'crypto', nameKey: 'srvCryptoName', descKey: 'srvCryptoDesc', kind: 'crypto', enabled: true }
+            { id: 'crypto', nameKey: 'srvCryptoName', descKey: 'srvCryptoDesc', kind: 'crypto', enabled: true },
+            { id: 'stock', name: '实时股票行情', description: '查询美股及常见股票最新价格与涨跌幅（支持定时任务自动查询）', kind: 'stock', enabled: true }
           ];
 
       const ServiceRegistry = {
@@ -90,32 +91,13 @@
           if (enabledIds.indexOf('crypto') >= 0) {
             lines.push('  * Crypto: [[QUERY:{"service":"crypto","coin":"bitcoin","vs":"usd"}]]');
           }
-          if (!lines.length) return '';
-          return [
-            'Live Real-Time Query & Broadcast (Weather / FX / Crypto — immediate spoken broadcast, NOT background task queue):',
-            '- Whenever the user asks about current/today weather, currency exchange rates, or cryptocurrency prices/24h changes (matching an enabled service below), do NOT send it to [[TASK:...]]; instead append ONE exact hidden marker at the very end so Ayn can fetch live data and broadcast immediately:',
-            lines.join('\n'),
-            '- Do NOT output [[QUERY:...]] for casual chat or general non-live questions.'
-          ].join('\n');
-        },
-
-        getPromptSpec: function () {
-          const enabledIds = this.getEnabled().map(function (s) { return s.id; });
-          if (!enabledIds.length) return '';
-          const lines = [];
-          if (enabledIds.indexOf('weather') >= 0) {
-            lines.push('  * Weather: [[QUERY:{"service":"weather","city":"city name","days":1}]]');
-          }
-          if (enabledIds.indexOf('fx') >= 0) {
-            lines.push('  * FX / Currency: [[QUERY:{"service":"fx","from":"USD","to":"CNY","amount":1}]]');
-          }
-          if (enabledIds.indexOf('crypto') >= 0) {
-            lines.push('  * Crypto: [[QUERY:{"service":"crypto","coin":"bitcoin","vs":"usd"}]]');
+          if (enabledIds.indexOf('stock') >= 0) {
+            lines.push('  * Stock: [[QUERY:{"service":"stock","symbols":["AAPL","NVDA"]}]]');
           }
           if (!lines.length) return '';
           return [
-            'Live Real-Time Query & Broadcast (Weather / FX / Crypto — immediate spoken broadcast, NOT background task queue):',
-            '- Whenever the user asks about current/today weather, currency exchange rates, or cryptocurrency prices/24h changes (matching an enabled service below), do NOT send it to [[TASK:...]]; instead append ONE exact hidden marker at the very end so Ayn can fetch live data and broadcast immediately:',
+            'Live Real-Time Query & Broadcast (Weather / FX / Crypto / Stock — immediate spoken broadcast, NOT background task queue):',
+            '- Whenever the user asks about current/today weather, currency exchange rates, cryptocurrency prices, or live stock quotes (matching an enabled service below), do NOT send it to [[TASK:...]]; instead append ONE exact hidden marker at the very end so Ayn can fetch live data and broadcast immediately:',
             lines.join('\n'),
             '- Do NOT output [[QUERY:...]] for casual chat or general non-live questions.'
           ].join('\n');
@@ -133,6 +115,9 @@
           if (enabledIds.indexOf('crypto') >= 0) {
             specs.push('- get_crypto: {"coin":"bitcoin","vs":"usd"} — live crypto price via CoinGecko.');
           }
+          if (enabledIds.indexOf('stock') >= 0) {
+            specs.push('- get_stock: {"symbols":["AAPL","NVDA"]} — live stock price quote.');
+          }
           return specs.join('\n');
         }
       };
@@ -141,7 +126,8 @@
         TTL: {
           weather: 8 * 60 * 1000,   // 8 分钟
           fx: 20 * 60 * 1000,        // 20 分钟
-          crypto: 45 * 1000        // 45 秒（防 CoinGecko 公共接口 429）
+          crypto: 45 * 1000,       // 45 秒（防 CoinGecko 公共接口 429）
+          stock: 60 * 1000         // 60 秒股票行情缓存
         },
         cache: new Map(),
         inflight: new Map(),
@@ -261,8 +247,8 @@
           throw lastErr;
         },
 
-        DEADLINE: { weather: 12000, fx: 9000, crypto: 9000 },
-        STALE_MAX: { weather: 3 * 3600 * 1000, fx: 48 * 3600 * 1000, crypto: 10 * 60 * 1000 },
+        DEADLINE: { weather: 12000, fx: 9000, crypto: 9000, stock: 10000 },
+        STALE_MAX: { weather: 3 * 3600 * 1000, fx: 48 * 3600 * 1000, crypto: 10 * 60 * 1000, stock: 30 * 60 * 1000 },
         PERSIST_KEY: 'ayn_rt_cache_v1',
         GEO_KEY: 'ayn_geo_cache_v1',
         geoCache: {},
@@ -473,6 +459,50 @@
           });
         },
 
+        queryStock: async function (payload) {
+          const rawList = Array.isArray(payload && payload.symbols)
+            ? payload.symbols
+            : String((payload && (payload.symbol || payload.ticker || payload.query)) || 'AAPL').split(/[\s,，、]+/).filter(Boolean);
+          const symbols = rawList.map(function (s) { return String(s || '').trim().toUpperCase(); }).filter(Boolean).slice(0, 5);
+          if (!symbols.length) symbols.push('AAPL');
+          const key = 'stock:' + symbols.join(',');
+          const self = this;
+
+          return await this.getCachedOrFetch(key, this.TTL.stock, async function () {
+            const quotes = [];
+            for (let i = 0; i < symbols.length; i++) {
+              const sym = symbols[i];
+              let got = null;
+              // 1) Stooq public CSV endpoint (CORS-friendly / lightweight) via WebFetcher fallback if needed
+              const stooqSym = sym.indexOf('.') >= 0 ? sym.toLowerCase() : (sym.toLowerCase() + '.us');
+              const stooqUrl = 'https://stooq.com/q/l/?s=' + encodeURIComponent(stooqSym) + '&f=sd2t2ohlcv&h&e=csv';
+              try {
+                const text = (typeof WebFetcher !== 'undefined' && WebFetcher.fetchReadableUrl)
+                  ? ((await WebFetcher.fetchReadableUrl(stooqUrl, { timeoutMs: 8000 })).text || '')
+                  : await (await fetch(stooqUrl)).text();
+                const lines = String(text || '').trim().split(/\r?\n/).filter(Boolean);
+                const dataLine = lines.find(function (l) { return l.toUpperCase().indexOf(stooqSym.toUpperCase() + ',') === 0; }) || lines[1];
+                if (dataLine) {
+                  const cols = dataLine.split(',');
+                  const openP = parseFloat(cols[3]);
+                  const closeP = parseFloat(cols[6]);
+                  if (isFinite(closeP) && closeP > 0) {
+                    const chgPct = (isFinite(openP) && openP > 0) ? ((closeP - openP) / openP * 100) : null;
+                    got = { symbol: sym, price: closeP, changePct: chgPct, currency: sym.endsWith('.HK') ? 'HKD' : (sym.endsWith('.SS') || sym.endsWith('.SZ') ? 'CNY' : 'USD'), time: (cols[1] || '') + ' ' + (cols[2] || '') };
+                  }
+                }
+              } catch (_) {}
+              if (got) quotes.push(got);
+            }
+            if (!quotes.length) {
+              const e = new Error('STOCK_NOT_FOUND');
+              e.code = 'NOT_FOUND';
+              throw e;
+            }
+            return { quotes: quotes };
+          });
+        },
+
         formatSpokenError: function (serviceType, err) {
           const rt = t('rt') || I18N['zh-CN'].rt;
           const status = err && err.status;
@@ -514,6 +544,15 @@
               ' (rate 1 ' + v.from + ' = ' + Number(v.rate).toFixed(4) + ' ' + v.to +
               (v.date ? (', date ' + v.date) : '') + ').';
           }
+          if (serviceType === 'stock') {
+            const qs = Array.isArray(v.quotes) ? v.quotes : [];
+            return '[LIVE STOCK' + staleNote + '] ' + qs.map(function (q) {
+              const chg = (q.changePct !== null && q.changePct !== undefined)
+                ? (' (' + (q.changePct >= 0 ? '+' : '') + q.changePct.toFixed(2) + '%)')
+                : '';
+              return q.symbol + ': ' + q.price.toFixed(2) + ' ' + q.currency + chg;
+            }).join(' | ');
+          }
           const chgStr = (v.change24h !== null && v.change24h !== undefined)
             ? (', 24h change ' + (v.change24h >= 0 ? '+' : '') + v.change24h.toFixed(2) + '%')
             : '';
@@ -540,6 +579,15 @@
           if (serviceType === 'fx') {
             return fmt(rt.fxSpoken, { stale: stale, amount: v.amount, from: v.from, converted: Number(v.converted).toFixed(2), to: v.to });
           }
+          if (serviceType === 'stock') {
+            const qs = Array.isArray(v.quotes) ? v.quotes : [];
+            return stale + qs.map(function (q) {
+              const chg = (q.changePct !== null && q.changePct !== undefined)
+                ? ((q.changePct >= 0 ? ' 上涨 ' : ' 下跌 ') + Math.abs(q.changePct).toFixed(2) + '%')
+                : '';
+              return q.symbol + ' 最新价 ' + q.price.toFixed(2) + ' ' + q.currency + chg;
+            }).join('；');
+          }
           const chg = (v.change24h !== null && v.change24h !== undefined)
             ? fmt(rt.cryptoChg, { dir: v.change24h >= 0 ? rt.cryptoUp : rt.cryptoDown, pct: Math.abs(v.change24h).toFixed(2) })
             : '';
@@ -561,6 +609,7 @@
             if (kind === 'weather') resObj = await this.queryWeather(querySpec);
             else if (kind === 'fx') resObj = await this.queryFx(querySpec);
             else if (kind === 'crypto') resObj = await this.queryCrypto(querySpec);
+            else if (kind === 'stock') resObj = await this.queryStock(querySpec);
             else return { ok: false, spokenFallback: '' };
 
             const rtMs = Date.now() - started;

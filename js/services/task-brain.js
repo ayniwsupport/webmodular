@@ -1967,6 +1967,11 @@
               return res.ok ? res.contextLine : ('Crypto lookup failed: ' + (res.spokenFallback || 'error'));
             }
 
+            if (name === 'get_stock') {
+              const res = await RealtimeDataService.executeQuery(Object.assign({ service: 'stock' }, a));
+              return res.ok ? res.contextLine : ('Stock lookup failed: ' + (res.spokenFallback || 'error'));
+            }
+
             if (name === 'read_current_doc') {
               const doc = (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.currentDoc) ? WorkModePdfReader.currentDoc : null;
               if (!doc || !doc.text) return 'No PDF or TXT document is currently open in the reader.';
@@ -2298,6 +2303,7 @@
             '- get_weather: {"city":"city name","days":1} — live weather via Open-Meteo.',
             '- get_fx: {"from":"USD","to":"CNY","amount":1} — live exchange rate via Frankfurter.',
             '- get_crypto: {"coin":"bitcoin","vs":"usd"} — live crypto price via CoinGecko.',
+            '- get_stock: {"symbols":["AAPL","NVDA"]} — live stock price quote.',
             '- read_current_doc: {"query":"optional keyword"} — read excerpt from the currently open PDF/TXT document.',
             '- fetch_url: {"url":"https://..."} — fetch clean text content of a specific public web URL.',
             '- search_images: {"query":"search keywords","limit":3} — search public web for candidate image URLs (returns up to 3-4 verified URLs with sources; never fabricate image URLs).',

@@ -16,7 +16,7 @@
   <link id="aynManifest" rel="manifest" href="" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/main.css" />
   <!-- ==================== Pre-Hydration Boot Gate (Prevents Slow-Network Unconfigured API Flash) ==================== -->
   <script>
@@ -25,13 +25,14 @@
       try {
         var apRaw = window.localStorage.getItem('ayn_appearance_config_v4');
         var ap = apRaw ? JSON.parse(apRaw) : null;
-        if (ap && (ap.theme === 'light' || ap.theme === 'dark')) {
+        if (ap && (ap.theme === 'light' || ap.theme === 'dark' || ap.theme === 'mono')) {
           theme = ap.theme;
         } else {
           var stRaw = window.localStorage.getItem('ayn_web_settings_v5');
           var st = stRaw ? JSON.parse(stRaw) : null;
-          if (st && st.themeSkin === 'light') theme = 'light';
-          else if (st && st.themeSkin === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+          if (st && (st.themeSkin === 'light' || st.theme === 'light')) theme = 'light';
+          else if (st && (st.themeSkin === 'mono' || st.theme === 'mono')) theme = 'mono';
+          else if (st && (st.themeSkin === 'auto' || st.theme === 'auto') && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
             theme = 'light';
           }
         }
@@ -88,10 +89,43 @@
         linear-gradient(180deg, #F5F9F8 0%, #E7F0EE 100%);
       color: #102420;
     }
+    html[data-theme="mono"] .ayn-boot-splash {
+      background-color: #F9F9F9;
+      background-image: none;
+      color: #0A0A0A;
+    }
     .ayn-boot-splash.is-done {
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
+    }
+    .ayn-boot-spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 2.5px solid rgba(45, 212, 191, 0.22);
+      border-top-color: #2DD4BF;
+      animation: aynBootSpin 0.85s linear infinite;
+    }
+    html[data-theme="light"] .ayn-boot-spinner {
+      border-color: rgba(12, 110, 92, 0.18);
+      border-top-color: #0C6E5C;
+    }
+    html[data-theme="mono"] .ayn-boot-spinner {
+      border-color: rgba(10, 10, 10, 0.14);
+      border-top-color: #0A0A0A;
+    }
+    .ayn-boot-brand {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      color: #2DD4BF;
+    }
+    html[data-theme="light"] .ayn-boot-brand {
+      color: #0C6E5C;
+    }
+    html[data-theme="mono"] .ayn-boot-brand {
+      color: #0A0A0A;
     }
     .ayn-boot-spinner {
       width: 34px;
@@ -242,6 +276,7 @@
               <select id="topSkinSelect" class="lang-pill-select" aria-label="Theme Skin">
                 <option value="dark">暗黑翡翠</option>
                 <option value="light">浅色翡翠</option>
+                <option value="mono">纯黑白排版</option>
                 <option value="auto">跟随系统</option>
               </select>
             </div>

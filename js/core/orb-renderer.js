@@ -1314,6 +1314,102 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+
+    /* Ink Monochrome ([data-theme="mono"]) harmonization for orb-renderer injected styles */
+    [data-theme="mono"] {
+      --ayn-bg-0: #F8F8F8;
+      --ayn-bg-1: #EFEFEF;
+      --ayn-bg-halo: rgba(0, 0, 0, 0.03);
+      --ayn-topbar-bg: rgba(255, 255, 255, 0.94);
+      --ayn-panel-bg: #FFFFFF;
+      --ayn-panel-soft: #F5F5F5;
+      --ayn-border: rgba(0, 0, 0, 0.14);
+      --ayn-border-strong: rgba(0, 0, 0, 0.36);
+      --ayn-text-primary: #0A0A0A;
+      --ayn-text-secondary: #3A3A3A;
+      --ayn-text-muted: #666666;
+      --ayn-accent: #0A0A0A;
+      --ayn-accent-hover: #262626;
+      --ayn-accent-soft: rgba(0, 0, 0, 0.07);
+      --ayn-accent-text: #0A0A0A;
+      --ayn-gold: #D97706;
+      --ayn-gold-soft: #FEF3C7;
+      --ayn-gold-border: #F59E0B;
+      --ayn-gold-text: #92400E;
+      --ayn-chip-bg: #FFFFFF;
+      --ayn-chip-hover: #EFEFEF;
+      --ayn-shadow-card: 0 18px 46px rgba(0, 0, 0, 0.10), 0 2px 8px rgba(0, 0, 0, 0.04);
+      --ayn-shadow-pill: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+
+    html[data-theme="mono"],
+    html[data-theme="mono"] body {
+      background-color: #F8F8F8 !important;
+      background-image: none !important;
+      color: #0A0A0A !important;
+    }
+
+    html[data-theme="mono"] .top-bar,
+    html[data-theme="mono"] .topbar,
+    html[data-theme="mono"] header {
+      background-color: rgba(255, 255, 255, 0.94) !important;
+      border-color: rgba(0, 0, 0, 0.12) !important;
+      color: #0A0A0A !important;
+    }
+
+    html[data-theme="mono"] .ayn-topbar-island {
+      background: #F1F1F1 !important;
+      border: 1px solid rgba(0, 0, 0, 0.14) !important;
+    }
+
+    html[data-theme="mono"] .ayn-topbar-island-divider {
+      background: rgba(0, 0, 0, 0.14) !important;
+    }
+
+    html[data-theme="mono"] .ayn-topbar-island > button:not(.ayn-cust-btn):not([data-ayn-more-icon="true"]):hover,
+    html[data-theme="mono"] .ayn-topbar-island > * > button:not(.ayn-cust-btn):not([data-ayn-more-icon="true"]):not([role="menuitem"]):hover,
+    html[data-theme="mono"] .ayn-topbar-island [data-ayn-more-icon="true"]:hover {
+      background: #FFFFFF !important;
+      color: #0A0A0A !important;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08) !important;
+    }
+
+    html[data-theme="mono"] .ayn-topbar-island .ayn-cust-btn {
+      background: #FFFFFF !important;
+      border-color: rgba(0, 0, 0, 0.22) !important;
+      color: #0A0A0A !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.07) !important;
+    }
+
+    html[data-theme="mono"] .ayn-topbar-island .ayn-cust-btn:hover {
+      background: #EAEAEA !important;
+    }
+
+    html[data-theme="mono"] .welcome-screen,
+    html[data-theme="mono"] .welcome-overlay,
+    html[data-theme="mono"] .onboarding-screen,
+    html[data-theme="mono"] #welcome-screen,
+    html[data-theme="mono"] #welcomeScreen,
+    html[data-theme="mono"] [data-ayn-welcome-root="true"] {
+      background-color: #F8F8F8 !important;
+      background-image: none !important;
+      color: #0A0A0A !important;
+    }
+
+    html[data-theme="mono"] [data-ayn-footer="true"] {
+      border-top-color: rgba(0, 0, 0, 0.12) !important;
+      color: #555555 !important;
+    }
+
+    html[data-theme="mono"] [data-ayn-footer="true"] a {
+      color: #222222 !important;
+    }
+
+    html[data-theme="mono"] [data-ayn-close-icon="true"]:hover {
+      background-color: #EBEBEB !important;
+      color: #0A0A0A !important;
+    }
+
   `;
 
   function ensureBaseStylesInjected() {
@@ -1337,6 +1433,7 @@
       if (typeof document === 'undefined') return 'light';
       const htmlAttr = document.documentElement.getAttribute('data-theme');
       const bodyAttr = document.body && document.body.getAttribute('data-theme');
+      if (htmlAttr === 'mono' || bodyAttr === 'mono') return 'mono';
       if (htmlAttr === 'dark' || bodyAttr === 'dark') return 'dark';
       if (htmlAttr === 'light' || bodyAttr === 'light') return 'light';
       const cls = `${document.documentElement.className || ''} ${(document.body && document.body.className) || ''}`;
@@ -1346,7 +1443,7 @@
 
     function applyThemeToDom(theme) {
       if (typeof document === 'undefined') return;
-      const next = theme === 'dark' ? 'dark' : 'light';
+      const next = (theme === 'dark' || theme === 'mono') ? theme : 'light';
       if (document.documentElement.getAttribute('data-theme') !== next) {
         document.documentElement.setAttribute('data-theme', next);
       }
@@ -1356,11 +1453,13 @@
       const selects = document.querySelectorAll('select');
       selects.forEach(sel => {
         const opts = Array.from(sel.options || []);
-        const hasThemeOpts = opts.some(o => /浅色|暗黑|light|dark/i.test(o.textContent || o.value));
+        const hasThemeOpts = opts.some(o => /浅色|暗黑|黑白|light|dark|mono/i.test(o.textContent || o.value));
         if (!hasThemeOpts) return;
         const targetOpt = opts.find(o => next === 'dark'
           ? /暗黑|深色|dark/i.test(o.textContent || o.value)
-          : /浅色|亮色|light/i.test(o.textContent || o.value));
+          : next === 'mono'
+            ? /黑白|mono/i.test(o.textContent || o.value)
+            : /浅色|亮色|light/i.test(o.textContent || o.value));
         if (targetOpt && sel.value !== targetOpt.value) {
           isProgrammaticSelectSync = true;
           try {
@@ -1442,7 +1541,7 @@
         if (!AYN_PRESETS[state.preset]) state.preset = AYN_DEFAULT_APPEARANCE.preset;
         if (!SHAPE_LABELS[state.shape]) state.shape = AYN_DEFAULT_APPEARANCE.shape;
         if (typeof patch.theme === 'string') {
-          state.theme = patch.theme === 'dark' ? 'dark' : 'light';
+          state.theme = (patch.theme === 'dark' || patch.theme === 'mono') ? patch.theme : 'light';
           applyThemeToDom(state.theme);
         }
         if (shouldPersist) persist();
@@ -1674,7 +1773,7 @@
     }
 
     setTheme(theme) {
-      if (theme === 'light' || theme === 'dark') {
+      if (theme === 'light' || theme === 'dark' || theme === 'mono') {
         AynAppearanceStore.update({ theme });
       }
     }
@@ -3491,9 +3590,10 @@
         <div class="ayn-cust-body">
           <section class="ayn-cust-sec">
             <div class="ayn-cust-sec-title"><span>Skin Theme</span><span class="ayn-cust-badge" data-role="themeTag">Dark</span></div>
-            <div class="ayn-cust-theme-grid">
-              <button type="button" class="ayn-cust-pill" data-theme-opt="light">☀ Light Skin</button>
-              <button type="button" class="ayn-cust-pill" data-theme-opt="dark">☾ Dark Skin</button>
+            <div class="ayn-cust-theme-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+              <button type="button" class="ayn-cust-pill" data-theme-opt="light">☀ Light</button>
+              <button type="button" class="ayn-cust-pill" data-theme-opt="dark">☾ Dark</button>
+              <button type="button" class="ayn-cust-pill" data-theme-opt="mono">◐ Mono</button>
             </div>
           </section>
           <section class="ayn-cust-sec">
@@ -3655,7 +3755,9 @@
         if (!sel || sel.tagName !== 'SELECT') return;
         const selectedOpt = sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
         const valText = `${sel.value || ''} ${(selectedOpt && selectedOpt.textContent) || ''}`;
-        if (/暗黑|深色|dark/i.test(valText)) {
+        if (/黑白|mono/i.test(valText)) {
+          AynAppearanceStore.update({ theme: 'mono' });
+        } else if (/暗黑|深色|dark/i.test(valText)) {
           AynAppearanceStore.update({ theme: 'dark' });
         } else if (/浅色|亮色|light/i.test(valText)) {
           AynAppearanceStore.update({ theme: 'light' });
@@ -3680,9 +3782,9 @@
       globalScope.addEventListener('keydown', onKeyDown);
 
       function syncUI(cfg) {
-        const activeTheme = cfg.theme === 'dark' ? 'dark' : 'light';
+        const activeTheme = (cfg.theme === 'dark' || cfg.theme === 'mono') ? cfg.theme : 'light';
         const isClassic = cfg.shape === 'classic';
-        drawer.querySelector('[data-role="themeTag"]').textContent = activeTheme === 'dark' ? 'Dark' : 'Light';
+        drawer.querySelector('[data-role="themeTag"]').textContent = activeTheme === 'dark' ? 'Dark' : (activeTheme === 'mono' ? 'Ink Mono' : 'Light');
         drawer.querySelector('[data-role="shapeTag"]').textContent = SHAPE_LABELS[cfg.shape] || 'Classic Green Orb';
         drawer.querySelector('[data-role="presetTag"]').textContent = isClassic
           ? 'Original Emerald'

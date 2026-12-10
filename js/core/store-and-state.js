@@ -101,7 +101,7 @@
             if (!PERSONAS_BASE[merged.persona]) merged.persona = 'friendly_concise';
             if (!PROVIDERS_META[merged.activeProvider]) merged.activeProvider = 'gemini';
             if (!I18N[merged.language]) merged.language = 'zh-CN';
-            if (merged.theme !== 'dark' && merged.theme !== 'light' && merged.theme !== 'auto') merged.theme = 'dark';
+            if (merged.theme !== 'dark' && merged.theme !== 'light' && merged.theme !== 'mono' && merged.theme !== 'auto') merged.theme = 'dark';
             return merged;
           } catch (e) {
             return Object.assign({}, DEFAULT_SETTINGS);
@@ -795,6 +795,316 @@
           return true;
         }
       };
+
+
+
+      /* ============================================================================
+       * 6.2 日程待办与周期性定时任务存储 + 后台守护调度器 (ScheduleStore / ScheduleDaemon)
+       * ============================================================================ */
+      const ScheduleStore = {
+        KEY: 'ayn_schedules_v1',
+        cache: null,
+
+        getAll: function () {
+          if (Array.isArray(this.cache)) return this.cache;
+          try {
+            const raw = safeGetItem(this.KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            this.cache = Array.isArray(parsed) ? parsed : [];
+          } catch (e) {
+            this.cache = [];
+          }
+          return this.cache;
+        },
+
+        save: function (list) {
+          const clean = Array.isArray(list) ? list.slice(0, 120) : [];
+          this.cache = clean;
+          safeSetItem(this.KEY, JSON.stringify(clean));
+          return clean;
+        },
+
+        add: function (item) {
+          const now = Date.now();
+          const entry = Object.assign({
+            id: 'sched_' + now + '_' + Math.random().toString(36).slice(2, 6),
+            kind: 'todo',         // 'todo' (one-shot date/time) | 'cron' (recurring automation)
+            title: '新日程',
+            dueAt: 0,             // epoch ms for one-shot todo
+            recurrence: '',       // 'daily' | 'weekdays' | 'weekly' | 'interval'
+            timeOfDay: '09:30',   // HH:MM
+            intervalMin: 0,
+            service: 'reminder',  // 'reminder' | 'stock' | 'weather' | 'fx' | 'crypto'
+            payload: {},
+            enabled: true,
+            done: false,
+            notifiedAt: 0,
+            lastRunAt: 0,
+            lastResult: '',
+            createdAt: now
+          }, item || {});
+          const list = [entry].concat(this.getAll());
+          this.save(list);
+          return entry;
+        },
+
+        update: function (id, patch) {
+          const list = this.getAll().slice();
+          const idx = list.findIndex(function (x) { return x.id === id; });
+          if (idx < 0) return null;
+          list[idx] = Object.assign({}, list[idx], patch || {});
+          this.save(list);
+          return list[idx];
+        },
+
+        remove: function (id) {
+          const next = this.getAll().filter(function (x) { return x.id !== id; });
+          this.save(next);
+          return next;
+        },
+
+        parseNaturalCommand: function (rawText) {
+          const text = String(rawText || '').trim();
+          if (!text || text.length < 4) return null;
+
+          // 1) Recurring automation: 每天 / 每个交易日 / 工作日 / 每周 / 每隔X分钟 + 查股价/天气/汇率/提醒
+          const isRecurring = /(每(?:天|日|个?交易日|个?工作日|周)|每隔\s*\d+\s*(?:分钟|小时)|定时(?:查|查询|监控|提醒|播报))/.test(text);
+          const isReminder = /(提醒我|待办|日程|别忘了|叫我|闹钟|schedule|remind me)/i.test(text);
+          if (!isRecurring && !isReminder) return null;
+
+          // Parse HH:MM
+          let hour = 9, minute = 30;
+          let hasExplicitTime = false;
+          const timeMatch = text.match(/(?:(上午|早上|清晨|凌晨|中午|下午|晚上|今晚|明早|明晚)\s*)?(\d{1,2})\s*(?:[:：点时]\s*(\d{1,2})?|(半))/);
+          if (timeMatch) {
+            hasExplicitTime = true;
+            const period = timeMatch[1] || '';
+            hour = parseInt(timeMatch[2], 10);
+            minute = timeMatch[4] ? 30 : (timeMatch[3] ? parseInt(timeMatch[3], 10) : 0);
+            if (/下午|晚上|今晚|明晚/.test(period) && hour < 12) hour += 12;
+            if (/中午/.test(period) && hour < 11) hour += 12;
+            hour = Math.max(0, Math.min(23, hour));
+            minute = Math.max(0, Math.min(59, minute));
+          }
+          const hhmm = String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0');
+
+          // Detect stock / weather / fx / crypto service
+          let service = 'reminder';
+          let payload = {};
+          if (/(股价|股票|美股|行情|大盘|AAPL|NVDA|TSLA|MSFT|GOOG|META|AMZN|茅台|腾讯)/i.test(text)) {
+            service = 'stock';
+            const tickers = [];
+            const codeMatches = text.match(/\b[A-Z]{2,5}\b/g) || [];
+            codeMatches.forEach(function (c) {
+              if (tickers.indexOf(c) < 0 && !/^(AM|PM|USD|CNY|RMB|API)$/i.test(c)) tickers.push(c);
+            });
+            const cnMap = { '苹果': 'AAPL', '英伟达': 'NVDA', '特斯拉': 'TSLA', '微软': 'MSFT', '谷歌': 'GOOG', '亚马逊': 'AMZN', '腾讯': '0700.HK', '茅台': '600519.SS' };
+            Object.keys(cnMap).forEach(function (k) {
+              if (text.indexOf(k) >= 0 && tickers.indexOf(cnMap[k]) < 0) tickers.push(cnMap[k]);
+            });
+            payload = { symbols: tickers.length ? tickers : ['AAPL', 'NVDA'] };
+          } else if (/天气|气温|下雨/.test(text)) {
+            service = 'weather';
+            const cm = text.match(/(?:查(?:一下)?|看(?:一下)?|播报)?([\u4e00-\u9fa5A-Za-z]{2,12})(?:的)?天气/);
+            payload = { city: (cm && cm[1] ? cm[1].replace(/今天|明天|每天|早上|上午/g, '') : '上海') || '上海', days: 1 };
+          } else if (/汇率|美元|日元|欧元/.test(text)) {
+            service = 'fx';
+            payload = { from: 'USD', to: 'CNY', amount: 1 };
+          } else if (/(比特币|以太坊|BTC|ETH|SOL|币价)/i.test(text)) {
+            service = 'crypto';
+            const coin = /以太|ETH/i.test(text) ? 'ethereum' : (/SOL/i.test(text) ? 'solana' : 'bitcoin');
+            payload = { coin: coin, vs: 'usd' };
+          }
+
+          if (isRecurring) {
+            let recurrence = 'daily';
+            let intervalMin = 0;
+            const ivm = text.match(/每隔\s*(\d+)\s*(分钟|小时)/);
+            if (ivm) {
+              recurrence = 'interval';
+              intervalMin = parseInt(ivm[1], 10) * (ivm[2] === '小时' ? 60 : 1);
+            } else if (/交易日|工作日/.test(text)) {
+              recurrence = 'weekdays';
+            } else if (/每周/.test(text)) {
+              recurrence = 'weekly';
+            }
+            const title = service === 'stock'
+              ? ('定时查股价 · ' + (payload.symbols || []).join(', '))
+              : text.replace(/^(请|帮我|麻烦)/, '').trim().slice(0, 28);
+            return {
+              kind: 'cron',
+              title: title,
+              recurrence: recurrence,
+              timeOfDay: hhmm,
+              intervalMin: intervalMin,
+              service: service,
+              payload: payload
+            };
+          }
+
+          // One-shot date/time todo
+          const target = new Date();
+          const inMin = text.match(/(\d+)\s*分钟后/);
+          const inHr = text.match(/(\d+)\s*小时后/);
+          if (inMin) {
+            target.setTime(Date.now() + parseInt(inMin[1], 10) * 60000);
+          } else if (inHr) {
+            target.setTime(Date.now() + parseInt(inHr[1], 10) * 3600000);
+          } else {
+            if (/后天/.test(text)) target.setDate(target.getDate() + 2);
+            else if (/明天|明早|明晚/.test(text)) target.setDate(target.getDate() + 1);
+            const md = text.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]/);
+            if (md) {
+              target.setMonth(parseInt(md[1], 10) - 1, parseInt(md[2], 10));
+            }
+            if (hasExplicitTime) {
+              target.setHours(hour, minute, 0, 0);
+            } else {
+              target.setHours(target.getHours() + 1, 0, 0, 0);
+            }
+            if (target.getTime() <= Date.now()) {
+              target.setDate(target.getDate() + 1);
+            }
+          }
+
+          let cleanTitle = text
+            .replace(/(?:今天|明天|后天|今晚|明早|明晚|\d{1,2}月\d{1,2}[日号]|\d+\s*(?:分钟|小时)后)/g, '')
+            .replace(/(?:上午|早上|清晨|凌晨|中午|下午|晚上)?\s*\d{1,2}\s*(?:[:：点时]\s*\d{0,2}|半)?/g, '')
+            .replace(/(?:请|帮我|记得|提醒我|安排待办|加个日程|待办|日程)/g, '')
+            .replace(/^[，,：:\s]+|[，,。！!？?\s]+$/g, '')
+            .trim();
+          if (!cleanTitle) cleanTitle = text.slice(0, 26);
+
+          return {
+            kind: 'todo',
+            title: cleanTitle.slice(0, 42),
+            dueAt: target.getTime(),
+            service: service,
+            payload: payload
+          };
+        }
+      };
+
+      const ScheduleDaemon = {
+        timerId: 0,
+        start: function () {
+          if (this.timerId) return;
+          const self = this;
+          this.timerId = setInterval(function () { self.tick(); }, 15000);
+          setTimeout(function () { self.tick(); }, 2500);
+        },
+
+        runNow: async function (itemId) {
+          const item = ScheduleStore.getAll().find(function (x) { return x.id === itemId; });
+          if (!item) return null;
+          let resultText = '';
+          if (item.service && item.service !== 'reminder' && typeof RealtimeDataService !== 'undefined') {
+            try {
+              const res = await RealtimeDataService.executeQuery(Object.assign({ service: item.service }, item.payload || {}));
+              resultText = res && res.ok ? (res.spokenText || res.contextLine) : ((res && res.spokenFallback) || '实时数据暂不可用');
+            } catch (e) {
+              resultText = '执行失败：' + (e && e.message ? e.message : String(e));
+            }
+          } else {
+            resultText = '日程提醒：' + item.title;
+          }
+          const updated = ScheduleStore.update(item.id, {
+            lastRunAt: Date.now(),
+            lastResult: resultText,
+            notifiedAt: Date.now()
+          });
+          if (typeof StageTaskSlot !== 'undefined' && StageTaskSlot.notifySchedule) {
+            StageTaskSlot.notifySchedule(updated || item, 'triggered');
+          }
+          if (typeof UI !== 'undefined' && UI.renderScheduleTab) {
+            UI.renderScheduleTab();
+          }
+          return updated;
+        },
+
+        tick: function () {
+          const now = Date.now();
+          const d = new Date(now);
+          const day = d.getDay(); // 0 Sun .. 6 Sat
+          const curHHMM = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+          const list = ScheduleStore.getAll();
+
+          for (let i = 0; i < list.length; i++) {
+            const item = list[i];
+            if (!item || !item.enabled) continue;
+
+            if (item.kind === 'todo' && !item.done && item.dueAt > 0) {
+              const diff = item.dueAt - now;
+              // Trigger 5 min before due or when due (once per 10 min)
+              if (diff <= 5 * 60 * 1000 && diff >= -60 * 60 * 1000 && (!item.notifiedAt || now - item.notifiedAt > 10 * 60 * 1000)) {
+                ScheduleStore.update(item.id, { notifiedAt: now });
+                if (typeof StageTaskSlot !== 'undefined' && StageTaskSlot.notifySchedule) {
+                  StageTaskSlot.notifySchedule(item, diff > 0 ? 'upcoming' : 'due');
+                }
+              }
+            } else if (item.kind === 'cron') {
+              let shouldFire = false;
+              if (item.recurrence === 'interval' && item.intervalMin > 0) {
+                if (!item.lastRunAt || (now - item.lastRunAt) >= item.intervalMin * 60000) {
+                  shouldFire = true;
+                }
+              } else if (item.timeOfDay === curHHMM) {
+                const dayOk = item.recurrence === 'weekdays' ? (day >= 1 && day <= 5) : true;
+                const notRanThisMin = !item.lastRunAt || (now - item.lastRunAt) > 65000;
+                if (dayOk && notRanThisMin) shouldFire = true;
+              }
+              if (shouldFire) {
+                this.runNow(item.id);
+              }
+            }
+          }
+        }
+      };
+
+      /* ============================================================================
+       * 6.3 独立「阅读与写作」文稿与图片附件本地存储 (WriterDraftStore)
+       * ============================================================================ */
+      const WriterDraftStore = {
+        KEY: 'ayn_writer_drafts_v1',
+        getAll: function () {
+          try {
+            const raw = safeGetItem(this.KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed : [];
+          } catch (e) {
+            return [];
+          }
+        },
+        saveAll: function (list) {
+          safeSetItem(this.KEY, JSON.stringify((Array.isArray(list) ? list : []).slice(0, 30)));
+        },
+        getCurrent: function () {
+          const all = this.getAll();
+          if (all.length) return all[0];
+          return { id: 'draft_' + Date.now(), title: '', content: '', images: [], updatedAt: Date.now() };
+        },
+        saveCurrent: function (draft) {
+          const all = this.getAll();
+          const clean = {
+            id: draft.id || ('draft_' + Date.now()),
+            title: String(draft.title || '').slice(0, 120),
+            content: String(draft.content || ''),
+            images: Array.isArray(draft.images) ? draft.images.slice(0, 12) : [],
+            updatedAt: Date.now()
+          };
+          const idx = all.findIndex(function (d) { return d.id === clean.id; });
+          if (idx >= 0) all[idx] = clean;
+          else all.unshift(clean);
+          this.saveAll(all);
+          return clean;
+        }
+      };
+
+      if (typeof window !== 'undefined') {
+        window.addEventListener('DOMContentLoaded', function () {
+          setTimeout(function () { ScheduleDaemon.start(); }, 1200);
+        });
+      }
 
       /* ============================================================================
        * 7. 全局运行态

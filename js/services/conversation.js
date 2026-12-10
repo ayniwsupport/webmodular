@@ -822,6 +822,49 @@
           if (isSilentText) {
             try { if (typeof tts !== 'undefined' && tts && tts.cancel) tts.cancel(); } catch (e) {}
           }
+                    // 自然语言创建带日期时间的待办事件 / 周期性定时任务（如定时查股价）
+          const parsedSched = (typeof ScheduleStore !== 'undefined' && ScheduleStore.parseNaturalCommand)
+            ? ScheduleStore.parseNaturalCommand(userText)
+            : null;
+          if (parsedSched) {
+            const savedSched = ScheduleStore.add(parsedSched);
+            const timeLabel = savedSched.kind === 'cron'
+              ? ((savedSched.recurrence === 'weekdays' ? '每个交易日 ' : (savedSched.recurrence === 'interval' ? ('每隔 ' + savedSched.intervalMin + ' 分钟') : '每天 ')) + (savedSched.recurrence === 'interval' ? '' : savedSched.timeOfDay))
+              : new Date(savedSched.dueAt).toLocaleString(getLangConfig().locale, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+            const ack = savedSched.kind === 'cron'
+              ? ('已为你设好定时任务「' + savedSched.title + '」（' + timeLabel + '），到点会自动执行并在右侧提醒你。')
+              : ('已为你记好日程待办「' + savedSched.title + '」（' + timeLabel + '），临近时会在右侧卡片提醒你。');
+            const nowTs = Date.now();
+            AppState.turns = (AppState.turns || []).concat([
+              { role: 'user', text: userText, at: nowTs },
+              { role: 'assistant', text: ack, at: nowTs + 1 }
+            ]);
+            Store.saveTurns(AppState.turns);
+            AppState.lastTurnAt = nowTs + 1;
+            UI.updateIdleArchivePrompt();
+            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
+            if (typeof UI !== 'undefined' && UI.renderScheduleTab) UI.renderScheduleTab();
+            if (typeof StageTaskSlot !== 'undefined' && StageTaskSlot.notifySchedule) {
+              StageTaskSlot.notifySchedule(savedSched, 'created');
+            }
+            if (isSilentText) {
+              if (typeof UI !== 'undefined' && UI.setPersonaCaption) {
+                UI.setPersonaCaption(ack, 0, { textReply: true });
+              }
+              this.setState('idle');
+            } else {
+              this.setState('speaking');
+              tts.speakSentence(ack, {
+                voiceName: AppState.settings.voiceName,
+                rate: AppState.settings.rate,
+                lang: getLangCode()
+              }).then(function () {
+                if (AppState.convState === 'speaking') Conversation.setState('idle');
+              });
+            }
+            return;
+          }
+
           // 支持 /技能名 或 /skill-id 直接触发轻量级 Skill 后台任务
           const slashHit = (typeof SkillStore !== 'undefined') ? SkillStore.matchSlashCommand(userText) : null;
           if (slashHit && slashHit.skill) {
