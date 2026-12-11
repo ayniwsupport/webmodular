@@ -7028,3 +7028,319 @@ html:not([data-theme="light"]):not([data-theme="mono"]) #taskResultWindowModal a
   letter-spacing: 0.10em;
   color: var(--text-primary);
 }
+
+
+/* ==================== Mono Skin Comprehensive Contrast & Readability Audit (v29) ==================== */
+/* 1. Eliminate ALL yellow-on-yellow / light-amber-on-light surfaces */
+[data-theme="mono"] .lock-notice,
+[data-theme="mono"] .task-card-note,
+[data-theme="mono"] .task-tag-merged,
+[data-theme="mono"] .skill-count-chip.is-full,
+[data-theme="mono"] .stage-task-card.is-accent-amber .stage-task-badge,
+[data-theme="mono"] .toast-item.is-warn {
+  background: #FEF3C7 !important;
+  border-color: #F59E0B !important;
+  color: #92400E !important;
+}
+
+[data-theme="mono"] .btn-warn-outline:hover:not(:disabled) {
+  background: #FDE68A !important;
+  border-color: #D97706 !important;
+  color: #78350F !important;
+}
+
+[data-theme="mono"] .listen-master-btn.is-locked {
+  background: #FFFBEB !important;
+  border-color: #F59E0B !important;
+  color: #92400E !important;
+  box-shadow: 0 4px 14px rgba(180, 83, 9, 0.10) !important;
+}
+
+[data-theme="mono"] .listen-master-btn.is-locked:hover {
+  background: #FEF3C7 !important;
+  border-color: #D97706 !important;
+  color: #78350F !important;
+}
+
+/* 2. Fix black-on-black badge & active voice button */
+[data-theme="mono"] .task-unread-badge {
+  background: #0A0A0A !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="mono"] .listen-master-btn.is-active {
+  background: #DCF2E7 !important;
+  border-color: #86C8AA !important;
+  color: #065F46 !important;
+  box-shadow: 0 4px 12px rgba(13, 122, 102, 0.12) !important;
+}
+
+[data-theme="mono"] .listen-master-btn.is-active:hover {
+  background: #C6EBDA !important;
+  border-color: #0B7F58 !important;
+  color: #064E3B !important;
+}
+
+[data-theme="mono"] .listen-master-btn.is-holding {
+  color: #064E3B !important;
+  border-color: #0B7F58 !important;
+}
+
+/* 3. Semantic pills, chips & workbench badges */
+[data-theme="mono"] .skill-id-pill,
+[data-theme="mono"] .preset-chip.is-active-sky,
+[data-theme="mono"] .sheet-section-header {
+  background: #E0F2FE !important;
+  border-color: #7DD3FC !important;
+  color: #075985 !important;
+}
+
+[data-theme="mono"] .skill-count-chip,
+[data-theme="mono"] .skill-inline-new-btn,
+[data-theme="mono"] .rhythm-chip,
+[data-theme="mono"] .round-chip,
+[data-theme="mono"] .chat-task-ref-btn,
+[data-theme="mono"] .task-anchor-link-chip {
+  background: #DCF2E7 !important;
+  border-color: #86C8AA !important;
+  color: #065F46 !important;
+}
+
+[data-theme="mono"] .skill-inline-new-btn:hover,
+[data-theme="mono"] .chat-task-ref-btn:hover,
+[data-theme="mono"] .task-anchor-link-chip:hover {
+  background: #0D7A66 !important;
+  border-color: #0D7A66 !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="mono"] .preset-tag,
+[data-theme="mono"] .preset-chip.is-active .preset-tag {
+  color: #52525B !important;
+}
+
+[data-theme="mono"] .preset-chip.is-active-sky .preset-tag {
+  color: #0369A1 !important;
+}
+
+/* 4. Top task pill, task drawer cards & action menus */
+[data-theme="mono"] .task-pill-btn.is-running {
+  background: #E0F2FE !important;
+  border-color: #38BDF8 !important;
+  color: #075985 !important;
+  box-shadow: 0 2px 10px rgba(2, 132, 199, 0.14) !important;
+  animation: none !important;
+}
+
+[data-theme="mono"] .task-pill-btn.has-unread {
+  background: #DCF2E7 !important;
+  border-color: #86C8AA !important;
+  color: #065F46 !important;
+  box-shadow: 0 2px 10px rgba(13, 122, 102, 0.12) !important;
+}
+
+[data-theme="mono"] .task-card.is-running {
+  background: #F0F9FF !important;
+  border-color: #7DD3FC !important;
+}
+
+[data-theme="mono"] .task-card.is-highlighted {
+  background: #F0FDF4 !important;
+  border-color: #0D7A66 !important;
+}
+
+[data-theme="mono"] .task-card-act-btn,
+[data-theme="mono"] .stage-task-close-btn,
+[data-theme="mono"] .persona-bubble-btn {
+  background: #FFFFFF !important;
+  border-color: rgba(0, 0, 0, 0.16) !important;
+  color: #18181B !important;
+}
+
+[data-theme="mono"] .task-card-act-btn:hover,
+[data-theme="mono"] .stage-task-close-btn:hover,
+[data-theme="mono"] .persona-bubble-btn:hover {
+  background: #F4F4F5 !important;
+  border-color: rgba(0, 0, 0, 0.32) !important;
+  color: #09090B !important;
+}
+
+[data-theme="mono"] .task-card-act-btn.is-primary {
+  background: #DCF2E7 !important;
+  border-color: #86C8AA !important;
+  color: #065F46 !important;
+}
+
+[data-theme="mono"] .task-card-act-btn.is-primary:hover {
+  background: #0D7A66 !important;
+  border-color: #0D7A66 !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="mono"] .task-card-more-menu {
+  background: #FFFFFF !important;
+  border-color: rgba(0, 0, 0, 0.16) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14) !important;
+}
+
+[data-theme="mono"] .task-card-more-item {
+  color: #18181B !important;
+}
+
+[data-theme="mono"] .task-card-more-item:hover {
+  background: #F4F4F5 !important;
+  color: #09090B !important;
+}
+
+[data-theme="mono"] .task-card-more-item.is-danger {
+  color: #BE123C !important;
+}
+
+[data-theme="mono"] .task-card-more-item.is-danger:hover {
+  background: #FFF1F2 !important;
+  color: #9F1239 !important;
+}
+
+[data-theme="mono"] .task-source-chip {
+  background: #F4F4F5 !important;
+  border-color: rgba(0, 0, 0, 0.16) !important;
+  color: #0369A1 !important;
+}
+
+/* 5. Debug logs & Toasts */
+[data-theme="mono"] .log-line { color: #18181B !important; }
+[data-theme="mono"] .log-DEBUG { color: #52525B !important; }
+[data-theme="mono"] .log-INFO { color: #065F46 !important; }
+[data-theme="mono"] .log-WARN { color: #92400E !important; font-weight: 600; }
+[data-theme="mono"] .log-ERROR { color: #BE123C !important; font-weight: 600; }
+
+[data-theme="mono"] .toast-item.is-success {
+  background: #F0FDF7 !important;
+  border-color: #86C8AA !important;
+  color: #065F46 !important;
+}
+
+[data-theme="mono"] .toast-item.is-error {
+  background: #FFF1F2 !important;
+  border-color: #FB7185 !important;
+  color: #BE123C !important;
+}
+
+/* 6. PDF Reader, floating bubbles, upload/archive buttons & onboarding */
+[data-theme="mono"] .pdf-zoom-group,
+[data-theme="mono"] .pdf-fs-selection-bubble,
+[data-theme="mono"] .pdf-fs-reply-bubble,
+[data-theme="mono"] .pdf-fs-text-bar,
+[data-theme="mono"] .stop-archive-btn,
+[data-theme="mono"] .work-stage-upload-btn {
+  background: #FFFFFF !important;
+  border-color: rgba(0, 0, 0, 0.18) !important;
+  color: #0A0A0A !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08) !important;
+}
+
+[data-theme="mono"] .pdf-fs-selection-bubble::after,
+[data-theme="mono"] .pdf-fs-reply-bubble::after {
+  background: #FFFFFF !important;
+  border-color: rgba(0, 0, 0, 0.18) !important;
+}
+
+[data-theme="mono"] .pdf-fs-bubble-text {
+  background: #F4F4F5 !important;
+  border-color: rgba(0, 0, 0, 0.12) !important;
+  color: #0A0A0A !important;
+}
+
+[data-theme="mono"] .pdf-fs-reply-body,
+[data-theme="mono"] .pdf-zoom-btn,
+[data-theme="mono"] .pdf-zoom-label,
+[data-theme="mono"] .interim-caption {
+  color: #0A0A0A !important;
+}
+
+[data-theme="mono"] .pdf-zoom-btn:hover {
+  background: #E4E4E7 !important;
+  color: #09090B !important;
+}
+
+[data-theme="mono"] .pdf-idle-banner,
+[data-theme="mono"] .summary-pdf-tag,
+[data-theme="mono"] .pdf-fs-btn.is-active,
+[data-theme="mono"] .icon-action-btn.is-active {
+  background: #E0F2FE !important;
+  border-color: #7DD3FC !important;
+  color: #075985 !important;
+}
+
+[data-theme="mono"] .summary-pdf-pill {
+  background: #0284C7 !important;
+  border-color: #0284C7 !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="mono"] .onboard-page,
+[data-theme="mono"] .meter-track,
+[data-theme="mono"] .task-progress-bar {
+  background: #E4E4E7 !important;
+  color: #18181B !important;
+}
+
+/* 7. Markdown code blocks, sheets & media cards */
+[data-theme="mono"] .md-content a,
+[data-theme="mono"] .chat-media-open {
+  color: #0369A1 !important;
+}
+
+[data-theme="mono"] .md-content code {
+  background: #F4F4F5 !important;
+  color: #09090B !important;
+  border: 1px solid #E4E4E7;
+}
+
+[data-theme="mono"] .md-content pre {
+  background: #F4F4F5 !important;
+  border-color: #D4D4D8 !important;
+}
+
+[data-theme="mono"] .md-content pre code {
+  background: transparent !important;
+  border: none !important;
+  color: #09090B !important;
+}
+
+[data-theme="mono"] .sheet-table-wrap,
+[data-theme="mono"] .chat-media-card,
+[data-theme="mono"] .task-anchored-card,
+[data-theme="mono"] .task-img-card,
+[data-theme="mono"] .task-media-index-item {
+  background: #FFFFFF !important;
+  border-color: rgba(0, 0, 0, 0.16) !important;
+}
+
+[data-theme="mono"] .chat-media-bar,
+[data-theme="mono"] .task-anchored-meta,
+[data-theme="mono"] .task-img-bar {
+  background: #F4F4F5 !important;
+  border-top-color: rgba(0, 0, 0, 0.12) !important;
+  color: #3F3F46 !important;
+}
+
+[data-theme="mono"] .chat-embed-poster {
+  background: #F4F4F5 !important;
+}
+
+[data-theme="mono"] .chat-embed-title {
+  color: #0A0A0A !important;
+}
+
+[data-theme="mono"] .chat-embed-platform {
+  background: #E0F2FE !important;
+  border-color: #7DD3FC !important;
+  color: #075985 !important;
+}
+
+[data-theme="mono"] .chat-embed-play-btn {
+  background: #FFFFFF !important;
+  border-color: #0A0A0A !important;
+  color: #0A0A0A !important;
+}
