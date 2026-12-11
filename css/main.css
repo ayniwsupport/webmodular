@@ -6982,3 +6982,49 @@ html:not([data-theme="light"]):not([data-theme="mono"]) #taskResultWindowModal a
   color: #09090B !important;
   background: #DBEAFE !important;
 }
+
+/* Ayuni Pure Mark & Highlighted AYN Letters */
+.ayuni-ayn-green {
+  color: #22c55e;
+  font-weight: 800;
+}
+[data-theme="light"] .ayuni-ayn-green {
+  color: #0b7f58;
+}
+[data-theme="mono"] .ayuni-ayn-green {
+  color: #0b7f58 !important;
+  font-weight: 900;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.brand-logo-slot.ayn-pure-mark,
+.ayn-pure-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #a7f3d0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+  transition: color 0.2s ease;
+}
+[data-theme="light"] .brand-logo-slot.ayn-pure-mark,
+[data-theme="light"] .ayn-pure-mark {
+  color: #0b7f58 !important;
+}
+[data-theme="mono"] .brand-logo-slot.ayn-pure-mark,
+[data-theme="mono"] .ayn-pure-mark {
+  color: #0a0a0a !important;
+}
+
+
+.welcome-ayuni-wordmark {
+  font-family: "Courier New", "SF Mono", var(--font-mono);
+  font-weight: 700;
+  letter-spacing: 0.10em;
+  color: var(--text-primary);
+}

@@ -414,6 +414,7 @@
 
         init: function () {
           this.applySavedThemeOnBoot();
+          syncAyuniFaviconAndSlots();
           
           this.populateLanguageSelectors();
           this.applyDebugMode();
@@ -692,6 +693,7 @@
           setText('wsVoiceLockedNotice', t('voiceLockedNotice'));
 
           // 重绘动态区域
+          syncAyuniFaviconAndSlots();
           this.renderStatusPills();
           this.renderStateUI();
           this.renderVaultTab();
@@ -2998,6 +3000,7 @@ if (!hasKey) {
                 : val;
               document.documentElement.setAttribute('data-theme', targetTheme);
               if (document.body) document.body.setAttribute('data-theme', targetTheme);
+              syncAyuniFaviconAndSlots();
                   self.renderStateUI();
               self.renderVoiceAndPersonaTab();
               self.renderProfileCard();
@@ -6640,3 +6643,103 @@ const moreBtn = document.getElementById('topMoreBtn');
 
 
 
+
+
+
+const AYN_CUSTOM_LOGO_PARAMS = Object.freeze({
+  arcAngle: 134,
+  arcRx: 32,
+  arcRy: 33,
+  arcStroke: 4,
+  eyeOffsetY: 13,
+  eyeSpacing: 13,
+  eyeRx: 4.2,
+  eyeRy: 7.6,
+  eyeTilt: 14,
+  gazeX: 0,
+  gazeY: 0,
+  arcTilt: 0
+});
+
+function getAyuniPureLogoSvg(sizePx) {
+  const sz = sizePx || 32;
+  return '<svg viewBox="0 0 128 128" width="' + sz + '" height="' + sz + '" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    '<path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/>' +
+    '<ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/>' +
+    '<ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/>' +
+    '</svg>';
+}
+
+function syncAyuniFaviconAndSlots() {
+  if (typeof document === 'undefined') return;
+  const th = document.documentElement.getAttribute('data-theme') || 'dark';
+  const markCol = th === 'light' ? '#0b7f58' : (th === 'mono' ? '#0a0a0a' : '#a7f3d0');
+  const favCol = encodeURIComponent(markCol);
+  const favSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">' +
+    '<path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" fill="none" stroke="' + favCol + '" stroke-width="5.5" stroke-linecap="round"/>' +
+    '<ellipse cx="51.0" cy="71.0" rx="5.0" ry="8.4" transform="rotate(-14.0 51.0 71.0)" fill="' + favCol + '"/>' +
+    '<ellipse cx="77.0" cy="71.0" rx="5.0" ry="8.4" transform="rotate(14.0 77.0 71.0)" fill="' + favCol + '"/>' +
+    '</svg>';
+  const favHref = 'data:image/svg+xml,' + favSvg;
+
+  document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]').forEach(function (lnk) {
+    lnk.type = 'image/svg+xml';
+    if (lnk.getAttribute('href') !== favHref) lnk.setAttribute('href', favHref);
+  });
+  if (!document.querySelector('link[rel="icon"]')) {
+    const linkEl = document.createElement('link');
+    linkEl.id = 'aynFavicon';
+    linkEl.rel = 'icon';
+    linkEl.type = 'image/svg+xml';
+    linkEl.href = favHref;
+    document.head.appendChild(linkEl);
+  }
+
+  document.querySelectorAll('.brand-logo-slot').forEach(function (slot) {
+    slot.classList.add('ayn-pure-mark');
+    slot.style.color = markCol;
+    const isTop = slot.id === 'mainHeaderLogo' || !!slot.closest('.top-bar');
+    const sz = isTop ? 32 : 28;
+    slot.style.width = sz + 'px';
+    slot.style.height = sz + 'px';
+    const expected = getAyuniPureLogoSvg(sz);
+    if (slot.innerHTML !== expected) slot.innerHTML = expected;
+  });
+
+  const welcomeSlot = document.querySelector('#welcomeScreen .brand-logo-slot, #ayuniWelcomeLogoSlot');
+  if (welcomeSlot) {
+    welcomeSlot.classList.add('ayn-pure-mark');
+    welcomeSlot.style.color = markCol;
+    welcomeSlot.style.width = '168px';
+    welcomeSlot.style.height = '168px';
+    const expectedW = getAyuniPureLogoSvg(168);
+    if (welcomeSlot.innerHTML !== expectedW) welcomeSlot.innerHTML = expectedW;
+  }
+  const lockSlot = document.querySelector('#lockScreenModal .brand-logo-slot, #ayuniLockLogoSlot');
+  if (lockSlot) {
+    lockSlot.classList.add('ayn-pure-mark');
+    lockSlot.style.color = markCol;
+    lockSlot.style.width = '124px';
+    lockSlot.style.height = '124px';
+    const expectedL = getAyuniPureLogoSvg(124);
+    if (lockSlot.innerHTML !== expectedL) lockSlot.innerHTML = expectedL;
+  }
+
+  const welcomeTitleEl = document.querySelector('#welcomeScreen .welcome-title');
+  if (welcomeTitleEl) {
+    welcomeTitleEl.setAttribute('data-ayn-headline', 'v2');
+    const expectedWelTitle = '<span class="ayn-headline-prefix">a assistant the friend</span><span class="ayn-headline-main"><span class="welcome-ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span></span>';
+    if (welcomeTitleEl.innerHTML !== expectedWelTitle) {
+      welcomeTitleEl.innerHTML = expectedWelTitle;
+    }
+  }
+
+  document.querySelectorAll('.brand-name').forEach(function (bn) {
+    if (bn.textContent !== 'AYN') {
+      bn.textContent = 'AYN';
+    }
+  });
+}
+if (typeof window !== 'undefined') {
+  window.syncAyuniFaviconAndSlots = syncAyuniFaviconAndSlots;
+}

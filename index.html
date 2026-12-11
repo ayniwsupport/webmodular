@@ -8,9 +8,9 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Ayn" />
+  <meta name="apple-mobile-web-app-title" content="AYN" />
   <meta name="format-detection" content="telephone=no" />
-  <title>Ayn</title>
+  <title>a assistant the friend Ayuni</title>
   <link id="aynFavicon" rel="icon" type="image/svg+xml" href="" />
   <link id="aynAppleTouchIcon" rel="apple-touch-icon" href="" />
   <link id="aynManifest" rel="manifest" href="" />
@@ -214,34 +214,7 @@
     <!-- 顶部状态栏 -->
     <header class="top-bar">
       <div class="top-brand">
-        <div id="mainHeaderLogo" class="brand-logo-slot" style="width:28px;height:28px;">
-          <svg width="28" height="28" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true">
-            <defs>
-              <radialGradient id="aynLogoInit_back" cx="42%" cy="40%" r="58%">
-                <stop offset="0%" stop-color="#12241d" stop-opacity="0.98" />
-                <stop offset="75%" stop-color="#0e1c16" stop-opacity="0.96" />
-                <stop offset="100%" stop-color="#08100d" stop-opacity="0.95" />
-              </radialGradient>
-              <radialGradient id="aynLogoInit_body" cx="36%" cy="34%" r="68%">
-                <stop offset="0%" stop-color="#9ae0bc" stop-opacity="0.56" />
-                <stop offset="55%" stop-color="#48a87e" stop-opacity="0.54" />
-                <stop offset="100%" stop-color="#1c4c3a" stop-opacity="0.72" />
-              </radialGradient>
-              <linearGradient id="aynLogoInit_spec" x1="32" y1="7" x2="32" y2="27" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#e1faee" stop-opacity="0.34" />
-                <stop offset="100%" stop-color="#e1f5eb" stop-opacity="0" />
-              </linearGradient>
-            </defs>
-            <circle cx="32" cy="32" r="29" fill="url(#aynLogoInit_back)" />
-            <circle cx="32" cy="32" r="26.5" fill="url(#aynLogoInit_body)" stroke="rgba(167,243,208,0.5)" stroke-width="1.5" />
-            <!-- 方案四：平滑半圆弧 + 左右两枚柔和椭圆点 -->
-            <path d="M17.8 30.0 A14.5 14.5 0 0 1 46.2 30.0" stroke="#b9f5d7" stroke-width="3.2" stroke-linecap="round" />
-            <ellipse cx="24.2" cy="37.2" rx="2.35" ry="3.1" transform="rotate(-6 24.2 37.2)" fill="#d1fae5" fill-opacity="0.95" />
-            <ellipse cx="39.8" cy="37.2" rx="2.35" ry="3.1" transform="rotate(6 39.8 37.2)" fill="#d1fae5" fill-opacity="0.95" />
-            <ellipse cx="32" cy="17.2" rx="16" ry="7" fill="url(#aynLogoInit_spec)" />
-          </svg>
-        </div>
+        <div id="mainHeaderLogo" class="brand-logo-slot ayn-pure-mark" style="width:32px;height:32px;"><svg width="32" height="32" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg></div>
         <span class="brand-name">AYN</span>
         <span id="topPersonaTag" class="persona-badge">极简</span>
       </div>
@@ -270,15 +243,6 @@
             <div class="top-menu-row">
               <span id="topMenuLangLabel">语言</span>
               <select id="topLangSelect" class="lang-pill-select" aria-label="Language"></select>
-            </div>
-            <div class="top-menu-row">
-              <span id="topMenuSkinLabel">外观皮肤</span>
-              <select id="topSkinSelect" class="lang-pill-select" aria-label="Theme Skin">
-                <option value="dark">暗黑翡翠</option>
-                <option value="light">浅色翡翠</option>
-                <option value="mono">纯黑白排版</option>
-                <option value="auto">跟随系统</option>
-              </select>
             </div>
 
             <div class="top-menu-divider"></div>
@@ -429,7 +393,7 @@
       <div class="ws-header">
         <div class="ws-header-left">
           <div style="display:flex;align-items:center;gap:8px;">
-            <div id="workspaceHeaderLogo" class="brand-logo-slot" style="width:24px;height:24px;"></div>
+            <div id="workspaceHeaderLogo" class="brand-logo-slot ayn-pure-mark" style="width:28px;height:28px;"><svg width="28" height="28" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg></div>
             <span class="brand-name" style="font-size:15px;">AYN</span>
           </div>
           <nav class="ws-tabs" role="tablist">
@@ -701,7 +665,7 @@
     <div class="glass-panel modal-enter summary-modal">
       <div class="onboard-header">
         <div style="display:flex;align-items:center;gap:9px;">
-          <div id="summaryHeaderLogo" class="brand-logo-slot" style="width:24px;height:24px;"></div>
+          <div id="summaryHeaderLogo" class="brand-logo-slot ayn-pure-mark" style="width:28px;height:28px;"><svg width="28" height="28" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg></div>
           <div>
             <div id="summaryModalTitle" style="font-size:14px;font-weight:600;color:var(--text-primary);">本次与 Ayn 的对话记录</div>
             <div id="summaryMetaText" style="font-size:11.5px;color:var(--text-secondary);"></div>
@@ -734,11 +698,11 @@
 <select id="welcomeLangSelect" class="lang-pill-select" aria-label="Language"></select>
     </div>
     <div style="flex:1;display:flex;align-items:center;justify-content:center;width:100%;"><div class="welcome-card modal-enter">
-      <div class="welcome-orb-box">
-        <canvas id="welcomeOrbCanvas"></canvas>
+      <div id="ayuniWelcomeLogoSlot" class="ayn-pure-mark" style="width:168px;height:168px;margin:0 auto;">
+        <svg width="168" height="168" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg>
       </div>
       <div>
-        <h1 class="welcome-title">All you need is <span class="brand-name" style="font-size:inherit;letter-spacing:0.12em;">AYN</span></h1>
+        <h1 class="welcome-title" data-ayn-headline="v2"><span class="ayn-headline-prefix">a assistant the friend</span><span class="ayn-headline-main"><span class="welcome-ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span></span></h1>
         <p id="welcomeSubText" class="welcome-sub">深呼吸，慢下来</p>
       </div>
       <button id="welcomeStartBtn" type="button" class="btn-primary welcome-start-btn">开始体验</button>
@@ -777,7 +741,7 @@
     <div class="glass-panel modal-enter onboard-card">
       <div class="onboard-header">
         <div style="display:flex;align-items:center;gap:8px;">
-          <div id="onboardHeaderLogo" class="brand-logo-slot" style="width:26px;height:26px;"></div>
+          <div id="onboardHeaderLogo" class="brand-logo-slot ayn-pure-mark" style="width:28px;height:28px;"><svg width="28" height="28" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg></div>
           <span class="brand-name" style="font-size:15px;">AYN</span>
         </div>
         <span id="obPageIndicator" class="onboard-page">1 / 4</span>
@@ -835,9 +799,8 @@
   <!-- ==================== 强制密码锁屏遮罩 ==================== -->
   <div id="lockScreenModal" class="lock-screen-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lockScreenTitle">
     <div class="glass-panel modal-enter lock-screen-card">
-      <div class="lock-orb-wrap">
-        <canvas id="lockOrbCanvas"></canvas>
-        <div id="lockPersonaBubble" class="persona-bubble" role="status" aria-live="polite"></div>
+      <div id="ayuniLockLogoSlot" class="ayn-pure-mark" style="width:124px;height:124px;margin:0 auto;">
+        <svg width="124" height="124" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg>
       </div>
       <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
         <h2 id="lockScreenTitle" style="font-size:17px;font-weight:700;color:var(--text-primary);"><span class="brand-name" style="font-size:inherit;letter-spacing:0.14em;">AYN</span> 已锁定</h2>
@@ -1113,6 +1076,60 @@
       } else {
         revealApp();
       }
+    })();
+  </script>
+
+  <script>
+    (function () {
+      var SVG32 = '<svg width="32" height="32" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg>';
+      var SVG168 = '<svg width="168" height="168" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg>';
+      var SVG124 = '<svg width="124" height="124" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg>';
+      var SVG28 = '<svg width="28" height="28" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg>';
+      function applyThreeMarks() {
+        document.querySelectorAll('.brand-logo-slot').forEach(function (slot) {
+          slot.classList.add('ayn-pure-mark');
+          var isTop = slot.id === 'mainHeaderLogo' || !!slot.closest('.top-bar');
+          var sz = isTop ? 32 : 28;
+          slot.style.width = sz + 'px';
+          slot.style.height = sz + 'px';
+          slot.innerHTML = isTop ? SVG32 : SVG28;
+        });
+        var welSlot = document.getElementById('ayuniWelcomeLogoSlot');
+        if (welSlot) {
+          welSlot.className = 'ayn-pure-mark';
+          welSlot.style.width = '168px';
+          welSlot.style.height = '168px';
+          welSlot.innerHTML = SVG168;
+        }
+        var lockSlot = document.getElementById('ayuniLockLogoSlot');
+        if (lockSlot) {
+          lockSlot.className = 'ayn-pure-mark';
+          lockSlot.style.width = '124px';
+          lockSlot.style.height = '124px';
+          lockSlot.innerHTML = SVG124;
+        }
+        document.querySelectorAll('.brand-name').forEach(function (el) {
+          el.textContent = 'AYN';
+        });
+        var th = document.documentElement.getAttribute('data-theme') || 'dark';
+        var rawCol = th === 'light' ? '#0b7f58' : (th === 'mono' ? '#0a0a0a' : '#a7f3d0');
+        var col = encodeURIComponent(rawCol);
+        document.querySelectorAll('.ayn-pure-mark').forEach(function (m) {
+          m.style.color = rawCol;
+        });
+        var fav = document.getElementById('aynFavicon');
+        if (fav) {
+          fav.type = 'image/svg+xml';
+          fav.href = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" fill="none" stroke="' + col + '" stroke-width="5.5" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="5.0" ry="8.4" transform="rotate(-14.0 51.0 71.0)" fill="' + col + '"/><ellipse cx="77.0" cy="71.0" rx="5.0" ry="8.4" transform="rotate(14.0 77.0 71.0)" fill="' + col + '"/></svg>';
+        }
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', applyThreeMarks, { once: true });
+      } else {
+        applyThreeMarks();
+      }
+      setTimeout(applyThreeMarks, 120);
+      setTimeout(applyThreeMarks, 500);
     })();
   </script>
 </body>
