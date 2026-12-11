@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#090e15" />
+  <meta name="theme-color" content="#FAFAFA" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -21,20 +21,23 @@
   <!-- ==================== Pre-Hydration Boot Gate (Prevents Slow-Network Unconfigured API Flash) ==================== -->
   <script>
     (function () {
-      var theme = 'dark';
+      var theme = 'mono';
       try {
+        var pref = window.localStorage.getItem('ayn_preferred_theme_v1');
         var apRaw = window.localStorage.getItem('ayn_appearance_config_v4');
         var ap = apRaw ? JSON.parse(apRaw) : null;
-        if (ap && (ap.theme === 'light' || ap.theme === 'dark' || ap.theme === 'mono')) {
+        var stRaw = window.localStorage.getItem('ayn_web_settings_v5');
+        var st = stRaw ? JSON.parse(stRaw) : null;
+        if (pref === 'light' || pref === 'dark' || pref === 'mono') {
+          theme = pref;
+        } else if (ap && (ap.theme === 'light' || ap.theme === 'dark' || ap.theme === 'mono')) {
           theme = ap.theme;
-        } else {
-          var stRaw = window.localStorage.getItem('ayn_web_settings_v5');
-          var st = stRaw ? JSON.parse(stRaw) : null;
-          if (st && (st.themeSkin === 'light' || st.theme === 'light')) theme = 'light';
-          else if (st && (st.themeSkin === 'mono' || st.theme === 'mono')) theme = 'mono';
-          else if (st && (st.themeSkin === 'auto' || st.theme === 'auto') && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-            theme = 'light';
-          }
+        } else if (st && (st.theme === 'light' || st.theme === 'dark' || st.theme === 'mono')) {
+          theme = st.theme;
+        } else if (st && (st.themeSkin === 'light' || st.themeSkin === 'dark' || st.themeSkin === 'mono')) {
+          theme = st.themeSkin;
+        } else if (st && (st.themeSkin === 'auto' || st.theme === 'auto')) {
+          theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
         }
       } catch (e) { /* ignore storage errors */ }
       document.documentElement.setAttribute('data-theme', theme);
@@ -485,6 +488,16 @@
         </section>
         <!-- Tab 1.6: 书签（仅文字聊天新增 · 不可编辑 · 强制启用 · 支持删除） -->
         <section id="tab-bookmarks" class="ws-panel hidden">
+          <div class="glass-soft" style="border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;flex-shrink:0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <span style="font-size:12.5px;font-weight:700;color:var(--text-primary);">批量导入网页书签（支持多链接与自动分类标签）</span>
+              <span style="font-size:11.5px;color:var(--text-secondary);">每行一个网址，可附带备注或「#标签」；未指定标签时自动解析网页内容归类</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;">
+              <textarea id="bmBatchUrlsInput" class="field-input" rows="2" placeholder="粘贴一个或多个网页链接（支持换行或空格分隔）&#10;例如：https://openai.com/news  https://github.com/trending #开源" style="flex:1;min-width:240px;resize:vertical;min-height:54px;line-height:1.5;"></textarea>
+              <button type="button" id="bmBatchImportBtn" class="btn-primary" style="align-self:flex-end;white-space:nowrap;">+ 批量导入书签</button>
+            </div>
+          </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;flex-shrink:0;">
             <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:220px;flex-wrap:wrap;">
               <input id="bmSearchInput" type="text" class="field-input" placeholder="搜索书签名称、标签、备注或链接…" style="max-width:280px;" />
@@ -494,7 +507,7 @@
               <span id="bmStatsChip" class="skill-count-chip">共 0 条 · 全员启用</span>
             </div>
             <div id="bmHintText" style="font-size:11.5px;color:var(--text-secondary);">
-              仅支持在文字聊天框输入添加（如：帮我把这个链接加入书签 名称为 某某某，标签由模型自动整理）；书签不可编辑、默认全部启用且不可停用，支持删除
+              也支持在聊天框一次发送多个网址加入书签；未指定标签将自动根据网页内容整理分类
             </div>
           </div>
 

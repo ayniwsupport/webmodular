@@ -7344,3 +7344,239 @@ html:not([data-theme="light"]):not([data-theme="mono"]) #taskResultWindowModal a
   border-color: #0A0A0A !important;
   color: #0A0A0A !important;
 }
+
+
+/* ==================== Light Mode Task Card Action Icon Contrast & Studio Refinements (v33) ==================== */
+[data-theme="light"] .task-card .icon-action-btn,
+[data-theme="light"] .task-result-window-card .icon-action-btn,
+[data-theme="light"] .onboard-header .icon-action-btn {
+  background: #FFFFFF !important;
+  border-color: #CBD9D2 !important;
+  color: #1F352C !important;
+}
+
+[data-theme="light"] .task-card .icon-action-btn svg,
+[data-theme="light"] .task-result-window-card .icon-action-btn svg,
+[data-theme="light"] .onboard-header .icon-action-btn svg {
+  stroke: currentColor !important;
+}
+
+[data-theme="light"] .task-card .icon-action-btn:hover:not(:disabled),
+[data-theme="light"] .task-result-window-card .icon-action-btn:hover:not(:disabled),
+[data-theme="light"] .onboard-header .icon-action-btn:hover:not(:disabled) {
+  background: #E8F3EE !important;
+  border-color: #6DB399 !important;
+  color: #0B6B4B !important;
+}
+
+[data-theme="light"] .task-card .icon-action-btn.is-active,
+[data-theme="light"] .task-card .icon-action-btn.is-selected,
+[data-theme="light"] .task-card .icon-action-btn[aria-pressed="true"],
+[data-theme="light"] .task-result-window-card .icon-action-btn.is-active,
+[data-theme="light"] .task-result-window-card .icon-action-btn.is-selected,
+[data-theme="light"] .task-result-window-card .icon-action-btn[aria-pressed="true"],
+[data-theme="light"] .onboard-header .icon-action-btn.is-active,
+[data-theme="light"] .onboard-header .icon-action-btn[aria-pressed="true"] {
+  background: #0B7F58 !important;
+  border-color: #0B7F58 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 2px 8px rgba(11, 127, 88, 0.24) !important;
+}
+
+[data-theme="light"] .task-card .icon-action-btn.is-primary,
+[data-theme="light"] .task-result-window-card .icon-action-btn.is-primary {
+  background: #0B7F58 !important;
+  border-color: #0B7F58 !important;
+  color: #FFFFFF !important;
+}
+
+/* Reading Mode Bookmark Feed Card above + 添加文档 */
+.rw-bm-feed-card {
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.rw-bm-feed-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.16);
+}
+.rw-bm-feed-card-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.rw-bm-feed-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+.rw-bm-feed-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  flex: 1;
+}
+.rw-bm-feed-count {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  color: var(--text-secondary);
+  border: 1px solid var(--hairline);
+}
+.rw-bm-feed-sub {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+/* Compact Floating Selection Action Pill */
+.rw-selection-popover.rw-selection-mini-pill {
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+.rw-mini-sel-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #052016;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.rw-mini-sel-btn:hover {
+  transform: translateY(-1px) scale(1.03);
+  filter: brightness(1.06);
+}
+[data-theme="light"] .rw-mini-sel-btn {
+  background: #0B7F58;
+  color: #FFFFFF;
+  box-shadow: 0 6px 16px rgba(11, 127, 88, 0.28);
+}
+[data-theme="mono"] .rw-mini-sel-btn {
+  background: #0A0A0A;
+  color: #FFFFFF;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+}
+.rw-mini-sel-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  color: var(--accent);
+  border: 1.5px solid var(--accent-border);
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  transition: transform 0.15s ease;
+}
+.rw-mini-sel-icon-btn:hover {
+  transform: scale(1.06);
+}
+[data-theme="light"] .rw-mini-sel-icon-btn {
+  background: #FFFFFF;
+  color: #0B7F58;
+  border-color: #0B7F58;
+}
+[data-theme="mono"] .rw-mini-sel-icon-btn {
+  background: #FFFFFF;
+  color: #0A0A0A;
+  border-color: #0A0A0A;
+}
+
+
+/* ==================== Persistent Selection Highlight & Briefing Card (v34) ==================== */
+::highlight(ayn-active-selection) {
+  background-color: rgba(52, 211, 153, 0.34);
+  color: inherit;
+}
+[data-theme="light"] ::highlight(ayn-active-selection) {
+  background-color: rgba(11, 127, 88, 0.22);
+}
+[data-theme="mono"] ::highlight(ayn-active-selection) {
+  background-color: rgba(0, 0, 0, 0.16);
+}
+
+mark.ayn-sel-persist {
+  background: rgba(52, 211, 153, 0.34);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+[data-theme="light"] mark.ayn-sel-persist {
+  background: rgba(11, 127, 88, 0.22);
+}
+[data-theme="mono"] mark.ayn-sel-persist {
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.rw-bm-feed-card.is-loading {
+  border-color: var(--sky-border, rgba(56, 189, 248, 0.55));
+  background: rgba(56, 189, 248, 0.10);
+}
+.rw-bm-feed-card.is-loading .rw-bm-feed-dot {
+  background: var(--sky, #38bdf8);
+  animation: pulseDot 1.1s ease-in-out infinite;
+}
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.45); opacity: 0.55; }
+}
+.rw-bm-feed-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.rw-bm-mini-act {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--accent-border);
+  background: var(--glass-bg);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.rw-bm-mini-act:hover {
+  background: var(--accent);
+  color: var(--accent-ink, #052016);
+}
+
+
+/* ==================== Smooth Skin Switch Without Button Flicker (v36) ==================== */
+button,
+.btn-ghost,
+.btn-primary,
+.icon-action-btn,
+.ctrl-btn,
+.island-btn,
+.ayn-cust-pill,
+.ayn-topbar-island > button {
+  transition-property: background-color, border-color, color, box-shadow, opacity !important;
+  transition-duration: 0.14s !important;
+  transition-timing-function: ease !important;
+}

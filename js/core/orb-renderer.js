@@ -253,7 +253,7 @@
   };
 
   const AYN_DEFAULT_APPEARANCE = {
-    theme: 'dark',
+    theme: 'mono',
     shape: 'minimal',
     preset: 'twilight_violet',
     faceZoom: 0.90,
@@ -1452,25 +1452,31 @@
   /* ==========================================================================
    * 3. Shared Appearance Store (localStorage + Live Pub/Sub + Theme Observer)
    * ========================================================================== */
-  const AynAppearanceStore = (function () {
+  /* [theme-fix] 启动守卫：保护已存皮肤偏好，防止遗留代码在启动瞬间覆写 */
+try {
+  globalScope.__aynThemeBootGuardUntil = Date.now() + 4000;
+  if (typeof document !== 'undefined') {
+    var __extendGuard = function () { globalScope.__aynThemeBootGuardUntil = Date.now() + 1500; };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', __extendGuard, { once: true });
+    globalScope.addEventListener('load', __extendGuard, { once: true });
+  }
+} catch (_) {}
+const AynAppearanceStore = (function () {
     const listeners = new Set();
     let isProgrammaticSelectSync = false;
 
     function detectDomTheme() {
-      if (typeof document === 'undefined') return 'light';
+      if (typeof document === 'undefined') return 'mono';
       const htmlAttr = document.documentElement.getAttribute('data-theme');
       const bodyAttr = document.body && document.body.getAttribute('data-theme');
-      if (htmlAttr === 'mono' || bodyAttr === 'mono') return 'mono';
-      if (htmlAttr === 'dark' || bodyAttr === 'dark') return 'dark';
-      if (htmlAttr === 'light' || bodyAttr === 'light') return 'light';
-      const cls = `${document.documentElement.className || ''} ${(document.body && document.body.className) || ''}`;
-      if (/\b(dark|dark-mode|theme-dark)\b/i.test(cls)) return 'dark';
-      return 'light';
+      const v = htmlAttr || bodyAttr;
+      if (v === 'mono' || v === 'dark' || v === 'light') return v;
+      return 'mono';
     }
 
     function applyThemeToDom(theme) {
       if (typeof document === 'undefined') return;
-      const next = (theme === 'dark' || theme === 'mono') ? theme : 'light';
+      const next = (theme === 'light' || theme === 'dark' || theme === 'mono') ? theme : 'mono';
       if (document.documentElement.getAttribute('data-theme') !== next) {
         document.documentElement.setAttribute('data-theme', next);
       }
@@ -1487,11 +1493,19 @@
           : next === 'mono'
             ? /黑白|mono/i.test(o.textContent || o.value)
             : /浅色|亮色|light/i.test(o.textContent || o.value));
-        if (targetOpt && sel.value !== targetOpt.value) {
+        if (next === 'mono' && !opts.some(o => o.value === 'mono')) {
+          const monoOpt = document.createElement('option');
+          monoOpt.value = 'mono';
+          monoOpt.textContent = '纯黑白排版 (Mono)';
+          sel.appendChild(monoOpt);
+        }
+        const resolvedOpt = next === 'mono'
+          ? (Array.from(sel.options || []).find(o => o.value === 'mono') || targetOpt)
+          : targetOpt;
+        if (resolvedOpt && sel.value !== resolvedOpt.value) {
           isProgrammaticSelectSync = true;
           try {
-            sel.value = targetOpt.value;
-            sel.dispatchEvent(new Event('change', { bubbles: true }));
+            sel.value = resolvedOpt.value;
           } finally {
             isProgrammaticSelectSync = false;
           }
@@ -1502,12 +1516,24 @@
     function loadInitial() {
       let saved = {};
       try {
+        const pref = globalScope.localStorage && globalScope.localStorage.getItem('ayn_preferred_theme_v1');
         const raw = globalScope.localStorage && globalScope.localStorage.getItem(STORAGE_KEY);
         if (raw) saved = JSON.parse(raw) || {};
+        if (pref === 'light' || pref === 'dark' || pref === 'mono') {
+          saved.theme = pref;
+        } else if (!saved.theme && globalScope.localStorage) {
+          const stRaw = globalScope.localStorage.getItem('ayn_web_settings_v5');
+          const stObj = stRaw ? JSON.parse(stRaw) : null;
+          const stTh = stObj && (stObj.theme || stObj.themeSkin);
+          if (stTh === 'light' || stTh === 'dark' || stTh === 'mono') {
+            saved.theme = stTh;
+          }
+        }
       } catch (e) {
         // Ignore storage restrictions
       }
       const merged = Object.assign({}, AYN_DEFAULT_APPEARANCE, saved);
+   if (merged.theme !== 'light' && merged.theme !== 'dark' && merged.theme !== 'mono') merged.theme = AYN_DEFAULT_APPEARANCE.theme;
       if (!AYN_PRESETS[merged.preset]) merged.preset = AYN_DEFAULT_APPEARANCE.preset;
       if (!SHAPE_LABELS[merged.shape]) merged.shape = AYN_DEFAULT_APPEARANCE.shape;
       applyThemeToDom(merged.theme);
@@ -1519,7 +1545,15 @@
     function persist() {
       try {
         if (globalScope.localStorage) {
+          globalScope.localStorage.setItem('ayn_preferred_theme_v1', state.theme);
           globalScope.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          const rawSettings = globalScope.localStorage.getItem('ayn_web_settings_v5');
+          const parsedSettings = rawSettings ? (JSON.parse(rawSettings) || {}) : {};
+          if (parsedSettings.theme !== state.theme) {
+            parsedSettings.theme = state.theme;
+            parsedSettings.themeSkin = state.theme;
+            globalScope.localStorage.setItem('ayn_web_settings_v5', JSON.stringify(parsedSettings));
+          }
         }
       } catch (e) {
         // Ignore quota / sandbox errors
@@ -1535,9 +1569,14 @@
 
     if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
       const observer = new MutationObserver(() => {
-        const nextTheme = detectDomTheme();
-        if (nextTheme !== state.theme) {
-          state.theme = nextTheme;
+        const rawHtmlTheme = document.documentElement.getAttribute('data-theme');
+        if (rawHtmlTheme !== 'light' && rawHtmlTheme !== 'dark' && rawHtmlTheme !== 'mono') return;
+        if (rawHtmlTheme !== state.theme) {
+       if (globalScope.__aynThemeBootGuardUntil && Date.now() < globalScope.__aynThemeBootGuardUntil) {
+         applyThemeToDom(state.theme);
+         return;
+       }
+       state.theme = rawHtmlTheme;
           persist();
           emit();
         }
@@ -1568,8 +1607,7 @@
         if (!AYN_PRESETS[state.preset]) state.preset = AYN_DEFAULT_APPEARANCE.preset;
         if (!SHAPE_LABELS[state.shape]) state.shape = AYN_DEFAULT_APPEARANCE.shape;
         if (typeof patch.theme === 'string') {
-          state.theme = (patch.theme === 'dark' || patch.theme === 'mono') ? patch.theme : 'light';
-          applyThemeToDom(state.theme);
+          state.theme = (patch.theme === 'light' || patch.theme === 'dark' || patch.theme === 'mono') ? patch.theme : 'mono';          applyThemeToDom(state.theme);
           if (typeof globalScope.syncAyuniFaviconAndSlots === 'function') {
             try { globalScope.syncAyuniFaviconAndSlots(); } catch (_) {}
           }
@@ -3870,6 +3908,7 @@
         if (AynAppearanceStore.isSyncingSelect()) return;
         const sel = e.target;
         if (!sel || sel.tagName !== 'SELECT') return;
+     if (sel.id === 'topSkinSelect') return; // [theme-fix] 由 UI 的 change 处理器独占处理
         const selectedOpt = sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
         const valText = `${sel.value || ''} ${(selectedOpt && selectedOpt.textContent) || ''}`;
         if (/黑白|mono/i.test(valText)) {
@@ -3899,8 +3938,7 @@
       globalScope.addEventListener('keydown', onKeyDown);
 
       function syncUI(cfg) {
-        const activeTheme = (cfg.theme === 'dark' || cfg.theme === 'mono') ? cfg.theme : 'light';
-        const isClassic = cfg.shape === 'classic';
+        const activeTheme = (cfg.theme === 'light' || cfg.theme === 'dark' || cfg.theme === 'mono') ? cfg.theme : 'mono';        const isClassic = cfg.shape === 'classic';
         drawer.querySelector('[data-role="themeTag"]').textContent = activeTheme === 'dark' ? 'Dark' : (activeTheme === 'mono' ? 'Ink Mono' : 'Light');
         drawer.querySelector('[data-role="shapeTag"]').textContent = SHAPE_LABELS[cfg.shape] || 'Classic Green Orb';
         drawer.querySelector('[data-role="presetTag"]').textContent = isClassic

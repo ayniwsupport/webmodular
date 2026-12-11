@@ -118,6 +118,6 @@
         headphones: false,
         personaFreq: 'high',
         activeProvider: 'gemini',
-        theme: 'dark',
+        theme: 'mono',
         lockPasswordRequired: true
       };

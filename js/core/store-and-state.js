@@ -101,7 +101,7 @@
             if (!PERSONAS_BASE[merged.persona]) merged.persona = 'friendly_concise';
             if (!PROVIDERS_META[merged.activeProvider]) merged.activeProvider = 'gemini';
             if (!I18N[merged.language]) merged.language = 'zh-CN';
-            if (merged.theme !== 'dark' && merged.theme !== 'light' && merged.theme !== 'mono' && merged.theme !== 'auto') merged.theme = 'dark';
+            if (merged.theme !== 'dark' && merged.theme !== 'light' && merged.theme !== 'mono') merged.theme = 'mono';
             return merged;
           } catch (e) {
             return Object.assign({}, DEFAULT_SETTINGS);
