@@ -24,6 +24,8 @@
   const STORAGE_KEY = 'ayn_appearance_config_v4';
 
   const SHAPE_LABELS = {
+    minimal: 'Minimal Mark',
+    pixel:   'Cyber Pixel',
     square:  'Square',
     alien:   'Alien Cone',
     circle:  'Circle',
@@ -252,7 +254,7 @@
 
   const AYN_DEFAULT_APPEARANCE = {
     theme: 'dark',
-    shape: 'classic',
+    shape: 'minimal',
     preset: 'twilight_violet',
     faceZoom: 0.90,
     taper: 0.34,
@@ -2009,7 +2011,16 @@
 
       ctx.clearRect(0, 0, size, size);
 
-      if ((cfg.shape || 'classic') === 'classic') {
+      const activeShape = cfg.shape || 'minimal';
+      if (activeShape === 'minimal') {
+        this.renderMinimalMark(ctx, size, t, dt, cfg, isDark, lv, liveAudio, blinkVal, flash);
+        return;
+      }
+      if (activeShape === 'pixel') {
+        this.renderCyberPixelMark(ctx, size, t, dt, cfg, isDark, lv, liveAudio, blinkVal, flash);
+        return;
+      }
+      if (activeShape === 'classic') {
         this.renderClassicGreenOrb(ctx, size, t, dt, cfg, isDark, lv, liveAudio, blinkVal, flash);
         return;
       }
@@ -2224,6 +2235,315 @@
           nextSparkles.push(sp);
         }
         this.sparkles = nextSparkles;
+      }
+    }
+
+    renderMinimalMark(ctx, size, t, dt, cfg, isDark, lv, liveAudio, blinkVal, flash) {
+      const w = this.weights;
+      const isMono = cfg.theme === 'mono';
+      const inkRgb = isMono ? [10, 10, 10] : (isDark ? [167, 243, 208] : [11, 127, 88]);
+      const glowRgb = isMono ? [40, 40, 44] : (isDark ? [52, 211, 153] : [16, 185, 129]);
+      const cyanRgb = isMono ? [70, 70, 76] : [56, 189, 248];
+      const goldRgb = [251, 191, 36];
+      const blushRgb = [251, 113, 133];
+      const mutedRgb = isMono ? [130, 130, 136] : [100, 128, 124];
+      const activeInk = this.muted ? mutedRgb : inkRgb;
+
+      const breath = 1 + Math.sin(t * 1.8) * 0.024 * cfg.breathAmp * (1 - w.mute * 0.55);
+      const floatY = this.isMini ? 0 : Math.sin(t * 1.65) * 4.0 * cfg.breathAmp * (1 - w.mute * 0.55) * (size / 248);
+      const cx = size / 2;
+      const cy = size / 2 + floatY;
+      const scale = this.isMini
+        ? (size / 128) * 1.18
+        : (size / 128) * 1.38 * 0.49 * breath * (1 + this.jellyPos * 0.14);
+      const scaleY = this.isMini
+        ? (size / 128) * 1.18
+        : (size / 128) * 1.38 * 0.49 * breath * (1 - this.jellyPos * 0.12);
+
+      // Soft atmospheric breath glow (no hard circle shell)
+      if (!this.isMini && !this.muted && !isMono) {
+        const auraR = size * (0.20 + liveAudio * 0.04 + flash * 0.03);
+        const ag = ctx.createRadialGradient(cx, cy, auraR * 0.1, cx, cy, auraR);
+        ag.addColorStop(0, rgba(glowRgb, (isDark ? 0.15 : 0.10) * cfg.innerGlow));
+        ag.addColorStop(1, rgba(glowRgb, 0));
+        ctx.fillStyle = ag;
+        ctx.beginPath();
+        ctx.arc(cx, cy, auraR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Listening acoustic wave arcs
+      if (!this.isMini && w.listening > 0.05) {
+        ctx.save();
+        for (const side of [-1, 1]) {
+          for (let k = 0; k < 3; k++) {
+            const ph = (t * 0.95 + k / 3) % 1;
+            const rad = size * (0.22 - ph * 0.045);
+            const a = Math.sin(ph * Math.PI) * 0.62 * w.listening;
+            const mid = side === 1 ? 0 : Math.PI;
+            ctx.beginPath();
+            ctx.arc(cx, cy, rad, mid - 0.34, mid + 0.34);
+            ctx.strokeStyle = rgba(k % 2 === 0 ? glowRgb : cyanRgb, a);
+            ctx.lineWidth = Math.max(1.4, 2.0 * (size / 248));
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      // Thinking orbital dots
+      if (!this.isMini && w.thinking > 0.05) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(t * 2.1);
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2;
+          const orbR = size * 0.175;
+          ctx.beginPath();
+          ctx.arc(Math.cos(ang) * orbR, Math.sin(ang) * orbR, (i % 2 === 0 ? 2.2 : 1.6) * (size / 248), 0, Math.PI * 2);
+          ctx.fillStyle = rgba(i % 2 === 0 ? glowRgb : cyanRgb, 0.72 * w.thinking);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scaleY);
+      ctx.translate(-64, -58);
+
+      const gx = this.isMini ? 0 : this.gazeX * 4.5;
+      const gy = this.isMini ? 0 : this.gazeY * 3.5;
+
+      const halfRad = (134 * Math.PI / 180) / 2;
+      const sA = -Math.PI / 2 - halfRad;
+      const eA = -Math.PI / 2 + halfRad;
+
+      ctx.save();
+      ctx.translate(gx * 0.45, gy * 0.35);
+      ctx.beginPath();
+      ctx.ellipse(64, 58, 32, 33, 0, sA, eA);
+      ctx.strokeStyle = rgba(activeInk, 0.96);
+      ctx.lineWidth = this.isMini ? 4.8 : 4.2;
+      ctx.lineCap = 'round';
+      if (!this.isMini && !this.muted && isDark) {
+        ctx.shadowColor = rgba(glowRgb, 0.65 * cfg.faceGlow);
+        ctx.shadowBlur = 10;
+      }
+      ctx.stroke();
+
+      const goldProg = Math.max(this.archGoldProgress, w.work);
+      if (goldProg > 0.01) {
+        const curA = sA + (eA - sA) * Math.min(1, goldProg);
+        ctx.beginPath();
+        ctx.ellipse(64, 58, 32, 33, 0, sA, curA);
+        ctx.strokeStyle = rgba(goldRgb, 1);
+        ctx.lineWidth = 4.6;
+        if (!this.isMini) {
+          ctx.shadowColor = rgba(goldRgb, 0.85);
+          ctx.shadowBlur = 12;
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.shadowBlur = 0;
+
+      const tiltRad = (Number(cfg.eyeTilt) || 14) * Math.PI / 180;
+      const eyes = [
+        { x: 51, tilt: -tiltRad },
+        { x: 77, tilt:  tiltRad }
+      ];
+      for (const eye of eyes) {
+        ctx.save();
+        ctx.translate(eye.x + gx, 71 + gy);
+        ctx.rotate(eye.tilt);
+
+        if (this.muted && !this.isMini) {
+          ctx.beginPath();
+          ctx.arc(0, 0, 5.2, Math.PI * 0.14, Math.PI * 0.86);
+          ctx.strokeStyle = rgba(activeInk, 0.85);
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        } else if (!this.isMini && w.happy > 0.5) {
+          ctx.beginPath();
+          ctx.arc(0, 2.2, 5.8, Math.PI * 1.12, Math.PI * 1.88);
+          ctx.strokeStyle = rgba(activeInk, 0.98);
+          ctx.lineWidth = 3.0;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        } else {
+          const curRx = 4.2 * (1 + blinkVal * 0.15);
+          const curRy = Math.max(1.2, 7.6 * (1 - blinkVal * 0.88));
+          ctx.beginPath();
+          ctx.ellipse(0, 0, curRx, curRy, 0, 0, Math.PI * 2);
+          ctx.fillStyle = rgba(activeInk, 0.98);
+          if (!this.isMini && isDark) {
+            ctx.shadowColor = rgba(glowRgb, 0.65 * cfg.faceGlow);
+            ctx.shadowBlur = 8;
+          }
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      if (!this.isMini && w.happy > 0.5) {
+        for (const bx of [41, 87]) {
+          const bl = ctx.createRadialGradient(bx + gx, 78 + gy, 0, bx + gx, 78 + gy, 7.5);
+          bl.addColorStop(0, rgba(blushRgb, isMono ? 0.25 : 0.48));
+          bl.addColorStop(1, rgba(blushRgb, 0));
+          ctx.fillStyle = bl;
+          ctx.beginPath();
+          ctx.ellipse(bx + gx, 78 + gy, 7.5, 4.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      if (!this.isMini && w.speaking > 0.08) {
+        ctx.beginPath();
+        const sw = 15, wy0 = 88;
+        for (let dx = -sw; dx <= sw; dx += 1.5) {
+          const norm = dx / sw, env = Math.cos(norm * Math.PI * 0.5);
+          const wy = wy0 + Math.sin(norm * 6.5 + t * 9.5) * 3.8 * env * w.speaking;
+          if (dx === -sw) ctx.moveTo(64 + dx + gx, wy + gy);
+          else ctx.lineTo(64 + dx + gx, wy + gy);
+        }
+        ctx.strokeStyle = rgba(activeInk, 0.9);
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+
+      ctx.restore();
+      if (!this.isMini && this.sparkles.length) {
+        this.renderSparkles(ctx, size / 248);
+      }
+    }
+
+    renderCyberPixelMark(ctx, size, t, dt, cfg, isDark, lv, liveAudio, blinkVal, flash) {
+      const w = this.weights;
+      const isMono = cfg.theme === 'mono';
+      const inkCol = this.muted
+        ? (isMono ? '#8a8a92' : '#5b7a76')
+        : (isMono ? '#0a0a0a' : (isDark ? '#a7f3d0' : '#0b7f58'));
+      const hiCol = isMono ? '#3f3f46' : (isDark ? '#ecfdf5' : '#10b981');
+      const cyanCol = isMono ? '#52525b' : (isDark ? '#38bdf8' : '#0284c7');
+      const goldCol = '#fbbf24';
+      const blushCol = '#fb7185';
+
+      const grid = 28;
+      const visScale = this.isMini ? 1.18 : (1.38 * 0.49);
+      const cell = (size / grid) * visScale;
+      const bob = this.isMini ? 0 : Math.round(Math.sin(t * 2.5) * (this.muted ? 0.3 : 0.8));
+      const squish = this.isMini ? 0 : Math.round(this.jellyPos * 1.4);
+      const floatY = this.isMini ? 0 : Math.sin(t * 1.65) * 3.5 * (size / 248) * (1 - w.mute * 0.55);
+      const originX = size / 2 - (grid * cell) / 2;
+      const originY = size / 2 - (grid * cell) / 2 + floatY;
+
+      const px = (gx, gy, pw, ph, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(
+          Math.round(originX + gx * cell),
+          Math.round(originY + gy * cell),
+          Math.ceil((pw || 1) * cell),
+          Math.ceil((ph || 1) * cell)
+        );
+      };
+
+      const cx = 14;
+      const cy = 14 + bob;
+      const gx = this.isMini ? 0 : Math.round(this.gazeX * 1.5);
+      const gy = this.isMini ? 0 : Math.round(this.gazeY * 1.2);
+
+      if (!this.isMini && w.listening > 0.1) {
+        const phase = Math.floor(t * 7) % 3;
+        for (const side of [-1, 1]) {
+          for (let k = 0; k < 3; k++) {
+            const active = (k === phase || k === (phase + 1) % 3);
+            const dist = 9 + k * 2;
+            const barH = 4 + (k === 1 ? 4 : 0);
+            const bx = side === 1 ? (cx + dist) : (cx - dist - 1);
+            const by = cy - Math.floor(barH / 2);
+            px(bx, by, 1, barH, active ? cyanCol : inkCol);
+          }
+        }
+      }
+
+      if (!this.isMini && w.thinking > 0.1) {
+        for (let i = 0; i < 6; i++) {
+          const ang = t * 3.0 + (i * Math.PI) / 3;
+          const ox = Math.round(cx + Math.cos(ang) * 10.5);
+          const oy = Math.round(cy + Math.sin(ang) * 9.5);
+          px(ox, oy, 1, 1, i % 2 === 0 ? inkCol : cyanCol);
+        }
+      }
+
+      const archPts = [
+        [-6, -2], [-5, -3], [-4, -4], [-3, -5], [-2, -5], [-1, -6],
+        [0, -6],
+        [1, -6], [2, -5], [3, -5], [4, -4], [5, -3], [6, -2]
+      ];
+      const goldProg = Math.max(this.archGoldProgress, w.work);
+      const goldCount = Math.round(Math.min(1, goldProg) * archPts.length);
+      const archShiftX = Math.round(gx * 0.5);
+      const archShiftY = Math.round(gy * 0.4);
+      archPts.forEach((pt, idx) => {
+        const col = idx < goldCount ? goldCol : inkCol;
+        px(cx + pt[0] + archShiftX, cy + pt[1] + archShiftY, 1, 1, col);
+        if (Math.abs(pt[0]) <= 4) {
+          px(cx + pt[0] + archShiftX, cy + pt[1] + 1 + archShiftY, 1, 1, col);
+        }
+      });
+
+      const eyeY = cy + 1 + gy;
+      const leftX = cx - 4 + gx - squish;
+      const rightX = cx + 2 + gx + squish;
+
+      for (let i = 0; i < 2; i++) {
+        const ex = i === 0 ? leftX : rightX;
+        const dir = i === 0 ? -1 : 1;
+        if (this.muted && !this.isMini) {
+          px(ex, eyeY + 2, 2, 1, inkCol);
+        } else if (!this.isMini && w.happy > 0.5) {
+          px(ex - 1, eyeY + 1, 1, 1, inkCol);
+          px(ex, eyeY, 2, 1, inkCol);
+          px(ex + 2, eyeY + 1, 1, 1, inkCol);
+        } else if (blinkVal > 0.55) {
+          px(ex, eyeY + 2, 2, 1, inkCol);
+        } else {
+          px(ex + (dir > 0 ? 1 : 0), eyeY, 1, 1, inkCol);
+          px(ex, eyeY + 1, 2, 2, inkCol);
+          px(ex + (dir < 0 ? 1 : 0), eyeY + 3, 1, 1, inkCol);
+          if (!this.isMini && !isMono) {
+            px(ex, eyeY + 1, 1, 1, hiCol);
+          }
+        }
+      }
+
+      if (!this.isMini && w.happy > 0.5) {
+        px(leftX - 2, eyeY + 3, 2, 1, blushCol);
+        px(rightX + 2, eyeY + 3, 2, 1, blushCol);
+      }
+
+      if (!this.isMini && w.speaking > 0.1) {
+        const eqPhase = Math.floor(t * 11);
+        for (let dx = -3; dx <= 3; dx++) {
+          const h = ((dx + eqPhase) % 2 === 0 && Math.abs(dx) <= 2) ? 2 : 1;
+          px(cx + dx + gx, cy + 6 + gy - (h - 1), 1, h, inkCol);
+        }
+      }
+
+      if (!this.isMini && this.muted) {
+        const zOff = Math.floor(t * 2) % 2;
+        const zx = cx + 6, zy = cy - 7 - zOff;
+        px(zx, zy, 3, 1, inkCol);
+        px(zx + 1, zy + 1, 1, 1, inkCol);
+        px(zx, zy + 2, 3, 1, inkCol);
+      }
+
+      if (!this.isMini && this.sparkles.length) {
+        this.renderSparkles(ctx, size / 248);
       }
     }
 
@@ -3392,6 +3712,8 @@
           <section class="ayn-cust-sec">
             <div class="ayn-cust-sec-title"><span>Silhouette</span><span class="ayn-cust-badge" data-role="shapeTag">Classic Green Orb</span></div>
             <div class="ayn-cust-shape-grid">
+              <button type="button" class="ayn-cust-pill" data-shape="minimal">Minimal Mark</button>
+              <button type="button" class="ayn-cust-pill" data-shape="pixel">Cyber Pixel</button>
               <button type="button" class="ayn-cust-pill" data-shape="square">Square</button>
               <button type="button" class="ayn-cust-pill" data-shape="alien">Alien Cone</button>
               <button type="button" class="ayn-cust-pill" data-shape="circle">Circle</button>
