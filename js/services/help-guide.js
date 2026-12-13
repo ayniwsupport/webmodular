@@ -377,12 +377,104 @@
         }
       };
 
+      function renderIDBBlockedOverlay(err) {
+        try {
+          const existing = document.getElementById('aynIdbBlockedOverlay');
+          if (existing) existing.remove();
+          const esc = (typeof UI !== 'undefined' && UI.escapeHtml)
+            ? UI.escapeHtml.bind(UI)
+            : function (s) { return String(s || '').replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+          const tr = function (k, fb) {
+            if (typeof t === 'function') {
+              const v = t(k);
+              if (v && v !== k) return v;
+            }
+            return fb;
+          };
+          const ov = document.createElement('div');
+          ov.id = 'aynIdbBlockedOverlay';
+          ov.className = 'ayn-idb-blocked-overlay';
+          ov.setAttribute('role', 'alertdialog');
+          ov.setAttribute('aria-modal', 'true');
+          ov.innerHTML =
+            '<div class="glass-panel ayn-idb-blocked-card">' +
+              '<div class="ayn-idb-blocked-icon" aria-hidden="true">!</div>' +
+              '<h2 class="ayn-idb-blocked-title">' + esc(tr('idbBlockedTitle', '无法使用本地存储')) + '</h2>' +
+              '<p class="ayn-idb-blocked-desc">' + esc(tr('idbBlockedDesc', '当前浏览器处于无痕/隐私模式，或已禁用 IndexedDB 本地存储。Ayn 需要本地存储以安全保存你的文章、记忆与任务记录，当前环境无法继续使用。')) + '</p>' +
+              '<p class="ayn-idb-blocked-hint">' + esc(tr('idbBlockedHint', '请退出无痕模式或开启浏览器站点存储权限（建议使用普通模式下的 Chrome / Edge）后刷新页面。')) + '</p>' +
+              '<button type="button" id="aynIdbRetryBtn" class="btn-primary ayn-idb-retry-btn">' + esc(tr('idbBlockedRetry', '刷新重试')) + '</button>' +
+            '</div>';
+          document.body.appendChild(ov);
+          const btn = document.getElementById('aynIdbRetryBtn');
+          if (btn) btn.addEventListener('click', function () { window.location.reload(); });
+          const splash = document.getElementById('aynBootSplash');
+          if (splash) splash.remove();
+          if (typeof console !== 'undefined') console.error('[Ayn IDB Gate Blocked]', err);
+        } catch (e) {
+          if (typeof console !== 'undefined') console.error('[Ayn IDB Gate Overlay Error]', e);
+        }
+      }
+
+      function maybeShowSafariStorageHint() {
+        try {
+          if (typeof navigator === 'undefined' || typeof window === 'undefined') return;
+          const ua = String(navigator.userAgent || '');
+          const isSafari = /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(ua);
+          if (!isSafari) return;
+          const isStandalone = !!(
+            (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+            window.navigator.standalone === true
+          );
+          if (isStandalone) return;
+
+          const HINT_KEY = 'ayn_safari_storage_hint_at_v1';
+          const lastAt = parseInt(safeGetItem(HINT_KEY) || '0', 10) || 0;
+          const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+          if (lastAt && (Date.now() - lastAt) < sevenDaysMs) return;
+
+          const showNow = function () {
+            if (typeof LockScreen !== 'undefined' && LockScreen.locked) return false;
+            const ws = document.getElementById('welcomeScreen');
+            if (ws && !ws.classList.contains('hidden')) return false;
+            const ob = document.getElementById('onboardingModal');
+            if (ob && !ob.classList.contains('hidden')) return false;
+            if (typeof UI !== 'undefined' && typeof UI.setPersonaCaption === 'function') {
+              const msg = (typeof t === 'function' && t('safariStorageHintBubble') !== 'safariStorageHintBubble')
+                ? t('safariStorageHintBubble')
+                : '提醒一下：检测到你正在使用 Safari 浏览器。Safari 可能会在连续 7 天未访问时自动清理本机存储的文章与记忆数据，建议改用 Chrome，或将本页添加到主屏幕 / 程序坞以长期保留数据。';
+              UI.setPersonaCaption(msg, 0, { textReply: true });
+              safeSetItem(HINT_KEY, String(Date.now()));
+              return true;
+            }
+            return false;
+          };
+
+          setTimeout(function () {
+            if (!showNow()) {
+              let tries = 0;
+              const iv = setInterval(function () {
+                tries++;
+                if (showNow() || tries >= 20) clearInterval(iv);
+              }, 3000);
+            }
+          }, 1600);
+        } catch (_) {}
+      }
+
       async function bootstrap() {
         try {
           mountBrandLogosAndMeta();
           AppState.settings = Store.getSettings();
-        applyThemeSkin(AppState.settings.theme);
-                Logger.load();
+          applyThemeSkin(AppState.settings.theme);
+
+          try {
+            await Store.initIDB();
+          } catch (idbErr) {
+            renderIDBBlockedOverlay(idbErr);
+            return;
+          }
+
+          Logger.load();
 
           // 先预读取语言设置以保证加载提示语种一致，再执行版本同步
           AppState.settings = Store.getSettings();
@@ -442,6 +534,7 @@
                 UI.openOnboarding(false);
               }
             }
+            maybeShowSafariStorageHint();
           }
         } catch (err) {
           console.error('[Ayn bootstrap error]', err);

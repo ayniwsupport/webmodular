@@ -356,7 +356,7 @@
             return;
           }
           if (AppState.settings.alwaysListen) {
-            const hasDialog = AppState.turns.length >= 2;
+            const hasDialog = this.hasUserConversation(AppState.turns);
             await this.applyAlwaysListen(false, !hasDialog);
             if (hasDialog) UI.openSessionSummaryModal();
           } else {
@@ -524,10 +524,12 @@
           const turn = { role: 'assistant', text: text || '…', at: now };
           if (interrupted) turn.interrupted = true;
           sess.turnRef = turn;
+          this.markTrailingProactiveAnswered();
           AppState.turns = AppState.turns.concat([{ role: 'user', text: sess.userText, at: now }, turn]);
           Store.saveTurns(AppState.turns);
           AppState.lastTurnAt = now;
           UI.updateIdleArchivePrompt();
+          if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
         },
 
         // 被打断：聊天记录里只保留用户真正听到的句子，并标记 interrupted，下一轮模型会知道自己没说完
@@ -629,19 +631,56 @@
           }
         },
 
+        hasUserConversation: function (turns) {
+          const arr = Array.isArray(turns) ? turns : AppState.turns;
+          if (!Array.isArray(arr) || arr.length < 2) return false;
+          return arr.some(function (t) { return t && t.role === 'user'; });
+        },
+
+        markTrailingProactiveAnswered: function () {
+          const arr = Array.isArray(AppState.turns) ? AppState.turns : [];
+          if (!arr.length) return;
+          const last = arr[arr.length - 1];
+          if (last && last.role === 'assistant' && last.proactive) {
+            delete last.proactive;
+          }
+        },
+
+        appendProactiveTurn: function (text) {
+          const clean = String(text || '').trim();
+          if (!clean) return;
+          const now = Date.now();
+          const turnObj = { role: 'assistant', text: clean, at: now, proactive: true };
+          const cur = Array.isArray(AppState.turns) ? AppState.turns.slice() : [];
+          const last = cur.length ? cur[cur.length - 1] : null;
+          // 未被用户接茬的主动气泡只保留最新一条，避免堆积污染上下文
+          if (last && last.role === 'assistant' && last.proactive) {
+            cur[cur.length - 1] = turnObj;
+          } else {
+            cur.push(turnObj);
+          }
+          AppState.turns = cur;
+          Store.saveTurns(AppState.turns);
+          if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
+          Logger.debug('conv', '已将个性管理器主动气泡融入当前会话', { chars: clean.length, totalTurns: AppState.turns.length });
+        },
+
         appendSystemAssistantTurn: function (text, taskRef) {
           const clean = String(text || '').trim();
           if (!clean) return;
           const now = Date.now();
-          const turnObj = { role: 'assistant', text: clean, at: now };
+          const turnObj = { role: 'assistant', text: clean, at: now, systemNotice: true };
           if (taskRef && taskRef.taskId) {
             turnObj.taskId = String(taskRef.taskId);
             turnObj.taskTitle = String(taskRef.taskTitle || '');
           }
           AppState.turns = AppState.turns.concat([turnObj]);
           Store.saveTurns(AppState.turns);
-          AppState.lastTurnAt = now;
+          if (this.hasUserConversation(AppState.turns)) {
+            AppState.lastTurnAt = now;
+          }
           UI.updateIdleArchivePrompt();
+          if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
           Logger.debug('conv', '已将后台任务播报内容写入聊天记录', { chars: clean.length, totalTurns: AppState.turns.length, taskId: turnObj.taskId || '' });
         },
 
@@ -819,9 +858,253 @@
             return;
           }
           const isSilentText = !!(AppState.textMode || AppState.sessionInputMode === 'text');
+          AppState.lastActivityAt = Date.now();
           if (isSilentText) {
             try { if (typeof tts !== 'undefined' && tts && tts.cancel) tts.cancel(); } catch (e) {}
           }
+
+          // Immediately lock input & switch stage robot to thinking state
+          this.setState('thinking');
+
+          let route = { intent: 'chat' };
+          try {
+            route = (typeof IntentRouter !== 'undefined' && IntentRouter.classifyWithLLM)
+              ? await IntentRouter.classifyWithLLM(userText)
+              : ((typeof IntentRouter !== 'undefined' && IntentRouter.classify) ? IntentRouter.classify(userText) : { intent: 'chat' });
+          } catch (_) {
+            route = { intent: 'chat' };
+          }
+          if (route.intent === 'schedule_query' && typeof ScheduleStore !== 'undefined') {
+            const allScheds = ScheduleStore.getAll ? ScheduleStore.getAll() : [];
+            const activeScheds = allScheds.filter(function (s) { return s.status !== 'done' && !s.done; });
+            const mdBubble = IntentRouter.formatScheduleBubbleMd(activeScheds);
+            const nowTs = Date.now();
+            AppState.turns = (AppState.turns || []).concat([
+              { role: 'user', text: userText, at: nowTs },
+              { role: 'assistant', text: mdBubble, at: nowTs + 1 }
+            ]);
+            Store.saveTurns(AppState.turns);
+            AppState.lastTurnAt = nowTs + 1;
+            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
+            if (typeof UI !== 'undefined' && UI.setPersonaCaption) {
+              UI.setPersonaCaption(mdBubble, 0, { textReply: true });
+            }
+            this.setState('idle');
+            return;
+          }
+
+          if (route.intent === 'schedule_add' && route.payload) {
+            const savedSched = ScheduleStore.add(route.payload);
+            const timeLabel = IntentRouter.formatScheduleTime ? IntentRouter.formatScheduleTime(savedSched) : '';
+            const ack = t('schedSavedAck', {
+              title: savedSched.title,
+              time: timeLabel ? (' (' + timeLabel + ')') : ''
+            });
+            if (typeof TaskBrain !== 'undefined' && TaskBrain.recordDirectTask) {
+              TaskBrain.recordDirectTask({ category: 'schedule', title: savedSched.title, query: userText, result: ack });
+            }
+            const nowTs = Date.now();
+            AppState.turns = (AppState.turns || []).concat([
+              { role: 'user', text: userText, at: nowTs },
+              { role: 'assistant', text: ack, at: nowTs + 1 }
+            ]);
+            Store.saveTurns(AppState.turns);
+            AppState.lastTurnAt = nowTs + 1;
+            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
+            if (typeof UI !== 'undefined' && UI.renderScheduleTab) UI.renderScheduleTab();
+            if (typeof UI !== 'undefined' && UI.setPersonaCaption) UI.setPersonaCaption(ack, 0, { textReply: true });
+            this.setState('idle');
+            return;
+          }
+
+          if (route.intent === 'memo_add' && route.payload && typeof MemoStore !== 'undefined') {
+            const savedMemo = MemoStore.add(route.payload.content, route.payload.tag);
+            const ack = t('memoSavedAck', {
+              content: (savedMemo ? savedMemo.content : route.payload.content),
+              tag: (savedMemo && savedMemo.tag ? (' `#' + savedMemo.tag + '`') : '')
+            });
+            if (typeof TaskBrain !== 'undefined' && TaskBrain.recordDirectTask) {
+              TaskBrain.recordDirectTask({ category: 'memo', title: (savedMemo ? savedMemo.content : route.payload.content).slice(0, 28), query: userText, result: ack });
+            }
+            const nowTs = Date.now();
+            AppState.turns = (AppState.turns || []).concat([
+              { role: 'user', text: userText, at: nowTs },
+              { role: 'assistant', text: ack, at: nowTs + 1 }
+            ]);
+            Store.saveTurns(AppState.turns);
+            AppState.lastTurnAt = nowTs + 1;
+            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
+            if (typeof UI !== 'undefined' && UI.setPersonaCaption) UI.setPersonaCaption(ack, 0, { textReply: true });
+            this.setState('idle');
+            return;
+          }
+
+          if (route.intent === 'memo_query' && typeof MemoStore !== 'undefined') {
+            const matchedMemos = MemoStore.search ? MemoStore.search(route.keyword || '') : MemoStore.getAll();
+            const mdBubble = IntentRouter.formatMemoBubbleMd(matchedMemos, route.keyword || '');
+            const nowTs = Date.now();
+            AppState.turns = (AppState.turns || []).concat([
+              { role: 'user', text: userText, at: nowTs },
+              { role: 'assistant', text: mdBubble, at: nowTs + 1 }
+            ]);
+            Store.saveTurns(AppState.turns);
+            AppState.lastTurnAt = nowTs + 1;
+            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
+            if (typeof UI !== 'undefined' && UI.setPersonaCaption) UI.setPersonaCaption(mdBubble, 0, { textReply: true });
+            this.setState('idle');
+            return;
+          }
+
+          if (route.intent === 'memo_delete' && typeof MemoStore !== 'undefined') {
+            let deletedMemos = [];
+            let queryDesc = route.keyword || (route.index > 0 ? ('#' + route.index) : '');
+            if (route.index > 0 && MemoStore.removeByIndex) {
+              const removedOne = MemoStore.removeByIndex(route.index);
+              if (removedOne) deletedMemos = [removedOne];
+            } else if (route.keyword && MemoStore.removeByKeyword) {
+              deletedMemos = MemoStore.removeByKeyword(route.keyword);
+            }
+            const mdBubble = IntentRouter.formatMemoDeleteBubbleMd
+              ? IntentRouter.formatMemoDeleteBubbleMd(deletedMemos, queryDesc)
+              : (deletedMemos.length ? ('已删除 ' + deletedMemos.length + ' 条备忘录。') : '未找到匹配的备忘录。');
+            if (deletedMemos.length && typeof TaskBrain !== 'undefined' && TaskBrain.recordDirectTask) {
+              TaskBrain.recordDirectTask({ category: 'memo', title: t('taskTitleDeleteMemo'), query: userText, result: mdBubble });
+            }
+            const nowTs = Date.now();
+            AppState.turns = (AppState.turns || []).concat([
+              { role: 'user', text: userText, at: nowTs },
+              { role: 'assistant', text: mdBubble, at: nowTs + 1 }
+            ]);
+            Store.saveTurns(AppState.turns);
+            AppState.lastTurnAt = nowTs + 1;
+            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
+            if (typeof UI !== 'undefined' && UI.setPersonaCaption) UI.setPersonaCaption(mdBubble, 0, { textReply: true });
+            this.setState('idle');
+            return;
+          }
+
+          if (route.intent === 'memo_clear' && typeof MemoStore !== 'undefined') {
+            const clearedCount = MemoStore.clear ? MemoStore.clear() : 0;
+            const mdBubble = IntentRouter.formatMemoClearBubbleMd
+              ? IntentRouter.formatMemoClearBubbleMd(clearedCount)
+              : ('已清空 ' + clearedCount + ' 条备忘录。');
+            if (clearedCount > 0 && typeof TaskBrain !== 'undefined' && TaskBrain.recordDirectTask) {
+              TaskBrain.recordDirectTask({ category: 'memo', title: t('taskTitleClearMemos'), query: userText, result: mdBubble });
+            }
+            const nowTs = Date.now();
+            AppState.turns = (AppState.turns || []).concat([
+              { role: 'user', text: userText, at: nowTs },
+              { role: 'assistant', text: mdBubble, at: nowTs + 1 }
+            ]);
+            Store.saveTurns(AppState.turns);
+            AppState.lastTurnAt = nowTs + 1;
+            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
+            if (typeof UI !== 'undefined' && UI.setPersonaCaption) UI.setPersonaCaption(mdBubble, 0, { textReply: true });
+            this.setState('idle');
+            return;
+          }
+
+          if (route.intent === 'schedule_complete' && typeof ScheduleStore !== 'undefined') {
+            let completedItems = [];
+            let queryDesc = route.keyword || (route.index > 0 ? ('#' + route.index) : '');
+            if (route.all && ScheduleStore.completeAll) {
+              completedItems = ScheduleStore.completeAll();
+            } else if (route.index > 0 && ScheduleStore.completeByIndex) {
+              const doneOne = ScheduleStore.completeByIndex(route.index);
+              if (doneOne) completedItems = [doneOne];
+            } else if (route.keyword && ScheduleStore.completeByKeyword) {
+              completedItems = ScheduleStore.completeByKeyword(route.keyword);
+            }
+            const mdBubble = IntentRouter.formatScheduleCompleteBubbleMd
+              ? IntentRouter.formatScheduleCompleteBubbleMd(completedItems, queryDesc)
+              : (completedItems.length ? ('已完成 ' + completedItems.length + ' 项待办。') : '未找到匹配的待办事项。');
+            if (completedItems.length && typeof TaskBrain !== 'undefined' && TaskBrain.recordDirectTask) {
+              TaskBrain.recordDirectTask({ category: 'schedule', title: t('taskTitleCompleteTodo'), query: userText, result: mdBubble });
+            }
+            const nowTs = Date.now();
+            AppState.turns = (AppState.turns || []).concat([
+              { role: 'user', text: userText, at: nowTs },
+              { role: 'assistant', text: mdBubble, at: nowTs + 1 }
+            ]);
+            Store.saveTurns(AppState.turns);
+            AppState.lastTurnAt = nowTs + 1;
+            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
+            if (typeof UI !== 'undefined' && UI.renderScheduleTab) UI.renderScheduleTab();
+            if (typeof UI !== 'undefined' && UI.setPersonaCaption) UI.setPersonaCaption(mdBubble, 0, { textReply: true });
+            this.setState('idle');
+            return;
+          }
+
+          if (route.intent === 'schedule_delete' && typeof ScheduleStore !== 'undefined') {
+            let deletedScheds = [];
+            let queryDesc = route.keyword || (route.index > 0 ? ('#' + route.index) : '');
+            if (route.index > 0 && ScheduleStore.removeByIndex) {
+              const delOne = ScheduleStore.removeByIndex(route.index);
+              if (delOne) deletedScheds = [delOne];
+            } else if (route.keyword && ScheduleStore.removeByKeyword) {
+              deletedScheds = ScheduleStore.removeByKeyword(route.keyword);
+            }
+            const mdBubble = IntentRouter.formatScheduleDeleteBubbleMd
+              ? IntentRouter.formatScheduleDeleteBubbleMd(deletedScheds, queryDesc)
+              : (deletedScheds.length ? ('已删除 ' + deletedScheds.length + ' 项待办。') : '未找到匹配的待办事项。');
+            if (deletedScheds.length && typeof TaskBrain !== 'undefined' && TaskBrain.recordDirectTask) {
+              TaskBrain.recordDirectTask({ category: 'schedule', title: t('taskTitleDeleteTodo'), query: userText, result: mdBubble });
+            }
+            const nowTs = Date.now();
+            AppState.turns = (AppState.turns || []).concat([
+              { role: 'user', text: userText, at: nowTs },
+              { role: 'assistant', text: mdBubble, at: nowTs + 1 }
+            ]);
+            Store.saveTurns(AppState.turns);
+            AppState.lastTurnAt = nowTs + 1;
+            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
+            if (typeof UI !== 'undefined' && UI.renderScheduleTab) UI.renderScheduleTab();
+            if (typeof UI !== 'undefined' && UI.setPersonaCaption) UI.setPersonaCaption(mdBubble, 0, { textReply: true });
+            this.setState('idle');
+            return;
+          }
+
+          if (route.intent === 'bookmark_add' && typeof IntentRouter !== 'undefined') {
+            const addedBms = await IntentRouter.handleBookmarkCommand(userText);
+            if (addedBms && addedBms.length) {
+              const ack = 'Saved **' + addedBms.length + '** bookmark(s):\n' + addedBms.map(function (b) {
+                return '- [' + b.title + '](' + b.url + ') `#' + b.tag + '`';
+              }).join('\n');
+              const nowTs = Date.now();
+              AppState.turns = (AppState.turns || []).concat([
+                { role: 'user', text: userText, at: nowTs },
+                { role: 'assistant', text: ack, at: nowTs + 1 }
+              ]);
+              Store.saveTurns(AppState.turns);
+              AppState.lastTurnAt = nowTs + 1;
+              if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
+              if (typeof UI !== 'undefined' && UI.setPersonaCaption) UI.setPersonaCaption(ack, 0, { textReply: true });
+              this.setState('idle');
+              return;
+            }
+          }
+
+          if (route.intent === 'task' && typeof TaskBrain !== 'undefined') {
+            TaskBrain.enqueueOrAppend({
+              action: 'new',
+              category: route.category || 'general',
+              title: route.title || userText.slice(0, 24),
+              query: userText
+            });
+            const ack = 'Started task **' + (route.title || 'Request') + '** in the background. Track progress in the Activity Island.';
+            const nowTs = Date.now();
+            AppState.turns = (AppState.turns || []).concat([
+              { role: 'user', text: userText, at: nowTs },
+              { role: 'assistant', text: ack, at: nowTs + 1 }
+            ]);
+            Store.saveTurns(AppState.turns);
+            AppState.lastTurnAt = nowTs + 1;
+            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
+            if (typeof UI !== 'undefined' && UI.setPersonaCaption) UI.setPersonaCaption(ack, 0, { textReply: true });
+            this.setState('idle');
+            return;
+          }
+
           // 支持 /技能名 或 /skill-id 直接触发轻量级 Skill 后台任务
           const slashHit = (typeof SkillStore !== 'undefined') ? SkillStore.matchSlashCommand(userText) : null;
           if (slashHit && slashHit.skill) {
@@ -1220,7 +1503,7 @@
           if (shouldEndSession && ok) {
             Logger.info('conv', '模型识别到用户结束对话意图，自动停止语音并结束本次对话');
             await this.applyAlwaysListen(false, false);
-            if (AppState.turns.length >= 2) {
+            if (this.hasUserConversation(AppState.turns)) {
               UI.openSessionSummaryModal();
             } else {
               UI.toast(t('toastSessionEnded'), 'info');
@@ -1230,7 +1513,7 @@
 
         stopConversationAndReview: async function () {
           await this.applyAlwaysListen(false, false);
-          if (AppState.turns.length >= 2) {
+          if (this.hasUserConversation(AppState.turns)) {
             UI.openSessionSummaryModal();
           }
         },
@@ -1277,7 +1560,7 @@
         archiveCurrentTurns: async function (autoTriggered) {
           if (AppState.archiving) return null;
           const snapshot = AppState.turns.slice();
-          if (snapshot.length < 2) return null;
+          if (!this.hasUserConversation(snapshot)) return null;
 
           AppState.archiving = true;
           UI.showLoading(
@@ -1384,9 +1667,17 @@
 
         startIdleMonitor: function () {
           const self = this;
+          if (!AppState.lastActivityAt) AppState.lastActivityAt = Date.now();
+          if (!window.__aynActivityBound) {
+            window.__aynActivityBound = true;
+            const markActive = function () { AppState.lastActivityAt = Date.now(); };
+            ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart'].forEach(function (evt) {
+              window.addEventListener(evt, markActive, { passive: true });
+            });
+          }
+
           clearInterval(AppState.idleTimerId);
           AppState.idleTimerId = setInterval(function () {
-            // Chrome 长连接静默超过 45 秒容易静默假死，空闲且无缓冲时自动刷新保活
             if (
               IS_CHROME &&
               window.location.protocol !== 'file:' &&
@@ -1401,29 +1692,25 @@
             ) {
               stt.refresh('chrome-idle-keepalive');
             }
-            const summaryModalEl = document.getElementById('sessionSummaryModal');
-            const isSummaryOpen = !!(summaryModalEl && !summaryModalEl.classList.contains('hidden'));
-            if (isSummaryOpen || AppState.archiving || AppState.turns.length < 2 || AppState.convState !== 'idle' || !AppState.lastTurnAt) {
-              UI.updateIdleArchivePrompt();
-              return;
-            }
-            const elapsedSec = Math.floor((Date.now() - AppState.lastTurnAt) / 1000);
-            const effectiveLimit = getEffectiveAutoArchiveSeconds();
-            if (elapsedSec >= effectiveLimit) {
-              if (AppState.workMode && typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.isOpen()) {
-                if (!WorkModePdfReader.idlePromptShown) {
-                  WorkModePdfReader.showIdlePrompt();
-                }
-                UI.updateIdleArchivePrompt();
-                return;
-              }
+
+            const alreadyLocked = !!(typeof LockScreen !== 'undefined' && LockScreen.locked);
+            if (alreadyLocked || AppState.archiving || AppState.convState !== 'idle') return;
+            const lastAct = Math.max(AppState.lastActivityAt || 0, AppState.lastTurnAt || 0);
+            if (!lastAct) return;
+
+            if (Math.floor((Date.now() - lastAct) / 1000) >= 600) {
+              AppState.lastActivityAt = Date.now();
               (async function () {
-                await self.applyAlwaysListen(false, false);
-                await self.archiveCurrentTurns(true);
+                try {
+                  if (AppState.settings && AppState.settings.alwaysListen) await self.applyAlwaysListen(false, false);
+                  if (typeof stt !== 'undefined' && stt && stt.stop) stt.stop();
+                  if (typeof tts !== 'undefined' && tts && tts.cancel) tts.cancel();
+                } catch (_) {}
+                if (typeof LockScreen !== 'undefined' && typeof LockScreen.lock === 'function') {
+                  LockScreen.lock('idle_timeout');
+                }
               })();
-              return;
             }
-            UI.updateIdleArchivePrompt();
           }, 1000);
         }
 

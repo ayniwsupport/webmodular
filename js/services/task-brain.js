@@ -1566,15 +1566,121 @@
         currentRunToken: 0,
         highlightedTaskId: '',
 
+        maxConcurrent: 3,
+        feedFlushTimer: 0,
+
+        appendLog: function (eventType, title, category, detail) {
+          if (!this.state) return;
+          if (!Array.isArray(this.state.logs)) this.state.logs = [];
+          this.state.logs.unshift({
+            id: 'tlog_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+            at: Date.now(),
+            event: String(eventType || 'info'),
+            category: String(category || 'general'),
+            title: String(title || 'Task'),
+            detail: String(detail || '')
+          });
+          if (this.state.logs.length > 80) this.state.logs = this.state.logs.slice(0, 80);
+        },
+
+        recordDirectTask: function (opts) {
+          if (!this.state) this.state = Store.getTaskState();
+          const now = Date.now();
+          const item = {
+            id: 'task_' + now + '_' + Math.random().toString(36).slice(2, 6),
+            category: String((opts && opts.category) || 'general'),
+            title: String((opts && opts.title) || 'Task').slice(0, 36),
+            query: String((opts && opts.query) || ''),
+            status: 'completed',
+            stage: 'Completed',
+            result: String((opts && opts.result) || ''),
+            sources: [],
+            createdAt: now,
+            finishedAt: now
+          };
+          this.state.completed = [item].concat(this.state.completed || []).slice(0, 50);
+          this.appendLog('completed', item.title, item.category, 'Recorded directly');
+          this.persist();
+          this.renderUI();
+          return item.id;
+        },
+
+        enqueueFeedItem: function (task) {
+          if (!this.state) return;
+          if (!Array.isArray(this.state.feedPool)) this.state.feedPool = [];
+          this.state.feedPool.push({
+            id: task.id,
+            category: task.category || 'general',
+            title: task.title || 'Task',
+            status: task.status,
+            summary: task.spokenSummary || String(task.result || '').slice(0, 360),
+            finishedAt: task.finishedAt || Date.now()
+          });
+          clearTimeout(this.feedFlushTimer);
+          const self = this;
+          this.feedFlushTimer = setTimeout(function () { self.flushFeedToBubble(); }, 700);
+        },
+
+        flushFeedToBubble: async function () {
+          if (!this.state || !Array.isArray(this.state.feedPool) || !this.state.feedPool.length) return;
+          const batch = this.state.feedPool.splice(0, this.state.feedPool.length);
+          this.persist();
+
+          let mdOut = '';
+          if (batch.length === 1) {
+            const it = batch[0];
+            const headLbl = it.status === 'error'
+              ? t('taskFailedPrefix')
+              : t('taskCompletedPrefix');
+            mdOut = '**' + headLbl + it.title + '**\n\n' + (it.summary || t('taskDoneShort'));
+          } else {
+            const rawLines = batch.map(function (it, i) {
+              return (i + 1) + '. [' + it.category + '] **' + it.title + '**: ' + (it.summary || it.status);
+            }).join('\n');
+            mdOut = '#### ' + t('taskBatchHeader', { n: batch.length }) + '\n\n' + rawLines;
+            if (typeof Store !== 'undefined' && Store.hasActiveApiKey && Store.hasActiveApiKey() && typeof LLM !== 'undefined' && LLM.call) {
+              try {
+                const active = Store.getActiveProviderConfig();
+                const sum = await LLM.call({
+                  providerId: active.providerId,
+                  config: active.config,
+                  tier: 'fast',
+                  system: 'Summarize these completed background tasks into a concise, scannable Markdown update in ' + t('llmReplyLang') + '.',
+                  messages: [{ role: 'user', content: rawLines }],
+                  json: false,
+                  timeoutMs: 12000
+                });
+                if (sum && String(sum).trim()) mdOut = String(sum).trim();
+              } catch (_) {}
+            }
+          }
+
+          if (typeof Conversation !== 'undefined' && Conversation.appendSystemAssistantTurn) {
+            Conversation.appendSystemAssistantTurn(mdOut, { taskId: batch[0].id, taskTitle: batch[0].title });
+          }
+          if (typeof LockScreen !== 'undefined' && LockScreen.locked) {
+            LockScreen.showPersonaCaption(mdOut);
+          } else if (typeof UI !== 'undefined' && UI.setPersonaCaption) {
+            UI.setPersonaCaption(mdOut, 0, { textReply: true });
+          }
+          this.renderUI();
+        },
+
         init: function () {
           this.state = Store.getTaskState();
+          if (!Array.isArray(this.state.runningList)) this.state.runningList = [];
+          if (!Array.isArray(this.state.logs)) this.state.logs = [];
+          if (!Array.isArray(this.state.feedPool)) this.state.feedPool = [];
           if (this.state.running) {
-            const interrupted = Object.assign({}, this.state.running, {
-              status: 'queued',
-              stage: t('taskStageRecovered')
-            });
+            this.state.runningList.push(this.state.running);
             this.state.running = null;
-            this.state.queue = [interrupted].concat(this.state.queue);
+          }
+          if (this.state.runningList.length) {
+            const recovered = this.state.runningList.map(function (r) {
+              return Object.assign({}, r, { status: 'queued', stage: 'Recovered' });
+            });
+            this.state.runningList = [];
+            this.state.queue = recovered.concat(this.state.queue || []);
             this.persist();
           }
           this.renderUI();
@@ -1612,6 +1718,7 @@
           const query = String(cmd.query || title).trim();
           const task = {
             id: 'task_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            category: String(cmd.category || 'general'),
             title: title,
             query: query,
             notes: [],
@@ -1626,6 +1733,7 @@
             finishedAt: 0
           };
           this.state.queue.push(task);
+          this.appendLog('added', task.title, task.category, 'Added to task queue');
           this.persist();
           this.renderUI();
           Logger.info('task', '新任务已加入后台队列', { id: task.id, title: task.title, queueLen: this.state.queue.length });
@@ -1633,17 +1741,30 @@
           return task.id;
         },
 
-        cancelRunning: function () {
-          if (!this.state.running) return;
-          const cancelled = this.state.running;
-          this.currentRunToken++;
-          this.state.running = null;
-          this.isProcessing = false;
+        cancelTask: function (taskId) {
+          if (!this.state) return;
+          if (!Array.isArray(this.state.runningList)) this.state.runningList = [];
+          const target = taskId
+            ? this.state.runningList.find(function (x) { return x.id === taskId; })
+            : (this.state.runningList[0] || this.state.running);
+          if (!target) return;
+          target._cancelled = true;
+          target.status = 'cancelled';
+          this.state.runningList = this.state.runningList.filter(function (x) { return x.id !== target.id; });
+          this.state.running = this.state.runningList[0] || null;
+          this.isProcessing = this.state.runningList.length > 0;
+          this.appendLog('cancelled', target.title, target.category || 'general', 'Cancelled by user');
           this.persist();
           this.renderUI();
-          Logger.info('task', '用户已取消当前后台任务', { id: cancelled.id, title: cancelled.title });
-          UI.toast(t('taskToastCancelled', { title: cancelled.title }), 'info');
+          Logger.info('task', '用户已取消当前后台任务', { id: target.id, title: target.title });
+          if (typeof UI !== 'undefined' && UI.toast) {
+            UI.toast(t('taskCancelledToast', { title: target.title }), 'info');
+          }
           this.processNext();
+        },
+
+        cancelRunning: function () {
+          this.cancelTask();
         },
 
         removeQueued: function (taskId) {
@@ -1965,6 +2086,11 @@
             if (name === 'get_crypto') {
               const res = await RealtimeDataService.executeQuery(Object.assign({ service: 'crypto' }, a));
               return res.ok ? res.contextLine : ('Crypto lookup failed: ' + (res.spokenFallback || 'error'));
+            }
+
+            if (name === 'get_stock') {
+              const res = await RealtimeDataService.executeQuery(Object.assign({ service: 'stock' }, a));
+              return res.ok ? res.contextLine : ('Stock lookup failed: ' + (res.spokenFallback || 'error'));
             }
 
             if (name === 'read_current_doc') {
@@ -2298,6 +2424,7 @@
             '- get_weather: {"city":"city name","days":1} — live weather via Open-Meteo.',
             '- get_fx: {"from":"USD","to":"CNY","amount":1} — live exchange rate via Frankfurter.',
             '- get_crypto: {"coin":"bitcoin","vs":"usd"} — live crypto price via CoinGecko.',
+            '- get_stock: {"symbols":["AAPL","NVDA"]} — live stock price quote.',
             '- read_current_doc: {"query":"optional keyword"} — read excerpt from the currently open PDF/TXT document.',
             '- fetch_url: {"url":"https://..."} — fetch clean text content of a specific public web URL.',
             '- search_images: {"query":"search keywords","limit":3} — search public web for candidate image URLs (returns up to 3-4 verified URLs with sources; never fabricate image URLs).',
@@ -2507,31 +2634,35 @@
           return out || clean;
         },
 
-        processNext: async function () {
-          if (this.isProcessing) return;
-          if (!this.state.queue.length) {
-            this.renderUI();
-            return;
+        processNext: function () {
+          if (!this.state) return;
+          if (!Array.isArray(this.state.runningList)) this.state.runningList = [];
+          if (!Store.hasActiveApiKey()) { this.renderUI(); return; }
+          while (this.state.runningList.length < (this.maxConcurrent || 3) && this.state.queue.length > 0) {
+            const nextTask = this.state.queue.shift();
+            this._runSingleTask(nextTask);
           }
-          if (!Store.hasActiveApiKey()) {
-            this.renderUI();
-            return;
-          }
+          this.renderUI();
+        },
 
-          const task = this.state.queue.shift();
-          this.isProcessing = true;
+        _runSingleTask: async function (task) {
+          if (!task) return;
+          if (!Array.isArray(this.state.runningList)) this.state.runningList = [];
           const myToken = ++this.currentRunToken;
+          task._token = myToken;
           task.status = 'running';
-          task.stage = t('taskStageSummarizing');
-          this.state.running = task;
+          task.stage = 'Running';
+          task.runStartedAt = Date.now();
+          this.state.runningList.push(task);
+          this.state.running = this.state.runningList[0] || null;
+          this.isProcessing = this.state.runningList.length > 0;
+          this.appendLog('started', task.title, task.category, 'Execution started');
           this.persist();
           this.renderUI();
-          task.runStartedAt = Date.now();
-          PersonaManager.emit('task_started', { taskId: task.id, title: task.title });
 
           try {
             const execRes = await this.executeWithCurrentModel(task, myToken);
-            if (myToken !== this.currentRunToken) return;
+            if (task._cancelled || !this.state.runningList.some(function (x) { return x.id === task.id; })) return;
 
             const answerText = String(execRes.answer || '').trim();
             const speechCandidate = this.cleanTextForSpeech(answerText);
@@ -2558,19 +2689,21 @@
 
             task.status = 'completed';
             task.stage = t('taskStageDone');
+            if (task._cancelled || !this.state.runningList.some(function (x) { return x.id === task.id; })) return;
             task.result = answerText;
             task.sources = execRes.sources || [];
             task.spokenSummary = spokenText;
             task.finishedAt = Date.now();
 
-            this.state.running = null;
-            this.state.completed = [task].concat(this.state.completed).slice(0, 40);
+            this.state.runningList = this.state.runningList.filter(function (x) { return x.id !== task.id; });
+            this.state.running = this.state.runningList[0] || null;
+            this.state.completed = [task].concat(this.state.completed || []).slice(0, 50);
             this.state.unreadCount = (this.state.unreadCount || 0) + 1;
-            this.isProcessing = false;
+            this.isProcessing = this.state.runningList.length > 0;
+            this.appendLog('completed', task.title, task.category, 'Finished');
             this.persist();
             this.renderUI();
-            if (typeof StageTaskSlot !== 'undefined' && StageTaskSlot.notifyCompleted) StageTaskSlot.notifyCompleted(task);
-            if (typeof StageTaskSlot !== 'undefined' && StageTaskSlot.notifyCompleted) StageTaskSlot.notifyCompleted(task);
+            this.enqueueFeedItem(task);
 
             Logger.info('task', '后台任务执行完成并准备播报', {
               id: task.id,
@@ -2595,23 +2728,24 @@
               UI.toast(t('taskToastDoneShort', { title: task.title }), 'success');
             }
 
-            if (spokenText) {
-              // 结果交给个性管理器：由大模型按个性决定怎么说；是否发声取决于是否在倾听
-              PersonaManager.emit('task_done', { taskId: task.id, title: task.title, summary: spokenText });
-            }
+            /* Surfaced via TaskFeedPipeline unified Markdown bubble */
           } catch (err) {
             if (myToken !== this.currentRunToken) return;
             const errMsg = err && err.message ? err.message : String(err);
+            if (task._cancelled) return;
             task.status = 'error';
             task.stage = t('taskStageError');
             task.result = t('taskStageError') + ': ' + errMsg;
             task.finishedAt = Date.now();
-            this.state.running = null;
-            this.state.completed = [task].concat(this.state.completed).slice(0, 40);
+            this.state.runningList = this.state.runningList.filter(function (x) { return x.id !== task.id; });
+            this.state.running = this.state.runningList[0] || null;
+            this.state.completed = [task].concat(this.state.completed || []).slice(0, 50);
             this.state.unreadCount = (this.state.unreadCount || 0) + 1;
-            this.isProcessing = false;
+            this.isProcessing = this.state.runningList.length > 0;
+            this.appendLog('failed', task.title, task.category, String(errMsg).slice(0, 80));
             this.persist();
             this.renderUI();
+            this.enqueueFeedItem(task);
             Logger.error('task', '后台任务执行失败', { id: task.id, title: task.title, error: errMsg });
 
             UI.toast(t('taskStageError') + ': ' + (task.title || ''), 'error');
@@ -2622,33 +2756,67 @@
           setTimeout(function () { self.processNext(); }, 300);
         },
 
-        openDrawer: function (focusTaskId) {
+                activePopoverTab: 'tasks',
+        _popoverDocBound: false,
+
+        bindPopoverShellEvents: function () {
+          if (this._popoverDocBound) return;
+          this._popoverDocBound = true;
+          const self = this;
+          document.addEventListener('click', function (ev) {
+            const wrap = document.getElementById('taskDrawerBackdrop');
+            if (!wrap || wrap.classList.contains('hidden')) return;
+            const pop = document.getElementById('taskIslandPopover');
+            if (pop && pop.contains(ev.target)) return;
+            if (ev.target && ev.target.closest && ev.target.closest('#providerTaskPill, #usTaskIslandBtn, #mobileProviderTaskBtn')) return;
+            wrap.classList.add('hidden');
+          });
+          document.querySelectorAll('[data-task-pop-tab]').forEach(function (tabBtn) {
+            tabBtn.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              self.activePopoverTab = tabBtn.dataset.taskPopTab === 'log' ? 'log' : 'tasks';
+              document.querySelectorAll('[data-task-pop-tab]').forEach(function (b) {
+                const act = b.dataset.taskPopTab === self.activePopoverTab;
+                b.classList.toggle('is-active', act);
+                b.setAttribute('aria-selected', String(act));
+              });
+              self.renderDrawer();
+            });
+          });
+        },
+
+        togglePopover: function (anchorEl) {
+          const wrap = document.getElementById('taskDrawerBackdrop');
+          if (wrap && !wrap.classList.contains('hidden')) {
+            wrap.classList.add('hidden');
+            return;
+          }
+          this.openDrawer('', anchorEl);
+        },
+
+        openDrawer: function (focusTaskId, anchorEl) {
+          this.bindPopoverShellEvents();
           this.state.unreadCount = 0;
           this.persist();
           this.highlightedTaskId = focusTaskId || '';
-          const drawer = document.getElementById('taskDrawerBackdrop');
-          if (drawer) {
-            drawer.classList.remove('hidden');
+          const wrap = document.getElementById('taskDrawerBackdrop');
+          const pop = document.getElementById('taskIslandPopover');
+          if (wrap) {
+            wrap.classList.remove('hidden');
+            if (pop) {
+              const targetAnchor = anchorEl ||
+                ((typeof UnifiedStudio !== 'undefined' && UnifiedStudio.isOpen && UnifiedStudio.isOpen())
+                  ? document.getElementById('usTaskIslandBtn')
+                  : document.getElementById('providerTaskPill'));
+              if (targetAnchor) {
+                const r = targetAnchor.getBoundingClientRect();
+                pop.style.top = Math.round(r.bottom + 8) + 'px';
+              } else {
+                pop.style.top = '58px';
+              }
+            }
           }
           this.renderUI();
-          if (focusTaskId) {
-            const self = this;
-            setTimeout(function () {
-              const body = document.getElementById('taskDrawerBody');
-              if (!body) return;
-              const target = body.querySelector('[data-task-card-id="' + CSS.escape(focusTaskId) + '"]');
-              if (target) {
-                target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }
-              setTimeout(function () {
-                if (self.highlightedTaskId === focusTaskId) {
-                  self.highlightedTaskId = '';
-                  const el = body.querySelector('[data-task-card-id="' + CSS.escape(focusTaskId) + '"]');
-                  if (el) el.classList.remove('is-highlighted');
-                }
-              }, 3500);
-            }, 60);
-          }
         },
 
         renderUI: function () {
@@ -2659,20 +2827,25 @@
           if (pill && text && badge) {
             const active = Store.getActiveProviderConfig();
             if (logoSlot) logoSlot.innerHTML = getProviderLogoSvg(active.providerId, 14);
-            const running = this.state.running;
-            const qLen = this.state.queue.length;
+            const runList = Array.isArray(this.state.runningList) ? this.state.runningList : (this.state.running ? [this.state.running] : []);
+            const runCount = runList.length;
+            const running = runList[0] || null;
+            const qLen = (this.state.queue || []).length;
             const unread = this.state.unreadCount || 0;
 
             pill.setAttribute('title', t('taskPillTitle'));
-            pill.classList.toggle('is-running', !!running);
-            pill.classList.toggle('has-unread', !running && unread > 0);
+            pill.classList.toggle('is-running', runCount > 0);
+            pill.classList.toggle('has-unread', runCount === 0 && unread > 0);
 
-            if (running) {
-              text.textContent = qLen > 0
-                ? (active.meta.shortName + ' · Task (' + (qLen + 1) + ')')
-                : (active.meta.shortName + ' · Task…');
+            if (runCount > 0) {
+              const activeTitle = running && running.title ? running.title.slice(0, 16) : 'Running';
+              text.textContent = runCount > 1
+                ? (runCount + ' Tasks Active' + (qLen > 0 ? (' · +' + qLen) : ''))
+                : (activeTitle + (qLen > 0 ? (' · +' + qLen) : '…'));
+            } else if (unread > 0) {
+              text.textContent = active.meta.shortName + ' · ' + unread + ' Done';
             } else {
-              text.textContent = active.meta.shortName + ' · Task';
+              text.textContent = active.meta.shortName + ' · Activity';
             }
 
             if (unread > 0) {
@@ -2705,7 +2878,7 @@
           if (drawer && !drawer.classList.contains('hidden')) {
             this.renderDrawer();
           }
-          if (typeof StageTaskSlot !== 'undefined') StageTaskSlot.sync(Date.now());
+          if (typeof UnifiedStudio !== 'undefined' && UnifiedStudio.syncTaskIsland) UnifiedStudio.syncTaskIsland();
           if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.syncOverviewBtnState) WorkModePdfReader.syncOverviewBtnState();
         },
 
@@ -2715,13 +2888,16 @@
           const modeBadge = document.getElementById('taskDrawerModeBadge');
           if (!body) return;
 
+          const runList = Array.isArray(this.state.runningList) ? this.state.runningList : (this.state.running ? [this.state.running] : []);
+          const queueList = Array.isArray(this.state.queue) ? this.state.queue : [];
+          const completedList = Array.isArray(this.state.completed) ? this.state.completed : [];
+          const logsList = Array.isArray(this.state.logs) ? this.state.logs : [];
+
           if (modeBadge) {
-            modeBadge.textContent = this.state.running ? t('taskModeRunning') : t('taskModeIdle');
+            modeBadge.textContent = runList.length ? (runList.length + ' Running') : 'Idle';
           }
 
           const esc = UI.escapeHtml.bind(UI);
-          const parts = [];
-
           const fmtDuration = function (item) {
             const start = Number(item.runStartedAt || item.createdAt || 0);
             const end = Number(item.finishedAt || Date.now());
@@ -2730,157 +2906,121 @@
             return sec >= 60 ? (Math.floor(sec / 60) + 'm ' + (sec % 60) + 's') : (sec + 's');
           };
 
-          if (this.state.running) {
-            const r = this.state.running;
-            const elapsedStr = fmtDuration(r);
-            const notesHtml = r.notes && r.notes.length
-              ? '<div class="task-card-note">' + esc(t('taskNotesPrefix', { notes: r.notes.join('; ') })) + '</div>'
-              : '';
-            parts.push(
-              '<div>' +
-              '<div class="task-section-title"><span>' + esc(t('taskSecRunning')) + '</span></div>' +
-              '<div class="task-card is-running ' + (this.highlightedTaskId === r.id ? 'is-highlighted' : '') + '" data-task-card-id="' + esc(r.id) + '">' +
-                '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">' +
-                  '<span style="font-size:13.5px;font-weight:600;color:var(--text-primary);line-height:1.4;">' + esc(r.title) + '</span>' +
-                  '<div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">' +
-                    (r.merged ? '<span class="task-tag-merged">' + esc(t('taskMergedTag')) + '</span>' : '') +
-                    '<button type="button" id="taskCancelRunningBtn" class="btn-ghost btn-danger-outline" style="padding:2px 9px;font-size:11px;">' + esc(t('taskBtnCancel')) + '</button>' +
-                  '</div>' +
-                '</div>' +
-                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--text-sky);">' +
-                  '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(r.stage || '') + '</span>' +
-                  (elapsedStr ? '<span style="color:var(--text-secondary);flex-shrink:0;">' + esc(elapsedStr) + '</span>' : '') +
-                '</div>' +
-                notesHtml +
-                '<div class="task-progress-bar" style="height:3px;"><div class="task-progress-indeterminate"></div></div>' +
-              '</div>' +
-              '</div>'
-            );
+          if (this.activePopoverTab === 'log') {
+            if (!logsList.length) {
+              body.innerHTML = '<div class="task-pop-empty">No activity logs recorded yet.</div>';
+              return;
+            }
+            body.innerHTML =
+              '<div class="task-activity-log-list">' +
+              logsList.slice(0, 40).map(function (lg) {
+                const ts = new Date(lg.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                return '<div class="task-activity-log-row">' +
+                  '<span class="task-log-time">' + ts + '</span>' +
+                  '<span class="task-log-cat">' + esc(lg.category || 'general') + '</span>' +
+                  '<span class="task-log-evt">' + esc(lg.event) + '</span>' +
+                  '<span class="task-log-title">' + esc(lg.title) + '</span>' +
+                '</div>';
+              }).join('') +
+              '</div>';
+            return;
           }
 
-          if (this.state.queue.length) {
-            const qCards = this.state.queue.map(function (q, idx) {
-              return (
-                '<div class="task-card is-queued">' +
+          const parts = [];
+
+          if (runList.length) {
+            parts.push(
+              '<div><div class="task-section-title"><span>' + esc(t('taskSecRunningPlain')) + ' (' + runList.length + ')</span></div>' +
+              '<div style="display:flex;flex-direction:column;gap:8px;">' +
+              runList.map(function (r) {
+                return '<div class="task-card is-running" data-task-card-id="' + esc(r.id) + '">' +
                   '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-                    '<span style="font-size:13px;font-weight:500;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (idx + 1) + '. ' + esc(q.title) + '</span>' +
-                    '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
-                      '<span class="persona-badge" style="font-size:10px;">' + esc(t('taskQueuedTag')) + '</span>' +
-                      '<button type="button" class="btn-ghost" data-task-remove="' + esc(q.id) + '" style="padding:2px 8px;font-size:11px;">' + esc(t('taskBtnRemove')) + '</button>' +
+                    '<span style="font-size:13px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">' + esc(r.title) + '</span>' +
+                    '<span class="task-log-cat">' + esc(r.category || 'general') + '</span>' +
+                  '</div>' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--text-secondary);">' +
+                    '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(r.stage || t('taskStageRunningPlain')) + '</span>' +
+                    '<div style="display:inline-flex;align-items:center;gap:8px;flex-shrink:0;">' +
+                      '<span>' + esc(fmtDuration(r)) + '</span>' +
+                      '<button type="button" class="us-seg-btn is-danger" data-task-cancel-running="' + esc(r.id) + '">' + esc(t('taskActionCancel')) + '</button>' +
                     '</div>' +
                   '</div>' +
-                '</div>'
-              );
-            }).join('');
-            parts.push(
-              '<div>' +
-              '<div class="task-section-title"><span>' + esc(t('taskSecQueue', { n: this.state.queue.length })) + '</span></div>' +
-              '<div style="display:flex;flex-direction:column;gap:8px;">' + qCards + '</div>' +
-              '</div>'
+                  '<div class="task-progress-bar" style="height:3px;"><div class="task-progress-indeterminate"></div></div>' +
+                '</div>';
+              }).join('') +
+              '</div></div>'
             );
           }
 
-          if (this.state.completed.length) {
-            const cCards = this.state.completed.map(function (c) {
-              const isErr = c.status === 'error';
-              const dt = new Date(c.finishedAt || c.createdAt).toLocaleTimeString(getLangConfig().locale, { hour: '2-digit', minute: '2-digit' });
-              const dur = fmtDuration(c);
-              const srcs = Array.isArray(c.sources) ? c.sources : [];
-              const imgCount = TransientImageStore.get(c.id).length;
-              const metaBits = [dur, dt, srcs.length ? (srcs.length + ' 信源') : '', imgCount ? (imgCount + ' 图') : ''].filter(Boolean).join(' · ');
-
-              const plainPreview = String(c.spokenSummary || c.result || '')
-                .replace(/\[\[[^\]]+\]\]/g, '')
-                .replace(/!\[[^\]]*\]\([^)]+\)/g, '[图片]')
-                .replace(/\[(?:image|img)\s*[:：][^\]]+\]/gi, '[图片]')
-                .replace(/[#*`>]+/g, '')
-                .replace(/\s+/g, ' ')
-                .trim();
-
-              return (
-                '<div class="task-card ' + (isErr ? 'is-error' : '') + ' ' + (self.highlightedTaskId === c.id ? 'is-highlighted' : '') + '" data-task-card-id="' + esc(c.id) + '">' +
-                  '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">' +
-                    '<span data-task-open-win="' + esc(c.id) + '" style="font-size:13.5px;font-weight:600;color:var(--text-primary);line-height:1.4;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(c.title) + '</span>' +
-                    '<span style="font-size:11px;color:var(--text-secondary);white-space:nowrap;flex-shrink:0;">' + esc(metaBits) + '</span>' +
-                  '</div>' +
-                  '<div class="task-card-summary" data-task-open-win="' + esc(c.id) + '">' +
-                    esc(plainPreview || (isErr ? t('taskStageError') : t('taskStageDone'))) +
-                  '</div>' +
-                  '<div class="task-card-footer">' +
-                    '<div class="task-card-actions-left">' +
-                      '<button type="button" class="task-card-act-btn is-icon-btn is-primary" data-task-open-win="' + esc(c.id) + '" title="' + esc(t('taskBtnReadReport')) + '" aria-label="' + esc(t('taskBtnReadReport')) + '">' +
-                        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>' +
-                      '</button>' +
-                      (!isErr ? '<button type="button" class="task-card-act-btn is-icon-btn" data-task-vault="' + esc(c.id) + '" title="' + esc(t('taskBtnVault')) + '" aria-label="' + esc(t('taskBtnVault')) + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg></button>' : '') +
-                    '</div>' +
-                    '<div class="task-card-more-wrap">' +
-                      '<button type="button" class="task-card-act-btn is-icon-btn" data-task-more-toggle="' + esc(c.id) + '" title="More" aria-label="More">⋯</button>' +
-                      '<div class="task-card-more-menu hidden" data-task-more-menu="' + esc(c.id) + '">' +
-                        '<button type="button" class="task-card-more-item" data-task-rerun="' + esc(c.id) + '">' + esc(t('taskBtnRerun')) + '</button>' +
-                        '<button type="button" class="task-card-more-item is-danger" data-task-del="' + esc(c.id) + '">' + esc(t('taskBtnDelete')) + '</button>' +
-                      '</div>' +
-                    '</div>' +
-                  '</div>' +
-                '</div>'
-              );
-            }).join('');
+          if (queueList.length) {
             parts.push(
-              '<div>' +
-              '<div class="task-section-title"><span>' + esc(t('taskSecCompleted', { n: this.state.completed.length })) + '</span></div>' +
-              '<div style="display:flex;flex-direction:column;gap:10px;">' + cCards + '</div>' +
-              '</div>'
+              '<div><div class="task-section-title"><span>' + esc(t('taskSecQueuedPlain')) + ' (' + queueList.length + ')</span></div>' +
+              '<div style="display:flex;flex-direction:column;gap:6px;">' +
+              queueList.map(function (q, idx) {
+                return '<div class="task-card is-queued" style="padding:8px 12px;">' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                    '<span style="font-size:12.5px;font-weight:500;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (idx + 1) + '. ' + esc(q.title) + '</span>' +
+                    '<button type="button" class="us-seg-btn" data-task-remove="' + esc(q.id) + '">' + esc(t('taskActionCancel')) + '</button>' +
+                  '</div>' +
+                '</div>';
+              }).join('') +
+              '</div></div>'
+            );
+          }
+
+          if (completedList.length) {
+            parts.push(
+              '<div><div class="task-section-title"><span>' + esc(t('taskSecCompletedPlain')) + ' (' + completedList.length + ')</span></div>' +
+              '<div style="display:flex;flex-direction:column;gap:8px;">' +
+              completedList.slice(0, 20).map(function (c) {
+                const isErr = c.status === 'error';
+                const dt = new Date(c.finishedAt || c.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const snippet = String(c.spokenSummary || c.result || '').replace(/[#*`>]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 96);
+                return '<div class="task-card ' + (isErr ? 'is-error' : '') + '" data-task-card-id="' + esc(c.id) + '">' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                    '<span data-task-open-doc="' + esc(c.id) + '" style="font-size:13px;font-weight:600;color:var(--text-primary);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">' + esc(c.title) + '</span>' +
+                    '<span style="font-size:10.5px;color:var(--text-muted);flex-shrink:0;">' + esc(dt) + '</span>' +
+                  '</div>' +
+                  '<div class="task-card-summary" data-task-open-doc="' + esc(c.id) + '">' + esc(snippet || t('taskSecCompletedPlain')) + '</div>' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:4px;border-top:1px solid var(--hairline);">' +
+                    '<div style="display:inline-flex;align-items:center;gap:5px;">' +
+                      '<button type="button" class="us-seg-btn" data-task-open-doc="' + esc(c.id) + '">' + esc(t('taskActionRead')) + '</button>' +
+                    '</div>' +
+                    '<div style="display:inline-flex;align-items:center;gap:5px;">' +
+                      '<button type="button" class="us-seg-btn" data-task-rerun="' + esc(c.id) + '">' + esc(t('taskActionRerun')) + '</button>' +
+                      '<button type="button" class="us-seg-btn is-danger" data-task-del="' + esc(c.id) + '">' + esc(t('taskActionDelete')) + '</button>' +
+                    '</div>' +
+                  '</div>' +
+                '</div>';
+              }).join('') +
+              '</div></div>'
             );
           }
 
           if (!parts.length) {
-            parts.push(
-              '<div style="margin:auto;text-align:center;padding:40px 16px;color:var(--text-muted);font-size:13px;line-height:1.7;">' +
-              t('taskEmptyState') +
-              '</div>'
-            );
+            parts.push('<div class="task-pop-empty">' + esc(t('taskPopEmpty')) + '</div>');
           }
-
           body.innerHTML = parts.join('');
 
-          const cancelBtn = document.getElementById('taskCancelRunningBtn');
-          if (cancelBtn) cancelBtn.addEventListener('click', function () { self.cancelRunning(); });
-
-          body.querySelectorAll('[data-task-remove]').forEach(function (btn) {
-            btn.addEventListener('click', function (ev) {
-              ev.stopPropagation();
-              self.removeQueued(btn.dataset.taskRemove);
-            });
+          body.querySelectorAll('[data-task-cancel-running]').forEach(function (btn) {
+            btn.addEventListener('click', function (ev) { ev.stopPropagation(); self.cancelTask(btn.dataset.taskCancelRunning); });
           });
-          body.querySelectorAll('[data-task-open-win]').forEach(function (el) {
+          body.querySelectorAll('[data-task-remove]').forEach(function (btn) {
+            btn.addEventListener('click', function (ev) { ev.stopPropagation(); self.removeQueued(btn.dataset.taskRemove); });
+          });
+          body.querySelectorAll('[data-task-open-doc]').forEach(function (el) {
             el.addEventListener('click', function (ev) {
               ev.stopPropagation();
-              self.openResultWindow(el.dataset.taskOpenWin);
-            });
-          });
-          body.querySelectorAll('[data-task-vault]').forEach(function (btn) {
-            btn.addEventListener('click', function (ev) {
-              ev.stopPropagation();
-              self.saveToVault(btn.dataset.taskVault);
-            });
-          });
-          body.querySelectorAll('[data-task-more-toggle]').forEach(function (btn) {
-            btn.addEventListener('click', function (ev) {
-              ev.stopPropagation();
-              const tid = btn.dataset.taskMoreToggle;
-              body.querySelectorAll('[data-task-more-menu]').forEach(function (m) {
-                if (m.dataset.taskMoreMenu === tid) {
-                  m.classList.toggle('hidden');
-                } else {
-                  m.classList.add('hidden');
-                }
-              });
+              const item = completedList.find(function (x) { return x.id === el.dataset.taskOpenDoc; });
+              const wrap = document.getElementById('taskDrawerBackdrop');
+              if (wrap) wrap.classList.add('hidden');
+              if (item) {
+                self.openResultWindow(item.id);
+              }
             });
           });
           body.querySelectorAll('[data-task-rerun]').forEach(function (btn) {
-            btn.addEventListener('click', function (ev) {
-              ev.stopPropagation();
-              self.rerunCompleted(btn.dataset.taskRerun);
-            });
+            btn.addEventListener('click', function (ev) { ev.stopPropagation(); self.rerunCompleted(btn.dataset.taskRerun); });
           });
           body.querySelectorAll('[data-task-del]').forEach(function (btn) {
             btn.addEventListener('click', function (ev) {
@@ -2889,9 +3029,6 @@
               self.deleteCompleted(btn.dataset.taskDel);
             });
           });
-          body.onclick = function () {
-            body.querySelectorAll('[data-task-more-menu]').forEach(function (m) { m.classList.add('hidden'); });
-          };
         },
 
         openResultWindow: function (taskId) {
@@ -3196,6 +3333,21 @@
           }
 
           const self = this;
+          const impDocBtn = document.getElementById('taskResultWinImportDocBtn');
+          if (impDocBtn) {
+            const lbl = t('taskQuoteToDocsBtn');
+            impDocBtn.innerHTML =
+              '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>' +
+              '<span>' + esc(lbl) + '</span>';
+            impDocBtn.title = lbl;
+            impDocBtn.setAttribute('aria-label', lbl);
+            impDocBtn.onclick = function () {
+              if (typeof UnifiedStudio !== 'undefined' && UnifiedStudio.importTaskAsDoc) {
+                UnifiedStudio.importTaskAsDoc(hit, false);
+                UI.toast(t('taskQuotedToDocsToast', { title: hit.title || t('taskDefaultTitle') }), 'success');
+              }
+            };
+          }
           if (vaultBtn) {
             vaultBtn.setAttribute('title', t('taskBtnVault'));
             vaultBtn.setAttribute('aria-label', t('taskBtnVault'));

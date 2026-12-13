@@ -686,7 +686,9 @@
               (AppState.convState !== 'idle' || this.holdUntil > now) && now - ev.at < 60000) return;
 
           if (!urgent) {
-            if (!hasKey || AppState.archiving || isLocked || AppState.convState !== 'idle') {
+            const activeBubbleEl = document.getElementById('personaBubble');
+            const bubbleVisible = !!(activeBubbleEl && activeBubbleEl.classList.contains('show'));
+            if (bubbleVisible || !hasKey || AppState.archiving || isLocked || AppState.convState !== 'idle') {
               this.queue.splice(idx, 1);
               return;
             }
@@ -757,7 +759,13 @@
           if (typeof LockScreen !== 'undefined' && LockScreen.locked) {
             LockScreen.showPersonaCaption(text);
           } else {
-            UI.setPersonaCaption(text);
+            const curBubble = document.getElementById('personaBubble');
+            if (!curBubble || !curBubble.classList.contains('show')) {
+              UI.setPersonaCaption(text, 0, { textReply: true });
+              if (!isTask && typeof Conversation !== 'undefined' && typeof Conversation.appendProactiveTurn === 'function') {
+                Conversation.appendProactiveTurn(text);
+              }
+            }
           }
         },
         speak: function (text, isTask) {

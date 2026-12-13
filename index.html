@@ -4,36 +4,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#090e15" />
+  <meta name="theme-color" content="#FAFAFA" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Ayn" />
+  <meta name="apple-mobile-web-app-title" content="AYN" />
   <meta name="format-detection" content="telephone=no" />
-  <title>Ayn</title>
+  <title>a assistant the friend Ayuni</title>
   <link id="aynFavicon" rel="icon" type="image/svg+xml" href="" />
   <link id="aynAppleTouchIcon" rel="apple-touch-icon" href="" />
   <link id="aynManifest" rel="manifest" href="" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/main.css" />
   <!-- ==================== Pre-Hydration Boot Gate (Prevents Slow-Network Unconfigured API Flash) ==================== -->
   <script>
     (function () {
-      var theme = 'dark';
+      var theme = 'mono';
       try {
+        var pref = window.localStorage.getItem('ayn_preferred_theme_v1');
         var apRaw = window.localStorage.getItem('ayn_appearance_config_v4');
         var ap = apRaw ? JSON.parse(apRaw) : null;
-        if (ap && (ap.theme === 'light' || ap.theme === 'dark')) {
+        var stRaw = window.localStorage.getItem('ayn_web_settings_v5');
+        var st = stRaw ? JSON.parse(stRaw) : null;
+        if (pref === 'light' || pref === 'dark' || pref === 'mono') {
+          theme = pref;
+        } else if (ap && (ap.theme === 'light' || ap.theme === 'dark' || ap.theme === 'mono')) {
           theme = ap.theme;
-        } else {
-          var stRaw = window.localStorage.getItem('ayn_web_settings_v5');
-          var st = stRaw ? JSON.parse(stRaw) : null;
-          if (st && st.themeSkin === 'light') theme = 'light';
-          else if (st && st.themeSkin === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-            theme = 'light';
-          }
+        } else if (st && (st.theme === 'light' || st.theme === 'dark' || st.theme === 'mono')) {
+          theme = st.theme;
+        } else if (st && (st.themeSkin === 'light' || st.themeSkin === 'dark' || st.themeSkin === 'mono')) {
+          theme = st.themeSkin;
+        } else if (st && (st.themeSkin === 'auto' || st.theme === 'auto')) {
+          theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
         }
       } catch (e) { /* ignore storage errors */ }
       document.documentElement.setAttribute('data-theme', theme);
@@ -88,10 +92,43 @@
         linear-gradient(180deg, #F5F9F8 0%, #E7F0EE 100%);
       color: #102420;
     }
+    html[data-theme="mono"] .ayn-boot-splash {
+      background-color: #F9F9F9;
+      background-image: none;
+      color: #0A0A0A;
+    }
     .ayn-boot-splash.is-done {
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
+    }
+    .ayn-boot-spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 2.5px solid rgba(45, 212, 191, 0.22);
+      border-top-color: #2DD4BF;
+      animation: aynBootSpin 0.85s linear infinite;
+    }
+    html[data-theme="light"] .ayn-boot-spinner {
+      border-color: rgba(12, 110, 92, 0.18);
+      border-top-color: #0C6E5C;
+    }
+    html[data-theme="mono"] .ayn-boot-spinner {
+      border-color: rgba(10, 10, 10, 0.14);
+      border-top-color: #0A0A0A;
+    }
+    .ayn-boot-brand {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      color: #2DD4BF;
+    }
+    html[data-theme="light"] .ayn-boot-brand {
+      color: #0C6E5C;
+    }
+    html[data-theme="mono"] .ayn-boot-brand {
+      color: #0A0A0A;
     }
     .ayn-boot-spinner {
       width: 34px;
@@ -180,48 +217,23 @@
     <!-- 顶部状态栏 -->
     <header class="top-bar">
       <div class="top-brand">
-        <div id="mainHeaderLogo" class="brand-logo-slot" style="width:28px;height:28px;">
-          <svg width="28" height="28" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true">
-            <defs>
-              <radialGradient id="aynLogoInit_back" cx="42%" cy="40%" r="58%">
-                <stop offset="0%" stop-color="#12241d" stop-opacity="0.98" />
-                <stop offset="75%" stop-color="#0e1c16" stop-opacity="0.96" />
-                <stop offset="100%" stop-color="#08100d" stop-opacity="0.95" />
-              </radialGradient>
-              <radialGradient id="aynLogoInit_body" cx="36%" cy="34%" r="68%">
-                <stop offset="0%" stop-color="#9ae0bc" stop-opacity="0.56" />
-                <stop offset="55%" stop-color="#48a87e" stop-opacity="0.54" />
-                <stop offset="100%" stop-color="#1c4c3a" stop-opacity="0.72" />
-              </radialGradient>
-              <linearGradient id="aynLogoInit_spec" x1="32" y1="7" x2="32" y2="27" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#e1faee" stop-opacity="0.34" />
-                <stop offset="100%" stop-color="#e1f5eb" stop-opacity="0" />
-              </linearGradient>
-            </defs>
-            <circle cx="32" cy="32" r="29" fill="url(#aynLogoInit_back)" />
-            <circle cx="32" cy="32" r="26.5" fill="url(#aynLogoInit_body)" stroke="rgba(167,243,208,0.5)" stroke-width="1.5" />
-            <!-- 方案四：平滑半圆弧 + 左右两枚柔和椭圆点 -->
-            <path d="M17.8 30.0 A14.5 14.5 0 0 1 46.2 30.0" stroke="#b9f5d7" stroke-width="3.2" stroke-linecap="round" />
-            <ellipse cx="24.2" cy="37.2" rx="2.35" ry="3.1" transform="rotate(-6 24.2 37.2)" fill="#d1fae5" fill-opacity="0.95" />
-            <ellipse cx="39.8" cy="37.2" rx="2.35" ry="3.1" transform="rotate(6 39.8 37.2)" fill="#d1fae5" fill-opacity="0.95" />
-            <ellipse cx="32" cy="17.2" rx="16" ry="7" fill="url(#aynLogoInit_spec)" />
-          </svg>
-        </div>
+        <div id="mainHeaderLogo" class="brand-logo-slot ayn-pure-mark" style="width:32px;height:32px;"><svg width="32" height="32" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg></div>
         <span class="brand-name">AYN</span>
         <span id="topPersonaTag" class="persona-badge">极简</span>
       </div>
-      <div class="top-actions">
-        <button id="providerTaskPill" type="button" class="task-pill-btn" title="查看后台任务列表">
+      <div class="top-center-island">
+        <button id="providerTaskPill" type="button" class="task-pill-btn ayn-task-island" title="Activity Monitor">
           <span id="providerDot" class="dot dot-amber"></span>
           <span id="providerLogoSlot" class="provider-logo-icon"></span>
-          <span id="providerTaskText">Gemini · Task</span>
+          <span id="providerTaskText">Gemini · Activity</span>
           <span id="taskPillBadge" class="task-unread-badge hidden">0</span>
         </button>
-        <button id="openWorkspaceBtn" type="button" class="btn-ghost"><span class="btn-tab-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></span><span id="openWorkspaceBtnLabel">工作台</span></button>
+      </div>
+      <div class="top-actions">
         <div class="top-menu-wrap">
-          <button id="topMoreBtn" type="button" class="btn-ghost" aria-expanded="false">更多</button>
+          <button id="topMoreBtn" type="button" class="btn-ghost" aria-expanded="false">More</button>
           <div id="topMorePopover" class="top-menu-popover hidden" role="menu">
+            <button id="openWorkspaceBtn" type="button" class="btn-ghost" style="width:100%;justify-content:center;"><span class="btn-tab-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></span><span id="openWorkspaceBtnLabel">Workspace</span></button>
             <div class="mobile-menu-only">
               <button id="mobileProviderTaskBtn" type="button" class="task-pill-btn" title="查看后台任务列表">
                 <span id="mobileProviderDot" class="dot dot-amber"></span>
@@ -236,14 +248,6 @@
             <div class="top-menu-row">
               <span id="topMenuLangLabel">语言</span>
               <select id="topLangSelect" class="lang-pill-select" aria-label="Language"></select>
-            </div>
-            <div class="top-menu-row">
-              <span id="topMenuSkinLabel">外观皮肤</span>
-              <select id="topSkinSelect" class="lang-pill-select" aria-label="Theme Skin">
-                <option value="dark">暗黑翡翠</option>
-                <option value="light">浅色翡翠</option>
-                <option value="auto">跟随系统</option>
-              </select>
             </div>
 
             <div class="top-menu-divider"></div>
@@ -314,23 +318,6 @@
           </div>
           <div id="textModeStageStack" class="text-mode-stage-stack hidden">
             <div id="textSessionCapsule" class="text-session-capsule" role="group" aria-label="文字静音输入">
-              <div id="textCapsuleWorkWrap" class="text-capsule-work-wrap">
-                <button id="textCapsuleWorkHoldBtn" type="button" class="text-capsule-work-hold-btn" title="点击选择闲聊/任务模式 · 长按 2 秒进入阅读和工作模式">
-                  <span id="textCapsuleModeIcon" style="display:inline-flex;align-items:center;flex-shrink:0;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
-                  <span id="textCapsuleWorkLabel">闲聊</span>
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.8;flex-shrink:0;"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-                <div id="textCapsuleModeMenu" class="text-capsule-mode-menu hidden" role="menu">
-                  <button type="button" class="text-capsule-mode-item is-selected" data-capsule-intent="chat" role="menuitemradio" aria-checked="true">
-                    <span style="display:inline-flex;align-items:center;color:var(--accent);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
-                    <span>闲聊</span>
-                  </button>
-                  <button type="button" class="text-capsule-mode-item" data-capsule-intent="task" role="menuitemradio" aria-checked="false">
-                    <span style="display:inline-flex;align-items:center;color:var(--sky);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
-                    <span>任务</span>
-                  </button>
-                </div>
-              </div>
               <input id="textSessionInput" type="text" class="text-session-input" placeholder="输入想法或关键词，回车发送（静音）…" autocomplete="off" />
               <button id="textSessionSendBtn" type="button" class="btn-primary" style="padding:7px 14px;font-size:12px;">发送</button>
             </div>
@@ -394,7 +381,7 @@
       <div class="ws-header">
         <div class="ws-header-left">
           <div style="display:flex;align-items:center;gap:8px;">
-            <div id="workspaceHeaderLogo" class="brand-logo-slot" style="width:24px;height:24px;"></div>
+            <div id="workspaceHeaderLogo" class="brand-logo-slot ayn-pure-mark" style="width:28px;height:28px;"><svg width="28" height="28" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg></div>
             <span class="brand-name" style="font-size:15px;">AYN</span>
           </div>
           <nav class="ws-tabs" role="tablist">
@@ -441,13 +428,13 @@
               <input id="vaultSearchInput" type="text" class="field-input" placeholder="搜索记忆标题、要点、待办或原文…"
                 style="max-width:300px;" />
               <select id="vaultTopicSelect" class="field-select" style="width:auto;min-width:120px;">
-                <option value="">全部主题</option>
+                <option id="vaultTopicAllOpt" value="">全部主题</option>
               </select>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
-              <button id="vaultExportBtn" type="button" class="btn-ghost">导出 MD</button>
-              <button id="vaultImportBtn" type="button" class="btn-ghost">导入 MD</button>
-              <input id="vaultImportInput" type="file" accept=".md,.markdown,text/markdown,text/plain" class="hidden" />
+              <button id="vaultExportBtn" type="button" class="btn-ghost">导出全部数据</button>
+              <button id="vaultImportBtn" type="button" class="btn-ghost">导入全部数据</button>
+              <input id="vaultImportInput" type="file" accept=".json,.md,.markdown,application/json,text/markdown,text/plain" class="hidden" />
             </div>
           </div>
 
@@ -486,17 +473,12 @@
         </section>
         <!-- Tab 1.6: 书签（仅文字聊天新增 · 不可编辑 · 强制启用 · 支持删除） -->
         <section id="tab-bookmarks" class="ws-panel hidden">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;flex-shrink:0;">
-            <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:220px;flex-wrap:wrap;">
-              <input id="bmSearchInput" type="text" class="field-input" placeholder="搜索书签名称、标签、备注或链接…" style="max-width:280px;" />
-              <select id="bmTagFilterSelect" class="field-select" style="width:auto;min-width:130px;">
-                <option value="">全部标签</option>
-              </select>
-              <span id="bmStatsChip" class="skill-count-chip">共 0 条 · 全员启用</span>
-            </div>
-            <div id="bmHintText" style="font-size:11.5px;color:var(--text-secondary);">
-              仅支持在文字聊天框输入添加（如：帮我把这个链接加入书签 名称为 某某某，标签由模型自动整理）；书签不可编辑、默认全部启用且不可停用，支持删除
-            </div>
+          <div class="bm-toolbar-row" style="display:flex;align-items:center;gap:10px;flex-wrap:nowrap;flex-shrink:0;">
+            <input id="bmSearchInput" type="text" class="field-input" placeholder="搜索书签名称、标签、备注或链接…" style="flex:1;min-width:180px;max-width:340px;" />
+            <select id="bmTagFilterSelect" class="field-select" style="width:auto;min-width:120px;flex-shrink:0;">
+              <option id="bmTagAllOpt" value="">全部标签</option>
+            </select>
+            <span id="bmStatsChip" class="skill-count-chip" style="flex-shrink:0;">共 0 条 · 全员启用</span>
           </div>
 
           <div id="bmList" style="display:flex;flex-direction:column;gap:10px;"></div>
@@ -666,7 +648,7 @@
     <div class="glass-panel modal-enter summary-modal">
       <div class="onboard-header">
         <div style="display:flex;align-items:center;gap:9px;">
-          <div id="summaryHeaderLogo" class="brand-logo-slot" style="width:24px;height:24px;"></div>
+          <div id="summaryHeaderLogo" class="brand-logo-slot ayn-pure-mark" style="width:28px;height:28px;"><svg width="28" height="28" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg></div>
           <div>
             <div id="summaryModalTitle" style="font-size:14px;font-weight:600;color:var(--text-primary);">本次与 Ayn 的对话记录</div>
             <div id="summaryMetaText" style="font-size:11.5px;color:var(--text-secondary);"></div>
@@ -699,11 +681,11 @@
 <select id="welcomeLangSelect" class="lang-pill-select" aria-label="Language"></select>
     </div>
     <div style="flex:1;display:flex;align-items:center;justify-content:center;width:100%;"><div class="welcome-card modal-enter">
-      <div class="welcome-orb-box">
-        <canvas id="welcomeOrbCanvas"></canvas>
+      <div id="ayuniWelcomeLogoSlot" class="ayn-pure-mark" style="width:168px;height:168px;margin:0 auto;">
+        <svg width="168" height="168" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg>
       </div>
       <div>
-        <h1 class="welcome-title">All you need is <span class="brand-name" style="font-size:inherit;letter-spacing:0.12em;">AYN</span></h1>
+        <h1 class="welcome-title" data-ayn-headline="v2"><span class="ayn-headline-prefix">a assistant the friend</span><span class="ayn-headline-main"><span class="welcome-ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span></span></h1>
         <p id="welcomeSubText" class="welcome-sub">深呼吸，慢下来</p>
       </div>
       <button id="welcomeStartBtn" type="button" class="btn-primary welcome-start-btn">开始体验</button>
@@ -742,7 +724,7 @@
     <div class="glass-panel modal-enter onboard-card">
       <div class="onboard-header">
         <div style="display:flex;align-items:center;gap:8px;">
-          <div id="onboardHeaderLogo" class="brand-logo-slot" style="width:26px;height:26px;"></div>
+          <div id="onboardHeaderLogo" class="brand-logo-slot ayn-pure-mark" style="width:28px;height:28px;"><svg width="28" height="28" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg></div>
           <span class="brand-name" style="font-size:15px;">AYN</span>
         </div>
         <span id="obPageIndicator" class="onboard-page">1 / 4</span>
@@ -775,16 +757,19 @@
   </div>
 
   <!-- ==================== 右侧后台任务大脑抽屉 ==================== -->
-  <div id="taskDrawerBackdrop" class="task-drawer-backdrop hidden" role="dialog" aria-modal="true" aria-label="后台深度研究队列">
-    <div class="task-drawer">
-      <div class="task-drawer-header">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <span id="taskDrawerTitle" style="font-size:15px;font-weight:700;color:var(--text-primary);">后台深度研究队列</span>
-          <span id="taskDrawerModeBadge" class="persona-badge">单线程待命</span>
+  <div id="taskDrawerBackdrop" class="task-island-popover-wrap hidden" role="dialog" aria-modal="false" aria-label="Activity Monitor">
+    <div id="taskIslandPopover" class="task-island-popover glass-panel">
+      <div class="task-popover-header">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <div class="task-popover-tabs" role="tablist">
+            <button type="button" id="taskTabTasksBtn" class="task-pop-tab is-active" data-task-pop-tab="tasks" role="tab" aria-selected="true">Tasks</button>
+            <button type="button" id="taskTabLogBtn" class="task-pop-tab" data-task-pop-tab="log" role="tab" aria-selected="false">Log</button>
+          </div>
+          <span id="taskDrawerModeBadge" class="persona-badge">Idle</span>
         </div>
-        <button id="closeTaskDrawerBtn" type="button" class="btn-ghost">收起</button>
+        <button id="closeTaskDrawerBtn" type="button" class="icon-action-btn" title="Close" aria-label="Close" style="width:26px;height:26px;min-width:26px;padding:0;">×</button>
       </div>
-      <div id="taskDrawerBody" class="task-drawer-body selectable"></div>
+      <div id="taskDrawerBody" class="task-popover-body selectable"></div>
     </div>
   </div>
 
@@ -800,12 +785,11 @@
   <!-- ==================== 强制密码锁屏遮罩 ==================== -->
   <div id="lockScreenModal" class="lock-screen-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lockScreenTitle">
     <div class="glass-panel modal-enter lock-screen-card">
-      <div class="lock-orb-wrap">
-        <canvas id="lockOrbCanvas"></canvas>
-        <div id="lockPersonaBubble" class="persona-bubble" role="status" aria-live="polite"></div>
+      <div id="ayuniLockLogoSlot" class="ayn-pure-mark" style="width:124px;height:124px;margin:0 auto;">
+        <svg width="124" height="124" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg>
       </div>
       <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
-        <h2 id="lockScreenTitle" style="font-size:17px;font-weight:700;color:var(--text-primary);"><span class="brand-name" style="font-size:inherit;letter-spacing:0.14em;">AYN</span> 已锁定</h2>
+        <h2 id="lockScreenTitle" style="font-size:17px;font-weight:700;color:var(--text-primary);"><span class="ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span> 已锁定</h2>
         <p id="lockScreenSub" style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;">深呼吸，慢下来</p>
       </div>
       <form id="lockUnlockForm" autocomplete="off" style="width:100%;display:flex;flex-direction:column;gap:10px;text-align:left;">
@@ -825,7 +809,7 @@
           <span id="pdfReaderMeta" style="font-size:11.5px;color:var(--text-secondary);white-space:nowrap;"></span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <div class="pdf-zoom-group" role="group" aria-label="PDF 缩放">
+          <div class="pdf-zoom-group" role="group" id="pdfZoomCluster" aria-label="PDF 缩放">
             <button id="pdfZoomOutBtn" type="button" class="pdf-zoom-btn" title="缩小">−</button>
             <span id="pdfZoomLabel" class="pdf-zoom-label">100%</span>
             <button id="pdfZoomInBtn" type="button" class="pdf-zoom-btn" title="放大">+</button>
@@ -994,6 +978,7 @@
           <span id="taskResBadge" class="persona-badge" style="font-size:11px;">任务结果</span>
           <span id="taskResultWinTitle" style="font-size:15px;font-weight:700;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
           <span id="taskResultWinMeta" style="font-size:11.5px;color:var(--text-secondary);white-space:nowrap;"></span>
+          <button id="taskResultWinImportDocBtn" type="button" class="btn-ghost" style="display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:3px 10px;font-size:12px;flex-shrink:0;" title="引用到文档">引用到文档</button>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0;">
           <button id="taskResultWinExportPdfBtn" type="button" class="icon-action-btn" aria-label="导出 MD">
@@ -1003,7 +988,7 @@
               <line x1="12" y1="15" x2="12" y2="3"></line>
             </svg>
           </button>
-          <button id="taskResultWinVaultBtn" type="button" class="icon-action-btn" aria-label="存入记忆库">
+          <button id="taskResultWinVaultBtn" type="button" class="icon-action-btn" aria-label="Save to Vault">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
             </svg>
@@ -1049,6 +1034,7 @@
   <script src="js/config/services.js"></script>
   <script src="js/config/i18n.js"></script>
   <script src="js/core/storage.js"></script>
+  <script src="js/core/idb-store.js"></script>
   <script src="js/core/brand.js"></script>
   <script src="js/config/constants.js"></script>
   <script src="js/core/store-and-state.js"></script>
@@ -1059,7 +1045,9 @@
   <script src="js/services/profile.js"></script>
   <script src="js/services/lock-screen.js"></script>
   <script src="js/services/task-brain.js"></script>
+  <script src="js/services/intent-router.js"></script>
   <script src="js/services/conversation.js"></script>
+  <script src="js/ui/unified-studio.js"></script>
   <script src="js/ui/ui-controller.js"></script>
   <script src="js/ui/bootstrap.js"></script>
   <script src="js/services/help-guide.js"></script>
@@ -1078,6 +1066,25 @@
       } else {
         revealApp();
       }
+    })();
+  </script>
+
+  <script>
+    (function () {
+      function applyThreeMarks() {
+        if (typeof window.syncAyuniFaviconAndSlots === 'function') {
+          window.syncAyuniFaviconAndSlots();
+        } else if (typeof window.mountBrandLogosAndMeta === 'function') {
+          window.mountBrandLogosAndMeta();
+        }
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', applyThreeMarks, { once: true });
+      } else {
+        applyThreeMarks();
+      }
+      setTimeout(applyThreeMarks, 120);
+      setTimeout(applyThreeMarks, 500);
     })();
   </script>
 </body>

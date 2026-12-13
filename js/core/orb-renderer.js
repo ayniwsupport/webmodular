@@ -24,6 +24,8 @@
   const STORAGE_KEY = 'ayn_appearance_config_v4';
 
   const SHAPE_LABELS = {
+    minimal: 'Minimal Mark',
+    pixel:   'Cyber Pixel',
     square:  'Square',
     alien:   'Alien Cone',
     circle:  'Circle',
@@ -251,8 +253,8 @@
   };
 
   const AYN_DEFAULT_APPEARANCE = {
-    theme: 'dark',
-    shape: 'classic',
+    theme: 'mono',
+    shape: 'minimal',
     preset: 'twilight_violet',
     faceZoom: 0.90,
     taper: 0.34,
@@ -803,8 +805,23 @@
 
     .ayn-topbar-island .ayn-cust-btn {
       height: 34px !important;
+      min-width: max-content !important;
+      width: auto !important;
       padding: 0 14px !important;
       box-shadow: none !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 6px !important;
+      overflow: visible !important;
+      flex-shrink: 0 !important;
+    }
+    .ayn-cust-btn > span,
+    .ayn-cust-btn > svg {
+      display: inline-flex !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      flex-shrink: 0 !important;
     }
 
     html[data-theme="dark"] .ayn-topbar-island .ayn-cust-btn {
@@ -960,28 +977,38 @@
     }
 
     .ayn-cust-drawer {
-      position: fixed;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      width: min(388px, 100vw);
-      display: flex;
-      flex-direction: column;
-      background: var(--ayn-panel-bg);
-      border-left: 1px solid var(--ayn-border);
-      box-shadow: var(--ayn-shadow-card);
-      color: var(--ayn-text-primary);
+      position: fixed !important;
+      top: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      width: min(388px, 100vw) !important;
+      max-width: 100vw !important;
+      height: 100dvh !important;
+      display: flex !important;
+      flex-direction: column !important;
+      background: var(--ayn-panel-bg) !important;
+      border-left: 1px solid var(--ayn-border) !important;
+      box-shadow: var(--ayn-shadow-card) !important;
+      color: var(--ayn-text-primary) !important;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-      transform: translateX(102%);
-      visibility: hidden;
-      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.3s ease;
-      z-index: 9998;
-      overflow: hidden;
+      transform: translateX(102%) !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease !important;
+      z-index: 2147483646 !important;
+      overflow: hidden !important;
     }
 
     .ayn-cust-drawer.is-open {
-      transform: translateX(0);
-      visibility: visible;
+      transform: translateX(0) !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
+    }
+
+    .ayn-cust-backdrop.is-open {
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      visibility: visible !important;
     }
 
     .ayn-cust-header {
@@ -1314,6 +1341,102 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+
+    /* Ink Monochrome ([data-theme="mono"]) harmonization for orb-renderer injected styles */
+    [data-theme="mono"] {
+      --ayn-bg-0: #F8F8F8;
+      --ayn-bg-1: #EFEFEF;
+      --ayn-bg-halo: rgba(0, 0, 0, 0.03);
+      --ayn-topbar-bg: rgba(255, 255, 255, 0.94);
+      --ayn-panel-bg: #FFFFFF;
+      --ayn-panel-soft: #F5F5F5;
+      --ayn-border: rgba(0, 0, 0, 0.14);
+      --ayn-border-strong: rgba(0, 0, 0, 0.36);
+      --ayn-text-primary: #0A0A0A;
+      --ayn-text-secondary: #3A3A3A;
+      --ayn-text-muted: #666666;
+      --ayn-accent: #0A0A0A;
+      --ayn-accent-hover: #262626;
+      --ayn-accent-soft: rgba(0, 0, 0, 0.07);
+      --ayn-accent-text: #0A0A0A;
+      --ayn-gold: #D97706;
+      --ayn-gold-soft: #FEF3C7;
+      --ayn-gold-border: #F59E0B;
+      --ayn-gold-text: #92400E;
+      --ayn-chip-bg: #FFFFFF;
+      --ayn-chip-hover: #EFEFEF;
+      --ayn-shadow-card: 0 18px 46px rgba(0, 0, 0, 0.10), 0 2px 8px rgba(0, 0, 0, 0.04);
+      --ayn-shadow-pill: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+
+    html[data-theme="mono"],
+    html[data-theme="mono"] body {
+      background-color: #F8F8F8 !important;
+      background-image: none !important;
+      color: #0A0A0A !important;
+    }
+
+    html[data-theme="mono"] .top-bar,
+    html[data-theme="mono"] .topbar,
+    html[data-theme="mono"] header {
+      background-color: rgba(255, 255, 255, 0.94) !important;
+      border-color: rgba(0, 0, 0, 0.12) !important;
+      color: #0A0A0A !important;
+    }
+
+    html[data-theme="mono"] .ayn-topbar-island {
+      background: #F1F1F1 !important;
+      border: 1px solid rgba(0, 0, 0, 0.14) !important;
+    }
+
+    html[data-theme="mono"] .ayn-topbar-island-divider {
+      background: rgba(0, 0, 0, 0.14) !important;
+    }
+
+    html[data-theme="mono"] .ayn-topbar-island > button:not(.ayn-cust-btn):not([data-ayn-more-icon="true"]):hover,
+    html[data-theme="mono"] .ayn-topbar-island > * > button:not(.ayn-cust-btn):not([data-ayn-more-icon="true"]):not([role="menuitem"]):hover,
+    html[data-theme="mono"] .ayn-topbar-island [data-ayn-more-icon="true"]:hover {
+      background: #FFFFFF !important;
+      color: #0A0A0A !important;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08) !important;
+    }
+
+    html[data-theme="mono"] .ayn-topbar-island .ayn-cust-btn {
+      background: #FFFFFF !important;
+      border-color: rgba(0, 0, 0, 0.22) !important;
+      color: #0A0A0A !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.07) !important;
+    }
+
+    html[data-theme="mono"] .ayn-topbar-island .ayn-cust-btn:hover {
+      background: #EAEAEA !important;
+    }
+
+    html[data-theme="mono"] .welcome-screen,
+    html[data-theme="mono"] .welcome-overlay,
+    html[data-theme="mono"] .onboarding-screen,
+    html[data-theme="mono"] #welcome-screen,
+    html[data-theme="mono"] #welcomeScreen,
+    html[data-theme="mono"] [data-ayn-welcome-root="true"] {
+      background-color: #F8F8F8 !important;
+      background-image: none !important;
+      color: #0A0A0A !important;
+    }
+
+    html[data-theme="mono"] [data-ayn-footer="true"] {
+      border-top-color: rgba(0, 0, 0, 0.12) !important;
+      color: #555555 !important;
+    }
+
+    html[data-theme="mono"] [data-ayn-footer="true"] a {
+      color: #222222 !important;
+    }
+
+    html[data-theme="mono"] [data-ayn-close-icon="true"]:hover {
+      background-color: #EBEBEB !important;
+      color: #0A0A0A !important;
+    }
+
   `;
 
   function ensureBaseStylesInjected() {
@@ -1329,24 +1452,31 @@
   /* ==========================================================================
    * 3. Shared Appearance Store (localStorage + Live Pub/Sub + Theme Observer)
    * ========================================================================== */
-  const AynAppearanceStore = (function () {
+  /* [theme-fix] 启动守卫：保护已存皮肤偏好，防止遗留代码在启动瞬间覆写 */
+try {
+  globalScope.__aynThemeBootGuardUntil = Date.now() + 4000;
+  if (typeof document !== 'undefined') {
+    var __extendGuard = function () { globalScope.__aynThemeBootGuardUntil = Date.now() + 1500; };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', __extendGuard, { once: true });
+    globalScope.addEventListener('load', __extendGuard, { once: true });
+  }
+} catch (_) {}
+const AynAppearanceStore = (function () {
     const listeners = new Set();
     let isProgrammaticSelectSync = false;
 
     function detectDomTheme() {
-      if (typeof document === 'undefined') return 'light';
+      if (typeof document === 'undefined') return 'mono';
       const htmlAttr = document.documentElement.getAttribute('data-theme');
       const bodyAttr = document.body && document.body.getAttribute('data-theme');
-      if (htmlAttr === 'dark' || bodyAttr === 'dark') return 'dark';
-      if (htmlAttr === 'light' || bodyAttr === 'light') return 'light';
-      const cls = `${document.documentElement.className || ''} ${(document.body && document.body.className) || ''}`;
-      if (/\b(dark|dark-mode|theme-dark)\b/i.test(cls)) return 'dark';
-      return 'light';
+      const v = htmlAttr || bodyAttr;
+      if (v === 'mono' || v === 'dark' || v === 'light') return v;
+      return 'mono';
     }
 
     function applyThemeToDom(theme) {
       if (typeof document === 'undefined') return;
-      const next = theme === 'dark' ? 'dark' : 'light';
+      const next = (theme === 'light' || theme === 'dark' || theme === 'mono') ? theme : 'mono';
       if (document.documentElement.getAttribute('data-theme') !== next) {
         document.documentElement.setAttribute('data-theme', next);
       }
@@ -1356,16 +1486,26 @@
       const selects = document.querySelectorAll('select');
       selects.forEach(sel => {
         const opts = Array.from(sel.options || []);
-        const hasThemeOpts = opts.some(o => /浅色|暗黑|light|dark/i.test(o.textContent || o.value));
+        const hasThemeOpts = opts.some(o => /浅色|暗黑|黑白|light|dark|mono/i.test(o.textContent || o.value));
         if (!hasThemeOpts) return;
         const targetOpt = opts.find(o => next === 'dark'
           ? /暗黑|深色|dark/i.test(o.textContent || o.value)
-          : /浅色|亮色|light/i.test(o.textContent || o.value));
-        if (targetOpt && sel.value !== targetOpt.value) {
+          : next === 'mono'
+            ? /黑白|mono/i.test(o.textContent || o.value)
+            : /浅色|亮色|light/i.test(o.textContent || o.value));
+        if (next === 'mono' && !opts.some(o => o.value === 'mono')) {
+          const monoOpt = document.createElement('option');
+          monoOpt.value = 'mono';
+          monoOpt.textContent = '纯黑白排版 (Mono)';
+          sel.appendChild(monoOpt);
+        }
+        const resolvedOpt = next === 'mono'
+          ? (Array.from(sel.options || []).find(o => o.value === 'mono') || targetOpt)
+          : targetOpt;
+        if (resolvedOpt && sel.value !== resolvedOpt.value) {
           isProgrammaticSelectSync = true;
           try {
-            sel.value = targetOpt.value;
-            sel.dispatchEvent(new Event('change', { bubbles: true }));
+            sel.value = resolvedOpt.value;
           } finally {
             isProgrammaticSelectSync = false;
           }
@@ -1376,12 +1516,24 @@
     function loadInitial() {
       let saved = {};
       try {
+        const pref = globalScope.localStorage && globalScope.localStorage.getItem('ayn_preferred_theme_v1');
         const raw = globalScope.localStorage && globalScope.localStorage.getItem(STORAGE_KEY);
         if (raw) saved = JSON.parse(raw) || {};
+        if (pref === 'light' || pref === 'dark' || pref === 'mono') {
+          saved.theme = pref;
+        } else if (!saved.theme && globalScope.localStorage) {
+          const stRaw = globalScope.localStorage.getItem('ayn_web_settings_v5');
+          const stObj = stRaw ? JSON.parse(stRaw) : null;
+          const stTh = stObj && (stObj.theme || stObj.themeSkin);
+          if (stTh === 'light' || stTh === 'dark' || stTh === 'mono') {
+            saved.theme = stTh;
+          }
+        }
       } catch (e) {
         // Ignore storage restrictions
       }
       const merged = Object.assign({}, AYN_DEFAULT_APPEARANCE, saved);
+   if (merged.theme !== 'light' && merged.theme !== 'dark' && merged.theme !== 'mono') merged.theme = AYN_DEFAULT_APPEARANCE.theme;
       if (!AYN_PRESETS[merged.preset]) merged.preset = AYN_DEFAULT_APPEARANCE.preset;
       if (!SHAPE_LABELS[merged.shape]) merged.shape = AYN_DEFAULT_APPEARANCE.shape;
       applyThemeToDom(merged.theme);
@@ -1393,7 +1545,15 @@
     function persist() {
       try {
         if (globalScope.localStorage) {
+          globalScope.localStorage.setItem('ayn_preferred_theme_v1', state.theme);
           globalScope.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          const rawSettings = globalScope.localStorage.getItem('ayn_web_settings_v5');
+          const parsedSettings = rawSettings ? (JSON.parse(rawSettings) || {}) : {};
+          if (parsedSettings.theme !== state.theme) {
+            parsedSettings.theme = state.theme;
+            parsedSettings.themeSkin = state.theme;
+            globalScope.localStorage.setItem('ayn_web_settings_v5', JSON.stringify(parsedSettings));
+          }
         }
       } catch (e) {
         // Ignore quota / sandbox errors
@@ -1409,9 +1569,14 @@
 
     if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
       const observer = new MutationObserver(() => {
-        const nextTheme = detectDomTheme();
-        if (nextTheme !== state.theme) {
-          state.theme = nextTheme;
+        const rawHtmlTheme = document.documentElement.getAttribute('data-theme');
+        if (rawHtmlTheme !== 'light' && rawHtmlTheme !== 'dark' && rawHtmlTheme !== 'mono') return;
+        if (rawHtmlTheme !== state.theme) {
+       if (globalScope.__aynThemeBootGuardUntil && Date.now() < globalScope.__aynThemeBootGuardUntil) {
+         applyThemeToDom(state.theme);
+         return;
+       }
+       state.theme = rawHtmlTheme;
           persist();
           emit();
         }
@@ -1442,8 +1607,10 @@
         if (!AYN_PRESETS[state.preset]) state.preset = AYN_DEFAULT_APPEARANCE.preset;
         if (!SHAPE_LABELS[state.shape]) state.shape = AYN_DEFAULT_APPEARANCE.shape;
         if (typeof patch.theme === 'string') {
-          state.theme = patch.theme === 'dark' ? 'dark' : 'light';
-          applyThemeToDom(state.theme);
+          state.theme = (patch.theme === 'light' || patch.theme === 'dark' || patch.theme === 'mono') ? patch.theme : 'mono';          applyThemeToDom(state.theme);
+          if (typeof globalScope.syncAyuniFaviconAndSlots === 'function') {
+            try { globalScope.syncAyuniFaviconAndSlots(); } catch (_) {}
+          }
         }
         if (shouldPersist) persist();
         emit();
@@ -1674,7 +1841,7 @@
     }
 
     setTheme(theme) {
-      if (theme === 'light' || theme === 'dark') {
+      if (theme === 'light' || theme === 'dark' || theme === 'mono') {
         AynAppearanceStore.update({ theme });
       }
     }
@@ -1811,9 +1978,17 @@
       w.listening += ((cur === 'listening' ? 1 : 0) - w.listening) * kState;
       w.thinking  += ((cur === 'thinking' ? 1 : 0) - w.thinking) * kState;
       w.speaking  += ((cur === 'speaking' ? 1 : 0) - w.speaking) * kState;
-      w.mute      += ((this.muted ? 1 : 0) - w.mute) * (1 - Math.exp(-dt * 5.5));
+      const isSessionLive = !this.isMini && typeof document !== 'undefined' && !!(document.body && document.body.classList.contains('is-session-live'));
+      const isActiveState = (cur === 'thinking' || cur === 'speaking' || cur === 'listening' || cur === 'work');
+      const effectiveMuted = this.muted && !isSessionLive && !isActiveState;
+      w.mute      += ((effectiveMuted ? 1 : 0) - w.mute) * (1 - Math.exp(-dt * 5.5));
 
-      const wantWork = !this.isMini && this.isHostInWorkMode() && !this.muted;
+      if (isSessionLive && !this._prevSessionLive) {
+        this.archGoldProgress = 0;
+        this.burstFlash = Math.max(this.burstFlash || 0, 0.55);
+      }
+      this._prevSessionLive = isSessionLive;
+      const wantWork = !this.isMini && (isSessionLive || cur === 'thinking' || (this.isHostInWorkMode() && !effectiveMuted));
       w.work += ((wantWork ? 1 : 0) - w.work) * (1 - Math.exp(-dt * 3.5));
 
       // Progress-bar fill for golden top arch
@@ -1882,7 +2057,16 @@
 
       ctx.clearRect(0, 0, size, size);
 
-      if ((cfg.shape || 'classic') === 'classic') {
+      const activeShape = cfg.shape || 'minimal';
+      if (activeShape === 'minimal') {
+        this.renderMinimalMark(ctx, size, t, dt, cfg, isDark, lv, liveAudio, blinkVal, flash);
+        return;
+      }
+      if (activeShape === 'pixel') {
+        this.renderCyberPixelMark(ctx, size, t, dt, cfg, isDark, lv, liveAudio, blinkVal, flash);
+        return;
+      }
+      if (activeShape === 'classic') {
         this.renderClassicGreenOrb(ctx, size, t, dt, cfg, isDark, lv, liveAudio, blinkVal, flash);
         return;
       }
@@ -2097,6 +2281,315 @@
           nextSparkles.push(sp);
         }
         this.sparkles = nextSparkles;
+      }
+    }
+
+    renderMinimalMark(ctx, size, t, dt, cfg, isDark, lv, liveAudio, blinkVal, flash) {
+      const w = this.weights;
+      const isMono = cfg.theme === 'mono';
+      const inkRgb = isMono ? [10, 10, 10] : (isDark ? [167, 243, 208] : [11, 127, 88]);
+      const glowRgb = isMono ? [40, 40, 44] : (isDark ? [52, 211, 153] : [16, 185, 129]);
+      const cyanRgb = isMono ? [70, 70, 76] : [56, 189, 248];
+      const goldRgb = [251, 191, 36];
+      const blushRgb = [251, 113, 133];
+      const mutedRgb = isMono ? [130, 130, 136] : [100, 128, 124];
+      const activeInk = this.muted ? mutedRgb : inkRgb;
+
+      const breath = 1 + Math.sin(t * 1.8) * 0.024 * cfg.breathAmp * (1 - w.mute * 0.55);
+      const floatY = this.isMini ? 0 : Math.sin(t * 1.65) * 4.0 * cfg.breathAmp * (1 - w.mute * 0.55) * (size / 248);
+      const cx = size / 2;
+      const cy = size / 2 + floatY;
+      const scale = this.isMini
+        ? (size / 128) * 1.18
+        : (size / 128) * 1.38 * 0.49 * breath * (1 + this.jellyPos * 0.14);
+      const scaleY = this.isMini
+        ? (size / 128) * 1.18
+        : (size / 128) * 1.38 * 0.49 * breath * (1 - this.jellyPos * 0.12);
+
+      // Soft atmospheric breath glow (no hard circle shell)
+      if (!this.isMini && !this.muted && !isMono) {
+        const auraR = size * (0.20 + liveAudio * 0.04 + flash * 0.03);
+        const ag = ctx.createRadialGradient(cx, cy, auraR * 0.1, cx, cy, auraR);
+        ag.addColorStop(0, rgba(glowRgb, (isDark ? 0.15 : 0.10) * cfg.innerGlow));
+        ag.addColorStop(1, rgba(glowRgb, 0));
+        ctx.fillStyle = ag;
+        ctx.beginPath();
+        ctx.arc(cx, cy, auraR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Listening acoustic wave arcs
+      if (!this.isMini && w.listening > 0.05) {
+        ctx.save();
+        for (const side of [-1, 1]) {
+          for (let k = 0; k < 3; k++) {
+            const ph = (t * 0.95 + k / 3) % 1;
+            const rad = size * (0.22 - ph * 0.045);
+            const a = Math.sin(ph * Math.PI) * 0.62 * w.listening;
+            const mid = side === 1 ? 0 : Math.PI;
+            ctx.beginPath();
+            ctx.arc(cx, cy, rad, mid - 0.34, mid + 0.34);
+            ctx.strokeStyle = rgba(k % 2 === 0 ? glowRgb : cyanRgb, a);
+            ctx.lineWidth = Math.max(1.4, 2.0 * (size / 248));
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      // Thinking orbital dots
+      if (!this.isMini && w.thinking > 0.05) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(t * 2.1);
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2;
+          const orbR = size * 0.175;
+          ctx.beginPath();
+          ctx.arc(Math.cos(ang) * orbR, Math.sin(ang) * orbR, (i % 2 === 0 ? 2.2 : 1.6) * (size / 248), 0, Math.PI * 2);
+          ctx.fillStyle = rgba(i % 2 === 0 ? glowRgb : cyanRgb, 0.72 * w.thinking);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scaleY);
+      ctx.translate(-64, -58);
+
+      const gx = this.isMini ? 0 : this.gazeX * 4.5;
+      const gy = this.isMini ? 0 : this.gazeY * 3.5;
+
+      const halfRad = (134 * Math.PI / 180) / 2;
+      const sA = -Math.PI / 2 - halfRad;
+      const eA = -Math.PI / 2 + halfRad;
+
+      ctx.save();
+      ctx.translate(gx * 0.45, gy * 0.35);
+      ctx.beginPath();
+      ctx.ellipse(64, 58, 32, 33, 0, sA, eA);
+      ctx.strokeStyle = rgba(activeInk, 0.96);
+      ctx.lineWidth = this.isMini ? 4.8 : 4.2;
+      ctx.lineCap = 'round';
+      if (!this.isMini && !this.muted && isDark) {
+        ctx.shadowColor = rgba(glowRgb, 0.65 * cfg.faceGlow);
+        ctx.shadowBlur = 10;
+      }
+      ctx.stroke();
+
+      const goldProg = Math.max(this.archGoldProgress, w.work);
+      if (goldProg > 0.01) {
+        const curA = sA + (eA - sA) * Math.min(1, goldProg);
+        ctx.beginPath();
+        ctx.ellipse(64, 58, 32, 33, 0, sA, curA);
+        ctx.strokeStyle = rgba(goldRgb, 1);
+        ctx.lineWidth = 4.6;
+        if (!this.isMini) {
+          ctx.shadowColor = rgba(goldRgb, 0.85);
+          ctx.shadowBlur = 12;
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.shadowBlur = 0;
+
+      const tiltRad = (Number(cfg.eyeTilt) || 14) * Math.PI / 180;
+      const eyes = [
+        { x: 51, tilt: -tiltRad },
+        { x: 77, tilt:  tiltRad }
+      ];
+      for (const eye of eyes) {
+        ctx.save();
+        ctx.translate(eye.x + gx, 71 + gy);
+        ctx.rotate(eye.tilt);
+
+        if (this.muted && !this.isMini) {
+          ctx.beginPath();
+          ctx.arc(0, 0, 5.2, Math.PI * 0.14, Math.PI * 0.86);
+          ctx.strokeStyle = rgba(activeInk, 0.85);
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        } else if (!this.isMini && w.happy > 0.5) {
+          ctx.beginPath();
+          ctx.arc(0, 2.2, 5.8, Math.PI * 1.12, Math.PI * 1.88);
+          ctx.strokeStyle = rgba(activeInk, 0.98);
+          ctx.lineWidth = 3.0;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        } else {
+          const curRx = 4.2 * (1 + blinkVal * 0.15);
+          const curRy = Math.max(1.2, 7.6 * (1 - blinkVal * 0.88));
+          ctx.beginPath();
+          ctx.ellipse(0, 0, curRx, curRy, 0, 0, Math.PI * 2);
+          ctx.fillStyle = rgba(activeInk, 0.98);
+          if (!this.isMini && isDark) {
+            ctx.shadowColor = rgba(glowRgb, 0.65 * cfg.faceGlow);
+            ctx.shadowBlur = 8;
+          }
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      if (!this.isMini && w.happy > 0.5) {
+        for (const bx of [41, 87]) {
+          const bl = ctx.createRadialGradient(bx + gx, 78 + gy, 0, bx + gx, 78 + gy, 7.5);
+          bl.addColorStop(0, rgba(blushRgb, isMono ? 0.25 : 0.48));
+          bl.addColorStop(1, rgba(blushRgb, 0));
+          ctx.fillStyle = bl;
+          ctx.beginPath();
+          ctx.ellipse(bx + gx, 78 + gy, 7.5, 4.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      if (!this.isMini && w.speaking > 0.08) {
+        ctx.beginPath();
+        const sw = 15, wy0 = 88;
+        for (let dx = -sw; dx <= sw; dx += 1.5) {
+          const norm = dx / sw, env = Math.cos(norm * Math.PI * 0.5);
+          const wy = wy0 + Math.sin(norm * 6.5 + t * 9.5) * 3.8 * env * w.speaking;
+          if (dx === -sw) ctx.moveTo(64 + dx + gx, wy + gy);
+          else ctx.lineTo(64 + dx + gx, wy + gy);
+        }
+        ctx.strokeStyle = rgba(activeInk, 0.9);
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+
+      ctx.restore();
+      if (!this.isMini && this.sparkles.length) {
+        this.renderSparkles(ctx, size / 248);
+      }
+    }
+
+    renderCyberPixelMark(ctx, size, t, dt, cfg, isDark, lv, liveAudio, blinkVal, flash) {
+      const w = this.weights;
+      const isMono = cfg.theme === 'mono';
+      const inkCol = this.muted
+        ? (isMono ? '#8a8a92' : '#5b7a76')
+        : (isMono ? '#0a0a0a' : (isDark ? '#a7f3d0' : '#0b7f58'));
+      const hiCol = isMono ? '#3f3f46' : (isDark ? '#ecfdf5' : '#10b981');
+      const cyanCol = isMono ? '#52525b' : (isDark ? '#38bdf8' : '#0284c7');
+      const goldCol = '#fbbf24';
+      const blushCol = '#fb7185';
+
+      const grid = 28;
+      const visScale = this.isMini ? 1.18 : (1.38 * 0.49);
+      const cell = (size / grid) * visScale;
+      const bob = this.isMini ? 0 : Math.round(Math.sin(t * 2.5) * (this.muted ? 0.3 : 0.8));
+      const squish = this.isMini ? 0 : Math.round(this.jellyPos * 1.4);
+      const floatY = this.isMini ? 0 : Math.sin(t * 1.65) * 3.5 * (size / 248) * (1 - w.mute * 0.55);
+      const originX = size / 2 - (grid * cell) / 2;
+      const originY = size / 2 - (grid * cell) / 2 + floatY;
+
+      const px = (gx, gy, pw, ph, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(
+          Math.round(originX + gx * cell),
+          Math.round(originY + gy * cell),
+          Math.ceil((pw || 1) * cell),
+          Math.ceil((ph || 1) * cell)
+        );
+      };
+
+      const cx = 14;
+      const cy = 14 + bob;
+      const gx = this.isMini ? 0 : Math.round(this.gazeX * 1.5);
+      const gy = this.isMini ? 0 : Math.round(this.gazeY * 1.2);
+
+      if (!this.isMini && w.listening > 0.1) {
+        const phase = Math.floor(t * 7) % 3;
+        for (const side of [-1, 1]) {
+          for (let k = 0; k < 3; k++) {
+            const active = (k === phase || k === (phase + 1) % 3);
+            const dist = 9 + k * 2;
+            const barH = 4 + (k === 1 ? 4 : 0);
+            const bx = side === 1 ? (cx + dist) : (cx - dist - 1);
+            const by = cy - Math.floor(barH / 2);
+            px(bx, by, 1, barH, active ? cyanCol : inkCol);
+          }
+        }
+      }
+
+      if (!this.isMini && w.thinking > 0.1) {
+        for (let i = 0; i < 6; i++) {
+          const ang = t * 3.0 + (i * Math.PI) / 3;
+          const ox = Math.round(cx + Math.cos(ang) * 10.5);
+          const oy = Math.round(cy + Math.sin(ang) * 9.5);
+          px(ox, oy, 1, 1, i % 2 === 0 ? inkCol : cyanCol);
+        }
+      }
+
+      const archPts = [
+        [-6, -2], [-5, -3], [-4, -4], [-3, -5], [-2, -5], [-1, -6],
+        [0, -6],
+        [1, -6], [2, -5], [3, -5], [4, -4], [5, -3], [6, -2]
+      ];
+      const goldProg = Math.max(this.archGoldProgress, w.work);
+      const goldCount = Math.round(Math.min(1, goldProg) * archPts.length);
+      const archShiftX = Math.round(gx * 0.5);
+      const archShiftY = Math.round(gy * 0.4);
+      archPts.forEach((pt, idx) => {
+        const col = idx < goldCount ? goldCol : inkCol;
+        px(cx + pt[0] + archShiftX, cy + pt[1] + archShiftY, 1, 1, col);
+        if (Math.abs(pt[0]) <= 4) {
+          px(cx + pt[0] + archShiftX, cy + pt[1] + 1 + archShiftY, 1, 1, col);
+        }
+      });
+
+      const eyeY = cy + 1 + gy;
+      const leftX = cx - 4 + gx - squish;
+      const rightX = cx + 2 + gx + squish;
+
+      for (let i = 0; i < 2; i++) {
+        const ex = i === 0 ? leftX : rightX;
+        const dir = i === 0 ? -1 : 1;
+        if (this.muted && !this.isMini) {
+          px(ex, eyeY + 2, 2, 1, inkCol);
+        } else if (!this.isMini && w.happy > 0.5) {
+          px(ex - 1, eyeY + 1, 1, 1, inkCol);
+          px(ex, eyeY, 2, 1, inkCol);
+          px(ex + 2, eyeY + 1, 1, 1, inkCol);
+        } else if (blinkVal > 0.55) {
+          px(ex, eyeY + 2, 2, 1, inkCol);
+        } else {
+          px(ex + (dir > 0 ? 1 : 0), eyeY, 1, 1, inkCol);
+          px(ex, eyeY + 1, 2, 2, inkCol);
+          px(ex + (dir < 0 ? 1 : 0), eyeY + 3, 1, 1, inkCol);
+          if (!this.isMini && !isMono) {
+            px(ex, eyeY + 1, 1, 1, hiCol);
+          }
+        }
+      }
+
+      if (!this.isMini && w.happy > 0.5) {
+        px(leftX - 2, eyeY + 3, 2, 1, blushCol);
+        px(rightX + 2, eyeY + 3, 2, 1, blushCol);
+      }
+
+      if (!this.isMini && w.speaking > 0.1) {
+        const eqPhase = Math.floor(t * 11);
+        for (let dx = -3; dx <= 3; dx++) {
+          const h = ((dx + eqPhase) % 2 === 0 && Math.abs(dx) <= 2) ? 2 : 1;
+          px(cx + dx + gx, cy + 6 + gy - (h - 1), 1, h, inkCol);
+        }
+      }
+
+      if (!this.isMini && this.muted) {
+        const zOff = Math.floor(t * 2) % 2;
+        const zx = cx + 6, zy = cy - 7 - zOff;
+        px(zx, zy, 3, 1, inkCol);
+        px(zx + 1, zy + 1, 1, 1, inkCol);
+        px(zx, zy + 2, 3, 1, inkCol);
+      }
+
+      if (!this.isMini && this.sparkles.length) {
+        this.renderSparkles(ctx, size / 248);
       }
     }
 
@@ -2698,10 +3191,10 @@
       btn.type = 'button';
       btn.className = 'ayn-cust-btn';
       btn.setAttribute('aria-expanded', 'false');
-      btn.setAttribute('aria-label', 'Ayn Appearance');
+      btn.setAttribute('aria-label', 'Ayuni Appearance');
       btn.innerHTML = `
         <span class="ayn-cust-btn-dot" style="width:7px;height:7px;border-radius:999px;background:var(--ayn-accent);display:inline-block;flex-shrink:0;"></span>
-        <span>Ayn</span>
+        <span class="ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line>
           <line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line>
@@ -2710,121 +3203,136 @@
         </svg>
       `;
 
+      function dedupeAynTriggerButtons() {
+        if (!document.body) return;
+        const allBtns = Array.from(document.querySelectorAll('button.ayn-cust-btn'));
+        allBtns.forEach(b => {
+          if (b !== btn) b.remove();
+        });
+      }
+
       function attachTopBarButton() {
         if (!document.body) return;
-        let container = null;
+        dedupeAynTriggerButtons();
+
         if (opts.buttonContainer) {
-          container = typeof opts.buttonContainer === 'string'
+          const customContainer = typeof opts.buttonContainer === 'string'
             ? document.querySelector(opts.buttonContainer)
             : opts.buttonContainer;
+          if (customContainer) {
+            if (btn.parentElement !== customContainer) {
+              btn.style.position = '';
+              btn.style.top = '';
+              btn.style.right = '';
+              btn.style.zIndex = '';
+              customContainer.appendChild(btn);
+            }
+            return;
+          }
         }
+
         const header = document.querySelector('.top-bar, .topbar, header');
-        if (!container && header) {
-          const moreBtn = Array.from(header.querySelectorAll('button')).find(b =>
-            b !== btn &&
-            (b.getAttribute('data-ayn-more-icon') === 'true' || /^(更多|more)$/i.test((b.textContent || '').trim()))
-          );
-          if (moreBtn) {
-            // Walk up past any dropdown/popover wrapper around the More button until we reach the top-bar row
-            let anchor = moreBtn;
-            while (anchor.parentElement && anchor.parentElement !== header) {
-              const parent = anchor.parentElement;
-              if (parent.classList && parent.classList.contains('ayn-topbar-island')) {
-                break;
-              }
-              const siblingBarControls = Array.from(parent.children).filter(child => {
-                if (child === anchor || child === btn) return false;
-                if (child.matches && child.matches('[role="menu"], .dropdown-menu, .more-menu, .more-popover, [class*="dropdown"], [class*="popover"], [class*="menu-"]')) {
-                  return false;
-                }
-                const cs = globalScope.getComputedStyle ? globalScope.getComputedStyle(child) : null;
-                if (cs && (cs.display === 'none' || cs.position === 'absolute' || cs.position === 'fixed')) {
-                  return false;
-                }
-                return child.tagName === 'BUTTON' || !!child.querySelector('button');
-              });
-              if (siblingBarControls.length >= 1) {
-                break;
-              }
-              anchor = parent;
-            }
-
-            // Option A: Group into [Work Tools Island (Model | Workspace)] + 12px gap + [Personal Island (Ayn + More)]
-            const barRow = anchor.parentElement && anchor.parentElement.classList && anchor.parentElement.classList.contains('ayn-topbar-island')
-              ? anchor.parentElement.parentElement
-              : anchor.parentElement;
-
-            if (barRow) {
-              let personalIsland = barRow.querySelector(':scope > .ayn-topbar-island-personal');
-              if (!personalIsland) {
-                personalIsland = document.createElement('div');
-                personalIsland.className = 'ayn-topbar-island ayn-topbar-island-personal';
-                barRow.insertBefore(personalIsland, anchor);
-              }
-              if (btn.parentElement !== personalIsland) {
-                btn.style.position = '';
-                btn.style.top = '';
-                btn.style.right = '';
-                btn.style.zIndex = '';
-                btn.style.marginLeft = '';
-                btn.style.marginRight = '';
-                personalIsland.insertBefore(btn, personalIsland.firstChild);
-              }
-              if (anchor.parentElement !== personalIsland) {
-                personalIsland.appendChild(anchor);
-              }
-
-              let workIsland = barRow.querySelector(':scope > .ayn-topbar-island-work');
-              if (!workIsland) {
-                const workItems = Array.from(barRow.children).filter(child => {
-                  if (child === personalIsland || child === btn) return false;
-                  if (child.classList && (child.classList.contains('ayn-topbar-island') || child.classList.contains('brand') || child.classList.contains('brand-group'))) {
-                    return false;
-                  }
-                  if (child.querySelector && child.querySelector('canvas[data-ayn-top-logo="true"]')) {
-                    return false;
-                  }
-                  const cs = globalScope.getComputedStyle ? globalScope.getComputedStyle(child) : null;
-                  if (cs && (cs.display === 'none' || cs.position === 'absolute' || cs.position === 'fixed')) {
-                    return false;
-                  }
-                  return child.tagName === 'BUTTON' || !!child.querySelector('button');
-                });
-
-                if (workItems.length >= 1) {
-                  workIsland = document.createElement('div');
-                  workIsland.className = 'ayn-topbar-island ayn-topbar-island-work';
-                  barRow.insertBefore(workIsland, workItems[0]);
-                  workItems.forEach((item, idx) => {
-                    if (idx > 0) {
-                      const divider = document.createElement('span');
-                      divider.className = 'ayn-topbar-island-divider';
-                      divider.setAttribute('aria-hidden', 'true');
-                      workIsland.appendChild(divider);
-                    }
-                    workIsland.appendChild(item);
-                  });
-                }
-              }
-              return;
-            }
+        if (!header) {
+          if (!btn.isConnected) {
+            btn.style.position = 'fixed';
+            btn.style.top = '12px';
+            btn.style.right = '16px';
+            btn.style.zIndex = '2147483640';
+            document.body.appendChild(btn);
           }
-          container = header.querySelector('.top-actions, .top-nav-right, .header-right, .nav-right, .actions, .header-actions') || header;
+          return;
         }
-        if (container) {
-          if (btn.parentElement !== container) {
-            btn.style.position = '';
-            btn.style.top = '';
-            btn.style.right = '';
-            btn.style.zIndex = '';
-            container.appendChild(btn);
+
+        const actionsRow = header.querySelector('.top-actions, .top-nav-right, .header-right, .nav-right, .actions, .header-actions') || header;
+        const moreBtn = Array.from(header.querySelectorAll('button')).find(b =>
+          b !== btn &&
+          (b.getAttribute('data-ayn-more-icon') === 'true' || /^(更多|more)$/i.test((b.textContent || '').trim()))
+        );
+
+        let anchor = moreBtn || null;
+        while (anchor && anchor.parentElement && anchor.parentElement !== actionsRow && anchor.parentElement !== header) {
+          const parent = anchor.parentElement;
+          if (parent.classList && parent.classList.contains('ayn-topbar-island')) break;
+          const siblingBarControls = Array.from(parent.children).filter(child => {
+            if (child === anchor || child === btn) return false;
+            if (child.matches && child.matches('[role="menu"], .dropdown-menu, .more-menu, .more-popover, [class*="dropdown"], [class*="popover"], [class*="menu-"]')) {
+              return false;
+            }
+            const cs = globalScope.getComputedStyle ? globalScope.getComputedStyle(child) : null;
+            if (cs && (cs.display === 'none' || cs.position === 'absolute' || cs.position === 'fixed')) {
+              return false;
+            }
+            return child.tagName === 'BUTTON' || !!child.querySelector('button');
+          });
+          if (siblingBarControls.length >= 1) break;
+          anchor = parent;
+        }
+
+        const barRow = (anchor && anchor.parentElement && anchor.parentElement.classList && anchor.parentElement.classList.contains('ayn-topbar-island'))
+          ? anchor.parentElement.parentElement
+          : (anchor ? anchor.parentElement : actionsRow);
+
+        if (anchor && barRow) {
+          let personalIsland = barRow.querySelector(':scope > .ayn-topbar-island-personal');
+          if (!personalIsland) {
+            personalIsland = document.createElement('div');
+            personalIsland.className = 'ayn-topbar-island ayn-topbar-island-personal';
+            barRow.insertBefore(personalIsland, anchor);
           }
-        } else if (!btn.isConnected) {
-          btn.style.position = 'fixed';
-          btn.style.top = '12px';
-          btn.style.right = '16px';
-          btn.style.zIndex = '2147483640';
-          document.body.appendChild(btn);
+          btn.style.position = '';
+          btn.style.top = '';
+          btn.style.right = '';
+          btn.style.zIndex = '';
+          btn.style.marginLeft = '';
+          btn.style.marginRight = '';
+          if (anchor.parentElement !== personalIsland) {
+            personalIsland.appendChild(anchor);
+          }
+          if (btn.parentElement !== personalIsland || btn.nextElementSibling !== anchor) {
+            personalIsland.insertBefore(btn, anchor.parentElement === personalIsland ? anchor : personalIsland.firstChild);
+          }
+
+          let workIsland = barRow.querySelector(':scope > .ayn-topbar-island-work');
+          if (!workIsland) {
+            const workItems = Array.from(barRow.children).filter(child => {
+              if (child === personalIsland || child === btn || child === anchor) return false;
+              if (child.classList && (child.classList.contains('ayn-topbar-island') || child.classList.contains('ayn-topbar-island-divider') || child.classList.contains('brand') || child.classList.contains('brand-group'))) {
+                return false;
+              }
+              if (child.querySelector && child.querySelector('canvas[data-ayn-top-logo="true"]')) {
+                return false;
+              }
+              const cs = globalScope.getComputedStyle ? globalScope.getComputedStyle(child) : null;
+              if (cs && (cs.display === 'none' || cs.position === 'absolute' || cs.position === 'fixed')) {
+                return false;
+              }
+              return child.tagName === 'BUTTON' || !!child.querySelector('button');
+            });
+
+            if (workItems.length >= 1) {
+              workIsland = document.createElement('div');
+              workIsland.className = 'ayn-topbar-island ayn-topbar-island-work';
+              barRow.insertBefore(workIsland, workItems[0]);
+              workItems.forEach((item, idx) => {
+                if (idx > 0) {
+                  const divider = document.createElement('span');
+                  divider.className = 'ayn-topbar-island-divider';
+                  divider.setAttribute('aria-hidden', 'true');
+                  workIsland.appendChild(divider);
+                }
+                workIsland.appendChild(item);
+              });
+            }
+          }
+          return;
+        }
+
+        if (actionsRow && btn.parentElement !== actionsRow) {
+          btn.style.position = '';
+          btn.style.top = '';
+          btn.style.right = '';
+          btn.style.zIndex = '';
+          actionsRow.appendChild(btn);
         }
       }
 
@@ -2902,283 +3410,11 @@
         });
       }
 
-      // C. Live Sync Top-Left Brand Logo, Chat History, Workbench & Browser Favicon
-      let topLogoOrb = null;
-      let snapshotOrb = null;
-      let snapshotCanvas = null;
-      let currentLogoDataUrl = '';
+      // C. Brand Logos & Favicon are fixed minimal marks (decoupled from stage avatar customization)
       let logoSyncTimer = 0;
-
-      function renderBrandSnapshotDataUrl() {
-        if (typeof document === 'undefined') return '';
-        try {
-          if (!snapshotCanvas) {
-            snapshotCanvas = document.createElement('canvas');
-            snapshotOrb = new AynOrbRenderer(snapshotCanvas, null, { isMini: true, size: 28, autoMountMenu: false });
-          }
-          // Render at 3x Retina resolution using exact 28px mini proportions to match top-left logo 1:1
-          const dpr = 3;
-          snapshotOrb.logicalSize = 28;
-          if (snapshotCanvas.width !== 28 * dpr || snapshotCanvas.height !== 28 * dpr) {
-            snapshotCanvas.width = 28 * dpr;
-            snapshotCanvas.height = 28 * dpr;
-          }
-          snapshotOrb.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          snapshotOrb.blinkElapsed = -1;
-          snapshotOrb.blinkTimer = 99;
-          snapshotOrb.archGoldProgress = 0;
-          snapshotOrb.burstFlash = 0;
-          snapshotOrb.render(0.5);
-          currentLogoDataUrl = snapshotCanvas.toDataURL('image/png');
-          return currentLogoDataUrl;
-        } catch (err) {
-          return currentLogoDataUrl;
-        }
-      }
-
-      function syncTopLeftBrandLogo() {
-        if (!document.body) return;
-        const header = document.querySelector('.top-bar, .topbar, header');
-        if (!header) return;
-        if (header.querySelector('canvas[data-ayn-top-logo="true"]')) return;
-
-        let brandContainer = header.querySelector('.brand, .brand-group, .logo, [class*="brand"], [class*="logo"]') || header;
-        if (brandContainer && /^(IMG|SVG|CANVAS|PATH|CIRCLE)$/i.test(brandContainer.tagName)) {
-          brandContainer = brandContainer.parentElement || header;
-        }
-        if (!brandContainer) return;
-
-        const oldMark = brandContainer.querySelector('img, svg, .brand-logo, .logo-icon, .brand-icon, canvas:not([data-ayn-top-logo="true"])');
-        const liveCanvas = document.createElement('canvas');
-        liveCanvas.setAttribute('data-ayn-top-logo', 'true');
-        liveCanvas.setAttribute('data-ayn-orb', 'true');
-        liveCanvas.width = 28;
-        liveCanvas.height = 28;
-        liveCanvas.style.width = '28px';
-        liveCanvas.style.height = '28px';
-        liveCanvas.style.display = 'inline-block';
-        liveCanvas.style.flexShrink = '0';
-        liveCanvas.style.verticalAlign = 'middle';
-
-        if (oldMark && oldMark.parentNode && !oldMark.closest('.ayn-cust-btn')) {
-          oldMark.style.display = 'none';
-          oldMark.setAttribute('data-ayn-replaced-logo', 'true');
-          oldMark.parentNode.insertBefore(liveCanvas, oldMark);
-        } else {
-          brandContainer.insertBefore(liveCanvas, brandContainer.firstChild);
-        }
-
-        if (topLogoOrb) topLogoOrb.destroy();
-        topLogoOrb = new AynOrbRenderer(liveCanvas, null, { isMini: true, size: 28, autoMountMenu: false });
-        topLogoOrb.start();
-      }
-
-      function isExcludedBrandContext(el) {
-        if (!el || !el.closest) return true;
-        if (el.hasAttribute('data-ayn-orb') || el.hasAttribute('data-ayn-top-logo') || el.hasAttribute('data-ayn-synced-logo') || el.hasAttribute('data-ayn-replaced-logo')) {
-          return true;
-        }
-        if (el.closest('.ayn-cust-drawer, .ayn-cust-btn, .ayn-welcome-corner-skin, [data-ayn-more-icon="true"], [data-ayn-close-icon="true"]')) {
-          return true;
-        }
-        if (el.closest('.msg-user, .message-user, .user-msg, .chat-user, [data-role="user"], [data-sender="user"], .from-user, .is-user')) {
-          return true;
-        }
-        // Skip the top bar itself (handled live by syncTopLeftBrandLogo), unless inside a modal/panel/drawer
-        if (el.closest('.top-bar, .topbar, header') && !el.closest('.workbench, .workspace, .wb-panel, .chat-history, .history-panel, .drawer, .modal, [role="dialog"]')) {
-          return true;
-        }
-        return false;
-      }
-
-      function isAynSvgFingerprint(svg) {
-        const html = svg.innerHTML || '';
-        if (!html) return false;
-        // Exclude grid/workspace icons (3+ rects)
-        const rectCount = (html.match(/<rect\b/gi) || []).length;
-        if (rectCount >= 3) return false;
-
-        const hasAynColor = /#00ff66|#34d399|#10b981|#0b7f58|#059669|#4adea8|#a7f3d0|#6ee7b7|#deffee|#12241d|#0f513d|#065f46|#16a34a|#22c55e|rgb\(\s*(0,\s*255|52,\s*211|16,\s*185|11,\s*127)/i.test(html);
-        const hasGrad = /radialGradient|linearGradient/i.test(html);
-        if (hasGrad && hasAynColor) return true;
-
-        const hasCircle = /<circle\b/i.test(html);
-        const hasPath = /<path\b/i.test(html);
-        const ellipseCount = (html.match(/<ellipse\b/gi) || []).length;
-        const circleCount = (html.match(/<circle\b/gi) || []).length;
-        const viewBox = svg.getAttribute('viewBox') || '';
-        if (hasCircle && hasPath && (ellipseCount >= 2 || circleCount >= 3) && (hasAynColor || /0\s+0\s+(64\s+64|48\s+48|32\s+32|100\s+100)/.test(viewBox))) {
-          return true;
-        }
-        return false;
-      }
-
-      function measureLogoPx(el, fallback) {
-        const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : { width: 0, height: 0 };
-        const attrW = parseFloat(el.getAttribute && el.getAttribute('width')) || 0;
-        const attrH = parseFloat(el.getAttribute && el.getAttribute('height')) || 0;
-        const raw = Math.max(rect.width || 0, rect.height || 0, attrW, attrH);
-        if (raw >= 14 && raw <= 56) return Math.round(raw);
-        return fallback || 24;
-      }
-
-      function cleanAvatarWrapperIfSafe(wrapper) {
-        if (!wrapper || !wrapper.classList) return;
-        if (/^(BUTTON|A|HEADER|MAIN|SECTION|BODY|HTML)$/i.test(wrapper.tagName)) return;
-        const meta = `${wrapper.id || ''} ${wrapper.className || ''}`;
-        if (!/avatar|brand-logo|brand-icon|brand-mark|logo-icon|wb-logo|workbench-logo|chat-logo|history-logo/i.test(meta)) return;
-        const rect = wrapper.getBoundingClientRect ? wrapper.getBoundingClientRect() : { width: 0, height: 0 };
-        if (rect.width > 60 || rect.height > 60) return;
-        wrapper.classList.add('ayn-avatar-host-clean');
-      }
-
-      function replaceMarkWithSyncedImg(targetEl, dataUrl) {
-        if (!targetEl || !targetEl.parentNode) return;
-        const px = measureLogoPx(targetEl, 24);
-        const img = document.createElement('img');
-        img.className = 'ayn-synced-logo-img';
-        img.setAttribute('data-ayn-synced-logo', 'clone');
-        img.alt = 'AYN';
-        img.src = dataUrl;
-        img.width = px;
-        img.height = px;
-        img.style.width = `${px}px`;
-        img.style.height = `${px}px`;
-
-        targetEl.style.display = 'none';
-        targetEl.setAttribute('data-ayn-replaced-logo', 'true');
-        targetEl.parentNode.insertBefore(img, targetEl);
-        cleanAvatarWrapperIfSafe(targetEl.parentElement);
-      }
-
-      function syncAllBrandLogos(forceRefresh) {
-        if (!document.body) return;
-        const dataUrl = (forceRefresh || !currentLogoDataUrl) ? renderBrandSnapshotDataUrl() : currentLogoDataUrl;
-        if (!dataUrl) return;
-
-        // 1. Update every already-synced logo image immediately
-        document.querySelectorAll('img[data-ayn-synced-logo]').forEach(img => {
-          if (img.src !== dataUrl) {
-            img.src = dataUrl;
-          }
-        });
-
-        // 2. Detect & sync inline <svg> Ayn logos (Chat History, Workbench, Modals, Guides)
-        const svgs = document.querySelectorAll('svg');
-        svgs.forEach(svg => {
-          if (isExcludedBrandContext(svg)) return;
-          const rect = svg.getBoundingClientRect ? svg.getBoundingClientRect() : { width: 0, height: 0 };
-          if (rect.width > 72 || rect.height > 72) return;
-
-          const parentMeta = svg.parentElement ? `${svg.parentElement.id || ''} ${svg.parentElement.className || ''}` : '';
-          const meta = `${svg.id || ''} ${svg.getAttribute('class') || ''} ${svg.getAttribute('aria-label') || ''} ${parentMeta}`;
-
-          const isExplicitBrand = /\b(ayn-logo|ayn-brand|ayn-mark|ayn-icon|ayn-avatar|brand-logo|brand-mark|brand-icon|brand-orb|logo-mark|logo-orb|wb-logo|workbench-logo|chat-logo|history-logo|assistant-avatar|bot-avatar|ai-avatar|msg-avatar)\b/i.test(meta);
-          if (svg.closest('button') && !isExplicitBrand) return;
-          if (!isExplicitBrand && /user|deepseek|openai|claude|gemini|model|close|more|send|mic|upload|attach|copy|trash|delete|edit|search|lock|unlock|sun|moon/i.test(meta)) return;
-
-          let isMatch = isExplicitBrand || isAynSvgFingerprint(svg);
-          if (!isMatch && svg.parentElement) {
-            const pText = (svg.parentElement.textContent || '').trim();
-            if (/^AYN\b/i.test(pText) && rect.width >= 14 && rect.width <= 48 && ((svg.innerHTML || '').match(/<rect\b/gi) || []).length < 3) {
-              isMatch = true;
-            }
-          }
-          if (!isMatch) return;
-          replaceMarkWithSyncedImg(svg, dataUrl);
-        });
-
-        // 3. Detect & sync <img> Ayn logos / assistant avatars
-        const imgs = document.querySelectorAll('img');
-        imgs.forEach(img => {
-          if (isExcludedBrandContext(img)) return;
-          const rect = img.getBoundingClientRect ? img.getBoundingClientRect() : { width: 0, height: 0 };
-          if (rect.width > 72 || rect.height > 72) return;
-
-          const src = img.getAttribute('src') || '';
-          const alt = img.getAttribute('alt') || '';
-          const parentMeta = img.parentElement ? `${img.parentElement.id || ''} ${img.parentElement.className || ''}` : '';
-          const meta = `${img.id || ''} ${img.className || ''} ${alt} ${parentMeta}`;
-
-          let isMatch = /\bayn\b/i.test(alt) ||
-            /\b(ayn-logo|ayn-avatar|brand-logo|brand-mark|brand-icon|wb-logo|workbench-logo|chat-logo|history-logo|assistant-avatar|bot-avatar|ai-avatar|msg-avatar)\b/i.test(meta);
-
-          if (!isMatch && src.startsWith('data:image/svg+xml')) {
-            try {
-              const decoded = decodeURIComponent(src.slice(0, 1800));
-              if (/34d399|10b981|00ff66|0b7f58|4adea8|a7f3d0|deffee|radialGradient/i.test(decoded)) {
-                isMatch = true;
-              }
-            } catch (e) {
-              // Ignore malformed data URI
-            }
-          }
-
-          if (!isMatch) return;
-          img.setAttribute('data-ayn-synced-logo', 'img');
-          if (img.src !== dataUrl) img.src = dataUrl;
-          cleanAvatarWrapperIfSafe(img.parentElement);
-        });
-
-        // 4. Detect & sync small legacy <canvas> logos in Workbench / Chat History
-        const canvases = document.querySelectorAll('canvas');
-        canvases.forEach(cv => {
-          if (isExcludedBrandContext(cv)) return;
-          const px = measureLogoPx(cv, 0);
-          if (px < 14 || px > 56) return;
-          const parentMeta = cv.parentElement ? `${cv.parentElement.id || ''} ${cv.parentElement.className || ''}` : '';
-          const meta = `${cv.id || ''} ${cv.className || ''} ${parentMeta}`;
-          if (!/ayn|brand|logo|orb|avatar/i.test(meta)) return;
-          replaceMarkWithSyncedImg(cv, dataUrl);
-        });
-
-        // 5. Detect & sync CSS-only / initial-letter Ayn avatar badges in Chat History & Workbench
-        const badges = document.querySelectorAll(
-          '.msg-avatar, .assistant-avatar, .ai-avatar, .bot-avatar, .chat-avatar, .ayn-avatar, .brand-logo, .brand-icon, .brand-mark, .wb-logo, .workbench-logo, .history-logo'
-        );
-        badges.forEach(el => {
-          if (isExcludedBrandContext(el)) return;
-          if (/^(BUTTON|A|IMG|SVG|CANVAS)$/i.test(el.tagName)) return;
-          if (el.querySelector('[data-ayn-synced-logo], [data-ayn-orb], img, svg, canvas')) return;
-
-          const txt = (el.textContent || '').trim();
-          if (txt && !/^(a|ayn)$/i.test(txt)) return;
-
-          const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : { width: 0, height: 0 };
-          if (rect.width > 56 || rect.height > 56) return;
-
-          const px = (rect.width >= 14 && rect.width <= 52) ? Math.round(rect.width) : 24;
-          const img = document.createElement('img');
-          img.className = 'ayn-synced-logo-img';
-          img.setAttribute('data-ayn-synced-logo', 'badge');
-          img.alt = 'AYN';
-          img.src = dataUrl;
-          img.width = px;
-          img.height = px;
-          img.style.width = `${px}px`;
-          img.style.height = `${px}px`;
-
-          el.textContent = '';
-          el.appendChild(img);
-          el.classList.add('ayn-avatar-host-clean');
-        });
-      }
-
-      function updateFaviconSnapshot() {
-        if (typeof document === 'undefined' || !document.head) return;
-        try {
-          const dataUrl = currentLogoDataUrl || renderBrandSnapshotDataUrl();
-          if (!dataUrl) return;
-          let link = document.querySelector('link[rel="icon"], link[rel="shortcut icon"]');
-          if (!link) {
-            link = document.createElement('link');
-            link.rel = 'icon';
-            document.head.appendChild(link);
-          }
-          link.type = 'image/png';
-          link.href = dataUrl;
-        } catch (err) {
-          // Ignore favicon canvas restrictions
+      function syncFixedBrandLogosForTheme() {
+        if (typeof globalScope.syncAyuniFaviconAndSlots === 'function') {
+          try { globalScope.syncAyuniFaviconAndSlots(); } catch (_) {}
         }
       }
 
@@ -3356,6 +3592,12 @@
 
       function alignWelcomeCornerSkin(welcomeRoot, cornerEl) {
         if (!welcomeRoot || !cornerEl) return;
+        if (cornerEl.closest && cornerEl.closest('.welcome-lang-corner')) {
+          cornerEl.style.position = 'static';
+          cornerEl.style.top = 'auto';
+          cornerEl.style.right = 'auto';
+          return;
+        }
         const langSelect = welcomeRoot.querySelector('select, .lang-select, [id*="lang"], [class*="lang"]');
         if (!langSelect) return;
         langSelect.setAttribute('data-ayn-welcome-lang', 'true');
@@ -3403,20 +3645,21 @@
 
         const headings = welcomeRoot.querySelectorAll('h1, h2, h3, .welcome-title');
         headings.forEach(h => {
-          if (h.getAttribute('data-ayn-headline') === 'v2') return;
-          if (/all you need is\s*ayn|a bot,\s*a assistant/i.test(h.textContent || '')) {
+          if (h.getAttribute('data-ayn-headline') === 'v2' && /Ayuni/i.test(h.textContent || '')) return;
+          if (/all you need is\s*(ayn|ayuni|ayni)|a bot,\s*a assistant|a assistant the friend/i.test(h.textContent || '')) {
             h.setAttribute('data-ayn-headline', 'v2');
             h.innerHTML =
-              '<span class="ayn-headline-prefix">A bot, a assistant &amp;</span>' +
-              '<span class="ayn-headline-main">the Friend <span class="ayn-headline-brand">AYN</span></span>';
+              '<span class="ayn-headline-prefix">a assistant the friend</span>' +
+              '<span class="ayn-headline-main"><span class="welcome-ayuni-wordmark">' +
+              '<span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i' +
+              '</span></span>';
           }
         });
 
-        if (/all you need is\s*ayn/i.test(document.title || '')) {
-          document.title = 'A bot, a assistant & the Friend AYN';
-        }
+        document.title = 'a assistant the friend Ayuni';
 
         let corner = welcomeRoot.querySelector('.ayn-welcome-corner-skin');
+        const langCornerWrap = welcomeRoot.querySelector('.welcome-lang-corner');
         if (!corner) {
           if (getComputedStyle(welcomeRoot).position === 'static') {
             welcomeRoot.style.position = 'relative';
@@ -3424,9 +3667,13 @@
           corner = document.createElement('div');
           corner.className = 'ayn-welcome-corner-skin';
           corner.setAttribute('role', 'group');
-          corner.setAttribute('aria-label', 'Appearance Skin');
+          const _wTr = (k, fb) => {
+            try { if (typeof globalScope.t === 'function') { const v = globalScope.t(k); if (v && v !== k) return v; } } catch (_) {}
+            return fb;
+          };
+          corner.setAttribute('aria-label', _wTr('welcomeSkinGroupAria', 'Appearance Skin'));
           corner.innerHTML = `
-            <button type="button" class="ayn-icon-skin-btn" data-skin-opt="light" title="Light Skin" aria-label="Light Skin">
+            <button type="button" class="ayn-icon-skin-btn" data-skin-opt="light" title="${_wTr('welcomeSkinLight', 'Light Skin')}" aria-label="${_wTr('welcomeSkinLight', 'Light Skin')}">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="4"></circle>
                 <line x1="12" y1="2" x2="12" y2="4"></line><line x1="12" y1="20" x2="12" y2="22"></line>
@@ -3435,16 +3682,31 @@
                 <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"></line><line x1="17.66" y1="6.34" x2="19.07" y2="4.93"></line>
               </svg>
             </button>
-            <button type="button" class="ayn-icon-skin-btn" data-skin-opt="dark" title="Dark Skin" aria-label="Dark Skin">
+            <button type="button" class="ayn-icon-skin-btn" data-skin-opt="dark" title="${_wTr('welcomeSkinDark', 'Dark Skin')}" aria-label="${_wTr('welcomeSkinDark', 'Dark Skin')}">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
               </svg>
             </button>
+            <button type="button" class="ayn-icon-skin-btn" data-skin-opt="mono" title="${_wTr('welcomeSkinMono', 'Mono Skin')}" aria-label="${_wTr('welcomeSkinMono', 'Mono Skin')}">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"></path>
+              </svg>
+            </button>
           `;
-          welcomeRoot.appendChild(corner);
+          if (langCornerWrap) {
+            corner.style.position = 'static';
+            corner.style.top = 'auto';
+            corner.style.right = 'auto';
+            langCornerWrap.insertBefore(corner, langCornerWrap.firstChild);
+          } else {
+            welcomeRoot.appendChild(corner);
+          }
           syncUI(AynAppearanceStore.get());
         }
-        alignWelcomeCornerSkin(welcomeRoot, corner);
+        if (!langCornerWrap) {
+          alignWelcomeCornerSkin(welcomeRoot, corner);
+        }
       }
 
       function onWindowResize() {
@@ -3462,7 +3724,7 @@
       const drawer = document.createElement('aside');
       drawer.className = 'ayn-cust-drawer';
       drawer.style.zIndex = '2147483646';
-      drawer.setAttribute('aria-label', 'Ayn Appearance Menu');
+      drawer.setAttribute('aria-label', 'Ayuni Appearance Menu');
 
       const presetButtonsHtml = Object.keys(AYN_PRESETS).map(key => {
         const p = AYN_PRESETS[key];
@@ -3477,84 +3739,110 @@
         `;
       }).join('');
 
+      const ct = function (k, fb) {
+        try {
+          if (typeof globalScope.t === 'function') {
+            const v = globalScope.t(k);
+            if (v && v !== k) return v;
+          }
+        } catch (_) {}
+        return fb;
+      };
+      const getShapeLabel = function (shapeKey) {
+        const keyMap = {
+          minimal: 'custShapeMinimal',
+          pixel: 'custShapePixel',
+          square: 'custShapeSquare',
+          alien: 'custShapeAlien',
+          circle: 'custShapeCircle',
+          cloud: 'custShapeCloud',
+          classic: 'custShapeClassic'
+        };
+        const ik = keyMap[shapeKey] || 'custShapeClassic';
+        return ct(ik, SHAPE_LABELS[shapeKey] || 'Classic Green Orb');
+      };
+
       drawer.innerHTML = `
         <div class="ayn-cust-header">
           <div class="ayn-cust-title-wrap">
             <canvas class="ayn-cust-mini"></canvas>
             <div>
-              <h3>Ayn Appearance</h3>
-              <p class="ayn-cust-sub">Auto-saved · Syncs top-left logo</p>
+              <h3><span class="ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span> <span data-cust-i18n="custTitleSuffix">${ct('custTitleSuffix', 'Appearance')}</span></h3>
+              <p class="ayn-cust-sub" data-cust-i18n="custSubtitle">${ct('custSubtitle', 'Auto-saved · Stage avatar only')}</p>
             </div>
           </div>
-          <button type="button" class="ayn-cust-close" data-ayn-close-icon="true" aria-label="Close Ayn menu" title="Close">${CLOSE_ICON_SVG}</button>
+          <button type="button" class="ayn-cust-close" data-ayn-close-icon="true" aria-label="${ct('custCloseTitle', 'Close')}" title="${ct('custCloseTitle', 'Close')}">${CLOSE_ICON_SVG}</button>
         </div>
         <div class="ayn-cust-body">
           <section class="ayn-cust-sec">
-            <div class="ayn-cust-sec-title"><span>Skin Theme</span><span class="ayn-cust-badge" data-role="themeTag">Dark</span></div>
-            <div class="ayn-cust-theme-grid">
-              <button type="button" class="ayn-cust-pill" data-theme-opt="light">☀ Light Skin</button>
-              <button type="button" class="ayn-cust-pill" data-theme-opt="dark">☾ Dark Skin</button>
+            <div class="ayn-cust-sec-title"><span data-cust-i18n="custSkinTheme">${ct('custSkinTheme', 'Skin Theme')}</span><span class="ayn-cust-badge" data-role="themeTag">${ct('custThemeTagDark', 'Dark')}</span></div>
+            <div class="ayn-cust-theme-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+              <button type="button" class="ayn-cust-pill" data-theme-opt="light" data-cust-i18n="custThemeLight">${ct('custThemeLight', '☀ Light')}</button>
+              <button type="button" class="ayn-cust-pill" data-theme-opt="dark" data-cust-i18n="custThemeDark">${ct('custThemeDark', '☾ Dark')}</button>
+              <button type="button" class="ayn-cust-pill" data-theme-opt="mono" data-cust-i18n="custThemeMono">${ct('custThemeMono', '◐ Mono')}</button>
             </div>
           </section>
           <section class="ayn-cust-sec">
-            <div class="ayn-cust-sec-title"><span>Silhouette</span><span class="ayn-cust-badge" data-role="shapeTag">Classic Green Orb</span></div>
+            <div class="ayn-cust-sec-title"><span data-cust-i18n="custSilhouette">${ct('custSilhouette', 'Silhouette')}</span><span class="ayn-cust-badge" data-role="shapeTag">${getShapeLabel('classic')}</span></div>
             <div class="ayn-cust-shape-grid">
-              <button type="button" class="ayn-cust-pill" data-shape="square">Square</button>
-              <button type="button" class="ayn-cust-pill" data-shape="alien">Alien Cone</button>
-              <button type="button" class="ayn-cust-pill" data-shape="circle">Circle</button>
-              <button type="button" class="ayn-cust-pill" data-shape="cloud">Cloud</button>
-              <button type="button" class="ayn-cust-pill ayn-cust-pill-classic" data-shape="classic"><span class="ayn-classic-dot" aria-hidden="true"></span>Classic Green Orb</button>
+              <button type="button" class="ayn-cust-pill" data-shape="minimal" data-cust-i18n="custShapeMinimal">${ct('custShapeMinimal', 'Minimal Mark')}</button>
+              <button type="button" class="ayn-cust-pill" data-shape="pixel" data-cust-i18n="custShapePixel">${ct('custShapePixel', 'Cyber Pixel')}</button>
+              <button type="button" class="ayn-cust-pill" data-shape="square" data-cust-i18n="custShapeSquare">${ct('custShapeSquare', 'Square')}</button>
+              <button type="button" class="ayn-cust-pill" data-shape="alien" data-cust-i18n="custShapeAlien">${ct('custShapeAlien', 'Alien Cone')}</button>
+              <button type="button" class="ayn-cust-pill" data-shape="circle" data-cust-i18n="custShapeCircle">${ct('custShapeCircle', 'Circle')}</button>
+              <button type="button" class="ayn-cust-pill" data-shape="cloud" data-cust-i18n="custShapeCloud">${ct('custShapeCloud', 'Cloud')}</button>
+              <button type="button" class="ayn-cust-pill ayn-cust-pill-classic" data-shape="classic"><span class="ayn-classic-dot" aria-hidden="true"></span><span data-cust-i18n="custShapeClassic">${ct('custShapeClassic', 'Classic Green Orb')}</span></button>
             </div>
           </section>
           <section class="ayn-cust-sec" data-preset-section="1">
-            <div class="ayn-cust-sec-title"><span>Color Palette</span><span class="ayn-cust-badge" data-role="presetTag">Original Emerald</span></div>
+            <div class="ayn-cust-sec-title"><span data-cust-i18n="custColorPalette">${ct('custColorPalette', 'Color Palette')}</span><span class="ayn-cust-badge" data-role="presetTag">${ct('custOriginalEmerald', 'Original Emerald')}</span></div>
             <div class="ayn-cust-preset-grid">${presetButtonsHtml}</div>
           </section>
           <section class="ayn-cust-sec">
-            <div class="ayn-cust-sec-title"><span>Work Mode Effect</span></div>
-            <button type="button" class="ayn-cust-gold-btn" data-action="previewGold">✦ Preview Gold Arch Progress</button>
+            <div class="ayn-cust-sec-title"><span data-cust-i18n="custWorkEffect">${ct('custWorkEffect', 'Work Mode Effect')}</span></div>
+            <button type="button" class="ayn-cust-gold-btn" data-action="previewGold" data-cust-i18n="custPreviewGold">${ct('custPreviewGold', '✦ Preview Gold Arch Progress')}</button>
           </section>
           <section class="ayn-cust-sec">
-            <div class="ayn-cust-sec-title"><span>Face &amp; Glow Tuning</span></div>
+            <div class="ayn-cust-sec-title"><span data-cust-i18n="custFaceTuning">${ct('custFaceTuning', 'Face & Glow Tuning')}</span></div>
             <div class="ayn-cust-sliders">
               <div class="ayn-cust-sfield">
-                <div class="ayn-cust-shead"><label>Face Close-Up</label><span class="ayn-cust-sval" data-val="faceZoom">0.90×</span></div>
+                <div class="ayn-cust-shead"><label data-cust-i18n="custFaceZoom">${ct('custFaceZoom', 'Face Close-Up')}</label><span class="ayn-cust-sval" data-val="faceZoom">0.90×</span></div>
                 <input type="range" data-key="faceZoom" min="0.90" max="1.32" step="0.02" />
               </div>
               <div class="ayn-cust-sfield">
-                <div class="ayn-cust-shead"><label>Eye Tilt</label><span class="ayn-cust-sval" data-val="eyeTilt">22°</span></div>
+                <div class="ayn-cust-shead"><label data-cust-i18n="custEyeTilt">${ct('custEyeTilt', 'Eye Tilt')}</label><span class="ayn-cust-sval" data-val="eyeTilt">22°</span></div>
                 <input type="range" data-key="eyeTilt" min="0" max="22" step="1" />
               </div>
               <div class="ayn-cust-sfield">
-                <div class="ayn-cust-shead"><label>Face Glow</label><span class="ayn-cust-sval" data-val="faceGlow">1.00</span></div>
+                <div class="ayn-cust-shead"><label data-cust-i18n="custFaceGlow">${ct('custFaceGlow', 'Face Glow')}</label><span class="ayn-cust-sval" data-val="faceGlow">1.00</span></div>
                 <input type="range" data-key="faceGlow" min="0.20" max="1.60" step="0.05" />
               </div>
               <div class="ayn-cust-sfield">
-                <div class="ayn-cust-shead"><label>Center Glow</label><span class="ayn-cust-sval" data-val="innerGlow">0.85</span></div>
+                <div class="ayn-cust-shead"><label data-cust-i18n="custCenterGlow">${ct('custCenterGlow', 'Center Glow')}</label><span class="ayn-cust-sval" data-val="innerGlow">0.85</span></div>
                 <input type="range" data-key="innerGlow" min="0.00" max="1.40" step="0.05" />
               </div>
               <div class="ayn-cust-sfield">
-                <div class="ayn-cust-shead"><label>Breathing</label><span class="ayn-cust-sval" data-val="breathAmp">1.00</span></div>
+                <div class="ayn-cust-shead"><label data-cust-i18n="custBreathing">${ct('custBreathing', 'Breathing')}</label><span class="ayn-cust-sval" data-val="breathAmp">1.00</span></div>
                 <input type="range" data-key="breathAmp" min="0.20" max="1.80" step="0.05" />
               </div>
               <div class="ayn-cust-sfield">
-                <div class="ayn-cust-shead"><label>Gold Arch Duration</label><span class="ayn-cust-sval" data-val="goldDuration">0.6s</span></div>
+                <div class="ayn-cust-shead"><label data-cust-i18n="custGoldDuration">${ct('custGoldDuration', 'Gold Arch Duration')}</label><span class="ayn-cust-sval" data-val="goldDuration">0.6s</span></div>
                 <input type="range" data-key="goldDuration" min="0.6" max="4.0" step="0.2" />
               </div>
               <div class="ayn-cust-sfield" data-alien-only="1">
-                <div class="ayn-cust-shead"><label>Cone Taper</label><span class="ayn-cust-sval" data-val="taper">0.34</span></div>
+                <div class="ayn-cust-shead"><label data-cust-i18n="custConeTaper">${ct('custConeTaper', 'Cone Taper')}</label><span class="ayn-cust-sval" data-val="taper">0.34</span></div>
                 <input type="range" data-key="taper" min="0.15" max="0.55" step="0.01" />
               </div>
               <div class="ayn-cust-sfield" data-alien-only="1">
-                <div class="ayn-cust-shead"><label>Elongation</label><span class="ayn-cust-sval" data-val="elongation">1.14</span></div>
+                <div class="ayn-cust-shead"><label data-cust-i18n="custElongation">${ct('custElongation', 'Elongation')}</label><span class="ayn-cust-sval" data-val="elongation">1.14</span></div>
                 <input type="range" data-key="elongation" min="1.00" max="1.30" step="0.01" />
               </div>
             </div>
           </section>
         </div>
         <div class="ayn-cust-footer">
-          <button type="button" class="ayn-cust-fbtn-ghost" data-action="reset">Reset Default</button>
-          <button type="button" class="ayn-cust-fbtn-primary" data-action="copy">Copy Config JSON</button>
+          <button type="button" class="ayn-cust-fbtn-ghost" data-action="reset" data-cust-i18n="custReset">${ct('custReset', 'Reset Default')}</button>
+          <button type="button" class="ayn-cust-fbtn-primary" data-action="copy" data-cust-i18n="custCopyJson">${ct('custCopyJson', 'Copy Config JSON')}</button>
         </div>
       `;
 
@@ -3582,9 +3870,15 @@
       }
 
       function setOpen(next) {
-        if (!backdrop.isConnected) document.body.appendChild(backdrop);
-        if (!drawer.isConnected) document.body.appendChild(drawer);
+        if (document.body) {
+          if (!backdrop.isConnected) document.body.appendChild(backdrop);
+          if (!drawer.isConnected) document.body.appendChild(drawer);
+          if (!toast.isConnected) document.body.appendChild(toast);
+        }
         isOpen = typeof next === 'boolean' ? next : !isOpen;
+        if (isOpen) {
+          syncUI(AynAppearanceStore.get());
+        }
         drawer.classList.toggle('is-open', isOpen);
         backdrop.classList.toggle('is-open', isOpen);
         btn.classList.toggle('is-open', isOpen);
@@ -3634,17 +3928,13 @@
             setTimeout(() => {
               ensureConfirmModalsAboveWorkbench();
               updateWelcomeScreen();
-              syncAllBrandLogos(false);
               syncUI(AynAppearanceStore.get());
             }, 60);
             setTimeout(() => {
               ensureConfirmModalsAboveWorkbench();
               updateWelcomeScreen();
-              syncAllBrandLogos(false);
             }, 220);
           } else if (/工作台|workspace|workbench|记录|記錄|历史|歷史|history|chat/i.test(clickedTxt)) {
-            setTimeout(() => syncAllBrandLogos(false), 60);
-            setTimeout(() => syncAllBrandLogos(false), 220);
           }
         }
       }
@@ -3653,9 +3943,12 @@
         if (AynAppearanceStore.isSyncingSelect()) return;
         const sel = e.target;
         if (!sel || sel.tagName !== 'SELECT') return;
+     if (sel.id === 'topSkinSelect') return; // [theme-fix] 由 UI 的 change 处理器独占处理
         const selectedOpt = sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
         const valText = `${sel.value || ''} ${(selectedOpt && selectedOpt.textContent) || ''}`;
-        if (/暗黑|深色|dark/i.test(valText)) {
+        if (/黑白|mono/i.test(valText)) {
+          AynAppearanceStore.update({ theme: 'mono' });
+        } else if (/暗黑|深色|dark/i.test(valText)) {
           AynAppearanceStore.update({ theme: 'dark' });
         } else if (/浅色|亮色|light/i.test(valText)) {
           AynAppearanceStore.update({ theme: 'light' });
@@ -3680,12 +3973,13 @@
       globalScope.addEventListener('keydown', onKeyDown);
 
       function syncUI(cfg) {
-        const activeTheme = cfg.theme === 'dark' ? 'dark' : 'light';
-        const isClassic = cfg.shape === 'classic';
-        drawer.querySelector('[data-role="themeTag"]').textContent = activeTheme === 'dark' ? 'Dark' : 'Light';
-        drawer.querySelector('[data-role="shapeTag"]').textContent = SHAPE_LABELS[cfg.shape] || 'Classic Green Orb';
+        const activeTheme = (cfg.theme === 'light' || cfg.theme === 'dark' || cfg.theme === 'mono') ? cfg.theme : 'mono';        const isClassic = cfg.shape === 'classic';
+        drawer.querySelector('[data-role="themeTag"]').textContent = activeTheme === 'dark'
+          ? ct('custThemeTagDark', 'Dark')
+          : (activeTheme === 'mono' ? ct('custThemeTagMono', 'Ink Mono') : ct('custThemeTagLight', 'Light'));
+        drawer.querySelector('[data-role="shapeTag"]').textContent = getShapeLabel(cfg.shape);
         drawer.querySelector('[data-role="presetTag"]').textContent = isClassic
-          ? 'Original Emerald'
+          ? ct('custOriginalEmerald', 'Original Emerald')
           : (AYN_PRESETS[cfg.preset] || AYN_PRESETS.twilight_violet).name;
 
         const presetSec = drawer.querySelector('[data-preset-section="1"]');
@@ -3729,9 +4023,7 @@
 
         clearTimeout(logoSyncTimer);
         logoSyncTimer = setTimeout(() => {
-          syncTopLeftBrandLogo();
-          syncAllBrandLogos(true);
-          updateFaviconSnapshot();
+          syncFixedBrandLogosForTheme();
         }, 20);
       }
 
@@ -3747,7 +4039,7 @@
       drawer.querySelector('[data-action="previewGold"]').addEventListener('click', () => {
         if (opts.orb && typeof opts.orb.replayGoldArch === 'function') {
           opts.orb.replayGoldArch();
-          showToast('Replaying golden arch progress');
+          showToast(ct('custToastPreviewGold', 'Replaying golden arch progress'));
         }
       });
       drawer.querySelectorAll('input[data-key]').forEach(input => {
@@ -3760,7 +4052,7 @@
 
       drawer.querySelector('[data-action="reset"]').addEventListener('click', () => {
         AynAppearanceStore.reset();
-        showToast('Reset to default (Dark · Classic Green Orb)');
+        showToast(ct('custToastReset', 'Reset to default (Dark · Classic Green Orb)'));
       });
 
       drawer.querySelector('[data-action="copy"]').addEventListener('click', () => {
@@ -3774,15 +4066,15 @@
           ta.select();
           try {
             document.execCommand('copy');
-            showToast('Copied Ayn appearance JSON');
+            showToast(ct('custToastCopied', 'Copied Ayn appearance JSON'));
           } catch (err) {
-            showToast('Copy failed — check browser permissions');
+            showToast(ct('custToastCopyFail', 'Copy failed — check browser permissions'));
           }
           ta.remove();
         };
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
           navigator.clipboard.writeText(json)
-            .then(() => showToast('Copied Ayn appearance JSON'))
+            .then(() => showToast(ct('custToastCopied', 'Copied Ayn appearance JSON')))
             .catch(fallbackCopy);
         } else {
           fallbackCopy();
@@ -3803,8 +4095,7 @@
               attachTopBarButton();
               cleanupMoreMenu();
               convertCloseButtonsToIcons();
-              syncTopLeftBrandLogo();
-              syncAllBrandLogos(false);
+        syncFixedBrandLogosForTheme();
               updateWelcomeScreen();
               updatePricingToZeroUsd(document.body);
               ensureConfirmModalsAboveWorkbench();
@@ -3821,37 +4112,62 @@
       const unsub = AynAppearanceStore.subscribe(syncUI);
       isSyncingDom = true;
       try {
-        convertMoreButtonToIcon();
-        attachTopBarButton();
-        cleanupMoreMenu();
-        convertCloseButtonsToIcons();
-        syncTopLeftBrandLogo();
-        syncAllBrandLogos(true);
-        updateWelcomeScreen();
-        updatePricingToZeroUsd(document.body);
-        ensureConfirmModalsAboveWorkbench();
-        syncUI(AynAppearanceStore.get());
+        [
+          convertMoreButtonToIcon,
+          attachTopBarButton,
+          cleanupMoreMenu,
+          convertCloseButtonsToIcons,
+          syncFixedBrandLogosForTheme,
+          updateWelcomeScreen,
+          () => updatePricingToZeroUsd(document.body),
+          ensureConfirmModalsAboveWorkbench,
+          () => syncUI(AynAppearanceStore.get())
+        ].forEach(fn => {
+          try { fn(); } catch (err) { console.error('[AynCustomizer] init step error:', err); }
+        });
       } finally {
         isSyncingDom = false;
       }
+
+      const refreshLanguage = () => {
+        drawer.querySelectorAll('[data-cust-i18n]').forEach(el => {
+          const key = el.getAttribute('data-cust-i18n');
+          if (!key) return;
+          const val = ct(key, '');
+          if (val) el.textContent = val;
+        });
+        const closeBtn = drawer.querySelector('.ayn-cust-close');
+        if (closeBtn) {
+          const cLbl = ct('custCloseTitle', 'Close');
+          closeBtn.title = cLbl;
+          closeBtn.setAttribute('aria-label', cLbl);
+        }
+        const cornerGroup = document.querySelector('.ayn-welcome-corner-skin');
+        if (cornerGroup) {
+          cornerGroup.setAttribute('aria-label', ct('welcomeSkinGroupAria', 'Appearance Skin'));
+          const bLight = cornerGroup.querySelector('[data-skin-opt="light"]');
+          const bDark = cornerGroup.querySelector('[data-skin-opt="dark"]');
+          const bMono = cornerGroup.querySelector('[data-skin-opt="mono"]');
+          if (bLight) { const l = ct('welcomeSkinLight', 'Light Skin'); bLight.title = l; bLight.setAttribute('aria-label', l); }
+          if (bDark) { const d = ct('welcomeSkinDark', 'Dark Skin'); bDark.title = d; bDark.setAttribute('aria-label', d); }
+          if (bMono) { const m = ct('welcomeSkinMono', 'Mono Skin'); bMono.title = m; bMono.setAttribute('aria-label', m); }
+        }
+        syncUI(AynAppearanceStore.get());
+      };
 
       const instance = {
         open: () => setOpen(true),
         close: () => setOpen(false),
         toggle: () => setOpen(),
-        getLogoDataUrl: () => currentLogoDataUrl || renderBrandSnapshotDataUrl(),
+        refreshLanguage: refreshLanguage,
         syncLogos: () => {
-          syncTopLeftBrandLogo();
-          syncAllBrandLogos(true);
-          updateFaviconSnapshot();
+          syncFixedBrandLogosForTheme();
         },
         destroy: () => {
           unsub();
           if (domObserver) domObserver.disconnect();
           if (welcomeAttrObserver) welcomeAttrObserver.disconnect();
           clearTimeout(observerTimer);
-          if (topLogoOrb) topLogoOrb.destroy();
-          if (snapshotOrb) snapshotOrb.destroy();
           miniOrb.destroy();
           clearTimeout(toastTimer);
           clearTimeout(logoSyncTimer);
@@ -3860,6 +4176,7 @@
           globalScope.removeEventListener('keydown', onKeyDown);
           globalScope.removeEventListener('resize', onWindowResize);
           btn.remove();
+          dedupeAynTriggerButtons();
           document.querySelectorAll('.ayn-welcome-skin-bar, .ayn-welcome-corner-skin, img[data-ayn-synced-logo="clone"], img[data-ayn-synced-logo="badge"]').forEach(el => el.remove());
           document.querySelectorAll('[data-ayn-replaced-logo="true"]').forEach(el => {
             el.style.display = '';
@@ -3878,6 +4195,25 @@
       return instance;
     }
   };
+
+
+  if (typeof document !== 'undefined') {
+    const ensureAynCustomizerAutoMounted = () => {
+      try {
+        if (!AynCustomizer._activeInstance && document.body) {
+          AynCustomizer.mount({ orb: globalScope.orb || null });
+        }
+      } catch (err) {
+        console.error('[AynCustomizer] auto-mount error:', err);
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', ensureAynCustomizerAutoMounted, { once: true });
+    } else {
+      setTimeout(ensureAynCustomizerAutoMounted, 0);
+    }
+    globalScope.addEventListener('load', ensureAynCustomizerAutoMounted, { once: true });
+  }
 
   /* ==========================================================================
    * 7. Exports (Browser Global + CommonJS)

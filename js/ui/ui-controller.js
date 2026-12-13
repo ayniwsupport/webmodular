@@ -183,150 +183,122 @@
         }
       });
 
-      const StageTaskSlot = {
-        completedPopupTaskId: '',
-        dismissedIds: new Set(),
-        lastRenderedSig: '',
-
-        notifyCompleted: function (task) {
-          if (!task || !task.id) return;
-          if (this.dismissedIds.has(task.id)) return;
-          this.completedPopupTaskId = task.id;
-          this.lastRenderedSig = '';
-          this.sync(Date.now());
-        },
-
-        dismissCompleted: function (taskId) {
-          if (taskId) this.dismissedIds.add(taskId);
-          if (!taskId || this.completedPopupTaskId === taskId) {
-            this.completedPopupTaskId = '';
+            const StageTaskSlot = {
+        notifySchedule: function (item, reason) {
+          if (!item || reason === 'created') return;
+          const prefix = reason === 'triggered'
+            ? t('schedPrefixTriggered')
+            : (reason === 'due' ? t('schedPrefixDue') : t('schedPrefixUpcoming'));
+          const detail = item.lastResult && item.service && item.service !== 'reminder' ? ('\n\n' + item.lastResult) : '';
+          const mdText = '**' + prefix + '**：' + (item.title || t('schedDefaultTitle')) + detail;
+          if (typeof Conversation !== 'undefined' && Conversation.appendSystemAssistantTurn) {
+            Conversation.appendSystemAssistantTurn(mdText);
           }
-          this.lastRenderedSig = '';
-          this.sync(Date.now());
+          if (typeof LockScreen !== 'undefined' && LockScreen.locked) {
+            LockScreen.showPersonaCaption(prefix + '：' + (item.title || ''));
+          } else if (typeof UI !== 'undefined' && UI.setPersonaCaption) {
+            UI.setPersonaCaption(mdText, 0, { textReply: true });
+          }
         },
-
-        buildCompletedTaskVM: function (doneTask) {
-          if (!doneTask) return null;
-          const isErr = doneTask.status === 'error';
-          const summarySnippet = String(doneTask.spokenSummary || doneTask.result || '')
-            .replace(/\[\[[^\]]+\]\]/g, '')
-            .replace(/!\[[^\]]*\]\([^)]+\)/g, '[图片]')
-            .replace(/[#*`>\[\]]+/g, '')
-            .replace(/\s+/g, ' ')
-            .trim()
-            .slice(0, 150);
-          const start = Number(doneTask.runStartedAt || doneTask.createdAt || 0);
-          const end = Number(doneTask.finishedAt || 0);
-          const sec = (start && end >= start) ? Math.max(1, Math.round((end - start) / 1000)) : 0;
-          const durText = sec ? (sec >= 60 ? (Math.floor(sec / 60) + 'm ' + (sec % 60) + 's') : (sec + 's')) : '';
-          const srcCount = Array.isArray(doneTask.sources) ? doneTask.sources.length : 0;
-          const metaText = [durText, srcCount ? (srcCount + ' 信源') : ''].filter(Boolean).join(' · ');
-
-          return {
-            id: doneTask.id,
-            kind: doneTask.status || 'completed',
-            accent: isErr ? 'amber' : 'mint',
-            badgeText: isErr ? t('taskStageError') : t('taskStageDone'),
-            metaText: metaText,
-            title: doneTask.title || t('taskDefaultTitle'),
-            summaryText: summarySnippet || (isErr ? t('taskStageError') : t('taskStageDone')),
-            cancellable: true,
-            cancelLabel: t('summaryCloseBtn'),
-            onOpen: function () {
-              StageTaskSlot.dismissCompleted(doneTask.id);
-              if (typeof TaskBrain !== 'undefined') {
-                if (typeof TaskBrain.openResultWindow === 'function') {
-                  TaskBrain.openResultWindow(doneTask.id);
-                } else {
-                  TaskBrain.highlightedTaskId = doneTask.id;
-                  TaskBrain.openDrawer();
-                }
-              }
-            },
-            onCancel: function () {
-              StageTaskSlot.dismissCompleted(doneTask.id);
-            }
-          };
-        },
-
-        sync: function (now) {
+        notifyCompleted: function () {},
+        dismissCompleted: function () {},
+        sync: function () {
           const slot = document.getElementById('stageTaskCardSlot');
-          if (!slot) return;
-          // 执行过程中不在前台展示任务卡片；仅在任务执行完成后弹出卡片
-          const locked = !!(typeof LockScreen !== 'undefined' && LockScreen.locked);
-          const obEl = document.getElementById('onboardingModal');
-          const obOpen = !!(obEl && !obEl.classList.contains('hidden'));
-          const archiving = !!(typeof AppState !== 'undefined' && AppState.archiving);
-          const completedList = (typeof TaskBrain !== 'undefined' && TaskBrain.state && Array.isArray(TaskBrain.state.completed))
-            ? TaskBrain.state.completed
-            : [];
-
-          const hideCard = function (self) {
-            self.lastRenderedSig = '';
-            slot.classList.add('hidden');
-            if (typeof slot._aynUnmount === 'function') {
-              try { slot._aynUnmount(); } catch (_) {}
-              slot._aynUnmount = null;
-            }
-            slot.innerHTML = '';
-          };
-
-          if (locked || obOpen || archiving || !this.completedPopupTaskId) {
-            hideCard(this);
-            return;
-          }
-
-          const popupId = this.completedPopupTaskId;
-          if (this.dismissedIds.has(popupId)) {
-            this.completedPopupTaskId = '';
-            hideCard(this);
-            return;
-          }
-
-          const hit = completedList.find(function (x) { return x && x.id === popupId; });
-          if (!hit) {
-            this.completedPopupTaskId = '';
-            hideCard(this);
-            return;
-          }
-
-          const vm = this.buildCompletedTaskVM(hit, now || Date.now());
-          if (!vm) {
-            hideCard(this);
-            return;
-          }
-
-          const sig = [
-            vm.id || '',
-            vm.kind || '',
-            vm.accent || '',
-            vm.badgeText || '',
-            vm.metaText || '',
-            vm.title || '',
-            vm.summaryText || '',
-            vm.cancelLabel || ''
-          ].join('||');
-
-          slot.classList.remove('hidden');
-          if (sig === this.lastRenderedSig && slot.querySelector('.stage-task-card')) {
-            return;
-          }
-
-          const isFirstMount = !slot.querySelector('.stage-task-card');
-          this.lastRenderedSig = sig;
-          AynComponentSystem.renderInto(slot, 'StageTaskCard', vm);
-          const cardEl = slot.querySelector('.stage-task-card');
-          if (cardEl && isFirstMount) {
-            cardEl.classList.add('is-entering');
-            setTimeout(function () {
-              if (cardEl) cardEl.classList.remove('is-entering');
-            }, 240);
-          }
+          if (slot) { slot.classList.add('hidden'); slot.innerHTML = ''; }
         }
       };
 
       const UI = {
+        ensureSkinSelectHasMonoOption: function (sel) {
+          if (!sel) return;
+          if (!Array.from(sel.options || []).some(function (o) { return o.value === 'mono'; })) {
+            const monoOpt = document.createElement('option');
+            monoOpt.value = 'mono';
+            monoOpt.textContent = '纯黑白排版 (Mono)';
+            sel.appendChild(monoOpt);
+          }
+        },
+
+      applySavedThemeOnBoot: function () {
+        // 1. 定义常量，大幅简化后续的判断逻辑
+        const VALID_THEMES = ['light', 'dark', 'mono'];
+        const DEFAULT_THEME = 'mono'; // 兜底默认皮肤
+
+        let savedTheme = '';
+
+        // 2. 安全地从 localStorage 获取主题
+        try {
+          if (window.localStorage) {
+            // 优先读取 v1 版本
+            const pref = window.localStorage.getItem('ayn_preferred_theme_v1');
+            if (VALID_THEMES.includes(pref)) {
+              savedTheme = pref;
+            } else {
+              // 如果 v1 没有，读取 v4 版本
+              const apRaw = window.localStorage.getItem('ayn_appearance_config_v4');
+              if (apRaw) {
+                const apObj = JSON.parse(apRaw);
+                if (apObj && VALID_THEMES.includes(apObj.theme)) {
+                  savedTheme = apObj.theme;
+                }
+              }
+            }
+          }
+        } catch (_) {
+          // 静默处理 localStorage 异常（如隐私模式）
+        }
+
+        // 3. 如果 localStorage 没有，尝试从 AppState 获取
+        if (!savedTheme) {
+          const stTheme = (typeof AppState !== 'undefined' && AppState.settings && AppState.settings.theme) || '';
+          // 注意：这里使用 includes 过滤，会自动把老用户残留的 'auto' 或其他非法值过滤掉
+          if (VALID_THEMES.includes(stTheme)) {
+            savedTheme = stTheme;
+          }
+        }
+
+        // 4. 兜底：如果都没获取到，或者获取到的是旧版的 'auto'，则使用默认主题
+        if (!savedTheme) {
+          savedTheme = DEFAULT_THEME;
+        }
+
+        // 5. 将主题应用到 DOM (此时 savedTheme 必定是合法的三种之一)
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        if (document.body) {
+          document.body.setAttribute('data-theme', savedTheme);
+        }
+
+        // 6. 同步 AppState (修复了 Store 未检查的问题)
+        if (typeof AppState !== 'undefined' && AppState.settings && AppState.settings.theme !== savedTheme) {
+          if (typeof Store !== 'undefined' && typeof Store.saveSettings === 'function') {
+            AppState.settings = Store.saveSettings({ theme: savedTheme });
+          }
+        }
+
+        // 7. 同步 AynAppearanceStore (修复了 .get() 可能返回 null 的空指针问题)
+        if (typeof AynAppearanceStore !== 'undefined' && typeof AynAppearanceStore.update === 'function') {
+          const currentStoreData = AynAppearanceStore.get();
+          if (currentStoreData && currentStoreData.theme !== savedTheme) {
+            AynAppearanceStore.update({ theme: savedTheme });
+          }
+        }
+
+        // 8. 更新 Select 下拉框
+        const sel = document.getElementById('topSkinSelect');
+        if (sel) {
+          // 确保 this 指向正确，如果是在对象方法内，建议加上类型检查
+          if (typeof this.ensureSkinSelectHasMonoOption === 'function') {
+            this.ensureSkinSelectHasMonoOption(sel);
+          }
+          // 因为 savedTheme 已经是合法的 light/dark/mono，直接赋值即可，不会出现找不到 option 的问题
+          sel.value = savedTheme; 
+        }
+      },
+
         init: function () {
+          this.applySavedThemeOnBoot();
+          syncAyuniFaviconAndSlots();
+          
           this.populateLanguageSelectors();
           this.applyDebugMode();
           this.loadVoices();
@@ -335,6 +307,9 @@
           }
           this.bindEvents();
           this.applyLanguage(getLangCode(), false);
+          if (typeof this.ensureScheduleWorkbenchTab === 'function') this.ensureScheduleWorkbenchTab();
+          if (typeof ReadingWritingStudio !== 'undefined') ReadingWritingStudio.mount();
+          setTimeout(function () { if (typeof orb !== 'undefined' && orb && orb.resize) orb.resize(); }, 60);
         },
 
         applyDebugMode: function () {
@@ -402,12 +377,16 @@
           setText('topMenuLangLabel', t('topMenuLangLabel'));
           setText('topMenuSkinLabel', t('topMenuSkinLabel'));
           const _skinSel = document.getElementById('topSkinSelect');
-          if (_skinSel && _skinSel.options.length >= 3) {
-            _skinSel.options[0].textContent = t('topSkinDark');
-            _skinSel.options[1].textContent = t('topSkinLight');
-            _skinSel.options[2].textContent = t('topSkinAuto');
-            _skinSel.value = (AppState.settings && AppState.settings.theme) || 'dark';
-          }
+          if (_skinSel) {
+      const _cur = (AppState.settings && AppState.settings.theme) || document.documentElement.getAttribute('data-theme') || 'mono';
+      const _monoRaw = (typeof t === 'function') ? t('topSkinMono') : '';
+      const _monoLabel = (_monoRaw && _monoRaw !== 'topSkinMono') ? _monoRaw : '纯黑白排版 (Mono)';
+      _skinSel.innerHTML =
+        '<option value="dark">' + this.escapeHtml(t('topSkinDark')) + '</option>' +
+        '<option value="light">' + this.escapeHtml(t('topSkinLight')) + '</option>' +
+        '<option value="mono">' + this.escapeHtml(_monoLabel) + '</option>';
+      _skinSel.value = (_cur === 'light' || _cur === 'dark' || _cur === 'mono') ? _cur : 'mono';
+    }
           setText('topMenuNetLabel', t('topMenuNetLabel'));
           if (typeof UI !== 'undefined' && UI.renderWorkModeUI) UI.renderWorkModeUI();
           setText('topCheckConnBtn', t('topCheckConnBtn'));
@@ -459,7 +438,6 @@
           setAttr('stageUploadDocBtn', 'aria-label', t('stageUploadDocLabel'));
           setAttr('textCapsuleWorkHoldBtn', 'title', t('capsuleModeBtnTitle'));
           setAttr('pdfReaderModeBtn', 'title', t('capsuleModeBtnTitle'));
-          setText('bmHintText', t('bmHint'));
           setText('srvHeaderTitle', t('srvTitle'));
           setText('srvHeaderSub', t('srvSub'));
           setAttr('pdfZoomOutBtn', 'title', t('pdfZoomOutTitle'));
@@ -536,8 +514,8 @@
           setText('closeWorkspaceBtn', t('closeWsBtn'));
 
           setAttr('vaultSearchInput', 'placeholder', t('vaultSearchPlaceholder'));
-          setText('vaultExportBtn', t('vaultExportBtn'));
-          setText('vaultImportBtn', t('vaultImportBtn'));
+          setText('vaultExportBtn', t('vaultExportAllBtn'));
+          setText('vaultImportBtn', t('vaultImportAllBtn'));
 
           setText('wsPersonaCardTitle', t('personaCardTitle'));
           setText('wsPersonaLockedTag', t('personaLockedTag'));
@@ -592,7 +570,7 @@
           setAttr('topLockNowBtn', 'title', t('lockBtnTitle'));
           const lockTitleEl = document.getElementById('lockScreenTitle');
           if (lockTitleEl) {
-            lockTitleEl.innerHTML = '<span class="brand-name" style="font-size:inherit;letter-spacing:0.14em;">AYN</span> ' + this.escapeHtml(t('lockScreenLockedSuffix'));
+            lockTitleEl.innerHTML = '<span class="ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span> ' + this.escapeHtml(t('lockScreenLockedSuffix'));
           }
           setText('lockScreenSub', t('lockScreenSub'));
           setAttr('lockUnlockInput', 'placeholder', t('lockUnlockPlaceholder'));
@@ -600,10 +578,50 @@
           setText('wsVoiceLockedTag', t('voiceLockedTag'));
           setText('wsVoiceLockedNotice', t('voiceLockedNotice'));
 
+          // 同步补充静态 HTML 元素、动态菜单、任务浮窗、上传按钮、工作台面包屑、读写工作室与外观抽屉多语言
+          setAttr('mobileProviderTaskBtn', 'title', t('mobileProviderTaskTitle'));
+          setAttr('enterSilentTextBtn', 'title', t('enterSilentTextTitle'));
+          setAttr('textSessionCapsule', 'aria-label', t('textSessionCapsuleAria'));
+          setAttr('textSessionInput', 'placeholder', t('textInputPlaceholder'));
+          setText('composerRwBtnLabel', t('composerRwBtn'));
+          setAttr('composerEnterWorkHoldBtn', 'title', t('composerRwTitle'));
+          setText('composerShiftEnterHint', t('composerShiftEnterHint'));
+          setText('vaultTopicAllOpt', t('vaultTopicAll'));
+          setText('bmTagAllOpt', t('bmAllTags'));
+          setText('summaryExportPdfBtn', t('summaryExportPdfBtn'));
+          setText('confirmTitle', t('confirmDefaultTitle'));
+          setText('globalLoadingText', t('loadingArchiveManual'));
+          setText('globalLoadingSub', t('loadingArchiveSub'));
+          setText('taskResultWinImportDocBtn', t('taskQuoteToDocsBtn'));
+          setAttr('taskResultWinImportDocBtn', 'title', t('taskQuoteToDocsBtn'));
+          setAttr('pdfReaderModal', 'aria-label', t('pdfReaderAria'));
+          setAttr('pdfZoomCluster', 'aria-label', t('pdfZoomAria'));
+          setAttr('pdfFsSelectionBubble', 'aria-label', t('pdfFsSelAria'));
+          setAttr('pdfFsReplyBubble', 'aria-label', t('pdfFsReplyAria'));
+          setAttr('pdfFsTextBar', 'aria-label', t('pdfFsBarAria'));
+          setAttr('pdfFsTextInput', 'placeholder', t('pdfFsInputPlaceholder'));
+          setAttr('imageLightboxModal', 'aria-label', t('imgLightboxAria'));
+          setText('taskTabTasksBtn', t('taskTabTasks'));
+          setText('taskTabLogBtn', t('taskTabLog'));
+          setAttr('stageUploadDocBtn', 'title', t('stageUploadDocTitle'));
+          setAttr('stageUploadDocBtn', 'aria-label', t('stageUploadDocTitle'));
+          if (typeof this.updateWorkspaceHeaderMeta === 'function') {
+            this.updateWorkspaceHeaderMeta(AppState.activeWorkspaceTab || 'vault');
+          }
+          if (typeof UnifiedStudio !== 'undefined' && typeof UnifiedStudio.refreshLanguage === 'function') {
+            UnifiedStudio.refreshLanguage();
+          }
+          if (typeof AynCustomizer !== 'undefined' && AynCustomizer._activeInstance && typeof AynCustomizer._activeInstance.refreshLanguage === 'function') {
+            AynCustomizer._activeInstance.refreshLanguage();
+          }
+
           // 重绘动态区域
+          syncAyuniFaviconAndSlots();
           this.renderStatusPills();
           this.renderStateUI();
           this.renderVaultTab();
+          if (typeof this.renderBookmarksTab === 'function') this.renderBookmarksTab();
+          if (typeof this.renderServicesTab === 'function') this.renderServicesTab();
           this.renderVoiceAndPersonaTab();
           this.renderProfileCard();
           this.renderModelTab();
@@ -873,9 +891,7 @@
               ev.stopPropagation();
               const src = img.getAttribute('data-bubble-preview-img') || img.getAttribute('src') || '';
               const alt = img.getAttribute('data-bubble-preview-alt') || img.getAttribute('alt') || '';
-              if (src && typeof TransientImageStore !== 'undefined' && TransientImageStore.openLightbox) {
-                TransientImageStore.openLightbox(src, alt);
-              }
+              /* click-to-zoom disabled */
             });
             img.addEventListener('error', function () {
               const card = img.closest('.chat-media-card');
@@ -1118,7 +1134,7 @@
               '<div class="persona-bubble-body md-content selectable"></div>';
             const bodyEl = el.querySelector('.persona-bubble-body');
             if (bodyEl) {
-              bodyEl.innerHTML = (typeof UI !== 'undefined' && UI.renderMarkdown) ? UI.renderMarkdown(clean) : clean;
+              bodyEl.innerHTML = (opts && opts.rawHtml) ? clean : ((typeof UI !== 'undefined' && UI.renderMarkdown) ? UI.renderMarkdown(clean) : clean);
               if (typeof UI !== 'undefined' && UI.bindBubbleMediaEvents) UI.bindBubbleMediaEvents(bodyEl);
               bodyEl.scrollTop = 0;
             }
@@ -1164,21 +1180,56 @@
               });
             }
             el.classList.add('show');
+          requestAnimationFrame(function () {
+            try {
+              const hdr = document.querySelector('.top-bar, header');
+              const safeTop = (hdr ? Math.round(hdr.getBoundingClientRect().bottom) : 60) + 12;
+              const rect = el.getBoundingClientRect();
+              if (rect.height > 0 && rect.top < safeTop) {
+                const delta = safeTop - rect.top;
+                const curTop = parseFloat(window.getComputedStyle(el).top);
+                if (!Number.isNaN(curTop)) {
+                  el.style.bottom = 'auto';
+                  el.style.top = Math.round(curTop + delta) + 'px';
+                }
+              }
+            } catch (_) {}
+          });
             // 文字模式回复常驻显示，不设自动隐藏，确保长文能完整阅读完
             return;
           }
 
           el.classList.remove('is-text-reply');
+          el.style.top = '';
+          el.style.bottom = '';
           el.textContent = clean;
           el.style.maxWidth = clean.length > 36 ? 'min(320px, calc(50vw - 12px))' : '';
           el.style.whiteSpace = clean.length > 36 ? 'pre-line' : '';
           el.onclick = function () {
             el.classList.remove('show');
-            if (AppState.turns && AppState.turns.length >= 2 && typeof UI !== 'undefined' && UI.openSessionSummaryModal) {
+            const hasRealDialog = (typeof Conversation !== 'undefined' && Conversation.hasUserConversation)
+              ? Conversation.hasUserConversation(AppState.turns)
+              : (AppState.turns && AppState.turns.length >= 2);
+            if (hasRealDialog && typeof UI !== 'undefined' && UI.openSessionSummaryModal) {
               UI.openSessionSummaryModal();
             }
           };
           el.classList.add('show');
+          requestAnimationFrame(function () {
+            try {
+              const hdr = document.querySelector('.top-bar, header');
+              const safeTop = (hdr ? Math.round(hdr.getBoundingClientRect().bottom) : 60) + 12;
+              const rect = el.getBoundingClientRect();
+              if (rect.height > 0 && rect.top < safeTop) {
+                const delta = safeTop - rect.top;
+                const curTop = parseFloat(window.getComputedStyle(el).top);
+                if (!Number.isNaN(curTop)) {
+                  el.style.bottom = 'auto';
+                  el.style.top = Math.round(curTop + delta) + 'px';
+                }
+              }
+            } catch (_) {}
+          });
           const ttl = ttlMs || Math.max(9000, clean.length * 260);
           this._captionTimer = setTimeout(function () { el.classList.remove('show'); }, ttl);
         },
@@ -1333,7 +1384,9 @@
               : t('workModeExitedToast');
             // toast suppressed for cleaner UX
             Logger.info('work', '已退出工作模式', { endConversationFlow: endFlow });
-            const hasDialog = Array.isArray(AppState.turns) && AppState.turns.length >= 2;
+            const hasDialog = (typeof Conversation !== 'undefined' && Conversation.hasUserConversation)
+              ? Conversation.hasUserConversation(AppState.turns)
+              : (Array.isArray(AppState.turns) && AppState.turns.length >= 2);
             if (hasDialog) {
               this.renderWorkModeUI();
               this.renderStateUI();
@@ -1351,17 +1404,18 @@
         updateChatHistoryBadge: function () {
           const badge = document.getElementById('chatHistoryCountBadge');
           const btn = document.getElementById('openChatHistoryBtn');
-          const count = Array.isArray(AppState.turns) ? AppState.turns.length : 0;
+          const turns = Array.isArray(AppState.turns) ? AppState.turns : [];
+          const userCount = turns.filter(function (x) { return x && x.role === 'user'; }).length;
           if (badge) {
-            if (count > 0) {
-              badge.textContent = String(Math.max(1, Math.floor(count / 2) || count));
+            if (userCount > 0) {
+              badge.textContent = String(userCount);
               badge.classList.remove('hidden');
             } else {
               badge.classList.add('hidden');
             }
           }
           if (btn) {
-            btn.classList.toggle('has-unread', count > 0);
+            btn.classList.toggle('has-unread', userCount > 0);
           }
         },
 
@@ -1391,8 +1445,9 @@
             stageUploadBtn.style.top = '';
             stageUploadBtn.style.transform = '';
             if (isTextModeNow && capsuleEl) {
-              if (stageUploadBtn.parentElement !== capsuleEl || capsuleEl.firstElementChild !== stageUploadBtn) {
-                capsuleEl.insertBefore(stageUploadBtn, capsuleEl.firstElementChild);
+              const targetSlot = capsuleEl.querySelector('.composer-actions-left') || capsuleEl;
+              if (stageUploadBtn.parentElement !== targetSlot) {
+                targetSlot.appendChild(stageUploadBtn);
               }
             } else if (isVoiceModeNow && voiceWrapEl && voiceMainBtnEl) {
               if (stageUploadBtn.parentElement !== voiceWrapEl || stageUploadBtn.previousElementSibling !== voiceMainBtnEl) {
@@ -1411,6 +1466,15 @@
         },
 
         renderStateUI: function () {
+          if (document.body && typeof AppState !== 'undefined') {
+            const inVoice = !!(AppState.settings && AppState.settings.alwaysListen) || AppState.sessionInputMode === 'voice';
+            const inText = !!AppState.textMode || AppState.sessionInputMode === 'text';
+            const isLive = inVoice || inText || (Array.isArray(AppState.turns) && AppState.turns.length > 0 && AppState.sessionInputMode !== 'none');
+            document.body.classList.toggle('is-session-live', isLive);
+            document.body.classList.toggle('is-session-voice', inVoice);
+            document.body.classList.toggle('is-session-text', inText && !inVoice);
+            document.body.dataset.convState = String(AppState.convState || 'idle');
+          }
           const dot = document.getElementById('stateDot');
           const label = document.getElementById('stateLabel');
           const masterBtn = document.getElementById('masterListenBtn');
@@ -1449,8 +1513,9 @@
             uploadBtnEl.style.top = '';
             uploadBtnEl.style.transform = '';
             if (isTextLocked && capsuleEl) {
-              if (uploadBtnEl.parentElement !== capsuleEl || capsuleEl.firstElementChild !== uploadBtnEl) {
-                capsuleEl.insertBefore(uploadBtnEl, capsuleEl.firstElementChild);
+              const targetSlot = capsuleEl.querySelector('.composer-actions-left') || capsuleEl;
+              if (uploadBtnEl.parentElement !== targetSlot) {
+                targetSlot.appendChild(uploadBtnEl);
               }
             } else if (isVoiceLocked && voiceWrap && voiceMainBtn) {
               if (uploadBtnEl.parentElement !== voiceWrap || uploadBtnEl.previousElementSibling !== voiceMainBtn) {
@@ -1585,7 +1650,9 @@ if (!hasKey) {
           const countdownEl = document.getElementById('autoArchiveCountdown');
           if (!wrap) return;
 
-          const hasTurns = AppState.turns.length >= 2;
+          const hasTurns = (typeof Conversation !== 'undefined' && Conversation.hasUserConversation)
+            ? Conversation.hasUserConversation(AppState.turns)
+            : (AppState.turns.length >= 2);
           const isIdle = AppState.convState === 'idle';
           if (!hasTurns || !isIdle || !AppState.lastTurnAt) {
             wrap.classList.add('hidden');
@@ -1834,7 +1901,7 @@ if (!hasKey) {
             const modelVal = document.getElementById('obModelInput').value.trim() || meta.defaultModel;
             const urlVal = document.getElementById('obBaseUrlInput').value.trim();
             const msgEl = document.getElementById('obTestConnMsg');
-            if (!keyVal) {
+            if (!keyVal && !(meta && meta.noKeyRequired)) {
               msgEl.style.color = 'var(--text-amber)';
               msgEl.textContent = t('msgEnterApiKey');
               return;
@@ -1896,13 +1963,41 @@ if (!hasKey) {
           document.getElementById('workspaceModal').classList.add('hidden');
         },
 
+        syncWorkspaceHeaderMeta: function (tab) {
+          const wsHeader = document.querySelector('#workspaceModal .ws-header');
+          if (!wsHeader) return;
+          let metaBox = document.getElementById('wsHeaderContextMeta');
+          if (!metaBox) {
+            metaBox = document.createElement('div');
+            metaBox.id = 'wsHeaderContextMeta';
+            metaBox.className = 'ws-header-context-meta';
+            const left = wsHeader.querySelector('.ws-header-left') || wsHeader.firstElementChild;
+            if (left) left.appendChild(metaBox);
+          }
+          const map = {
+            vault: { title: t('wsMetaVaultTitle'), sub: t('wsMetaVaultSub') },
+            skills: { title: t('wsMetaSkillsTitle'), sub: t('wsMetaSkillsSub') },
+            bookmarks: { title: t('wsMetaBookmarksTitle'), sub: t('wsMetaBookmarksSub') },
+            services: { title: t('wsMetaServicesTitle'), sub: t('wsMetaServicesSub') },
+            voice: { title: t('wsMetaVoiceTitle'), sub: t('wsMetaVoiceSub') },
+            model: { title: t('wsMetaModelTitle'), sub: t('wsMetaModelSub') },
+            logs: { title: t('wsMetaLogsTitle'), sub: t('wsMetaLogsSub') }
+          };
+          const info = map[tab] || map.vault;
+          metaBox.innerHTML =
+            '<span class="ws-header-divider">/</span>' +
+            '<span class="ws-header-section-title">' + this.escapeHtml(info.title) + '</span>' +
+            '<span class="ws-header-section-sub">' + this.escapeHtml(info.sub) + '</span>';
+        },
+
         switchWorkspaceTab: function (tabName) {
           const tab = (tabName === 'logs' && !DEBUG_MODE) ? 'vault' : tabName;
           AppState.activeWorkspaceTab = tab;
+          this.syncWorkspaceHeaderMeta(tab);
           document.querySelectorAll('.ws-tab').forEach(function (btn) {
             btn.classList.toggle('is-active', btn.dataset.tab === tab);
           });
-          ['vault', 'skills', 'bookmarks', 'services', 'voice', 'model', 'logs'].forEach(function (id) {
+          ['vault', 'schedule', 'skills', 'bookmarks', 'services', 'voice', 'model', 'logs'].forEach(function (id) {
             const sec = document.getElementById('tab-' + id);
             if (sec) {
               sec.classList.toggle('hidden', id !== tab);
@@ -1910,6 +2005,7 @@ if (!hasKey) {
             }
           });
           if (tab === 'vault') this.renderVaultTab();
+          if (tab === 'schedule' && typeof this.renderScheduleTab === 'function') this.renderScheduleTab();
           if (tab === 'skills') this.renderSkillsTab();
           if (tab === 'bookmarks') this.renderBookmarksTab();
           if (tab === 'services') this.renderServicesTab();
@@ -1956,7 +2052,7 @@ if (!hasKey) {
           });
 
           if (!filtered.length) {
-            listEl.innerHTML = '<div class="glass-soft" style="border-radius:14px;padding:18px;text-align:center;font-size:12.5px;color:var(--text-secondary);">' + this.escapeHtml(t('bmEmpty')) + '</div>';
+            listEl.innerHTML = '<div class="glass-soft" style="border-radius:14px;padding:18px;text-align:center;font-size:12.5px;color:var(--text-secondary);">' + this.escapeHtml(t('bmEmptyShort')) + '</div>';
             return;
           }
 
@@ -1976,7 +2072,7 @@ if (!hasKey) {
                   '</div>' +
                 '</div>' +
                 '<div style="font-size:11.5px;color:var(--text-sky);word-break:break-all;font-family:var(--font-mono);">' + self.escapeHtml(b.url) + '</div>' +
-                (b.note ? ('<div style="font-size:12px;color:var(--text-secondary);">' + self.escapeHtml(b.note) + '</div>') : '') +
+                (b.note ? ('<div class="bm-note-multiline" style="font-size:12.5px;line-height:1.6;color:var(--text-secondary);white-space:pre-wrap;word-break:break-word;">' + self.escapeHtml(b.note) + '</div>') : '') +
               '</div>'
             );
           }).join('');
@@ -1988,10 +2084,140 @@ if (!hasKey) {
               self.toast(t('bmDeletedToast'), 'info');
             });
           });
+
+          const batchBtn = document.getElementById('bmBatchImportBtn');
+          if (batchBtn && !batchBtn.dataset.aynBound) {
+            batchBtn.dataset.aynBound = '1';
+            batchBtn.addEventListener('click', async function () {
+              const box = document.getElementById('bmBatchUrlsInput');
+              const raw = String(box ? box.value : '').trim();
+              if (!raw) {
+                self.toast('请先输入至少一个网页链接', 'warn');
+                return;
+              }
+              batchBtn.disabled = true;
+              const prevTxt = batchBtn.textContent;
+              batchBtn.textContent = '整理导入中…';
+              try {
+                const count = await self.importBookmarksFromText(raw);
+                if (count > 0) {
+                  if (box) box.value = '';
+                  self.renderBookmarksTab();
+                  self.toast('已成功导入 ' + count + ' 条书签并自动整理标签', 'success');
+                } else {
+                  self.toast('未识别到有效网页链接（需包含 http:// 或 https://）', 'warn');
+                }
+              } finally {
+                batchBtn.disabled = false;
+                batchBtn.textContent = prevTxt;
+              }
+            });
+          }
+        },
+
+        inferBookmarkTagLocally: function (urlStr, titleStr, snippetStr) {
+          const blob = (String(urlStr || '') + ' ' + String(titleStr || '') + ' ' + String(snippetStr || '')).toLowerCase();
+          if (/github|gitlab|stackoverflow|npm|pypi|docs\.|developer|api|sdk|rust|python|javascript|typescript|linux/.test(blob)) return '技术开发';
+          if (/openai|anthropic|deepseek|huggingface|arxiv|llm|agent|ai|model|machine learning|人工智能|大模型/.test(blob)) return 'AI 前沿';
+          if (/figma|dribbble|behance|apple\.com\/design|awwwards|ui|ux|design|设计|视觉/.test(blob)) return '设计灵感';
+          if (/bloomberg|reuters|wsj|ft\.com|finance|market|stock|crypto|经济|财经|投资/.test(blob)) return '财经资讯';
+          if (/youtube|bilibili|vimeo|podcast|spotify|netflix|视频|播客/.test(blob)) return '影音媒体';
+          if (/news|bbc|cnn|nytimes|techcrunch|theverge|36kr|sspai|hacker news|新闻|资讯|博客/.test(blob)) return '资讯阅读';
+          return '综合精选';
+        },
+
+        importBookmarksFromText: async function (rawText) {
+          if (typeof BookmarkStore === 'undefined') return 0;
+          const lines = String(rawText || '').split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean);
+          const entries = [];
+          lines.forEach(function (line) {
+            const urls = line.match(/https?:\/\/[^\s"'<>，。；、）\]]+/gi) || [];
+            if (!urls.length) return;
+            const tagMatch = line.match(/(?:#|标签[:：]\s*)([^\s#，。；、]+)/);
+            const explicitTag = tagMatch ? tagMatch[1].trim() : '';
+            const leftover = line
+              .replace(/https?:\/\/[^\s"'<>，。；、）\]]+/gi, '')
+              .replace(/(?:#|标签[:：]\s*)([^\s#，。；、]+)/g, '')
+              .replace(/^(?:帮我|请)?(?:把)?(?:这个|这些|以下)?(?:链接|网址|网页)?(?:加入|添加到)?书签[:：]?\s*/g, '')
+              .trim();
+            urls.forEach(function (u) {
+              entries.push({ url: u, explicitTag: explicitTag, hint: leftover });
+            });
+          });
+
+          if (!entries.length) return 0;
+
+          let added = 0;
+          for (let i = 0; i < entries.length; i++) {
+            const item = entries[i];
+            let host = '';
+            try { host = new URL(item.url).hostname.replace(/^www\./, ''); } catch (_) { host = item.url; }
+            let title = item.hint || host;
+            let snippet = '';
+            let finalTag = item.explicitTag;
+
+            try {
+              const ctrl = new AbortController();
+              const timer = setTimeout(function () { ctrl.abort(); }, 3500);
+              const resp = await fetch(item.url, { signal: ctrl.signal });
+              clearTimeout(timer);
+              if (resp && resp.ok) {
+                const pageHtml = await resp.text();
+                const tMatch = pageHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+                if (tMatch && tMatch[1]) {
+                  const cleanT = tMatch[1].replace(/\s+/g, ' ').trim();
+                  if (cleanT && !item.hint) title = cleanT.slice(0, 80);
+                }
+                const dMatch = pageHtml.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i)
+                  || pageHtml.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']description["']/i);
+                if (dMatch && dMatch[1]) {
+                  snippet = dMatch[1].replace(/\s+/g, ' ').trim().slice(0, 160);
+                }
+              }
+            } catch (_) {}
+
+            if (!finalTag) {
+              if (typeof Store !== 'undefined' && Store.hasActiveApiKey && Store.hasActiveApiKey() && typeof LLM !== 'undefined' && LLM.call) {
+                try {
+                  const active = Store.getActiveProviderConfig();
+                  const tagReply = await LLM.call({
+                    providerId: active.providerId,
+                    config: active.config,
+                    tier: 'fast',
+                    system: 'Classify the webpage into ONE concise Chinese category tag (2-4 Chinese characters, e.g., AI前沿, 技术开发, 设计灵感, 财经资讯, 资讯阅读, 效率工具, 学习资料). Output ONLY the tag text, no punctuation.',
+                    messages: [{ role: 'user', content: 'URL: ' + item.url + '\nTitle: ' + title + '\nSummary: ' + snippet }],
+                    json: false,
+                    timeoutMs: 8000
+                  });
+                  const cleaned = String(tagReply || '').replace(/[#"'。，、\s]/g, '').slice(0, 8);
+                  if (cleaned) finalTag = cleaned;
+                } catch (_) {}
+              }
+              if (!finalTag) {
+                finalTag = this.inferBookmarkTagLocally(item.url, title, snippet);
+              }
+            }
+
+            if (typeof BookmarkStore.add === 'function') {
+              BookmarkStore.add({
+                title: title || host,
+                url: item.url,
+                tag: finalTag,
+                note: snippet || (item.hint && item.hint !== title ? item.hint : '')
+              });
+              added++;
+            }
+          }
+          return added;
         },
 
                 renderSkillsTab: function () {
           const self = this;
+          const _newSkillBtn = document.getElementById('skillNewBtn');
+          if (_newSkillBtn) _newSkillBtn.classList.add('hidden');
+          const _impSkillBtn = document.getElementById('skillImportBtn');
+          if (_impSkillBtn) _impSkillBtn.classList.add('hidden');
+          self.creatingNewSkill = false;
           const listEl = document.getElementById('skillList');
           const searchEl = document.getElementById('skillSearchInput');
           if (!listEl || typeof SkillStore === 'undefined') return;
@@ -2086,14 +2312,15 @@ if (!hasKey) {
             return;
           }
 
-          const isNew = !!this.creatingNewSkill;
           editorEl.innerHTML =
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-            '<div style="font-size:14px;font-weight:700;color:var(--text-primary);">' + (isNew ? self.escapeHtml(t('skillCreateTitle')) : self.escapeHtml(t('skillEditTitle', { name: current.name }))) + '</div>' +
             '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-            (isNew ? '' : '<button type="button" id="skillExportMdBtn" class="btn-ghost" style="padding:5px 11px;font-size:11.5px;">' + self.escapeHtml(t('skillExportMdBtn')) + '</button>') +
-            (isNew ? '' : '<button type="button" id="skillDeleteBtn" class="btn-ghost btn-danger-outline" style="padding:5px 11px;font-size:11.5px;">' + self.escapeHtml(t('bmDeleteBtn')) + '</button>') +
-            '<button type="button" id="skillSaveBtn" class="btn-primary" style="padding:6px 15px;font-size:12px;">' + self.escapeHtml(t('skillSaveBtn')) + '</button>' +
+            '<span style="font-size:14.5px;font-weight:700;color:var(--text-primary);">' + self.escapeHtml(current.name) + '</span>' +
+            '<span class="skill-id-pill">系统内置技能</span>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+            '<button type="button" id="skillExportMdBtn" class="btn-ghost" style="padding:5px 11px;font-size:12px;">' + self.escapeHtml(t('skillExportMdBtn')) + '</button>' +
+            '<button type="button" id="skillSaveBtn" class="btn-primary" style="padding:6px 15px;font-size:12.5px;">保存配置</button>' +
             '</div>' +
             '</div>' +
             '<div class="dual-field-row">' +
@@ -2103,7 +2330,7 @@ if (!hasKey) {
             '</div>' +
             '<div style="display:flex;flex-direction:column;gap:5px;">' +
             '<label for="skillIdInput" style="font-size:11.5px;color:var(--text-secondary);">' + self.escapeHtml(t('skillIdLabel')) + '</label>' +
-            '<input id="skillIdInput" type="text" class="field-input" placeholder="' + self.escapeHtml(t('skillIdPlaceholder')) + '" value="' + self.escapeHtml(current.id) + '" spellcheck="false" />' +
+            '<input id="skillIdInput" type="text" class="field-input" readonly value="' + self.escapeHtml(current.id) + '" spellcheck="false" />' +
             '</div>' +
             '</div>' +
             '<div style="display:flex;flex-direction:column;gap:5px;">' +
@@ -2585,7 +2812,7 @@ if (!hasKey) {
           const activeId = AppState.settings.activeProvider || 'gemini';
           const tabsEl = document.getElementById('msProviderTabs');
           tabsEl.innerHTML = Object.values(PROVIDERS_META).map(function (m) {
-            const hasK = !!((AppState.providers[m.id] && AppState.providers[m.id].apiKey) || '').trim();
+            const hasK = !!(m.noKeyRequired || ((AppState.providers[m.id] && AppState.providers[m.id].apiKey) || '').trim());
             return (
               '<button type="button" class="ms-provider-btn ' + (m.id === activeId ? 'is-active' : '') + '" data-provider-id="' + m.id + '">' +
               '<span class="dot ' + (hasK ? 'dot-mint' : 'dot-muted') + '" style="width:6px;height:6px;"></span>' +
@@ -2618,7 +2845,49 @@ if (!hasKey) {
           pTitleEl.style.alignItems = 'center';
           pTitleEl.style.gap = '8px';
           pTitleEl.innerHTML = '<span class="provider-logo-icon">' + getProviderLogoSvg(activeId, 18) + '</span><span>' + this.escapeHtml(activeId === 'qwen' ? t('qwenName') : meta.name) + '</span>';
-          document.getElementById('msProviderDesc').textContent = pInfo.desc;
+          const descEl = document.getElementById('msProviderDesc');
+          if (descEl) {
+            descEl.textContent = pInfo.desc;
+            const oldFetchBtn = document.getElementById('msOllamaFetchModelsBtn');
+            if (oldFetchBtn) oldFetchBtn.remove();
+            if (activeId === 'ollama' && typeof LLM !== 'undefined' && LLM.fetchOllamaModels) {
+              const fBtn = document.createElement('button');
+              fBtn.id = 'msOllamaFetchModelsBtn';
+              fBtn.type = 'button';
+              fBtn.className = 'btn-ghost';
+              fBtn.style.cssText = 'margin-left:10px;min-height:24px;padding:2px 10px;font-size:11.5px;vertical-align:middle;';
+              fBtn.textContent = t('ollamaFetchBtn');
+              fBtn.addEventListener('click', async function () {
+                const origTxt = fBtn.textContent;
+                fBtn.disabled = true;
+                fBtn.textContent = t('ollamaFetching');
+                try {
+                  const baseEl = document.getElementById('msBaseUrlInput');
+                  const keyEl = document.getElementById('msApiKeyInput');
+                  const models = await LLM.fetchOllamaModels(
+                    (baseEl && baseEl.value.trim()) || meta.defaultBaseUrl,
+                    (keyEl && keyEl.value.trim()) || ''
+                  );
+                  if (!models.length) {
+                    self.toast(t('ollamaEmptyToast'), 'warn');
+                  } else {
+                    const merged = Array.from(new Set(models.concat(meta.presets || []))).slice(0, 12);
+                    PROVIDERS_META.ollama.presets = merged;
+                    PROVIDERS_META.ollama.fastPresets = merged.slice(0, 6);
+                    PROVIDERS_META.ollama.slowPresets = merged.slice(0, 6);
+                    self.renderModelTab();
+                    self.toast(t('ollamaLoadedToast', { n: models.length }), 'success');
+                  }
+                } catch (err) {
+                  self.toast(t('ollamaErrorToast', { err: (err && err.message ? err.message : String(err)) }), 'error');
+                } finally {
+                  fBtn.disabled = false;
+                  fBtn.textContent = origTxt;
+                }
+              });
+              descEl.appendChild(fBtn);
+            }
+          }
 
           const chip = document.getElementById('msProviderStatusChip');
           const hasKey = !!(cfg.apiKey && cfg.apiKey.trim());
@@ -2854,27 +3123,26 @@ if (!hasKey) {
           document.getElementById('wsLangSelect').addEventListener('change', onLanguageChange);
 
           const skinSelectEl = document.getElementById('topSkinSelect');
-          if (skinSelectEl) {
-            skinSelectEl.value = (AppState.settings && AppState.settings.theme) || 'dark';
-            skinSelectEl.addEventListener('change', function (e) {
-              const val = (e.target.value === 'light' || e.target.value === 'auto') ? e.target.value : 'dark';
-              AppState.settings = Store.saveSettings({ theme: val });
-              applyThemeSkin(val);
-            });
-          }
-          if (typeof window !== 'undefined' && window.matchMedia) {
-            const _sysThemeMq = window.matchMedia('(prefers-color-scheme: dark)');
-            const _onSysThemeChange = function () {
-              if (AppState.settings && AppState.settings.theme === 'auto') {
-                applyThemeSkin('auto');
-              }
-            };
-            if (typeof _sysThemeMq.addEventListener === 'function') {
-              _sysThemeMq.addEventListener('change', _onSysThemeChange);
-            } else if (typeof _sysThemeMq.addListener === 'function') {
-              _sysThemeMq.addListener(_onSysThemeChange);
-            }
-          }
+ if (skinSelectEl) {
+   this.ensureSkinSelectHasMonoOption(skinSelectEl);
+   const _bootTheme = (AppState.settings && AppState.settings.theme) || document.documentElement.getAttribute('data-theme') || 'mono';
+   skinSelectEl.value = (_bootTheme === 'light' || _bootTheme === 'dark' || _bootTheme === 'mono') ? _bootTheme : 'mono';
+   skinSelectEl.addEventListener('change', function (e) {
+     const v = e.target.value;
+     const val = (v === 'light' || v === 'dark' || v === 'mono') ? v : 'mono';
+     try { if (window.localStorage) window.localStorage.setItem('ayn_preferred_theme_v1', val); } catch (_) { }
+     AppState.settings = Store.saveSettings({ theme: val });
+     document.documentElement.setAttribute('data-theme', val);
+     if (document.body) document.body.setAttribute('data-theme', val);
+     if (typeof AynAppearanceStore !== 'undefined' && AynAppearanceStore.update) {
+       AynAppearanceStore.update({ theme: val });
+     }
+     if (typeof syncAyuniFaviconAndSlots === 'function') {
+       try { syncAyuniFaviconAndSlots(); } catch (_) { }
+     }
+   });
+ }
+          /* [theme-fix] 已移除 auto 系统主题监听（auto 模式已废弃） */
 
           document.getElementById('welcomeStartBtn').addEventListener('click', function () { self.openOnboarding(true); });
           const unlockForm = document.getElementById('lockUnlockForm');
@@ -3090,8 +3358,10 @@ if (!hasKey) {
           }
 
           if (providerTaskBtn && taskBackdrop) {
-            providerTaskBtn.addEventListener('click', function () {
-              TaskBrain.openDrawer();
+            providerTaskBtn.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              if (typeof TaskBrain !== 'undefined' && TaskBrain.togglePopover) TaskBrain.togglePopover(providerTaskBtn);
+              else TaskBrain.openDrawer();
             });
           }
           if (closeTaskBtn && taskBackdrop) {
@@ -3220,76 +3490,7 @@ const moreBtn = document.getElementById('topMoreBtn');
           }
                               const voiceMainBtnEl = document.getElementById('voiceSessionMainBtn');
           if (voiceMainBtnEl) {
-            const VM_LONG_MS = 2000;
-            let vmTimer = 0;
-            let vmRaf = 0;
-            let vmStart = 0;
-            let vmTriggered = false;
-            let vmSweepTimer = 0;
-
-            const setVmProg = function (v) {
-              voiceMainBtnEl.style.setProperty('--lp-progress', Math.max(0, Math.min(1, Number(v) || 0)).toFixed(3));
-            };
-            const playVmSweep = function () {
-              setVmProg(1);
-              let sw = voiceMainBtnEl.querySelector('.work-sweep-layer');
-              if (!sw) {
-                sw = document.createElement('span');
-                sw.className = 'work-sweep-layer';
-                voiceMainBtnEl.appendChild(sw);
-              }
-              voiceMainBtnEl.classList.remove('is-work-applied');
-              void voiceMainBtnEl.offsetWidth;
-              voiceMainBtnEl.classList.add('is-work-applied');
-              if (vmSweepTimer) clearTimeout(vmSweepTimer);
-              vmSweepTimer = setTimeout(function () {
-                vmSweepTimer = 0;
-                voiceMainBtnEl.classList.remove('is-work-applied');
-                setVmProg(0);
-              }, 680);
-            };
-            const tickVm = function () {
-              if (!vmStart) return;
-              const r = (performance.now() - vmStart) / VM_LONG_MS;
-              setVmProg(r);
-              if (r < 1 && vmTimer) vmRaf = requestAnimationFrame(tickVm);
-            };
-            const clearVm = function (done) {
-              if (vmTimer) { clearTimeout(vmTimer); vmTimer = 0; }
-              if (vmRaf) { cancelAnimationFrame(vmRaf); vmRaf = 0; }
-              vmStart = 0;
-              voiceMainBtnEl.classList.remove('is-holding');
-              if (!done) setVmProg(0);
-            };
-
-            voiceMainBtnEl.addEventListener('pointerdown', function () {
-              if (AppState.workMode) return;
-              vmTriggered = false;
-              clearVm(false);
-              vmStart = performance.now();
-              voiceMainBtnEl.classList.add('is-holding');
-              setVmProg(0.02);
-              vmRaf = requestAnimationFrame(tickVm);
-              vmTimer = setTimeout(function () {
-                vmTriggered = true;
-                vmTimer = 0;
-                clearVm(true);
-                if (typeof UI !== 'undefined' && UI.setWorkMode) {
-                  UI.setWorkMode(!AppState.workMode, { endConversationFlow: false });
-                }
-                playVmSweep();
-              }, VM_LONG_MS);
-            });
-            voiceMainBtnEl.addEventListener('pointerup', function () { clearVm(false); });
-            voiceMainBtnEl.addEventListener('pointerleave', function () { clearVm(false); });
-            voiceMainBtnEl.addEventListener('pointercancel', function () { clearVm(false); });
-            voiceMainBtnEl.addEventListener('click', function (e) {
-              if (vmTriggered) {
-                e.preventDefault();
-                e.stopPropagation();
-                vmTriggered = false;
-                return;
-              }
+            voiceMainBtnEl.addEventListener('click', function () {
               AppState.sessionInputMode = 'voice';
               AppState.textMode = false;
               if (AppState.settings.alwaysListen) {
@@ -3297,14 +3498,8 @@ const moreBtn = document.getElementById('topMoreBtn');
                 if (typeof stt !== 'undefined' && stt && stt.stop) stt.stop();
                 if (typeof meter !== 'undefined' && meter && meter.stop) meter.stop();
                 if (typeof tts !== 'undefined' && tts && tts.cancel) tts.cancel();
-                if (typeof orb !== 'undefined' && orb) {
-                  orb.setMuted(true);
-                  orb.setState('idle');
-                }
-                if (typeof pdfReaderOrb !== 'undefined' && pdfReaderOrb) {
-                  pdfReaderOrb.setMuted(true);
-                  pdfReaderOrb.setState('idle');
-                }
+                if (typeof orb !== 'undefined' && orb) { orb.setMuted(true); orb.setState('idle'); }
+                if (typeof pdfReaderOrb !== 'undefined' && pdfReaderOrb) { pdfReaderOrb.setMuted(true); pdfReaderOrb.setState('idle'); }
                 if (typeof Conversation !== 'undefined' && typeof Conversation.applyAlwaysListen === 'function') {
                   Conversation.applyAlwaysListen(false, false);
                 } else if (typeof UI !== 'undefined' && UI.renderStateUI) {
@@ -3326,9 +3521,60 @@ const moreBtn = document.getElementById('topMoreBtn');
           }
 
           const textSessCapsule = document.getElementById('textSessionCapsule');
-          const textSessInput = document.getElementById('textSessionInput');
+          let textSessInput = document.getElementById('textSessionInput');
+          if (textSessInput && textSessInput.tagName === 'INPUT') {
+            const ta = document.createElement('textarea');
+            ta.id = textSessInput.id;
+            ta.className = (textSessInput.className || 'text-session-input') + ' text-session-textarea';
+            ta.rows = 2;
+            ta.placeholder = textSessInput.placeholder || '输入想法、待办或定时任务… (Enter 发送，Shift + Enter 换行)';
+            ta.value = textSessInput.value || '';
+            ta.disabled = !!textSessInput.disabled;
+            if (textSessInput.getAttribute('aria-label')) ta.setAttribute('aria-label', textSessInput.getAttribute('aria-label'));
+            textSessInput.parentNode.replaceChild(ta, textSessInput);
+            textSessInput = ta;
+          }
+          const autoResizeTextSessionInput = function () {
+            if (!textSessInput || textSessInput.tagName !== 'TEXTAREA') return;
+            textSessInput.style.height = 'auto';
+            textSessInput.style.height = Math.min(200, Math.max(52, textSessInput.scrollHeight)) + 'px';
+          };
           const textSessSend = document.getElementById('textSessionSendBtn');
           const textWorkHoldBtn = document.getElementById('textCapsuleWorkHoldBtn');
+
+          // Upgrade #textSessionCapsule into a spacious 2-row composer card
+          if (textSessCapsule && textSessInput && !textSessCapsule.querySelector('.composer-bottom-bar')) {
+            const workWrap = textWorkHoldBtn ? (textWorkHoldBtn.closest('.text-capsule-work-wrap') || textWorkHoldBtn) : null;
+            const bottomBar = document.createElement('div');
+            bottomBar.className = 'composer-bottom-bar';
+            const leftGrp = document.createElement('div');
+            leftGrp.className = 'composer-actions-left';
+            const rightGrp = document.createElement('div');
+            rightGrp.className = 'composer-actions-right';
+
+            if (workWrap) leftGrp.appendChild(workWrap);
+            const enterWorkBtn = document.createElement('button');
+            enterWorkBtn.type = 'button';
+            enterWorkBtn.id = 'composerEnterWorkHoldBtn';
+            enterWorkBtn.className = 'text-capsule-work-hold-btn composer-work-trigger-btn';
+            enterWorkBtn.title = t('composerRwTitle');
+            enterWorkBtn.innerHTML =
+              '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>' +
+              '<span id="composerRwBtnLabel">' + this.escapeHtml(t('composerRwBtn')) + '</span>';
+            leftGrp.appendChild(enterWorkBtn);
+
+            const shortcutTip = document.createElement('span');
+            shortcutTip.id = 'composerShiftEnterHint';
+            shortcutTip.className = 'composer-shortcut-hint';
+            shortcutTip.textContent = t('composerShiftEnterHint');
+            rightGrp.appendChild(shortcutTip);
+            if (textSessSend) rightGrp.appendChild(textSessSend);
+
+            bottomBar.appendChild(leftGrp);
+            bottomBar.appendChild(rightGrp);
+            textSessCapsule.appendChild(textSessInput);
+            textSessCapsule.appendChild(bottomBar);
+          }
           const textModeMenu = document.getElementById('textCapsuleModeMenu');
           const textModeIconEl = document.getElementById('textCapsuleModeIcon');
           const textWorkLabelEl = document.getElementById('textCapsuleWorkLabel');
@@ -3379,7 +3625,17 @@ const moreBtn = document.getElementById('topMoreBtn');
             AppState.textMode = true;
             AppState.forcedNextInputIntent = shouldForceTask ? 'task' : '';
             textSessInput.value = '';
+            autoResizeTextSessionInput();
             closeCapsuleModeMenu();
+            if (/书签/.test(q) && /https?:\/\//i.test(q) && typeof UI !== 'undefined' && typeof UI.importBookmarksFromText === 'function') {
+              UI.importBookmarksFromText(q).then(function (cnt) {
+                if (cnt > 0) {
+                  if (UI.renderBookmarksTab) UI.renderBookmarksTab();
+                  UI.toast('已批量导入 ' + cnt + ' 条书签并自动整理标签', 'success');
+                }
+              });
+              return;
+            }
             if (typeof Conversation !== 'undefined' && typeof Conversation.runTurn === 'function') {
               Conversation.runTurn(q);
             }
@@ -3389,7 +3645,10 @@ const moreBtn = document.getElementById('topMoreBtn');
             textSessSend.addEventListener('click', function () { sendSilentText(false); });
           }
           const touchTextTypingActivity = function () {
-            if (AppState.turns && AppState.turns.length >= 2 && AppState.convState === 'idle') {
+            const hasRealDialog = (typeof Conversation !== 'undefined' && Conversation.hasUserConversation)
+              ? Conversation.hasUserConversation(AppState.turns)
+              : (AppState.turns && AppState.turns.length >= 2);
+            if (hasRealDialog && AppState.convState === 'idle') {
               AppState.lastTurnAt = Date.now();
               if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.idlePromptShown && WorkModePdfReader.hideIdlePrompt) {
                 WorkModePdfReader.hideIdlePrompt();
@@ -3401,17 +3660,19 @@ const moreBtn = document.getElementById('topMoreBtn');
           };
 
           if (textSessInput) {
-            textSessInput.addEventListener('input', touchTextTypingActivity);
+            textSessInput.addEventListener('input', function () {
+              autoResizeTextSessionInput();
+              touchTextTypingActivity();
+            });
             textSessInput.addEventListener('keydown', function (e) {
               if (e.isComposing) return;
-              if (e.key === 'Enter' && e.shiftKey) {
-                e.preventDefault();
-                sendSilentText(true);
-              } else if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
                 sendSilentText(false);
               }
+              // Shift + Enter inserts a natural line break in the multi-line textarea
             });
+            autoResizeTextSessionInput();
           }
 
           if (textModeMenu) {
@@ -3448,49 +3709,8 @@ const moreBtn = document.getElementById('topMoreBtn');
             });
           }
 
-          if (textWorkHoldBtn && textSessCapsule) {
-            const TW_LONG_MS = 2000;
-            let twTimer = 0;
-            let twRaf = 0;
-            let twStart = 0;
-            let twTriggered = false;
-            let twSweepTimer = 0;
+          if (textWorkHoldBtn) {
             let lastMenuToggleAt = 0;
-
-            const setTwProg = function (v) {
-              textSessCapsule.style.setProperty('--lp-progress', Math.max(0, Math.min(1, Number(v) || 0)).toFixed(3));
-            };
-            const playTwSweep = function () {
-              setTwProg(1);
-              let sw = textSessCapsule.querySelector('.work-sweep-layer');
-              if (!sw) {
-                sw = document.createElement('span');
-                sw.className = 'work-sweep-layer';
-                textSessCapsule.appendChild(sw);
-              }
-              textSessCapsule.classList.remove('is-work-applied');
-              void textSessCapsule.offsetWidth;
-              textSessCapsule.classList.add('is-work-applied');
-              if (twSweepTimer) clearTimeout(twSweepTimer);
-              twSweepTimer = setTimeout(function () {
-                twSweepTimer = 0;
-                textSessCapsule.classList.remove('is-work-applied');
-                setTwProg(0);
-              }, 680);
-            };
-            const tickTw = function () {
-              if (!twStart) return;
-              const r = (performance.now() - twStart) / TW_LONG_MS;
-              setTwProg(r);
-              if (r < 1 && twTimer) twRaf = requestAnimationFrame(tickTw);
-            };
-            const clearTw = function (done) {
-              if (twTimer) { clearTimeout(twTimer); twTimer = 0; }
-              if (twRaf) { cancelAnimationFrame(twRaf); twRaf = 0; }
-              twStart = 0;
-              textWorkHoldBtn.classList.remove('is-holding');
-              if (!done) setTwProg(0);
-            };
             const toggleCapsuleModeMenu = function () {
               const now = Date.now();
               if (now - lastMenuToggleAt < 220) return;
@@ -3516,42 +3736,23 @@ const moreBtn = document.getElementById('topMoreBtn');
                 textModeMenu.classList.add('hidden');
               }
             };
-
-            textWorkHoldBtn.addEventListener('pointerdown', function () {
-              if (AppState.workMode) return;
-              twTriggered = false;
-              clearTw(false);
-              twStart = performance.now();
-              textWorkHoldBtn.classList.add('is-holding');
-              setTwProg(0.02);
-              twRaf = requestAnimationFrame(tickTw);
-              twTimer = setTimeout(function () {
-                twTriggered = true;
-                twTimer = 0;
-                clearTw(true);
-                closeCapsuleModeMenu();
-                if (!AppState.workMode && typeof UI !== 'undefined' && UI.setWorkMode) {
-                  UI.setWorkMode(true, { endConversationFlow: false });
-                }
-                playTwSweep();
-              }, TW_LONG_MS);
-            });
-            textWorkHoldBtn.addEventListener('pointerup', function () {
-              const wasShortPress = !twTriggered && twStart > 0;
-              clearTw(false);
-              if (wasShortPress) {
-                toggleCapsuleModeMenu();
-              }
-            });
-            textWorkHoldBtn.addEventListener('pointerleave', function () { clearTw(false); });
-            textWorkHoldBtn.addEventListener('pointercancel', function () { clearTw(false); });
             textWorkHoldBtn.addEventListener('click', function (ev) {
+              ev.preventDefault();
               ev.stopPropagation();
-              if (twTriggered) {
-                twTriggered = false;
-                return;
-              }
               toggleCapsuleModeMenu();
+            });
+          }
+
+          const composerWorkTrigger = document.getElementById('composerEnterWorkHoldBtn');
+          if (composerWorkTrigger) {
+            composerWorkTrigger.addEventListener('click', function (ev) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              if (typeof UnifiedStudio !== 'undefined' && UnifiedStudio.open) {
+                UnifiedStudio.open('read');
+              } else if (typeof UI !== 'undefined' && UI.setWorkMode) {
+                UI.setWorkMode(true, { endConversationFlow: false });
+              }
             });
           }
 
@@ -3606,51 +3807,73 @@ const moreBtn = document.getElementById('topMoreBtn');
           // 记忆资料库
           document.getElementById('vaultSearchInput').addEventListener('input', function () { self.renderVaultTab(); });
           document.getElementById('vaultTopicSelect').addEventListener('change', function () { self.renderVaultTab(); });
-          document.getElementById('vaultExportBtn').addEventListener('click', function () {
+          document.getElementById('vaultExportBtn').addEventListener('click', async function () {
             const nowIso = new Date().toISOString();
-            const mdChunks = [
-              '# Ayn 记忆资料库',
-              '',
-              '- 导出时间：' + nowIso,
-              '- 记忆数量：' + (AppState.memories || []).length
-            ];
-            (AppState.memories || []).forEach(function (card, idx) {
-              const title = String((card && card.title) || t('defaultMemoryTitle')).trim();
-              const topic = String((card && card.topic) || t('defaultTopic')).trim();
-              const created = card && card.createdAt ? new Date(card.createdAt).toISOString() : '';
-              mdChunks.push('', '---', '', '## ' + (idx + 1) + '. ' + title, '', '- 主题：' + topic + (created ? (' | 时间：' + created) : ''));
-              const points = Array.isArray(card && card.points) ? card.points : [];
-              if (points.length) {
-                mdChunks.push('', '### ' + t('vaultCorePoints'), '');
-                points.forEach(function (pt) { mdChunks.push('- ' + String(pt || '').trim()); });
-              }
-              const todos = Array.isArray(card && card.todos) ? card.todos : [];
-              if (todos.length) {
-                mdChunks.push('', '### ' + t('vaultTodos'), '');
-                todos.forEach(function (td) {
-                  const done = !!(td && td.done);
-                  const txt = typeof td === 'string' ? td : String((td && td.text) || '');
-                  mdChunks.push('- [' + (done ? 'x' : ' ') + '] ' + txt.trim());
+            const storageDump = {};
+
+            try {
+              if (typeof STORAGE_KEYS !== 'undefined' && STORAGE_KEYS) {
+                Object.keys(STORAGE_KEYS).forEach(function (k) {
+                  const sk = STORAGE_KEYS[k];
+                  if (typeof sk === 'string' && sk) {
+                    const val = safeGetItem(sk);
+                    if (val !== null && val !== undefined) storageDump[sk] = String(val);
+                  }
                 });
               }
-              const transcript = Array.isArray(card && card.transcript) ? card.transcript : [];
-              if (transcript.length) {
-                mdChunks.push('', '### ' + t('vaultTranscript'), '');
-                transcript.forEach(function (tr) {
-                  const who = (tr && tr.role === 'user') ? t('roleMe') : t('roleAyn');
-                  mdChunks.push('**' + who + '**：' + String((tr && tr.text) || '').trim());
-                });
+            } catch (_) {}
+
+            try {
+              if (typeof window !== 'undefined' && window.localStorage) {
+                for (let i = 0; i < window.localStorage.length; i++) {
+                  const key = window.localStorage.key(i);
+                  if (!key) continue;
+                  if (/^(ayn|ayuni)[_.-]/i.test(key) || Object.prototype.hasOwnProperty.call(storageDump, key)) {
+                    const val = window.localStorage.getItem(key);
+                    if (val !== null && val !== undefined) storageDump[key] = String(val);
+                  }
+                }
               }
-            });
-            const blob = new Blob([mdChunks.join('\n').trim() + '\n'], { type: 'text/markdown;charset=utf-8' });
+            } catch (_) {}
+
+            let idbDump = {
+              memories: Store.getMemories(),
+              drafts: (typeof WriterDraftStore !== 'undefined' && WriterDraftStore.getAll) ? WriterDraftStore.getAll() : [],
+              tasks: Store.getTaskState()
+            };
+            try {
+              if (typeof AynIDB !== 'undefined' && AynIDB.ready && typeof AynIDB.exportAll === 'function') {
+                idbDump = await AynIDB.exportAll();
+              }
+            } catch (_) {}
+
+            const keyCount = Object.keys(storageDump).length;
+            const backupPayload = {
+              format: 'ayuni-full-backup',
+              version: 2,
+              exportedAt: nowIso,
+              summary: {
+                keys: keyCount,
+                memories: Array.isArray(idbDump.memories) ? idbDump.memories.length : 0,
+                memos: (typeof MemoStore !== 'undefined' && MemoStore.getAll) ? MemoStore.getAll().length : 0,
+                schedules: (typeof ScheduleStore !== 'undefined' && ScheduleStore.getAll) ? ScheduleStore.getAll().length : 0,
+                bookmarks: (typeof BookmarkStore !== 'undefined' && BookmarkStore.getAll) ? BookmarkStore.getAll().length : 0,
+                skills: (typeof SkillStore !== 'undefined' && SkillStore.getAll) ? SkillStore.getAll().length : 0,
+                drafts: Array.isArray(idbDump.drafts) ? idbDump.drafts.length : 0
+              },
+              storage: storageDump,
+              idb: idbDump
+            };
+
+            const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             const stamp = nowIso.slice(0, 10).replace(/-/g, '');
             a.href = url;
-            a.download = 'Ayn-memory-' + stamp + '.md';
+            a.download = 'Ayuni-backup-' + stamp + '.json';
             a.click();
             setTimeout(function () { try { URL.revokeObjectURL(url); } catch (_) {} }, 1500);
-            self.toast(t('toastExported'), 'success');
+            self.toast(t('backupExportedToast', { n: keyCount }), 'success');
           });
           document.getElementById('vaultImportBtn').addEventListener('click', function () {
             document.getElementById('vaultImportInput').click();
@@ -3755,9 +3978,84 @@ const moreBtn = document.getElementById('topMoreBtn');
             e.target.value = '';
             if (!file) return;
             try {
-                            const rawMd = typeof file.text === 'function' ? await file.text() : await new Response(file).text();
-              const normMd = String(rawMd || '').replace(/\r\n/g, '\n').trim();
-              if (!normMd) throw new Error(t('importFormatError'));
+              const rawText = typeof file.text === 'function' ? await file.text() : await new Response(file).text();
+              const normText = String(rawText || '').replace(/\r\n/g, '\n').trim();
+              if (!normText) throw new Error(t('importFormatError'));
+
+              // 1) Full JSON Backup Restore (ayuni-full-backup v2 & legacy v1)
+              if (normText.charAt(0) === '{') {
+                let parsedBackup = null;
+                try { parsedBackup = JSON.parse(normText); } catch (_) { parsedBackup = null; }
+                const dumpObj = parsedBackup && typeof parsedBackup === 'object'
+                  ? (parsedBackup.storage || parsedBackup.localStorage || null)
+                  : null;
+                const idbObj = parsedBackup && typeof parsedBackup === 'object' && parsedBackup.idb && typeof parsedBackup.idb === 'object'
+                  ? parsedBackup.idb
+                  : null;
+                if ((dumpObj && typeof dumpObj === 'object' && !Array.isArray(dumpObj)) || idbObj) {
+                  let restoredCount = 0;
+                  const idbPayload = {
+                    memories: idbObj && Array.isArray(idbObj.memories) ? idbObj.memories : null,
+                    drafts: idbObj && Array.isArray(idbObj.drafts) ? idbObj.drafts : null,
+                    tasks: idbObj && idbObj.tasks && typeof idbObj.tasks === 'object' ? idbObj.tasks : null
+                  };
+
+                  if (dumpObj && typeof dumpObj === 'object' && !Array.isArray(dumpObj)) {
+                    Object.keys(dumpObj).forEach(function (k) {
+                      if (!k) return;
+                      const v = dumpObj[k];
+                      if (v === null || v === undefined) return;
+                      const strVal = typeof v === 'string' ? v : JSON.stringify(v);
+                      // Backward compat for v1 backups: route legacy big keys directly into IndexedDB
+                      if (k === STORAGE_KEYS.MEMORIES) {
+                        if (!idbPayload.memories) {
+                          try { const arr = JSON.parse(strVal); if (Array.isArray(arr)) idbPayload.memories = arr; } catch (_) {}
+                        }
+                        restoredCount++;
+                        return;
+                      }
+                      if (k === STORAGE_KEYS.TASKS) {
+                        if (!idbPayload.tasks) {
+                          try { const obj = JSON.parse(strVal); if (obj && typeof obj === 'object') idbPayload.tasks = obj; } catch (_) {}
+                        }
+                        restoredCount++;
+                        return;
+                      }
+                      if (k === 'ayn_minimal_md_drafts_v2' || k === 'ayn_writer_drafts_v1') {
+                        if (!idbPayload.drafts) {
+                          try { const arr = JSON.parse(strVal); if (Array.isArray(arr)) idbPayload.drafts = arr; } catch (_) {}
+                        }
+                        restoredCount++;
+                        return;
+                      }
+                      safeSetItem(k, strVal);
+                      restoredCount++;
+                    });
+                  }
+
+                  if (typeof AynIDB !== 'undefined' && AynIDB.ready && typeof AynIDB.importAll === 'function') {
+                    await AynIDB.importAll(idbPayload);
+                    if (idbPayload.memories) restoredCount++;
+                    if (idbPayload.drafts) restoredCount++;
+                    if (idbPayload.tasks) restoredCount++;
+                    safeSetItem('ayn_idb_migrated_v1', '1');
+                  }
+
+                  if (!restoredCount) throw new Error(t('importFormatError'));
+                  try { if (typeof MemoStore !== 'undefined') MemoStore.cache = null; } catch (_) {}
+                  try { if (typeof ScheduleStore !== 'undefined') ScheduleStore.cache = null; } catch (_) {}
+                  try { if (typeof BookmarkStore !== 'undefined' && 'cache' in BookmarkStore) BookmarkStore.cache = null; } catch (_) {}
+                  try { if (typeof SkillStore !== 'undefined' && 'cache' in SkillStore) SkillStore.cache = null; } catch (_) {}
+                  self.toast(t('backupImportedToast', { n: restoredCount }), 'success');
+                  setTimeout(function () {
+                    try { window.location.reload(); } catch (_) {}
+                  }, 900);
+                  return;
+                }
+              }
+
+              // 2) Legacy Markdown Memory Import Fallback
+              const normMd = normText;
 
               const parseCardsFromMarkdown = function (mdStr) {
                 const sectionSplit = mdStr.split(/\n\s*---\s*\n(?=##\s+)/g);
@@ -3936,7 +4234,8 @@ const moreBtn = document.getElementById('topMoreBtn');
             const urlVal = document.getElementById('msBaseUrlInput').value.trim();
             const msgEl = document.getElementById('msSaveMsg');
 
-            if (!keyVal) {
+            const activeMetaForSave = PROVIDERS_META[pId] || {};
+            if (!keyVal && !activeMetaForSave.noKeyRequired) {
               AppState.providers = Store.saveProviderConfig(pId, { apiKey: '', model: modelVal, taskModel: taskModelVal, baseUrl: urlVal });
               AppState.providerStatus = 'unconfigured';
               Conversation.enforceApiKeyGate();
@@ -5183,3 +5482,285 @@ const moreBtn = document.getElementById('topMoreBtn');
           });
         }
       };
+
+
+
+      /* ============================================================================
+       * Ayn 2.0: 工作台「日程与定时任务」面板动态注入（无需修改 index.html 即可生效）
+       * ============================================================================ */
+      UI.ensureScheduleWorkbenchTab = function () {
+        const wsModal = document.querySelector('#workspaceModal .ws-modal');
+        const tabsBar = document.querySelector('#workspaceModal .ws-tabs');
+        const wsBody = document.querySelector('#workspaceModal .ws-body');
+        if (!tabsBar || !wsBody) return;
+
+        // Move workbench menu out of top header into a dedicated left sidebar
+        if (wsModal && !wsModal.querySelector('.ws-shell')) {
+          const shell = document.createElement('div');
+          shell.className = 'ws-shell';
+          const sidebar = document.createElement('aside');
+          sidebar.className = 'ws-sidebar';
+          const lbl = document.createElement('div');
+          lbl.className = 'ws-sidebar-section-label';
+          lbl.textContent = '工作台';
+          sidebar.appendChild(lbl);
+          sidebar.appendChild(tabsBar);
+          wsBody.parentNode.insertBefore(shell, wsBody);
+          shell.appendChild(sidebar);
+          shell.appendChild(wsBody);
+        }
+
+        const oldSchedTab = document.getElementById('wsTabSchedule');
+        if (oldSchedTab) oldSchedTab.remove();
+        const oldSchedPanel = document.getElementById('tab-schedule');
+        if (oldSchedPanel) oldSchedPanel.remove();
+      };
+
+      UI.renderScheduleTab = function () {
+        this.ensureScheduleWorkbenchTab();
+        const panel = document.getElementById('tab-schedule');
+        if (!panel || typeof ScheduleStore === 'undefined') return;
+        const esc = this.escapeHtml.bind(this);
+        const all = ScheduleStore.getAll();
+        const todos = all.filter(function (x) { return x.kind === 'todo'; });
+        const crons = all.filter(function (x) { return x.kind === 'cron'; });
+
+        const todoCards = todos.length
+          ? todos.map(function (td) {
+              const dtStr = td.dueAt ? new Date(td.dueAt).toLocaleString(getLangConfig().locale, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '未设定时间';
+              return (
+                '<div class="sched-card">' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+                    '<label style="display:flex;align-items:center;gap:10px;cursor:pointer;flex:1;min-width:0;">' +
+                      '<input type="checkbox" data-sched-done="' + esc(td.id) + '" ' + (td.done ? 'checked' : '') + ' style="width:18px;height:18px;accent-color:var(--accent);" />' +
+                      '<span class="sched-card-title" style="' + (td.done ? 'text-decoration:line-through;opacity:0.55;' : '') + '">' + esc(td.title) + '</span>' +
+                    '</label>' +
+                    '<button type="button" class="btn-ghost btn-danger-outline" data-sched-del="' + esc(td.id) + '">删除</button>' +
+                  '</div>' +
+                  '<div class="sched-card-meta">时间：' + esc(dtStr) + '</div>' +
+                '</div>'
+              );
+            }).join('')
+          : '<div class="glass-soft" style="border-radius:14px;padding:18px;color:var(--text-secondary);">暂无待办事件。直接对 Ayn 说「明天下午3点提醒我开会」即可自动创建。</div>';
+
+        const cronCards = crons.length
+          ? crons.map(function (cr) {
+              const ruleStr = cr.recurrence === 'weekdays'
+                ? ('每个交易日 ' + cr.timeOfDay)
+                : (cr.recurrence === 'interval' ? ('每隔 ' + cr.intervalMin + ' 分钟') : ('每天 ' + cr.timeOfDay));
+              return (
+                '<div class="sched-card">' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+                    '<span class="sched-card-title">' + esc(cr.title) + '</span>' +
+                    '<div style="display:flex;align-items:center;gap:8px;">' +
+                      '<button type="button" class="btn-ghost" data-sched-run="' + esc(cr.id) + '">立即运行</button>' +
+                      '<label class="toggle-switch"><input type="checkbox" data-sched-toggle="' + esc(cr.id) + '" ' + (cr.enabled ? 'checked' : '') + ' /><span class="toggle-track"></span></label>' +
+                      '<button type="button" class="btn-ghost btn-danger-outline" data-sched-del="' + esc(cr.id) + '">删除</button>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="sched-card-meta">周期：' + esc(ruleStr) + ' · 服务：' + esc(cr.service || 'reminder') + '</div>' +
+                  (cr.lastResult ? ('<div class="sched-card-result">' + esc(cr.lastResult) + '</div>') : '') +
+                '</div>'
+              );
+            }).join('')
+          : '<div class="glass-soft" style="border-radius:14px;padding:18px;color:var(--text-secondary);">暂无定时自动化任务。直接说「每个交易日早上9:30查一下 AAPL 和 NVDA 的股价」即可建立。</div>';
+
+        panel.innerHTML =
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">' +
+            '<div>' +
+              '<h3 style="font-size:18px;font-weight:700;color:var(--text-primary);">日常与生活</h3>' +
+              '<div style="font-size:13.5px;color:var(--text-secondary);margin-top:4px;">可直接通过首页输入框告诉 Ayn 添加日程或定时任务；到点或临近时会在右侧弹出提醒卡片</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="sched-grid">' +
+            '<div class="sched-col"><div style="font-size:14.5px;font-weight:700;color:var(--text-primary);">📅 日常待办与提醒 (' + todos.length + ')</div>' + todoCards + '</div>' +
+            '<div class="sched-col"><div style="font-size:14.5px;font-weight:700;color:var(--text-primary);">⏱ 周期性生活与定时 (' + crons.length + ')</div>' + cronCards + '</div>' +
+          '</div>';
+
+        const addQuick = function () {
+          const inp = document.getElementById('schedQuickInput');
+          const txt = String(inp ? inp.value : '').trim();
+          if (!txt) return;
+          const parsed = ScheduleStore.parseNaturalCommand(txt) || { kind: 'todo', title: txt, dueAt: Date.now() + 3600000, service: 'reminder', payload: {} };
+          const saved = ScheduleStore.add(parsed);
+          if (inp) inp.value = '';
+          UI.renderScheduleTab();
+          if (typeof StageTaskSlot !== 'undefined' && StageTaskSlot.notifySchedule) {
+            StageTaskSlot.notifySchedule(saved, 'created');
+          }
+          UI.toast('已添加：' + saved.title, 'success');
+        };
+        const addBtn = document.getElementById('schedQuickAddBtn');
+        const quickInp = document.getElementById('schedQuickInput');
+        if (addBtn) addBtn.addEventListener('click', addQuick);
+        if (quickInp) quickInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') addQuick(); });
+
+        panel.querySelectorAll('[data-sched-done]').forEach(function (cb) {
+          cb.addEventListener('change', function () {
+            ScheduleStore.update(cb.dataset.schedDone, { done: cb.checked });
+            UI.renderScheduleTab();
+          });
+        });
+        panel.querySelectorAll('[data-sched-toggle]').forEach(function (cb) {
+          cb.addEventListener('change', function () {
+            ScheduleStore.update(cb.dataset.schedToggle, { enabled: cb.checked });
+            UI.toast(cb.checked ? '定时任务已开启' : '定时任务已暂停', 'info');
+          });
+        });
+        panel.querySelectorAll('[data-sched-run]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            btn.disabled = true;
+            btn.textContent = '执行中…';
+            await ScheduleDaemon.runNow(btn.dataset.schedRun);
+            UI.renderScheduleTab();
+          });
+        });
+        panel.querySelectorAll('[data-sched-del]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            ScheduleStore.remove(btn.dataset.schedDel);
+            UI.renderScheduleTab();
+            UI.toast('已删除', 'info');
+          });
+        });
+      };
+
+      /* ============================================================================
+       * Ayn 2.0: 统一「阅读与写作」全屏工作室 (v9)
+       * 1. 阅读划词不再触发整页重绘导致跳回开头，保留当前滚动位置与选区高亮
+       * 2. 写作模式输入/换行时自动平滑滚动到底部，避免最后一行被底栏遮挡
+       * 3. 阅读模式不主动上传作者全文；仅当用户有划词选中时，将选中片段一起发送给模型
+       * 4. 移除阅读与写作模式中的陪伴机器人，专注读写
+       * 5. 读写模式下的所有问答统一写入 AppState.turns（聊天记录）并持久化
+       * ============================================================================ */
+            /* ReadingWritingStudio decoupled into js/ui/unified-studio.js */
+
+function getAyuniPureLogoSvg(sizePx) {
+  const sz = sizePx || 32;
+  if (typeof window !== 'undefined' && typeof window.createBrandLogoSvg === 'function') {
+    return window.createBrandLogoSvg(sz);
+  }
+  return '';
+}
+
+function syncAyuniFaviconAndSlots() {
+  if (typeof document === 'undefined') return;
+  const markCol = (typeof window !== 'undefined' && typeof window.getBrandThemeColor === 'function')
+    ? window.getBrandThemeColor()
+    : ((document.documentElement.getAttribute('data-theme') || 'dark') === 'light'
+      ? '#0b7f58'
+      : ((document.documentElement.getAttribute('data-theme') || 'dark') === 'mono' ? '#0a0a0a' : '#a7f3d0'));
+  const favHref = (typeof window !== 'undefined' && typeof window.createBrandFaviconDataUrl === 'function')
+    ? window.createBrandFaviconDataUrl(markCol)
+    : '';
+
+  if (favHref) {
+    const existingFav = document.querySelector('link[rel="icon"]');
+    if (!existingFav || existingFav.getAttribute('href') !== favHref) {
+      document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]').forEach(function (lnk) {
+        if (lnk.parentNode) lnk.parentNode.removeChild(lnk);
+      });
+      const linkEl = document.createElement('link');
+      linkEl.id = 'aynFavicon';
+      linkEl.rel = 'icon';
+      linkEl.type = 'image/svg+xml';
+      linkEl.href = favHref;
+      if (document.head) document.head.appendChild(linkEl);
+    }
+    const appleIconEl = document.getElementById('aynAppleTouchIcon');
+    if (appleIconEl && appleIconEl.getAttribute('href') !== favHref) {
+      appleIconEl.setAttribute('href', favHref);
+    }
+  }
+
+  document.querySelectorAll('.brand-logo-slot').forEach(function (slot) {
+    slot.classList.add('ayn-pure-mark');
+    slot.style.color = markCol;
+    const isTop = slot.id === 'mainHeaderLogo' || !!slot.closest('.top-bar');
+    const sz = isTop ? 32 : 28;
+    slot.style.width = sz + 'px';
+    slot.style.height = sz + 'px';
+    const expected = getAyuniPureLogoSvg(sz);
+    if (expected && slot.innerHTML !== expected) slot.innerHTML = expected;
+  });
+
+  const welcomeSlot = document.querySelector('#welcomeScreen .brand-logo-slot, #ayuniWelcomeLogoSlot');
+  if (welcomeSlot) {
+    welcomeSlot.classList.add('ayn-pure-mark');
+    welcomeSlot.style.color = markCol;
+    welcomeSlot.style.width = '168px';
+    welcomeSlot.style.height = '168px';
+    const expectedW = getAyuniPureLogoSvg(168);
+    if (expectedW && welcomeSlot.innerHTML !== expectedW) welcomeSlot.innerHTML = expectedW;
+  }
+  const lockSlot = document.querySelector('#lockScreenModal .brand-logo-slot, #ayuniLockLogoSlot');
+  if (lockSlot) {
+    lockSlot.classList.add('ayn-pure-mark');
+    lockSlot.style.color = markCol;
+    lockSlot.style.width = '124px';
+    lockSlot.style.height = '124px';
+    const expectedL = getAyuniPureLogoSvg(124);
+    if (expectedL && lockSlot.innerHTML !== expectedL) lockSlot.innerHTML = expectedL;
+  }
+
+  const welcomeTitleEl = document.querySelector('#welcomeScreen .welcome-title');
+  if (welcomeTitleEl) {
+    welcomeTitleEl.setAttribute('data-ayn-headline', 'v2');
+    const expectedWelTitle = '<span class="ayn-headline-prefix">a assistant the friend</span><span class="ayn-headline-main"><span class="welcome-ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span></span>';
+    if (welcomeTitleEl.innerHTML !== expectedWelTitle) {
+      welcomeTitleEl.innerHTML = expectedWelTitle;
+    }
+  }
+
+  document.querySelectorAll('.brand-name').forEach(function (bn) {
+    if (bn.textContent !== 'AYN') {
+      bn.textContent = 'AYN';
+    }
+  });
+}
+if (typeof window !== 'undefined') {
+  window.syncAyuniFaviconAndSlots = syncAyuniFaviconAndSlots;
+}
+
+
+/* ===== [theme-fix] runtime: mono-safe theme applier & boot re-assert ===== */
+(function () {
+  if (typeof window === 'undefined') return;
+  var VALID = ['light', 'dark', 'mono'];
+  function norm(v) { return VALID.indexOf(v) >= 0 ? v : 'mono'; }
+  function readStored() {
+    try {
+      var p = window.localStorage.getItem('ayn_preferred_theme_v1');
+      if (VALID.indexOf(p) >= 0) return p;
+      var raw = window.localStorage.getItem('ayn_appearance_config_v4');
+      if (raw) { var o = JSON.parse(raw); if (o && VALID.indexOf(o.theme) >= 0) return o.theme; }
+      var sr = window.localStorage.getItem('ayn_web_settings_v5');
+      if (sr) { var so = JSON.parse(sr); var st = so && (so.theme || so.themeSkin); if (VALID.indexOf(st) >= 0) return st; }
+    } catch (e) {}
+    return 'mono';
+  }
+  function applyThemeSkin(theme) {
+    var next = norm(theme);
+    if (typeof AynAppearanceStore !== 'undefined' && AynAppearanceStore.update) {
+      AynAppearanceStore.update({ theme: next });
+    } else {
+      document.documentElement.setAttribute('data-theme', next);
+      if (document.body) document.body.setAttribute('data-theme', next);
+    }
+    if (typeof window.syncAyuniFaviconAndSlots === 'function') {
+      try { window.syncAyuniFaviconAndSlots(); } catch (e) {}
+    }
+    return next;
+  }
+  function reassert() {
+    window.applyThemeSkin = applyThemeSkin;
+    var stored = readStored();
+    if (document.documentElement.getAttribute('data-theme') !== stored) applyThemeSkin(stored);
+    var sel = document.getElementById('topSkinSelect');
+    if (sel && sel.value !== stored) sel.value = stored;
+  }
+  window.applyThemeSkin = applyThemeSkin;
+  window.AynThemeFix = { readStored: readStored, apply: applyThemeSkin, normalize: norm, reassert: reassert };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', reassert, { once: true });
+  else reassert();
+  window.addEventListener('load', function () { reassert(); setTimeout(reassert, 60); setTimeout(reassert, 500); }, { once: true });
+})();

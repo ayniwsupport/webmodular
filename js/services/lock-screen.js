@@ -101,7 +101,10 @@
             UI.toast(t('lockNotConfigured'), 'warn');
             return false;
           }
-          if (AppState.turns.length >= 2) {
+          const hasRealDialog = (typeof Conversation !== 'undefined' && typeof Conversation.hasUserConversation === 'function')
+            ? Conversation.hasUserConversation(AppState.turns)
+            : (AppState.turns.length >= 2 && AppState.turns.some(function (x) { return x && x.role === 'user'; }));
+          if (hasRealDialog) {
             if (typeof Conversation !== 'undefined') {
               await Conversation.applyAlwaysListen(false, false);
             }
@@ -211,6 +214,29 @@
 
       const LLM = {
         _traceSeq: 0,
+        resolveOllamaUrl: function (baseUrl, endpointPath) {
+          const raw = String(baseUrl || 'http://localhost:11434').trim().replace(/\/+$/, '');
+          const root = raw
+            .replace(/\/api\/chat$/i, '')
+            .replace(/\/api\/tags$/i, '')
+            .replace(/\/api$/i, '')
+            .replace(/\/v1\/chat\/completions$/i, '')
+            .replace(/\/v1$/i, '');
+          return root + endpointPath;
+        },
+
+        fetchOllamaModels: async function (baseUrl, apiKey) {
+          const url = this.resolveOllamaUrl(baseUrl, '/api/tags');
+          const headers = {};
+          if (apiKey && String(apiKey).trim()) {
+            headers.Authorization = 'Bearer ' + String(apiKey).trim();
+          }
+          const res = await this.fetchWithTimeout(url, { method: 'GET', headers: headers }, 6000, 'ollama');
+          if (!res.ok) throw new Error('Ollama ' + res.status + ': ' + (await res.text()).slice(0, 140));
+          const data = await res.json();
+          const list = Array.isArray(data && data.models) ? data.models : [];
+          return list.map(function (m) { return String((m && (m.name || m.model)) || '').trim(); }).filter(Boolean);
+        },
         extractJson: function (text) {
           const s = String(text || '').trim();
           try { return JSON.parse(s); } catch (e) { /* 继续提取 */ }
@@ -264,9 +290,9 @@
           const json = !!opts.json;
           const timeoutMs = opts.timeoutMs || (json ? 30000 : 18000);
 
-          const apiKey = (config.apiKey || '').trim();
-          if (!apiKey) throw new Error(t('msgEnterApiKey'));
           const meta = PROVIDERS_META[providerId];
+          const apiKey = (config.apiKey || '').trim();
+          if (!apiKey && !(meta && meta.noKeyRequired)) throw new Error(t('msgEnterApiKey'));
           const tier = opts.tier === 'slow' ? 'slow' : 'fast';
           const model = (tier === 'slow'
             ? (config.taskModel || meta.defaultTaskModel || config.model || meta.defaultModel)
@@ -335,6 +361,25 @@
             if (!res.ok) throw new Error('Anthropic ' + res.status + ': ' + (await res.text()).slice(0, 180));
             const data = await res.json();
             reply = (data.content || []).map(function (c) { return c.text || ''; }).join('').trim();
+          } else if (providerId === 'ollama') {
+            const url = this.resolveOllamaUrl(config.baseUrl || meta.defaultBaseUrl, '/api/chat');
+            const headers = { 'Content-Type': 'application/json' };
+            if (apiKey) headers.Authorization = 'Bearer ' + apiKey;
+            const payload = {
+              model: model,
+              stream: false,
+              messages: [{ role: 'system', content: system }].concat(messages),
+              options: { temperature: json ? 0.2 : 0.75 }
+            };
+            if (json) payload.format = 'json';
+            const res = await this.fetchWithTimeout(url, {
+              method: 'POST',
+              headers: headers,
+              body: JSON.stringify(payload)
+            }, timeoutMs, providerId);
+            if (!res.ok) throw new Error('Ollama ' + res.status + ': ' + (await res.text()).slice(0, 180));
+            const data = await res.json();
+            reply = String((data && data.message && data.message.content) || data.response || '').trim();
           } else {
             const url = (config.baseUrl || meta.defaultBaseUrl).trim();
             const payload = {
@@ -483,22 +528,63 @@
             'Never mention or explain any [[...]] tokens.'
           ].join('\n');
 
-          const recent = (opts.history || []).slice(-14).map(function (turn) {
-            return {
-              role: turn.role === 'user' ? 'user' : 'assistant',
-              content: turn.interrupted ? (turn.text + ' [you were interrupted by the user here and did not finish]') : turn.text
-            };
+          const PROACTIVE_STALE_MS = 10 * 60 * 1000;
+          const nowMs = Date.now();
+          const rawSlice = (opts.history || []).slice(-14);
+          // 过滤超时未接茬的末尾主动气泡，避免旧搭话污染新话题
+          const filteredSlice = rawSlice.filter(function (turn, idx) {
+            if (!turn || !String(turn.text || '').trim()) return false;
+            const isTrailingUnansweredProactive = !!(turn.proactive && turn.role !== 'user' && idx === rawSlice.length - 1);
+            if (isTrailingUnansweredProactive && turn.at && (nowMs - turn.at) > PROACTIVE_STALE_MS) {
+              return false;
+            }
+            return true;
           });
-          recent.push({ role: 'user', content: opts.userText });
+
+          // 消息角色归一化：开头落单的 assistant 移入 system 上下文，相邻同角色消息合并，
+          // 保证所有厂商（尤其是 Claude / Gemini）始终收到 user 开头且严格交替的合法消息序列
+          const leadingAssistantNotes = [];
+          const normalized = [];
+          let seenUser = false;
+          for (let i = 0; i < filteredSlice.length; i++) {
+            const turn = filteredSlice[i];
+            const role = turn.role === 'user' ? 'user' : 'assistant';
+            const text = turn.interrupted
+              ? (String(turn.text || '') + ' [you were interrupted by the user here and did not finish]')
+              : String(turn.text || '');
+            if (!text.trim()) continue;
+            if (!seenUser && role === 'assistant') {
+              leadingAssistantNotes.push(text.trim());
+              continue;
+            }
+            if (role === 'user') seenUser = true;
+            if (normalized.length && normalized[normalized.length - 1].role === role) {
+              normalized[normalized.length - 1].content += '\n\n' + text;
+            } else {
+              normalized.push({ role: role, content: text });
+            }
+          }
+
+          let effectiveSystem = system;
+          if (leadingAssistantNotes.length) {
+            effectiveSystem += '\n\nRecent message(s) you displayed to the user right before they spoke (treat naturally as your own preceding words if they reply to them):\n- ' + leadingAssistantNotes.join('\n- ');
+          }
+
+          const currentUserContent = String(opts.userText || '');
+          if (normalized.length && normalized[normalized.length - 1].role === 'user') {
+            normalized[normalized.length - 1].content += '\n\n' + currentUserContent;
+          } else {
+            normalized.push({ role: 'user', content: currentUserContent });
+          }
 
           if (opts.onDelta) {
-            return await this.callStream({ providerId: opts.providerId, config: opts.config, system: system, messages: recent, maxTokens: 700 }, opts.onDelta, opts.shouldStop);
+            return await this.callStream({ providerId: opts.providerId, config: opts.config, system: effectiveSystem, messages: normalized, maxTokens: 700 }, opts.onDelta, opts.shouldStop);
           }
           return await this.call({
             providerId: opts.providerId,
             config: opts.config,
-            system: system,
-            messages: recent,
+            system: effectiveSystem,
+            messages: normalized,
             json: false
           });
         },
@@ -509,7 +595,7 @@
           const config = opts.config || {};
           const meta = PROVIDERS_META[providerId];
           const apiKey = (config.apiKey || '').trim();
-          if (!apiKey) throw new Error(t('msgEnterApiKey'));
+          if (!apiKey && !(meta && meta.noKeyRequired)) throw new Error(t('msgEnterApiKey'));
           const model = (config.model || meta.defaultModel).trim();
           let url, headers, body;
           if (providerId === 'gemini') {
@@ -526,6 +612,16 @@
             headers = { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' };
             body = { model: model, max_tokens: opts.maxTokens || 600, system: opts.system, stream: true,
               messages: opts.messages.map(function (m) { return { role: m.role, content: m.content }; }) };
+          } else if (providerId === 'ollama') {
+            url = this.resolveOllamaUrl(config.baseUrl || meta.defaultBaseUrl, '/api/chat');
+            headers = { 'Content-Type': 'application/json' };
+            if (apiKey) headers.Authorization = 'Bearer ' + apiKey;
+            body = {
+              model: model,
+              stream: true,
+              messages: [{ role: 'system', content: opts.system }].concat(opts.messages),
+              options: { temperature: 0.75 }
+            };
           } else {
             url = (config.baseUrl || meta.defaultBaseUrl).trim();
             headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey };
@@ -556,8 +652,14 @@
               buf = lines.pop();
               for (let i = 0; i < lines.length; i++) {
                 const line = lines[i].trim();
-                if (line.indexOf('data:') !== 0) continue;
-                const payload = line.slice(5).trim();
+                if (!line) continue;
+                let payload = '';
+                if (providerId === 'ollama') {
+                  payload = line.indexOf('data:') === 0 ? line.slice(5).trim() : line;
+                } else {
+                  if (line.indexOf('data:') !== 0) continue;
+                  payload = line.slice(5).trim();
+                }
                 if (!payload || payload === '[DONE]') continue;
                 let j = null;
                 try { j = JSON.parse(payload); } catch (e) { continue; }
@@ -567,6 +669,8 @@
                   delta = parts.map(function (p) { return p.text || ''; }).join('');
                 } else if (providerId === 'anthropic') {
                   if (j.type === 'content_block_delta' && j.delta && j.delta.text) delta = j.delta.text;
+                } else if (providerId === 'ollama') {
+                  delta = (j.message && j.message.content) || j.response || '';
                 } else {
                   delta = (j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content) || '';
                 }
