@@ -183,6 +183,16 @@ function getProviderLogoSvg(providerId, size) {
       '</svg>'
     );
   }
+  if (providerId === 'ollama') {
+    return (
+      '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<path d="M8.4 3.2C7.7 3.2 7.2 3.8 7.3 4.5L7.9 8.1C6.7 8.9 6 10.3 6 11.9V13.8C6 17.2 8.7 19.8 12 19.8C15.3 19.8 18 17.2 18 13.8V11.9C18 10.3 17.3 8.9 16.1 8.1L16.7 4.5C16.8 3.8 16.3 3.2 15.6 3.2C14.9 3.2 14.3 3.7 14.1 4.4L13.5 7.1C13 7 12.5 6.9 12 6.9C11.5 6.9 11 7 10.5 7.1L9.9 4.4C9.7 3.7 9.1 3.2 8.4 3.2Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>' +
+      '<circle cx="9.6" cy="12.2" r="1.15" fill="currentColor"/>' +
+      '<circle cx="14.4" cy="12.2" r="1.15" fill="currentColor"/>' +
+      '<path d="M10.4 15.2C10.9 15.8 11.4 16 12 16C12.6 16 13.1 15.8 13.6 15.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' +
+      '</svg>'
+    );
+  }
   if (providerId === 'deepseek') {
     return (
       '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +

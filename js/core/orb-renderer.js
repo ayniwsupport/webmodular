@@ -1978,9 +1978,17 @@ const AynAppearanceStore = (function () {
       w.listening += ((cur === 'listening' ? 1 : 0) - w.listening) * kState;
       w.thinking  += ((cur === 'thinking' ? 1 : 0) - w.thinking) * kState;
       w.speaking  += ((cur === 'speaking' ? 1 : 0) - w.speaking) * kState;
-      w.mute      += ((this.muted ? 1 : 0) - w.mute) * (1 - Math.exp(-dt * 5.5));
+      const isSessionLive = !this.isMini && typeof document !== 'undefined' && !!(document.body && document.body.classList.contains('is-session-live'));
+      const isActiveState = (cur === 'thinking' || cur === 'speaking' || cur === 'listening' || cur === 'work');
+      const effectiveMuted = this.muted && !isSessionLive && !isActiveState;
+      w.mute      += ((effectiveMuted ? 1 : 0) - w.mute) * (1 - Math.exp(-dt * 5.5));
 
-      const wantWork = !this.isMini && this.isHostInWorkMode() && !this.muted;
+      if (isSessionLive && !this._prevSessionLive) {
+        this.archGoldProgress = 0;
+        this.burstFlash = Math.max(this.burstFlash || 0, 0.55);
+      }
+      this._prevSessionLive = isSessionLive;
+      const wantWork = !this.isMini && (isSessionLive || cur === 'thinking' || (this.isHostInWorkMode() && !effectiveMuted));
       w.work += ((wantWork ? 1 : 0) - w.work) * (1 - Math.exp(-dt * 3.5));
 
       // Progress-bar fill for golden top arch
@@ -3183,10 +3191,10 @@ const AynAppearanceStore = (function () {
       btn.type = 'button';
       btn.className = 'ayn-cust-btn';
       btn.setAttribute('aria-expanded', 'false');
-      btn.setAttribute('aria-label', 'Ayn Appearance');
+      btn.setAttribute('aria-label', 'Ayuni Appearance');
       btn.innerHTML = `
         <span class="ayn-cust-btn-dot" style="width:7px;height:7px;border-radius:999px;background:var(--ayn-accent);display:inline-block;flex-shrink:0;"></span>
-        <span>Ayn</span>
+        <span class="ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line>
           <line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line>
@@ -3659,9 +3667,13 @@ const AynAppearanceStore = (function () {
           corner = document.createElement('div');
           corner.className = 'ayn-welcome-corner-skin';
           corner.setAttribute('role', 'group');
-          corner.setAttribute('aria-label', 'Appearance Skin');
+          const _wTr = (k, fb) => {
+            try { if (typeof globalScope.t === 'function') { const v = globalScope.t(k); if (v && v !== k) return v; } } catch (_) {}
+            return fb;
+          };
+          corner.setAttribute('aria-label', _wTr('welcomeSkinGroupAria', 'Appearance Skin'));
           corner.innerHTML = `
-            <button type="button" class="ayn-icon-skin-btn" data-skin-opt="light" title="Light Skin" aria-label="Light Skin">
+            <button type="button" class="ayn-icon-skin-btn" data-skin-opt="light" title="${_wTr('welcomeSkinLight', 'Light Skin')}" aria-label="${_wTr('welcomeSkinLight', 'Light Skin')}">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="4"></circle>
                 <line x1="12" y1="2" x2="12" y2="4"></line><line x1="12" y1="20" x2="12" y2="22"></line>
@@ -3670,12 +3682,12 @@ const AynAppearanceStore = (function () {
                 <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"></line><line x1="17.66" y1="6.34" x2="19.07" y2="4.93"></line>
               </svg>
             </button>
-            <button type="button" class="ayn-icon-skin-btn" data-skin-opt="dark" title="Dark Skin" aria-label="Dark Skin">
+            <button type="button" class="ayn-icon-skin-btn" data-skin-opt="dark" title="${_wTr('welcomeSkinDark', 'Dark Skin')}" aria-label="${_wTr('welcomeSkinDark', 'Dark Skin')}">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
               </svg>
             </button>
-            <button type="button" class="ayn-icon-skin-btn" data-skin-opt="mono" title="Mono Skin" aria-label="Mono Skin">
+            <button type="button" class="ayn-icon-skin-btn" data-skin-opt="mono" title="${_wTr('welcomeSkinMono', 'Mono Skin')}" aria-label="${_wTr('welcomeSkinMono', 'Mono Skin')}">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="9"></circle>
                 <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"></path>
@@ -3712,7 +3724,7 @@ const AynAppearanceStore = (function () {
       const drawer = document.createElement('aside');
       drawer.className = 'ayn-cust-drawer';
       drawer.style.zIndex = '2147483646';
-      drawer.setAttribute('aria-label', 'Ayn Appearance Menu');
+      drawer.setAttribute('aria-label', 'Ayuni Appearance Menu');
 
       const presetButtonsHtml = Object.keys(AYN_PRESETS).map(key => {
         const p = AYN_PRESETS[key];
@@ -3727,87 +3739,110 @@ const AynAppearanceStore = (function () {
         `;
       }).join('');
 
+      const ct = function (k, fb) {
+        try {
+          if (typeof globalScope.t === 'function') {
+            const v = globalScope.t(k);
+            if (v && v !== k) return v;
+          }
+        } catch (_) {}
+        return fb;
+      };
+      const getShapeLabel = function (shapeKey) {
+        const keyMap = {
+          minimal: 'custShapeMinimal',
+          pixel: 'custShapePixel',
+          square: 'custShapeSquare',
+          alien: 'custShapeAlien',
+          circle: 'custShapeCircle',
+          cloud: 'custShapeCloud',
+          classic: 'custShapeClassic'
+        };
+        const ik = keyMap[shapeKey] || 'custShapeClassic';
+        return ct(ik, SHAPE_LABELS[shapeKey] || 'Classic Green Orb');
+      };
+
       drawer.innerHTML = `
         <div class="ayn-cust-header">
           <div class="ayn-cust-title-wrap">
             <canvas class="ayn-cust-mini"></canvas>
             <div>
-              <h3>Ayn Appearance</h3>
-              <p class="ayn-cust-sub">Auto-saved · Stage avatar only</p>
+              <h3><span class="ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span> <span data-cust-i18n="custTitleSuffix">${ct('custTitleSuffix', 'Appearance')}</span></h3>
+              <p class="ayn-cust-sub" data-cust-i18n="custSubtitle">${ct('custSubtitle', 'Auto-saved · Stage avatar only')}</p>
             </div>
           </div>
-          <button type="button" class="ayn-cust-close" data-ayn-close-icon="true" aria-label="Close Ayn menu" title="Close">${CLOSE_ICON_SVG}</button>
+          <button type="button" class="ayn-cust-close" data-ayn-close-icon="true" aria-label="${ct('custCloseTitle', 'Close')}" title="${ct('custCloseTitle', 'Close')}">${CLOSE_ICON_SVG}</button>
         </div>
         <div class="ayn-cust-body">
           <section class="ayn-cust-sec">
-            <div class="ayn-cust-sec-title"><span>Skin Theme</span><span class="ayn-cust-badge" data-role="themeTag">Dark</span></div>
+            <div class="ayn-cust-sec-title"><span data-cust-i18n="custSkinTheme">${ct('custSkinTheme', 'Skin Theme')}</span><span class="ayn-cust-badge" data-role="themeTag">${ct('custThemeTagDark', 'Dark')}</span></div>
             <div class="ayn-cust-theme-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
-              <button type="button" class="ayn-cust-pill" data-theme-opt="light">☀ Light</button>
-              <button type="button" class="ayn-cust-pill" data-theme-opt="dark">☾ Dark</button>
-              <button type="button" class="ayn-cust-pill" data-theme-opt="mono">◐ Mono</button>
+              <button type="button" class="ayn-cust-pill" data-theme-opt="light" data-cust-i18n="custThemeLight">${ct('custThemeLight', '☀ Light')}</button>
+              <button type="button" class="ayn-cust-pill" data-theme-opt="dark" data-cust-i18n="custThemeDark">${ct('custThemeDark', '☾ Dark')}</button>
+              <button type="button" class="ayn-cust-pill" data-theme-opt="mono" data-cust-i18n="custThemeMono">${ct('custThemeMono', '◐ Mono')}</button>
             </div>
           </section>
           <section class="ayn-cust-sec">
-            <div class="ayn-cust-sec-title"><span>Silhouette</span><span class="ayn-cust-badge" data-role="shapeTag">Classic Green Orb</span></div>
+            <div class="ayn-cust-sec-title"><span data-cust-i18n="custSilhouette">${ct('custSilhouette', 'Silhouette')}</span><span class="ayn-cust-badge" data-role="shapeTag">${getShapeLabel('classic')}</span></div>
             <div class="ayn-cust-shape-grid">
-              <button type="button" class="ayn-cust-pill" data-shape="minimal">Minimal Mark</button>
-              <button type="button" class="ayn-cust-pill" data-shape="pixel">Cyber Pixel</button>
-              <button type="button" class="ayn-cust-pill" data-shape="square">Square</button>
-              <button type="button" class="ayn-cust-pill" data-shape="alien">Alien Cone</button>
-              <button type="button" class="ayn-cust-pill" data-shape="circle">Circle</button>
-              <button type="button" class="ayn-cust-pill" data-shape="cloud">Cloud</button>
-              <button type="button" class="ayn-cust-pill ayn-cust-pill-classic" data-shape="classic"><span class="ayn-classic-dot" aria-hidden="true"></span>Classic Green Orb</button>
+              <button type="button" class="ayn-cust-pill" data-shape="minimal" data-cust-i18n="custShapeMinimal">${ct('custShapeMinimal', 'Minimal Mark')}</button>
+              <button type="button" class="ayn-cust-pill" data-shape="pixel" data-cust-i18n="custShapePixel">${ct('custShapePixel', 'Cyber Pixel')}</button>
+              <button type="button" class="ayn-cust-pill" data-shape="square" data-cust-i18n="custShapeSquare">${ct('custShapeSquare', 'Square')}</button>
+              <button type="button" class="ayn-cust-pill" data-shape="alien" data-cust-i18n="custShapeAlien">${ct('custShapeAlien', 'Alien Cone')}</button>
+              <button type="button" class="ayn-cust-pill" data-shape="circle" data-cust-i18n="custShapeCircle">${ct('custShapeCircle', 'Circle')}</button>
+              <button type="button" class="ayn-cust-pill" data-shape="cloud" data-cust-i18n="custShapeCloud">${ct('custShapeCloud', 'Cloud')}</button>
+              <button type="button" class="ayn-cust-pill ayn-cust-pill-classic" data-shape="classic"><span class="ayn-classic-dot" aria-hidden="true"></span><span data-cust-i18n="custShapeClassic">${ct('custShapeClassic', 'Classic Green Orb')}</span></button>
             </div>
           </section>
           <section class="ayn-cust-sec" data-preset-section="1">
-            <div class="ayn-cust-sec-title"><span>Color Palette</span><span class="ayn-cust-badge" data-role="presetTag">Original Emerald</span></div>
+            <div class="ayn-cust-sec-title"><span data-cust-i18n="custColorPalette">${ct('custColorPalette', 'Color Palette')}</span><span class="ayn-cust-badge" data-role="presetTag">${ct('custOriginalEmerald', 'Original Emerald')}</span></div>
             <div class="ayn-cust-preset-grid">${presetButtonsHtml}</div>
           </section>
           <section class="ayn-cust-sec">
-            <div class="ayn-cust-sec-title"><span>Work Mode Effect</span></div>
-            <button type="button" class="ayn-cust-gold-btn" data-action="previewGold">✦ Preview Gold Arch Progress</button>
+            <div class="ayn-cust-sec-title"><span data-cust-i18n="custWorkEffect">${ct('custWorkEffect', 'Work Mode Effect')}</span></div>
+            <button type="button" class="ayn-cust-gold-btn" data-action="previewGold" data-cust-i18n="custPreviewGold">${ct('custPreviewGold', '✦ Preview Gold Arch Progress')}</button>
           </section>
           <section class="ayn-cust-sec">
-            <div class="ayn-cust-sec-title"><span>Face &amp; Glow Tuning</span></div>
+            <div class="ayn-cust-sec-title"><span data-cust-i18n="custFaceTuning">${ct('custFaceTuning', 'Face & Glow Tuning')}</span></div>
             <div class="ayn-cust-sliders">
               <div class="ayn-cust-sfield">
-                <div class="ayn-cust-shead"><label>Face Close-Up</label><span class="ayn-cust-sval" data-val="faceZoom">0.90×</span></div>
+                <div class="ayn-cust-shead"><label data-cust-i18n="custFaceZoom">${ct('custFaceZoom', 'Face Close-Up')}</label><span class="ayn-cust-sval" data-val="faceZoom">0.90×</span></div>
                 <input type="range" data-key="faceZoom" min="0.90" max="1.32" step="0.02" />
               </div>
               <div class="ayn-cust-sfield">
-                <div class="ayn-cust-shead"><label>Eye Tilt</label><span class="ayn-cust-sval" data-val="eyeTilt">22°</span></div>
+                <div class="ayn-cust-shead"><label data-cust-i18n="custEyeTilt">${ct('custEyeTilt', 'Eye Tilt')}</label><span class="ayn-cust-sval" data-val="eyeTilt">22°</span></div>
                 <input type="range" data-key="eyeTilt" min="0" max="22" step="1" />
               </div>
               <div class="ayn-cust-sfield">
-                <div class="ayn-cust-shead"><label>Face Glow</label><span class="ayn-cust-sval" data-val="faceGlow">1.00</span></div>
+                <div class="ayn-cust-shead"><label data-cust-i18n="custFaceGlow">${ct('custFaceGlow', 'Face Glow')}</label><span class="ayn-cust-sval" data-val="faceGlow">1.00</span></div>
                 <input type="range" data-key="faceGlow" min="0.20" max="1.60" step="0.05" />
               </div>
               <div class="ayn-cust-sfield">
-                <div class="ayn-cust-shead"><label>Center Glow</label><span class="ayn-cust-sval" data-val="innerGlow">0.85</span></div>
+                <div class="ayn-cust-shead"><label data-cust-i18n="custCenterGlow">${ct('custCenterGlow', 'Center Glow')}</label><span class="ayn-cust-sval" data-val="innerGlow">0.85</span></div>
                 <input type="range" data-key="innerGlow" min="0.00" max="1.40" step="0.05" />
               </div>
               <div class="ayn-cust-sfield">
-                <div class="ayn-cust-shead"><label>Breathing</label><span class="ayn-cust-sval" data-val="breathAmp">1.00</span></div>
+                <div class="ayn-cust-shead"><label data-cust-i18n="custBreathing">${ct('custBreathing', 'Breathing')}</label><span class="ayn-cust-sval" data-val="breathAmp">1.00</span></div>
                 <input type="range" data-key="breathAmp" min="0.20" max="1.80" step="0.05" />
               </div>
               <div class="ayn-cust-sfield">
-                <div class="ayn-cust-shead"><label>Gold Arch Duration</label><span class="ayn-cust-sval" data-val="goldDuration">0.6s</span></div>
+                <div class="ayn-cust-shead"><label data-cust-i18n="custGoldDuration">${ct('custGoldDuration', 'Gold Arch Duration')}</label><span class="ayn-cust-sval" data-val="goldDuration">0.6s</span></div>
                 <input type="range" data-key="goldDuration" min="0.6" max="4.0" step="0.2" />
               </div>
               <div class="ayn-cust-sfield" data-alien-only="1">
-                <div class="ayn-cust-shead"><label>Cone Taper</label><span class="ayn-cust-sval" data-val="taper">0.34</span></div>
+                <div class="ayn-cust-shead"><label data-cust-i18n="custConeTaper">${ct('custConeTaper', 'Cone Taper')}</label><span class="ayn-cust-sval" data-val="taper">0.34</span></div>
                 <input type="range" data-key="taper" min="0.15" max="0.55" step="0.01" />
               </div>
               <div class="ayn-cust-sfield" data-alien-only="1">
-                <div class="ayn-cust-shead"><label>Elongation</label><span class="ayn-cust-sval" data-val="elongation">1.14</span></div>
+                <div class="ayn-cust-shead"><label data-cust-i18n="custElongation">${ct('custElongation', 'Elongation')}</label><span class="ayn-cust-sval" data-val="elongation">1.14</span></div>
                 <input type="range" data-key="elongation" min="1.00" max="1.30" step="0.01" />
               </div>
             </div>
           </section>
         </div>
         <div class="ayn-cust-footer">
-          <button type="button" class="ayn-cust-fbtn-ghost" data-action="reset">Reset Default</button>
-          <button type="button" class="ayn-cust-fbtn-primary" data-action="copy">Copy Config JSON</button>
+          <button type="button" class="ayn-cust-fbtn-ghost" data-action="reset" data-cust-i18n="custReset">${ct('custReset', 'Reset Default')}</button>
+          <button type="button" class="ayn-cust-fbtn-primary" data-action="copy" data-cust-i18n="custCopyJson">${ct('custCopyJson', 'Copy Config JSON')}</button>
         </div>
       `;
 
@@ -3939,10 +3974,12 @@ const AynAppearanceStore = (function () {
 
       function syncUI(cfg) {
         const activeTheme = (cfg.theme === 'light' || cfg.theme === 'dark' || cfg.theme === 'mono') ? cfg.theme : 'mono';        const isClassic = cfg.shape === 'classic';
-        drawer.querySelector('[data-role="themeTag"]').textContent = activeTheme === 'dark' ? 'Dark' : (activeTheme === 'mono' ? 'Ink Mono' : 'Light');
-        drawer.querySelector('[data-role="shapeTag"]').textContent = SHAPE_LABELS[cfg.shape] || 'Classic Green Orb';
+        drawer.querySelector('[data-role="themeTag"]').textContent = activeTheme === 'dark'
+          ? ct('custThemeTagDark', 'Dark')
+          : (activeTheme === 'mono' ? ct('custThemeTagMono', 'Ink Mono') : ct('custThemeTagLight', 'Light'));
+        drawer.querySelector('[data-role="shapeTag"]').textContent = getShapeLabel(cfg.shape);
         drawer.querySelector('[data-role="presetTag"]').textContent = isClassic
-          ? 'Original Emerald'
+          ? ct('custOriginalEmerald', 'Original Emerald')
           : (AYN_PRESETS[cfg.preset] || AYN_PRESETS.twilight_violet).name;
 
         const presetSec = drawer.querySelector('[data-preset-section="1"]');
@@ -4002,7 +4039,7 @@ const AynAppearanceStore = (function () {
       drawer.querySelector('[data-action="previewGold"]').addEventListener('click', () => {
         if (opts.orb && typeof opts.orb.replayGoldArch === 'function') {
           opts.orb.replayGoldArch();
-          showToast('Replaying golden arch progress');
+          showToast(ct('custToastPreviewGold', 'Replaying golden arch progress'));
         }
       });
       drawer.querySelectorAll('input[data-key]').forEach(input => {
@@ -4015,7 +4052,7 @@ const AynAppearanceStore = (function () {
 
       drawer.querySelector('[data-action="reset"]').addEventListener('click', () => {
         AynAppearanceStore.reset();
-        showToast('Reset to default (Dark · Classic Green Orb)');
+        showToast(ct('custToastReset', 'Reset to default (Dark · Classic Green Orb)'));
       });
 
       drawer.querySelector('[data-action="copy"]').addEventListener('click', () => {
@@ -4029,15 +4066,15 @@ const AynAppearanceStore = (function () {
           ta.select();
           try {
             document.execCommand('copy');
-            showToast('Copied Ayn appearance JSON');
+            showToast(ct('custToastCopied', 'Copied Ayn appearance JSON'));
           } catch (err) {
-            showToast('Copy failed — check browser permissions');
+            showToast(ct('custToastCopyFail', 'Copy failed — check browser permissions'));
           }
           ta.remove();
         };
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
           navigator.clipboard.writeText(json)
-            .then(() => showToast('Copied Ayn appearance JSON'))
+            .then(() => showToast(ct('custToastCopied', 'Copied Ayn appearance JSON')))
             .catch(fallbackCopy);
         } else {
           fallbackCopy();
@@ -4092,10 +4129,37 @@ const AynAppearanceStore = (function () {
         isSyncingDom = false;
       }
 
+      const refreshLanguage = () => {
+        drawer.querySelectorAll('[data-cust-i18n]').forEach(el => {
+          const key = el.getAttribute('data-cust-i18n');
+          if (!key) return;
+          const val = ct(key, '');
+          if (val) el.textContent = val;
+        });
+        const closeBtn = drawer.querySelector('.ayn-cust-close');
+        if (closeBtn) {
+          const cLbl = ct('custCloseTitle', 'Close');
+          closeBtn.title = cLbl;
+          closeBtn.setAttribute('aria-label', cLbl);
+        }
+        const cornerGroup = document.querySelector('.ayn-welcome-corner-skin');
+        if (cornerGroup) {
+          cornerGroup.setAttribute('aria-label', ct('welcomeSkinGroupAria', 'Appearance Skin'));
+          const bLight = cornerGroup.querySelector('[data-skin-opt="light"]');
+          const bDark = cornerGroup.querySelector('[data-skin-opt="dark"]');
+          const bMono = cornerGroup.querySelector('[data-skin-opt="mono"]');
+          if (bLight) { const l = ct('welcomeSkinLight', 'Light Skin'); bLight.title = l; bLight.setAttribute('aria-label', l); }
+          if (bDark) { const d = ct('welcomeSkinDark', 'Dark Skin'); bDark.title = d; bDark.setAttribute('aria-label', d); }
+          if (bMono) { const m = ct('welcomeSkinMono', 'Mono Skin'); bMono.title = m; bMono.setAttribute('aria-label', m); }
+        }
+        syncUI(AynAppearanceStore.get());
+      };
+
       const instance = {
         open: () => setOpen(true),
         close: () => setOpen(false),
         toggle: () => setOpen(),
+        refreshLanguage: refreshLanguage,
         syncLogos: () => {
           syncFixedBrandLogosForTheme();
         },

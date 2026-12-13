@@ -152,6 +152,7 @@
         },
         hasActiveApiKey: function (settings) {
           const active = this.getActiveProviderConfig(settings);
+          if (active.meta && active.meta.noKeyRequired) return true;
           return !!(active.config && typeof active.config.apiKey === 'string' && active.config.apiKey.trim().length > 0);
         },
         getTurns: function () {
@@ -166,42 +167,152 @@
         saveTurns: function (turns) {
           safeSetItem(STORAGE_KEYS.TURNS, JSON.stringify(turns));
         },
-        getMemories: function () {
-          try {
-            const raw = safeGetItem(STORAGE_KEYS.MEMORIES);
-            const arr = raw ? JSON.parse(raw) : [];
-            return Array.isArray(arr) ? arr.sort(function (a, b) { return b.createdAt - a.createdAt; }) : [];
-          } catch (e) {
-            return [];
+        _memoriesCache: [],
+        _taskStateCache: { running: null, runningList: [], queue: [], completed: [], activityLog: [], unreadCount: 0 },
+        _idbReady: false,
+
+        initIDB: async function () {
+          if (typeof AynIDB === 'undefined' || !AynIDB.open) {
+            throw new Error('INDEXEDDB_MODULE_MISSING');
           }
+          await AynIDB.open(2500);
+
+          const migratedKey = 'ayn_idb_migrated_v1';
+          if (safeGetItem(migratedKey) !== '1') {
+            let legacyMems = [];
+            try {
+              const rawM = safeGetItem(STORAGE_KEYS.MEMORIES);
+              const parsedM = rawM ? JSON.parse(rawM) : [];
+              if (Array.isArray(parsedM)) legacyMems = parsedM.filter(function (x) { return x && x.id; });
+            } catch (_) {}
+            const existingMems = await AynIDB.getAll('memories');
+            if (!existingMems.length && legacyMems.length) {
+              await AynIDB.replaceAll('memories', legacyMems);
+            }
+
+            let legacyTasks = null;
+            try {
+              const rawT = safeGetItem(STORAGE_KEYS.TASKS);
+              const parsedT = rawT ? JSON.parse(rawT) : null;
+              if (parsedT && typeof parsedT === 'object') legacyTasks = parsedT;
+            } catch (_) {}
+            const existingTaskRec = await AynIDB.get('tasks', 'task_state');
+            if ((!existingTaskRec || !existingTaskRec.data) && legacyTasks) {
+              await AynIDB.put('tasks', { id: 'task_state', data: legacyTasks, updatedAt: Date.now() });
+            }
+
+            const mergedDrafts = [];
+            const seenDraftIds = {};
+            ['ayn_minimal_md_drafts_v2', 'ayn_writer_drafts_v1'].forEach(function (k) {
+              try {
+                const rawD = safeGetItem(k);
+                const arrD = rawD ? JSON.parse(rawD) : [];
+                if (Array.isArray(arrD)) {
+                  arrD.forEach(function (d) {
+                    if (!d || typeof d !== 'object') return;
+                    const id = String(d.id || ('draft_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)));
+                    if (seenDraftIds[id]) return;
+                    seenDraftIds[id] = true;
+                    mergedDrafts.push({
+                      id: id,
+                      type: 'write',
+                      title: String(d.title || '').slice(0, 160),
+                      content: String(d.content || ''),
+                      images: Array.isArray(d.images) ? d.images.slice(0, 24) : [],
+                      status: d.status === 'archived' ? 'archived' : 'draft',
+                      archivedAt: Number(d.archivedAt) || 0,
+                      updatedAt: Number(d.updatedAt) || Date.now(),
+                      scrollTop: Number(d.scrollTop) || 0
+                    });
+                  });
+                }
+              } catch (_) {}
+            });
+            const existingDrafts = await AynIDB.getAll('drafts');
+            if (!existingDrafts.length && mergedDrafts.length) {
+              await AynIDB.replaceAll('drafts', mergedDrafts);
+            }
+
+            safeSetItem(migratedKey, '1');
+            try {
+              if (typeof window !== 'undefined' && window.localStorage) {
+                window.localStorage.removeItem(STORAGE_KEYS.MEMORIES);
+                window.localStorage.removeItem(STORAGE_KEYS.TASKS);
+                window.localStorage.removeItem('ayn_minimal_md_drafts_v2');
+                window.localStorage.removeItem('ayn_writer_drafts_v1');
+              }
+            } catch (_) {}
+          }
+
+          const mems = await AynIDB.getAll('memories');
+          this._memoriesCache = Array.isArray(mems)
+            ? mems.slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); })
+            : [];
+
+          const taskRec = await AynIDB.get('tasks', 'task_state');
+          const parsedT = (taskRec && taskRec.data && typeof taskRec.data === 'object') ? taskRec.data : null;
+          this._taskStateCache = parsedT ? {
+            running: parsedT.running || null,
+            runningList: Array.isArray(parsedT.runningList) ? parsedT.runningList : [],
+            queue: Array.isArray(parsedT.queue) ? parsedT.queue : [],
+            completed: Array.isArray(parsedT.completed) ? parsedT.completed : [],
+            activityLog: Array.isArray(parsedT.activityLog) ? parsedT.activityLog : [],
+            unreadCount: Number(parsedT.unreadCount) || 0
+          } : { running: null, runningList: [], queue: [], completed: [], activityLog: [], unreadCount: 0 };
+
+          const drafts = await AynIDB.getAll('drafts');
+          if (typeof WriterDraftStore !== 'undefined' && WriterDraftStore._hydrateFromIDB) {
+            WriterDraftStore._hydrateFromIDB(drafts);
+          }
+
+          this._idbReady = true;
+          return true;
+        },
+
+        getMemories: function () {
+          return Array.isArray(this._memoriesCache)
+            ? this._memoriesCache.slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); })
+            : [];
         },
         saveMemories: function (cards) {
-          const sorted = cards.slice().sort(function (a, b) { return b.createdAt - a.createdAt; });
-          safeSetItem(STORAGE_KEYS.MEMORIES, JSON.stringify(sorted));
+          const sorted = (Array.isArray(cards) ? cards : []).slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+          this._memoriesCache = sorted;
+          if (typeof AynIDB !== 'undefined' && AynIDB.ready) {
+            AynIDB.replaceAll('memories', sorted).catch(function (err) {
+              if (typeof console !== 'undefined') console.error('[AynIDB] saveMemories failed:', err);
+            });
+          }
           return sorted;
         },
         getTaskState: function () {
-          try {
-            const raw = safeGetItem(STORAGE_KEYS.TASKS);
-            const parsed = raw ? JSON.parse(raw) : null;
-            if (parsed && typeof parsed === 'object') {
-              return {
-                running: parsed.running || null,
-                queue: Array.isArray(parsed.queue) ? parsed.queue : [],
-                completed: Array.isArray(parsed.completed) ? parsed.completed : [],
-                unreadCount: Number(parsed.unreadCount) || 0
-              };
-            }
-          } catch (e) { /* ignore */ }
-          return { running: null, queue: [], completed: [], unreadCount: 0 };
+          const parsed = this._taskStateCache;
+          if (parsed && typeof parsed === 'object') {
+            return {
+              running: parsed.running || null,
+              runningList: Array.isArray(parsed.runningList) ? parsed.runningList.slice() : [],
+              queue: Array.isArray(parsed.queue) ? parsed.queue.slice() : [],
+              completed: Array.isArray(parsed.completed) ? parsed.completed.slice() : [],
+              activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog.slice() : [],
+              unreadCount: Number(parsed.unreadCount) || 0
+            };
+          }
+          return { running: null, runningList: [], queue: [], completed: [], activityLog: [], unreadCount: 0 };
         },
         saveTaskState: function (state) {
-          safeSetItem(STORAGE_KEYS.TASKS, JSON.stringify({
+          const payload = {
             running: state.running || null,
-            queue: (state.queue || []).slice(0, 30),
-            completed: (state.completed || []).slice(0, 40),
+            runningList: Array.isArray(state.runningList) ? state.runningList.slice(0, 10) : [],
+            queue: (state.queue || []).slice(0, 50),
+            completed: (state.completed || []).slice(0, 200),
+            activityLog: Array.isArray(state.activityLog) ? state.activityLog.slice(0, 200) : [],
             unreadCount: Number(state.unreadCount) || 0
-          }));
+          };
+          this._taskStateCache = payload;
+          if (typeof AynIDB !== 'undefined' && AynIDB.ready) {
+            AynIDB.put('tasks', { id: 'task_state', data: payload, updatedAt: Date.now() }).catch(function (err) {
+              if (typeof console !== 'undefined') console.error('[AynIDB] saveTaskState failed:', err);
+            });
+          }
         }
       };
 
@@ -863,6 +974,75 @@
           return next;
         },
 
+        getActive: function () {
+          return this.getAll().filter(function (s) { return s && s.status !== 'done' && !s.done; });
+        },
+
+        complete: function (id) {
+          return this.update(id, { done: true, enabled: false, completedAt: Date.now() });
+        },
+
+        completeByIndex: function (oneBasedIdx) {
+          const idx = parseInt(oneBasedIdx, 10) - 1;
+          const active = this.getActive();
+          if (isNaN(idx) || idx < 0 || idx >= active.length) return null;
+          return this.complete(active[idx].id);
+        },
+
+        completeByKeyword: function (keyword) {
+          const kw = String(keyword || '').trim().toLowerCase();
+          if (!kw) return [];
+          const tokens = kw.split(/[\s,，。；;、]+/).filter(Boolean);
+          const active = this.getActive();
+          const matched = active.filter(function (s) {
+            const hay = (String(s.title || '') + ' ' + String(s.service || '')).toLowerCase();
+            if (hay.indexOf(kw) >= 0) return true;
+            return tokens.length > 0 && tokens.every(function (tk) { return hay.indexOf(tk) >= 0; });
+          });
+          const targets = matched.length ? matched : active.filter(function (s) {
+            const hay = (String(s.title || '') + ' ' + String(s.service || '')).toLowerCase();
+            return tokens.some(function (tk) { return tk.length >= 2 && hay.indexOf(tk) >= 0; });
+          });
+          const self = this;
+          return targets.map(function (item) { return self.complete(item.id); }).filter(Boolean);
+        },
+
+        completeAll: function () {
+          const active = this.getActive();
+          const self = this;
+          return active.map(function (item) { return self.complete(item.id); }).filter(Boolean);
+        },
+
+        removeByIndex: function (oneBasedIdx) {
+          const idx = parseInt(oneBasedIdx, 10) - 1;
+          const active = this.getActive();
+          if (isNaN(idx) || idx < 0 || idx >= active.length) return null;
+          const target = active[idx];
+          this.remove(target.id);
+          return target;
+        },
+
+        removeByKeyword: function (keyword) {
+          const kw = String(keyword || '').trim().toLowerCase();
+          if (!kw) return [];
+          const tokens = kw.split(/[\s,，。；;、]+/).filter(Boolean);
+          const active = this.getActive();
+          const matched = active.filter(function (s) {
+            const hay = (String(s.title || '') + ' ' + String(s.service || '')).toLowerCase();
+            if (hay.indexOf(kw) >= 0) return true;
+            return tokens.length > 0 && tokens.every(function (tk) { return hay.indexOf(tk) >= 0; });
+          });
+          const targets = matched.length ? matched : active.filter(function (s) {
+            const hay = (String(s.title || '') + ' ' + String(s.service || '')).toLowerCase();
+            return tokens.some(function (tk) { return tk.length >= 2 && hay.indexOf(tk) >= 0; });
+          });
+          const ids = new Set(targets.map(function (t) { return t.id; }));
+          if (ids.size) {
+            this.save(this.getAll().filter(function (x) { return !ids.has(x.id); }));
+          }
+          return targets;
+        },
+
         parseNaturalCommand: function (rawText) {
           const text = String(rawText || '').trim();
           if (!text || text.length < 4) return null;
@@ -1062,41 +1242,189 @@
       };
 
       /* ============================================================================
+       * 6.2.5 极简备忘录本地存储 (MemoStore) — 纯聊天气泡交互，无弹窗
+       * ============================================================================ */
+      const MemoStore = (typeof window !== 'undefined' ? (window.MemoStore = {}) : {});
+      Object.assign(MemoStore, {
+        KEY: 'ayn_memos_v1',
+        cache: null,
+
+        getAll: function () {
+          if (Array.isArray(this.cache)) return this.cache;
+          try {
+            const raw = safeGetItem(this.KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            this.cache = Array.isArray(parsed) ? parsed : [];
+          } catch (_) {
+            this.cache = [];
+          }
+          return this.cache;
+        },
+
+        save: function (list) {
+          const clean = Array.isArray(list) ? list.slice(0, 200) : [];
+          this.cache = clean;
+          safeSetItem(this.KEY, JSON.stringify(clean));
+          return clean;
+        },
+
+        add: function (content, tag) {
+          const text = String(content || '').trim();
+          if (!text) return null;
+          const now = Date.now();
+          const entry = {
+            id: 'memo_' + now + '_' + Math.random().toString(36).slice(2, 6),
+            content: text,
+            tag: String(tag || '').trim() || '备忘',
+            createdAt: now
+          };
+          const list = [entry].concat(this.getAll());
+          this.save(list);
+          return entry;
+        },
+
+        remove: function (id) {
+          const next = this.getAll().filter(function (x) { return x.id !== id; });
+          this.save(next);
+          return next;
+        },
+
+        search: function (keyword) {
+          const all = this.getAll();
+          const kw = String(keyword || '').trim().toLowerCase();
+          if (!kw) return all;
+          const tokens = kw.split(/[\s,，。；;、]+/).filter(Boolean);
+          return all.filter(function (m) {
+            const hay = (String(m.content || '') + ' ' + String(m.tag || '')).toLowerCase();
+            return tokens.some(function (tk) { return hay.indexOf(tk) >= 0; });
+          });
+        },
+
+        removeByIndex: function (oneBasedIdx) {
+          const idx = parseInt(oneBasedIdx, 10) - 1;
+          const all = this.getAll();
+          if (isNaN(idx) || idx < 0 || idx >= all.length) return null;
+          const target = all[idx];
+          this.remove(target.id);
+          return target;
+        },
+
+        removeByKeyword: function (keyword) {
+          const kw = String(keyword || '').trim().toLowerCase();
+          if (!kw) return [];
+          const tokens = kw.split(/[\s,，。；;、]+/).filter(Boolean);
+          const all = this.getAll();
+          const exact = all.filter(function (m) {
+            const hay = (String(m.content || '') + ' ' + String(m.tag || '')).toLowerCase();
+            if (hay.indexOf(kw) >= 0) return true;
+            return tokens.length > 0 && tokens.every(function (tk) { return hay.indexOf(tk) >= 0; });
+          });
+          const targets = exact.length ? exact : all.filter(function (m) {
+            const hay = (String(m.content || '') + ' ' + String(m.tag || '')).toLowerCase();
+            return tokens.some(function (tk) { return tk.length >= 2 && hay.indexOf(tk) >= 0; });
+          });
+          const ids = new Set(targets.map(function (t) { return t.id; }));
+          if (ids.size) {
+            this.save(all.filter(function (x) { return !ids.has(x.id); }));
+          }
+          return targets;
+        },
+
+        clear: function () {
+          const count = this.getAll().length;
+          this.save([]);
+          return count;
+        }
+      });
+
+      /* ============================================================================
        * 6.3 独立「阅读与写作」文稿与图片附件本地存储 (WriterDraftStore)
        * ============================================================================ */
       const WriterDraftStore = {
         KEY: 'ayn_writer_drafts_v1',
+        _cache: [],
+        _normalize: function (d) {
+          if (!d || typeof d !== 'object') return null;
+          return {
+            id: String(d.id || ('draft_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5))),
+            type: 'write',
+            title: String(d.title || '').slice(0, 160),
+            content: String(d.content || ''),
+            images: Array.isArray(d.images) ? d.images.slice(0, 24) : [],
+            status: d.status === 'archived' ? 'archived' : 'draft',
+            archivedAt: Number(d.archivedAt) || 0,
+            updatedAt: Number(d.updatedAt) || Date.now(),
+            scrollTop: Number(d.scrollTop) || 0
+          };
+        },
+        _hydrateFromIDB: function (items) {
+          const self = this;
+          const arr = Array.isArray(items) ? items.map(function (d) { return self._normalize(d); }).filter(Boolean) : [];
+          arr.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+          this._cache = arr;
+          return this._cache;
+        },
         getAll: function () {
-          try {
-            const raw = safeGetItem(this.KEY);
-            const parsed = raw ? JSON.parse(raw) : [];
-            return Array.isArray(parsed) ? parsed : [];
-          } catch (e) {
-            return [];
-          }
+          return Array.isArray(this._cache) ? this._cache.slice() : [];
         },
         saveAll: function (list) {
-          safeSetItem(this.KEY, JSON.stringify((Array.isArray(list) ? list : []).slice(0, 30)));
+          const self = this;
+          const clean = (Array.isArray(list) ? list : [])
+            .map(function (d) { return self._normalize(d); })
+            .filter(Boolean);
+          this._cache = clean;
+          if (typeof AynIDB !== 'undefined' && AynIDB.ready) {
+            AynIDB.replaceAll('drafts', clean).catch(function (err) {
+              if (typeof console !== 'undefined') console.error('[AynIDB] saveDrafts failed:', err);
+            });
+          }
+          return clean;
         },
         getCurrent: function () {
           const all = this.getAll();
-          if (all.length) return all[0];
-          return { id: 'draft_' + Date.now(), title: '', content: '', images: [], updatedAt: Date.now() };
+          const active = all.find(function (d) { return d.status !== 'archived'; });
+          if (active) return active;
+          return { id: 'draft_' + Date.now(), type: 'write', title: '', content: '', images: [], status: 'draft', archivedAt: 0, updatedAt: Date.now(), scrollTop: 0 };
         },
         saveCurrent: function (draft) {
           const all = this.getAll();
-          const clean = {
-            id: draft.id || ('draft_' + Date.now()),
-            title: String(draft.title || '').slice(0, 120),
-            content: String(draft.content || ''),
-            images: Array.isArray(draft.images) ? draft.images.slice(0, 12) : [],
-            updatedAt: Date.now()
-          };
+          const clean = this._normalize(Object.assign({}, draft, { updatedAt: Date.now() }));
           const idx = all.findIndex(function (d) { return d.id === clean.id; });
           if (idx >= 0) all[idx] = clean;
           else all.unshift(clean);
           this.saveAll(all);
           return clean;
+        },
+        archive: function (id) {
+          const all = this.getAll();
+          let target = null;
+          for (let i = 0; i < all.length; i++) {
+            if (all[i].id === id) {
+              all[i] = Object.assign({}, all[i], { status: 'archived', archivedAt: Date.now(), updatedAt: Date.now() });
+              target = all[i];
+              break;
+            }
+          }
+          if (target) this.saveAll(all);
+          return target;
+        },
+        unarchive: function (id) {
+          const all = this.getAll();
+          let target = null;
+          for (let i = 0; i < all.length; i++) {
+            if (all[i].id === id) {
+              all[i] = Object.assign({}, all[i], { status: 'draft', archivedAt: 0, updatedAt: Date.now() });
+              target = all[i];
+              break;
+            }
+          }
+          if (target) this.saveAll(all);
+          return target;
+        },
+        remove: function (id) {
+          const next = this.getAll().filter(function (d) { return d.id !== id; });
+          this.saveAll(next);
+          return next;
         }
       };
 

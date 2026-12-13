@@ -6,7 +6,7 @@ PROJECT_DIR="/Users/zhongyi/aynweb/aynapp/webmodular"
 DOWNLOAD_DIR="/Users/zhongyi/aynweb/aynapp/webmodular"
 
 # 2. 自动查找 Downloads 中最新下载的 ayn-v2-complete*.zip（也可通过第一个参数手动指定 zip 路径）
-ZIP_FILE="${1:-$(ls -t "$DOWNLOAD_DIR"/ayn-v2-complete*.zip 2>/dev/null | head -n 1)}"
+ZIP_FILE="${1:-$(ls -t "$DOWNLOAD_DIR"/*.zip 2>/dev/null | head -n 1)}"
 
 if [[ -z "${ZIP_FILE:-}" || ! -f "$ZIP_FILE" ]]; then
   echo "❌ 未找到更新包（ayn-v2-complete*.zip），请确认已下载或手动传入路径：./update_ayn.sh /path/to/file.zip"

@@ -183,207 +183,28 @@
         }
       });
 
-      const StageTaskSlot = {
-        completedPopupTaskId: '',
-        activeScheduleCard: null,
-        scheduleAutoHideTimer: 0,
-        dismissedIds: new Set(),
-        lastRenderedSig: '',
-
+            const StageTaskSlot = {
         notifySchedule: function (item, reason) {
-          if (!item || !item.id) return;
-          clearTimeout(this.scheduleAutoHideTimer);
-          this.activeScheduleCard = { item: item, reason: reason || 'created', shownAt: Date.now() };
-          this.lastRenderedSig = '';
-          this.sync(Date.now());
-          const self = this;
-          this.scheduleAutoHideTimer = setTimeout(function () {
-            if (self.activeScheduleCard && self.activeScheduleCard.item && self.activeScheduleCard.item.id === item.id) {
-              self.dismissSchedule();
-            }
-          }, 22000);
-        },
-
-        dismissSchedule: function () {
-          clearTimeout(this.scheduleAutoHideTimer);
-          this.activeScheduleCard = null;
-          this.lastRenderedSig = '';
-          this.sync(Date.now());
-        },
-
-        notifyCompleted: function (task) {
-          if (!task || !task.id) return;
-          if (this.dismissedIds.has(task.id)) return;
-          this.completedPopupTaskId = task.id;
-          this.lastRenderedSig = '';
-          this.sync(Date.now());
-        },
-
-        dismissCompleted: function (taskId) {
-          if (taskId) this.dismissedIds.add(taskId);
-          if (!taskId || this.completedPopupTaskId === taskId) {
-            this.completedPopupTaskId = '';
+          if (!item || reason === 'created') return;
+          const prefix = reason === 'triggered'
+            ? t('schedPrefixTriggered')
+            : (reason === 'due' ? t('schedPrefixDue') : t('schedPrefixUpcoming'));
+          const detail = item.lastResult && item.service && item.service !== 'reminder' ? ('\n\n' + item.lastResult) : '';
+          const mdText = '**' + prefix + '**：' + (item.title || t('schedDefaultTitle')) + detail;
+          if (typeof Conversation !== 'undefined' && Conversation.appendSystemAssistantTurn) {
+            Conversation.appendSystemAssistantTurn(mdText);
           }
-          this.lastRenderedSig = '';
-          this.sync(Date.now());
+          if (typeof LockScreen !== 'undefined' && LockScreen.locked) {
+            LockScreen.showPersonaCaption(prefix + '：' + (item.title || ''));
+          } else if (typeof UI !== 'undefined' && UI.setPersonaCaption) {
+            UI.setPersonaCaption(mdText, 0, { textReply: true });
+          }
         },
-
-        buildCompletedTaskVM: function (doneTask) {
-          if (!doneTask) return null;
-          const isErr = doneTask.status === 'error';
-          const summarySnippet = String(doneTask.spokenSummary || doneTask.result || '')
-            .replace(/\[\[[^\]]+\]\]/g, '')
-            .replace(/!\[[^\]]*\]\([^)]+\)/g, '[图片]')
-            .replace(/[#*`>\[\]]+/g, '')
-            .replace(/\s+/g, ' ')
-            .trim()
-            .slice(0, 150);
-          const start = Number(doneTask.runStartedAt || doneTask.createdAt || 0);
-          const end = Number(doneTask.finishedAt || 0);
-          const sec = (start && end >= start) ? Math.max(1, Math.round((end - start) / 1000)) : 0;
-          const durText = sec ? (sec >= 60 ? (Math.floor(sec / 60) + 'm ' + (sec % 60) + 's') : (sec + 's')) : '';
-          const srcCount = Array.isArray(doneTask.sources) ? doneTask.sources.length : 0;
-          const metaText = [durText, srcCount ? (srcCount + ' 信源') : ''].filter(Boolean).join(' · ');
-
-          return {
-            id: doneTask.id,
-            kind: doneTask.status || 'completed',
-            accent: isErr ? 'amber' : 'mint',
-            badgeText: isErr ? t('taskStageError') : t('taskStageDone'),
-            metaText: metaText,
-            title: doneTask.title || t('taskDefaultTitle'),
-            summaryText: summarySnippet || (isErr ? t('taskStageError') : t('taskStageDone')),
-            cancellable: true,
-            cancelLabel: t('summaryCloseBtn'),
-            onOpen: function () {
-              StageTaskSlot.dismissCompleted(doneTask.id);
-              if (typeof TaskBrain !== 'undefined') {
-                if (typeof TaskBrain.openResultWindow === 'function') {
-                  TaskBrain.openResultWindow(doneTask.id);
-                } else {
-                  TaskBrain.highlightedTaskId = doneTask.id;
-                  TaskBrain.openDrawer();
-                }
-              }
-            },
-            onCancel: function () {
-              StageTaskSlot.dismissCompleted(doneTask.id);
-            }
-          };
-        },
-
-        sync: function (now) {
+        notifyCompleted: function () {},
+        dismissCompleted: function () {},
+        sync: function () {
           const slot = document.getElementById('stageTaskCardSlot');
-          if (!slot) return;
-          // 执行过程中不在前台展示任务卡片；仅在任务执行完成后弹出卡片
-          const locked = !!(typeof LockScreen !== 'undefined' && LockScreen.locked);
-          const obEl = document.getElementById('onboardingModal');
-          const obOpen = !!(obEl && !obEl.classList.contains('hidden'));
-          const archiving = !!(typeof AppState !== 'undefined' && AppState.archiving);
-          const completedList = (typeof TaskBrain !== 'undefined' && TaskBrain.state && Array.isArray(TaskBrain.state.completed))
-            ? TaskBrain.state.completed
-            : [];
-
-          const hideCard = function (self) {
-            self.lastRenderedSig = '';
-            slot.classList.add('hidden');
-            if (typeof slot._aynUnmount === 'function') {
-              try { slot._aynUnmount(); } catch (_) {}
-              slot._aynUnmount = null;
-            }
-            slot.innerHTML = '';
-          };
-
-          if (locked || obOpen || archiving) {
-            hideCard(this);
-            return;
-          }
-
-          if (this.activeScheduleCard && this.activeScheduleCard.item) {
-            const sc = this.activeScheduleCard.item;
-            const rsn = this.activeScheduleCard.reason;
-            const badgeLabel = rsn === 'triggered' ? '定时任务已执行' : (rsn === 'due' ? '日程到点' : (rsn === 'upcoming' ? '即将到来' : (sc.kind === 'cron' ? '定时任务已建立' : '日程已记录')));
-            const timeMeta = sc.kind === 'cron'
-              ? ((sc.recurrence === 'weekdays' ? '交易日 ' : (sc.recurrence === 'interval' ? ('每 ' + sc.intervalMin + 'm') : '每日 ')) + (sc.recurrence === 'interval' ? '' : (sc.timeOfDay || '')))
-              : (sc.dueAt ? new Date(sc.dueAt).toLocaleString(getLangConfig().locale, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
-            const vm = {
-              id: sc.id,
-              kind: 'schedule',
-              accent: (rsn === 'due' || rsn === 'upcoming') ? 'amber' : 'mint',
-              badgeText: badgeLabel,
-              metaText: timeMeta,
-              title: sc.title || '日程提醒',
-              summaryText: sc.lastResult || (sc.kind === 'cron' ? '将在设定时间自动执行并在右侧推送结果。' : '点击可打开工作台查看或管理全部日程。'),
-              cancellable: true,
-              cancelLabel: '关闭',
-              onOpen: function () {
-                StageTaskSlot.dismissSchedule();
-                if (typeof UI !== 'undefined' && UI.openWorkspace) UI.openWorkspace('schedule');
-              },
-              onCancel: function () {
-                StageTaskSlot.dismissSchedule();
-              }
-            };
-            const sSig = 'sched||' + vm.id + '||' + vm.badgeText + '||' + vm.summaryText;
-            slot.classList.remove('hidden');
-            if (sSig !== this.lastRenderedSig || !slot.querySelector('.stage-task-card')) {
-              this.lastRenderedSig = sSig;
-              AynComponentSystem.renderInto(slot, 'StageTaskCard', vm);
-            }
-            return;
-          }
-
-          if (!this.completedPopupTaskId) {
-            hideCard(this);
-            return;
-          }
-
-          const popupId = this.completedPopupTaskId;
-          if (this.dismissedIds.has(popupId)) {
-            this.completedPopupTaskId = '';
-            hideCard(this);
-            return;
-          }
-
-          const hit = completedList.find(function (x) { return x && x.id === popupId; });
-          if (!hit) {
-            this.completedPopupTaskId = '';
-            hideCard(this);
-            return;
-          }
-
-          const vm = this.buildCompletedTaskVM(hit, now || Date.now());
-          if (!vm) {
-            hideCard(this);
-            return;
-          }
-
-          const sig = [
-            vm.id || '',
-            vm.kind || '',
-            vm.accent || '',
-            vm.badgeText || '',
-            vm.metaText || '',
-            vm.title || '',
-            vm.summaryText || '',
-            vm.cancelLabel || ''
-          ].join('||');
-
-          slot.classList.remove('hidden');
-          if (sig === this.lastRenderedSig && slot.querySelector('.stage-task-card')) {
-            return;
-          }
-
-          const isFirstMount = !slot.querySelector('.stage-task-card');
-          this.lastRenderedSig = sig;
-          AynComponentSystem.renderInto(slot, 'StageTaskCard', vm);
-          const cardEl = slot.querySelector('.stage-task-card');
-          if (cardEl && isFirstMount) {
-            cardEl.classList.add('is-entering');
-            setTimeout(function () {
-              if (cardEl) cardEl.classList.remove('is-entering');
-            }, 240);
-          }
+          if (slot) { slot.classList.add('hidden'); slot.innerHTML = ''; }
         }
       };
 
@@ -617,7 +438,6 @@
           setAttr('stageUploadDocBtn', 'aria-label', t('stageUploadDocLabel'));
           setAttr('textCapsuleWorkHoldBtn', 'title', t('capsuleModeBtnTitle'));
           setAttr('pdfReaderModeBtn', 'title', t('capsuleModeBtnTitle'));
-          setText('bmHintText', t('bmHint'));
           setText('srvHeaderTitle', t('srvTitle'));
           setText('srvHeaderSub', t('srvSub'));
           setAttr('pdfZoomOutBtn', 'title', t('pdfZoomOutTitle'));
@@ -694,8 +514,8 @@
           setText('closeWorkspaceBtn', t('closeWsBtn'));
 
           setAttr('vaultSearchInput', 'placeholder', t('vaultSearchPlaceholder'));
-          setText('vaultExportBtn', t('vaultExportBtn'));
-          setText('vaultImportBtn', t('vaultImportBtn'));
+          setText('vaultExportBtn', t('vaultExportAllBtn'));
+          setText('vaultImportBtn', t('vaultImportAllBtn'));
 
           setText('wsPersonaCardTitle', t('personaCardTitle'));
           setText('wsPersonaLockedTag', t('personaLockedTag'));
@@ -750,7 +570,7 @@
           setAttr('topLockNowBtn', 'title', t('lockBtnTitle'));
           const lockTitleEl = document.getElementById('lockScreenTitle');
           if (lockTitleEl) {
-            lockTitleEl.innerHTML = '<span class="brand-name" style="font-size:inherit;letter-spacing:0.14em;">AYN</span> ' + this.escapeHtml(t('lockScreenLockedSuffix'));
+            lockTitleEl.innerHTML = '<span class="ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span> ' + this.escapeHtml(t('lockScreenLockedSuffix'));
           }
           setText('lockScreenSub', t('lockScreenSub'));
           setAttr('lockUnlockInput', 'placeholder', t('lockUnlockPlaceholder'));
@@ -758,11 +578,50 @@
           setText('wsVoiceLockedTag', t('voiceLockedTag'));
           setText('wsVoiceLockedNotice', t('voiceLockedNotice'));
 
+          // 同步补充静态 HTML 元素、动态菜单、任务浮窗、上传按钮、工作台面包屑、读写工作室与外观抽屉多语言
+          setAttr('mobileProviderTaskBtn', 'title', t('mobileProviderTaskTitle'));
+          setAttr('enterSilentTextBtn', 'title', t('enterSilentTextTitle'));
+          setAttr('textSessionCapsule', 'aria-label', t('textSessionCapsuleAria'));
+          setAttr('textSessionInput', 'placeholder', t('textInputPlaceholder'));
+          setText('composerRwBtnLabel', t('composerRwBtn'));
+          setAttr('composerEnterWorkHoldBtn', 'title', t('composerRwTitle'));
+          setText('composerShiftEnterHint', t('composerShiftEnterHint'));
+          setText('vaultTopicAllOpt', t('vaultTopicAll'));
+          setText('bmTagAllOpt', t('bmAllTags'));
+          setText('summaryExportPdfBtn', t('summaryExportPdfBtn'));
+          setText('confirmTitle', t('confirmDefaultTitle'));
+          setText('globalLoadingText', t('loadingArchiveManual'));
+          setText('globalLoadingSub', t('loadingArchiveSub'));
+          setText('taskResultWinImportDocBtn', t('taskQuoteToDocsBtn'));
+          setAttr('taskResultWinImportDocBtn', 'title', t('taskQuoteToDocsBtn'));
+          setAttr('pdfReaderModal', 'aria-label', t('pdfReaderAria'));
+          setAttr('pdfZoomCluster', 'aria-label', t('pdfZoomAria'));
+          setAttr('pdfFsSelectionBubble', 'aria-label', t('pdfFsSelAria'));
+          setAttr('pdfFsReplyBubble', 'aria-label', t('pdfFsReplyAria'));
+          setAttr('pdfFsTextBar', 'aria-label', t('pdfFsBarAria'));
+          setAttr('pdfFsTextInput', 'placeholder', t('pdfFsInputPlaceholder'));
+          setAttr('imageLightboxModal', 'aria-label', t('imgLightboxAria'));
+          setText('taskTabTasksBtn', t('taskTabTasks'));
+          setText('taskTabLogBtn', t('taskTabLog'));
+          setAttr('stageUploadDocBtn', 'title', t('stageUploadDocTitle'));
+          setAttr('stageUploadDocBtn', 'aria-label', t('stageUploadDocTitle'));
+          if (typeof this.updateWorkspaceHeaderMeta === 'function') {
+            this.updateWorkspaceHeaderMeta(AppState.activeWorkspaceTab || 'vault');
+          }
+          if (typeof UnifiedStudio !== 'undefined' && typeof UnifiedStudio.refreshLanguage === 'function') {
+            UnifiedStudio.refreshLanguage();
+          }
+          if (typeof AynCustomizer !== 'undefined' && AynCustomizer._activeInstance && typeof AynCustomizer._activeInstance.refreshLanguage === 'function') {
+            AynCustomizer._activeInstance.refreshLanguage();
+          }
+
           // 重绘动态区域
           syncAyuniFaviconAndSlots();
           this.renderStatusPills();
           this.renderStateUI();
           this.renderVaultTab();
+          if (typeof this.renderBookmarksTab === 'function') this.renderBookmarksTab();
+          if (typeof this.renderServicesTab === 'function') this.renderServicesTab();
           this.renderVoiceAndPersonaTab();
           this.renderProfileCard();
           this.renderModelTab();
@@ -1275,7 +1134,7 @@
               '<div class="persona-bubble-body md-content selectable"></div>';
             const bodyEl = el.querySelector('.persona-bubble-body');
             if (bodyEl) {
-              bodyEl.innerHTML = (typeof UI !== 'undefined' && UI.renderMarkdown) ? UI.renderMarkdown(clean) : clean;
+              bodyEl.innerHTML = (opts && opts.rawHtml) ? clean : ((typeof UI !== 'undefined' && UI.renderMarkdown) ? UI.renderMarkdown(clean) : clean);
               if (typeof UI !== 'undefined' && UI.bindBubbleMediaEvents) UI.bindBubbleMediaEvents(bodyEl);
               bodyEl.scrollTop = 0;
             }
@@ -1348,7 +1207,10 @@
           el.style.whiteSpace = clean.length > 36 ? 'pre-line' : '';
           el.onclick = function () {
             el.classList.remove('show');
-            if (AppState.turns && AppState.turns.length >= 2 && typeof UI !== 'undefined' && UI.openSessionSummaryModal) {
+            const hasRealDialog = (typeof Conversation !== 'undefined' && Conversation.hasUserConversation)
+              ? Conversation.hasUserConversation(AppState.turns)
+              : (AppState.turns && AppState.turns.length >= 2);
+            if (hasRealDialog && typeof UI !== 'undefined' && UI.openSessionSummaryModal) {
               UI.openSessionSummaryModal();
             }
           };
@@ -1522,7 +1384,9 @@
               : t('workModeExitedToast');
             // toast suppressed for cleaner UX
             Logger.info('work', '已退出工作模式', { endConversationFlow: endFlow });
-            const hasDialog = Array.isArray(AppState.turns) && AppState.turns.length >= 2;
+            const hasDialog = (typeof Conversation !== 'undefined' && Conversation.hasUserConversation)
+              ? Conversation.hasUserConversation(AppState.turns)
+              : (Array.isArray(AppState.turns) && AppState.turns.length >= 2);
             if (hasDialog) {
               this.renderWorkModeUI();
               this.renderStateUI();
@@ -1540,17 +1404,18 @@
         updateChatHistoryBadge: function () {
           const badge = document.getElementById('chatHistoryCountBadge');
           const btn = document.getElementById('openChatHistoryBtn');
-          const count = Array.isArray(AppState.turns) ? AppState.turns.length : 0;
+          const turns = Array.isArray(AppState.turns) ? AppState.turns : [];
+          const userCount = turns.filter(function (x) { return x && x.role === 'user'; }).length;
           if (badge) {
-            if (count > 0) {
-              badge.textContent = String(Math.max(1, Math.floor(count / 2) || count));
+            if (userCount > 0) {
+              badge.textContent = String(userCount);
               badge.classList.remove('hidden');
             } else {
               badge.classList.add('hidden');
             }
           }
           if (btn) {
-            btn.classList.toggle('has-unread', count > 0);
+            btn.classList.toggle('has-unread', userCount > 0);
           }
         },
 
@@ -1601,6 +1466,15 @@
         },
 
         renderStateUI: function () {
+          if (document.body && typeof AppState !== 'undefined') {
+            const inVoice = !!(AppState.settings && AppState.settings.alwaysListen) || AppState.sessionInputMode === 'voice';
+            const inText = !!AppState.textMode || AppState.sessionInputMode === 'text';
+            const isLive = inVoice || inText || (Array.isArray(AppState.turns) && AppState.turns.length > 0 && AppState.sessionInputMode !== 'none');
+            document.body.classList.toggle('is-session-live', isLive);
+            document.body.classList.toggle('is-session-voice', inVoice);
+            document.body.classList.toggle('is-session-text', inText && !inVoice);
+            document.body.dataset.convState = String(AppState.convState || 'idle');
+          }
           const dot = document.getElementById('stateDot');
           const label = document.getElementById('stateLabel');
           const masterBtn = document.getElementById('masterListenBtn');
@@ -1776,7 +1650,9 @@ if (!hasKey) {
           const countdownEl = document.getElementById('autoArchiveCountdown');
           if (!wrap) return;
 
-          const hasTurns = AppState.turns.length >= 2;
+          const hasTurns = (typeof Conversation !== 'undefined' && Conversation.hasUserConversation)
+            ? Conversation.hasUserConversation(AppState.turns)
+            : (AppState.turns.length >= 2);
           const isIdle = AppState.convState === 'idle';
           if (!hasTurns || !isIdle || !AppState.lastTurnAt) {
             wrap.classList.add('hidden');
@@ -2025,7 +1901,7 @@ if (!hasKey) {
             const modelVal = document.getElementById('obModelInput').value.trim() || meta.defaultModel;
             const urlVal = document.getElementById('obBaseUrlInput').value.trim();
             const msgEl = document.getElementById('obTestConnMsg');
-            if (!keyVal) {
+            if (!keyVal && !(meta && meta.noKeyRequired)) {
               msgEl.style.color = 'var(--text-amber)';
               msgEl.textContent = t('msgEnterApiKey');
               return;
@@ -2099,14 +1975,13 @@ if (!hasKey) {
             if (left) left.appendChild(metaBox);
           }
           const map = {
-            vault: { title: '记忆资料库', sub: '本地存储的对话摘要、待办与归档报告' },
-            schedule: { title: '日常与生活', sub: '日程提醒与自动化定时任务总览' },
-            skills: { title: '系统技能配置', sub: '内置能力与执行规范设置' },
-            bookmarks: { title: '智能书签', sub: '常用参考资料与多行笔记收藏' },
-            services: { title: '扩展服务', sub: '实时数据与工具能力开关' },
-            voice: { title: '个性与用户档案', sub: '交互风格、语音参数与本地记忆画像' },
-            model: { title: '模型与密钥', sub: 'BYOK 多模型提供商与双脑配置' },
-            logs: { title: '运行日志', sub: '本地调试与状态追踪' }
+            vault: { title: t('wsMetaVaultTitle'), sub: t('wsMetaVaultSub') },
+            skills: { title: t('wsMetaSkillsTitle'), sub: t('wsMetaSkillsSub') },
+            bookmarks: { title: t('wsMetaBookmarksTitle'), sub: t('wsMetaBookmarksSub') },
+            services: { title: t('wsMetaServicesTitle'), sub: t('wsMetaServicesSub') },
+            voice: { title: t('wsMetaVoiceTitle'), sub: t('wsMetaVoiceSub') },
+            model: { title: t('wsMetaModelTitle'), sub: t('wsMetaModelSub') },
+            logs: { title: t('wsMetaLogsTitle'), sub: t('wsMetaLogsSub') }
           };
           const info = map[tab] || map.vault;
           metaBox.innerHTML =
@@ -2177,7 +2052,7 @@ if (!hasKey) {
           });
 
           if (!filtered.length) {
-            listEl.innerHTML = '<div class="glass-soft" style="border-radius:14px;padding:18px;text-align:center;font-size:12.5px;color:var(--text-secondary);">' + this.escapeHtml(t('bmEmpty')) + '</div>';
+            listEl.innerHTML = '<div class="glass-soft" style="border-radius:14px;padding:18px;text-align:center;font-size:12.5px;color:var(--text-secondary);">' + this.escapeHtml(t('bmEmptyShort')) + '</div>';
             return;
           }
 
@@ -2937,7 +2812,7 @@ if (!hasKey) {
           const activeId = AppState.settings.activeProvider || 'gemini';
           const tabsEl = document.getElementById('msProviderTabs');
           tabsEl.innerHTML = Object.values(PROVIDERS_META).map(function (m) {
-            const hasK = !!((AppState.providers[m.id] && AppState.providers[m.id].apiKey) || '').trim();
+            const hasK = !!(m.noKeyRequired || ((AppState.providers[m.id] && AppState.providers[m.id].apiKey) || '').trim());
             return (
               '<button type="button" class="ms-provider-btn ' + (m.id === activeId ? 'is-active' : '') + '" data-provider-id="' + m.id + '">' +
               '<span class="dot ' + (hasK ? 'dot-mint' : 'dot-muted') + '" style="width:6px;height:6px;"></span>' +
@@ -2970,7 +2845,49 @@ if (!hasKey) {
           pTitleEl.style.alignItems = 'center';
           pTitleEl.style.gap = '8px';
           pTitleEl.innerHTML = '<span class="provider-logo-icon">' + getProviderLogoSvg(activeId, 18) + '</span><span>' + this.escapeHtml(activeId === 'qwen' ? t('qwenName') : meta.name) + '</span>';
-          document.getElementById('msProviderDesc').textContent = pInfo.desc;
+          const descEl = document.getElementById('msProviderDesc');
+          if (descEl) {
+            descEl.textContent = pInfo.desc;
+            const oldFetchBtn = document.getElementById('msOllamaFetchModelsBtn');
+            if (oldFetchBtn) oldFetchBtn.remove();
+            if (activeId === 'ollama' && typeof LLM !== 'undefined' && LLM.fetchOllamaModels) {
+              const fBtn = document.createElement('button');
+              fBtn.id = 'msOllamaFetchModelsBtn';
+              fBtn.type = 'button';
+              fBtn.className = 'btn-ghost';
+              fBtn.style.cssText = 'margin-left:10px;min-height:24px;padding:2px 10px;font-size:11.5px;vertical-align:middle;';
+              fBtn.textContent = t('ollamaFetchBtn');
+              fBtn.addEventListener('click', async function () {
+                const origTxt = fBtn.textContent;
+                fBtn.disabled = true;
+                fBtn.textContent = t('ollamaFetching');
+                try {
+                  const baseEl = document.getElementById('msBaseUrlInput');
+                  const keyEl = document.getElementById('msApiKeyInput');
+                  const models = await LLM.fetchOllamaModels(
+                    (baseEl && baseEl.value.trim()) || meta.defaultBaseUrl,
+                    (keyEl && keyEl.value.trim()) || ''
+                  );
+                  if (!models.length) {
+                    self.toast(t('ollamaEmptyToast'), 'warn');
+                  } else {
+                    const merged = Array.from(new Set(models.concat(meta.presets || []))).slice(0, 12);
+                    PROVIDERS_META.ollama.presets = merged;
+                    PROVIDERS_META.ollama.fastPresets = merged.slice(0, 6);
+                    PROVIDERS_META.ollama.slowPresets = merged.slice(0, 6);
+                    self.renderModelTab();
+                    self.toast(t('ollamaLoadedToast', { n: models.length }), 'success');
+                  }
+                } catch (err) {
+                  self.toast(t('ollamaErrorToast', { err: (err && err.message ? err.message : String(err)) }), 'error');
+                } finally {
+                  fBtn.disabled = false;
+                  fBtn.textContent = origTxt;
+                }
+              });
+              descEl.appendChild(fBtn);
+            }
+          }
 
           const chip = document.getElementById('msProviderStatusChip');
           const hasKey = !!(cfg.apiKey && cfg.apiKey.trim());
@@ -3441,8 +3358,10 @@ if (!hasKey) {
           }
 
           if (providerTaskBtn && taskBackdrop) {
-            providerTaskBtn.addEventListener('click', function () {
-              TaskBrain.openDrawer();
+            providerTaskBtn.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              if (typeof TaskBrain !== 'undefined' && TaskBrain.togglePopover) TaskBrain.togglePopover(providerTaskBtn);
+              else TaskBrain.openDrawer();
             });
           }
           if (closeTaskBtn && taskBackdrop) {
@@ -3571,78 +3490,7 @@ const moreBtn = document.getElementById('topMoreBtn');
           }
                               const voiceMainBtnEl = document.getElementById('voiceSessionMainBtn');
           if (voiceMainBtnEl) {
-            const VM_LONG_MS = 2000;
-            let vmTimer = 0;
-            let vmRaf = 0;
-            let vmStart = 0;
-            let vmTriggered = false;
-            let vmSweepTimer = 0;
-
-            const setVmProg = function (v) {
-              voiceMainBtnEl.style.setProperty('--lp-progress', Math.max(0, Math.min(1, Number(v) || 0)).toFixed(3));
-            };
-            const playVmSweep = function () {
-              setVmProg(1);
-              let sw = voiceMainBtnEl.querySelector('.work-sweep-layer');
-              if (!sw) {
-                sw = document.createElement('span');
-                sw.className = 'work-sweep-layer';
-                voiceMainBtnEl.appendChild(sw);
-              }
-              voiceMainBtnEl.classList.remove('is-work-applied');
-              void voiceMainBtnEl.offsetWidth;
-              voiceMainBtnEl.classList.add('is-work-applied');
-              if (vmSweepTimer) clearTimeout(vmSweepTimer);
-              vmSweepTimer = setTimeout(function () {
-                vmSweepTimer = 0;
-                voiceMainBtnEl.classList.remove('is-work-applied');
-                setVmProg(0);
-              }, 680);
-            };
-            const tickVm = function () {
-              if (!vmStart) return;
-              const r = (performance.now() - vmStart) / VM_LONG_MS;
-              setVmProg(r);
-              if (r < 1 && vmTimer) vmRaf = requestAnimationFrame(tickVm);
-            };
-            const clearVm = function (done) {
-              if (vmTimer) { clearTimeout(vmTimer); vmTimer = 0; }
-              if (vmRaf) { cancelAnimationFrame(vmRaf); vmRaf = 0; }
-              vmStart = 0;
-              voiceMainBtnEl.classList.remove('is-holding');
-              if (!done) setVmProg(0);
-            };
-
-            voiceMainBtnEl.addEventListener('pointerdown', function () {
-              if (AppState.workMode) return;
-              vmTriggered = false;
-              clearVm(false);
-              vmStart = performance.now();
-              voiceMainBtnEl.classList.add('is-holding');
-              setVmProg(0.02);
-              vmRaf = requestAnimationFrame(tickVm);
-              vmTimer = setTimeout(function () {
-                vmTriggered = true;
-                vmTimer = 0;
-                clearVm(true);
-                if (typeof ReadingWritingStudio !== 'undefined') {
-                  ReadingWritingStudio.toggle();
-                } else if (typeof UI !== 'undefined' && UI.setWorkMode) {
-                  UI.setWorkMode(!AppState.workMode, { endConversationFlow: false });
-                }
-                playVmSweep();
-              }, VM_LONG_MS);
-            });
-            voiceMainBtnEl.addEventListener('pointerup', function () { clearVm(false); });
-            voiceMainBtnEl.addEventListener('pointerleave', function () { clearVm(false); });
-            voiceMainBtnEl.addEventListener('pointercancel', function () { clearVm(false); });
-            voiceMainBtnEl.addEventListener('click', function (e) {
-              if (vmTriggered) {
-                e.preventDefault();
-                e.stopPropagation();
-                vmTriggered = false;
-                return;
-              }
+            voiceMainBtnEl.addEventListener('click', function () {
               AppState.sessionInputMode = 'voice';
               AppState.textMode = false;
               if (AppState.settings.alwaysListen) {
@@ -3650,14 +3498,8 @@ const moreBtn = document.getElementById('topMoreBtn');
                 if (typeof stt !== 'undefined' && stt && stt.stop) stt.stop();
                 if (typeof meter !== 'undefined' && meter && meter.stop) meter.stop();
                 if (typeof tts !== 'undefined' && tts && tts.cancel) tts.cancel();
-                if (typeof orb !== 'undefined' && orb) {
-                  orb.setMuted(true);
-                  orb.setState('idle');
-                }
-                if (typeof pdfReaderOrb !== 'undefined' && pdfReaderOrb) {
-                  pdfReaderOrb.setMuted(true);
-                  pdfReaderOrb.setState('idle');
-                }
+                if (typeof orb !== 'undefined' && orb) { orb.setMuted(true); orb.setState('idle'); }
+                if (typeof pdfReaderOrb !== 'undefined' && pdfReaderOrb) { pdfReaderOrb.setMuted(true); pdfReaderOrb.setState('idle'); }
                 if (typeof Conversation !== 'undefined' && typeof Conversation.applyAlwaysListen === 'function') {
                   Conversation.applyAlwaysListen(false, false);
                 } else if (typeof UI !== 'undefined' && UI.renderStateUI) {
@@ -3715,16 +3557,16 @@ const moreBtn = document.getElementById('topMoreBtn');
             enterWorkBtn.type = 'button';
             enterWorkBtn.id = 'composerEnterWorkHoldBtn';
             enterWorkBtn.className = 'text-capsule-work-hold-btn composer-work-trigger-btn';
-            enterWorkBtn.title = '长按 2 秒进入阅读和工作模式';
+            enterWorkBtn.title = t('composerRwTitle');
             enterWorkBtn.innerHTML =
               '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>' +
-              '<span>阅读和工作</span>' +
-              '<span class="composer-hold-badge">长按进入</span>';
+              '<span id="composerRwBtnLabel">' + this.escapeHtml(t('composerRwBtn')) + '</span>';
             leftGrp.appendChild(enterWorkBtn);
 
             const shortcutTip = document.createElement('span');
+            shortcutTip.id = 'composerShiftEnterHint';
             shortcutTip.className = 'composer-shortcut-hint';
-            shortcutTip.textContent = 'Shift+Enter 换行';
+            shortcutTip.textContent = t('composerShiftEnterHint');
             rightGrp.appendChild(shortcutTip);
             if (textSessSend) rightGrp.appendChild(textSessSend);
 
@@ -3803,7 +3645,10 @@ const moreBtn = document.getElementById('topMoreBtn');
             textSessSend.addEventListener('click', function () { sendSilentText(false); });
           }
           const touchTextTypingActivity = function () {
-            if (AppState.turns && AppState.turns.length >= 2 && AppState.convState === 'idle') {
+            const hasRealDialog = (typeof Conversation !== 'undefined' && Conversation.hasUserConversation)
+              ? Conversation.hasUserConversation(AppState.turns)
+              : (AppState.turns && AppState.turns.length >= 2);
+            if (hasRealDialog && AppState.convState === 'idle') {
               AppState.lastTurnAt = Date.now();
               if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.idlePromptShown && WorkModePdfReader.hideIdlePrompt) {
                 WorkModePdfReader.hideIdlePrompt();
@@ -3900,70 +3745,14 @@ const moreBtn = document.getElementById('topMoreBtn');
 
           const composerWorkTrigger = document.getElementById('composerEnterWorkHoldBtn');
           if (composerWorkTrigger) {
-            const CW_LONG_MS = 2000;
-            let cwTimer = 0;
-            let cwRaf = 0;
-            let cwStart = 0;
-            let cwTriggered = false;
-
-            const setCwProg = function (v) {
-              composerWorkTrigger.style.setProperty('--hold-pct', (Math.max(0, Math.min(1, Number(v) || 0)) * 100).toFixed(1) + '%');
-            };
-            const clearCw = function (done) {
-              if (cwTimer) { clearTimeout(cwTimer); cwTimer = 0; }
-              if (cwRaf) { cancelAnimationFrame(cwRaf); cwRaf = 0; }
-              cwStart = 0;
-              composerWorkTrigger.classList.remove('is-holding');
-              if (!done) setCwProg(0);
-            };
-            const tickCw = function () {
-              if (!cwStart) return;
-              const r = (performance.now() - cwStart) / CW_LONG_MS;
-              setCwProg(r);
-              if (r < 1 && cwTimer) cwRaf = requestAnimationFrame(tickCw);
-            };
-            const triggerWorkSparkAndMode = function () {
-              if (typeof orb !== 'undefined' && orb) {
-                if (typeof orb.celebrate === 'function') orb.celebrate();
-                if (typeof orb.replayGoldArch === 'function') orb.replayGoldArch();
-                orb.burstFlash = 1.0;
-                orb.setWorkMode(true);
-              }
-              if (typeof ReadingWritingStudio !== 'undefined') {
-                ReadingWritingStudio.open('write');
+            composerWorkTrigger.addEventListener('click', function (ev) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              if (typeof UnifiedStudio !== 'undefined' && UnifiedStudio.open) {
+                UnifiedStudio.open('read');
               } else if (typeof UI !== 'undefined' && UI.setWorkMode) {
                 UI.setWorkMode(true, { endConversationFlow: false });
               }
-              setTimeout(function () {
-                setCwProg(0);
-              }, 650);
-            };
-
-            composerWorkTrigger.addEventListener('pointerdown', function () {
-              cwTriggered = false;
-              clearCw(false);
-              cwStart = performance.now();
-              composerWorkTrigger.classList.add('is-holding');
-              setCwProg(0.02);
-              cwRaf = requestAnimationFrame(tickCw);
-              cwTimer = setTimeout(function () {
-                cwTriggered = true;
-                cwTimer = 0;
-                clearCw(true);
-                triggerWorkSparkAndMode();
-              }, CW_LONG_MS);
-            });
-            composerWorkTrigger.addEventListener('pointerup', function () { clearCw(false); });
-            composerWorkTrigger.addEventListener('pointerleave', function () { clearCw(false); });
-            composerWorkTrigger.addEventListener('pointercancel', function () { clearCw(false); });
-            composerWorkTrigger.addEventListener('click', function (ev) {
-              if (cwTriggered) {
-                ev.preventDefault();
-                ev.stopPropagation();
-                cwTriggered = false;
-                return;
-              }
-              UI.toast('请长按 2 秒进入阅读和工作模式', 'info');
             });
           }
 
@@ -4018,51 +3807,73 @@ const moreBtn = document.getElementById('topMoreBtn');
           // 记忆资料库
           document.getElementById('vaultSearchInput').addEventListener('input', function () { self.renderVaultTab(); });
           document.getElementById('vaultTopicSelect').addEventListener('change', function () { self.renderVaultTab(); });
-          document.getElementById('vaultExportBtn').addEventListener('click', function () {
+          document.getElementById('vaultExportBtn').addEventListener('click', async function () {
             const nowIso = new Date().toISOString();
-            const mdChunks = [
-              '# Ayn 记忆资料库',
-              '',
-              '- 导出时间：' + nowIso,
-              '- 记忆数量：' + (AppState.memories || []).length
-            ];
-            (AppState.memories || []).forEach(function (card, idx) {
-              const title = String((card && card.title) || t('defaultMemoryTitle')).trim();
-              const topic = String((card && card.topic) || t('defaultTopic')).trim();
-              const created = card && card.createdAt ? new Date(card.createdAt).toISOString() : '';
-              mdChunks.push('', '---', '', '## ' + (idx + 1) + '. ' + title, '', '- 主题：' + topic + (created ? (' | 时间：' + created) : ''));
-              const points = Array.isArray(card && card.points) ? card.points : [];
-              if (points.length) {
-                mdChunks.push('', '### ' + t('vaultCorePoints'), '');
-                points.forEach(function (pt) { mdChunks.push('- ' + String(pt || '').trim()); });
-              }
-              const todos = Array.isArray(card && card.todos) ? card.todos : [];
-              if (todos.length) {
-                mdChunks.push('', '### ' + t('vaultTodos'), '');
-                todos.forEach(function (td) {
-                  const done = !!(td && td.done);
-                  const txt = typeof td === 'string' ? td : String((td && td.text) || '');
-                  mdChunks.push('- [' + (done ? 'x' : ' ') + '] ' + txt.trim());
+            const storageDump = {};
+
+            try {
+              if (typeof STORAGE_KEYS !== 'undefined' && STORAGE_KEYS) {
+                Object.keys(STORAGE_KEYS).forEach(function (k) {
+                  const sk = STORAGE_KEYS[k];
+                  if (typeof sk === 'string' && sk) {
+                    const val = safeGetItem(sk);
+                    if (val !== null && val !== undefined) storageDump[sk] = String(val);
+                  }
                 });
               }
-              const transcript = Array.isArray(card && card.transcript) ? card.transcript : [];
-              if (transcript.length) {
-                mdChunks.push('', '### ' + t('vaultTranscript'), '');
-                transcript.forEach(function (tr) {
-                  const who = (tr && tr.role === 'user') ? t('roleMe') : t('roleAyn');
-                  mdChunks.push('**' + who + '**：' + String((tr && tr.text) || '').trim());
-                });
+            } catch (_) {}
+
+            try {
+              if (typeof window !== 'undefined' && window.localStorage) {
+                for (let i = 0; i < window.localStorage.length; i++) {
+                  const key = window.localStorage.key(i);
+                  if (!key) continue;
+                  if (/^(ayn|ayuni)[_.-]/i.test(key) || Object.prototype.hasOwnProperty.call(storageDump, key)) {
+                    const val = window.localStorage.getItem(key);
+                    if (val !== null && val !== undefined) storageDump[key] = String(val);
+                  }
+                }
               }
-            });
-            const blob = new Blob([mdChunks.join('\n').trim() + '\n'], { type: 'text/markdown;charset=utf-8' });
+            } catch (_) {}
+
+            let idbDump = {
+              memories: Store.getMemories(),
+              drafts: (typeof WriterDraftStore !== 'undefined' && WriterDraftStore.getAll) ? WriterDraftStore.getAll() : [],
+              tasks: Store.getTaskState()
+            };
+            try {
+              if (typeof AynIDB !== 'undefined' && AynIDB.ready && typeof AynIDB.exportAll === 'function') {
+                idbDump = await AynIDB.exportAll();
+              }
+            } catch (_) {}
+
+            const keyCount = Object.keys(storageDump).length;
+            const backupPayload = {
+              format: 'ayuni-full-backup',
+              version: 2,
+              exportedAt: nowIso,
+              summary: {
+                keys: keyCount,
+                memories: Array.isArray(idbDump.memories) ? idbDump.memories.length : 0,
+                memos: (typeof MemoStore !== 'undefined' && MemoStore.getAll) ? MemoStore.getAll().length : 0,
+                schedules: (typeof ScheduleStore !== 'undefined' && ScheduleStore.getAll) ? ScheduleStore.getAll().length : 0,
+                bookmarks: (typeof BookmarkStore !== 'undefined' && BookmarkStore.getAll) ? BookmarkStore.getAll().length : 0,
+                skills: (typeof SkillStore !== 'undefined' && SkillStore.getAll) ? SkillStore.getAll().length : 0,
+                drafts: Array.isArray(idbDump.drafts) ? idbDump.drafts.length : 0
+              },
+              storage: storageDump,
+              idb: idbDump
+            };
+
+            const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             const stamp = nowIso.slice(0, 10).replace(/-/g, '');
             a.href = url;
-            a.download = 'Ayn-memory-' + stamp + '.md';
+            a.download = 'Ayuni-backup-' + stamp + '.json';
             a.click();
             setTimeout(function () { try { URL.revokeObjectURL(url); } catch (_) {} }, 1500);
-            self.toast(t('toastExported'), 'success');
+            self.toast(t('backupExportedToast', { n: keyCount }), 'success');
           });
           document.getElementById('vaultImportBtn').addEventListener('click', function () {
             document.getElementById('vaultImportInput').click();
@@ -4167,9 +3978,84 @@ const moreBtn = document.getElementById('topMoreBtn');
             e.target.value = '';
             if (!file) return;
             try {
-                            const rawMd = typeof file.text === 'function' ? await file.text() : await new Response(file).text();
-              const normMd = String(rawMd || '').replace(/\r\n/g, '\n').trim();
-              if (!normMd) throw new Error(t('importFormatError'));
+              const rawText = typeof file.text === 'function' ? await file.text() : await new Response(file).text();
+              const normText = String(rawText || '').replace(/\r\n/g, '\n').trim();
+              if (!normText) throw new Error(t('importFormatError'));
+
+              // 1) Full JSON Backup Restore (ayuni-full-backup v2 & legacy v1)
+              if (normText.charAt(0) === '{') {
+                let parsedBackup = null;
+                try { parsedBackup = JSON.parse(normText); } catch (_) { parsedBackup = null; }
+                const dumpObj = parsedBackup && typeof parsedBackup === 'object'
+                  ? (parsedBackup.storage || parsedBackup.localStorage || null)
+                  : null;
+                const idbObj = parsedBackup && typeof parsedBackup === 'object' && parsedBackup.idb && typeof parsedBackup.idb === 'object'
+                  ? parsedBackup.idb
+                  : null;
+                if ((dumpObj && typeof dumpObj === 'object' && !Array.isArray(dumpObj)) || idbObj) {
+                  let restoredCount = 0;
+                  const idbPayload = {
+                    memories: idbObj && Array.isArray(idbObj.memories) ? idbObj.memories : null,
+                    drafts: idbObj && Array.isArray(idbObj.drafts) ? idbObj.drafts : null,
+                    tasks: idbObj && idbObj.tasks && typeof idbObj.tasks === 'object' ? idbObj.tasks : null
+                  };
+
+                  if (dumpObj && typeof dumpObj === 'object' && !Array.isArray(dumpObj)) {
+                    Object.keys(dumpObj).forEach(function (k) {
+                      if (!k) return;
+                      const v = dumpObj[k];
+                      if (v === null || v === undefined) return;
+                      const strVal = typeof v === 'string' ? v : JSON.stringify(v);
+                      // Backward compat for v1 backups: route legacy big keys directly into IndexedDB
+                      if (k === STORAGE_KEYS.MEMORIES) {
+                        if (!idbPayload.memories) {
+                          try { const arr = JSON.parse(strVal); if (Array.isArray(arr)) idbPayload.memories = arr; } catch (_) {}
+                        }
+                        restoredCount++;
+                        return;
+                      }
+                      if (k === STORAGE_KEYS.TASKS) {
+                        if (!idbPayload.tasks) {
+                          try { const obj = JSON.parse(strVal); if (obj && typeof obj === 'object') idbPayload.tasks = obj; } catch (_) {}
+                        }
+                        restoredCount++;
+                        return;
+                      }
+                      if (k === 'ayn_minimal_md_drafts_v2' || k === 'ayn_writer_drafts_v1') {
+                        if (!idbPayload.drafts) {
+                          try { const arr = JSON.parse(strVal); if (Array.isArray(arr)) idbPayload.drafts = arr; } catch (_) {}
+                        }
+                        restoredCount++;
+                        return;
+                      }
+                      safeSetItem(k, strVal);
+                      restoredCount++;
+                    });
+                  }
+
+                  if (typeof AynIDB !== 'undefined' && AynIDB.ready && typeof AynIDB.importAll === 'function') {
+                    await AynIDB.importAll(idbPayload);
+                    if (idbPayload.memories) restoredCount++;
+                    if (idbPayload.drafts) restoredCount++;
+                    if (idbPayload.tasks) restoredCount++;
+                    safeSetItem('ayn_idb_migrated_v1', '1');
+                  }
+
+                  if (!restoredCount) throw new Error(t('importFormatError'));
+                  try { if (typeof MemoStore !== 'undefined') MemoStore.cache = null; } catch (_) {}
+                  try { if (typeof ScheduleStore !== 'undefined') ScheduleStore.cache = null; } catch (_) {}
+                  try { if (typeof BookmarkStore !== 'undefined' && 'cache' in BookmarkStore) BookmarkStore.cache = null; } catch (_) {}
+                  try { if (typeof SkillStore !== 'undefined' && 'cache' in SkillStore) SkillStore.cache = null; } catch (_) {}
+                  self.toast(t('backupImportedToast', { n: restoredCount }), 'success');
+                  setTimeout(function () {
+                    try { window.location.reload(); } catch (_) {}
+                  }, 900);
+                  return;
+                }
+              }
+
+              // 2) Legacy Markdown Memory Import Fallback
+              const normMd = normText;
 
               const parseCardsFromMarkdown = function (mdStr) {
                 const sectionSplit = mdStr.split(/\n\s*---\s*\n(?=##\s+)/g);
@@ -4348,7 +4234,8 @@ const moreBtn = document.getElementById('topMoreBtn');
             const urlVal = document.getElementById('msBaseUrlInput').value.trim();
             const msgEl = document.getElementById('msSaveMsg');
 
-            if (!keyVal) {
+            const activeMetaForSave = PROVIDERS_META[pId] || {};
+            if (!keyVal && !activeMetaForSave.noKeyRequired) {
               AppState.providers = Store.saveProviderConfig(pId, { apiKey: '', model: modelVal, taskModel: taskModelVal, baseUrl: urlVal });
               AppState.providerStatus = 'unconfigured';
               Conversation.enforceApiKeyGate();
@@ -5623,24 +5510,10 @@ const moreBtn = document.getElementById('topMoreBtn');
           shell.appendChild(wsBody);
         }
 
-        if (!document.getElementById('wsTabSchedule')) {
-          const btn = document.createElement('button');
-          btn.id = 'wsTabSchedule';
-          btn.type = 'button';
-          btn.className = 'ws-tab';
-          btn.dataset.tab = 'schedule';
-          btn.innerHTML = '<svg class="ws-tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span class="ws-tab-label">日常与生活</span>';
-          btn.addEventListener('click', function () { UI.switchWorkspaceTab('schedule'); });
-          const vaultTab = document.getElementById('wsTabVault');
-          if (vaultTab && vaultTab.nextSibling) tabsBar.insertBefore(btn, vaultTab.nextSibling);
-          else tabsBar.appendChild(btn);
-        }
-        if (!document.getElementById('tab-schedule')) {
-          const sec = document.createElement('section');
-          sec.id = 'tab-schedule';
-          sec.className = 'ws-panel hidden';
-          wsBody.appendChild(sec);
-        }
+        const oldSchedTab = document.getElementById('wsTabSchedule');
+        if (oldSchedTab) oldSchedTab.remove();
+        const oldSchedPanel = document.getElementById('tab-schedule');
+        if (oldSchedPanel) oldSchedPanel.remove();
       };
 
       UI.renderScheduleTab = function () {
@@ -5759,1321 +5632,7 @@ const moreBtn = document.getElementById('topMoreBtn');
        * 4. 移除阅读与写作模式中的陪伴机器人，专注读写
        * 5. 读写模式下的所有问答统一写入 AppState.turns（聊天记录）并持久化
        * ============================================================================ */
-      const ReadingWritingStudio = {
-        mounted: false,
-        mode: 'write', // 'write' | 'read'
-        isFullscreen: false,
-        draft: null,
-        docs: [],
-        activeDocId: '',
-        briefingStatus: 'idle', // 'idle' | 'loading' | 'ready' | 'error'
-        briefingDocId: '',
-        selectedPassage: '',
-        selectionRect: null,
-        writeSelRange: null,
-        floatingReply: '',
-        floatingTitle: '',
-        scalePercent: 100,
-        renderToken: 0,
-
-        mount: function () {
-          if (this.mounted || typeof document === 'undefined' || !document.body) return;
-          this.mounted = true;
-          this.draft = (typeof WriterDraftStore !== 'undefined')
-            ? WriterDraftStore.getCurrent()
-            : { id: 'draft_1', title: '', content: '', images: [] };
-
-          const wrap = document.createElement('div');
-          wrap.id = 'rwStudioOverlay';
-          wrap.className = 'rw-studio-overlay hidden';
-          wrap.innerHTML =
-            '<div class="rw-studio-dialog glass-panel">' +
-              '<div class="rw-studio-header">' +
-                '<div style="display:flex;align-items:center;gap:12px;">' +
-                  '<div class="rw-studio-tabs">' +
-                    '<button type="button" class="rw-studio-tab-btn is-active" data-rw-tab="write">✍ 写作</button>' +
-                    '<button type="button" class="rw-studio-tab-btn" data-rw-tab="read">📖 阅读</button>' +
-                  '</div>' +
-                  '<span id="rwStudioWordCount" style="font-size:12.5px;color:var(--text-muted);font-family:var(--font-mono);">0 字</span>' +
-                '</div>' +
-                '<div id="rwStudioHeaderRight" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-                  '<button type="button" id="rwStudioFullscreenBtn" class="btn-ghost">⛶ 全屏模式</button>' +
-                  '<button type="button" id="rwStudioCloseBtn" class="btn-ghost">退出</button>' +
-                '</div>' +
-              '</div>' +
-              '<div class="rw-studio-body" id="rwStudioBody"></div>' +
-              '<input type="file" id="rwStudioImageInput" accept="image/*" multiple class="hidden" />' +
-              '<input type="file" id="rwStudioDocInput" accept=".pdf,.md,.markdown,.txt,.docx,.xlsx,.xls,.csv" multiple class="hidden" />' +
-            '</div>';
-          document.body.appendChild(wrap);
-
-          const self = this;
-          wrap.querySelectorAll('[data-rw-tab]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-              self.mode = btn.dataset.rwTab;
-              self.selectedPassage = '';
-              self.selectionRect = null;
-              self.floatingReply = '';
-              self.render();
-            });
-          });
-          document.getElementById('rwStudioFullscreenBtn').addEventListener('click', function () {
-            self.isFullscreen = !self.isFullscreen;
-            wrap.classList.toggle('is-fullscreen', self.isFullscreen);
-            this.textContent = self.isFullscreen ? '退出全屏' : '⛶ 全屏模式';
-          });
-          document.getElementById('rwStudioCloseBtn').addEventListener('click', function () { self.close(); });
-          document.getElementById('rwStudioImageInput').addEventListener('change', function (e) {
-            self.handleImageFiles(e.target.files);
-            e.target.value = '';
-          });
-          document.getElementById('rwStudioDocInput').addEventListener('change', function (e) {
-            self.handleDocFiles(e.target.files);
-            e.target.value = '';
-          });
-          window.addEventListener('keydown', function (e) {
-            if (!self.isOpen()) return;
-            if (e.key === 'Escape') {
-              if (self.floatingReply) {
-                self.floatingReply = '';
-                self.syncFloatingBubbleDom();
-                return;
-              }
-              if (self.isFullscreen) {
-                self.isFullscreen = false;
-                wrap.classList.remove('is-fullscreen');
-                const fb = document.getElementById('rwStudioFullscreenBtn');
-                if (fb) fb.textContent = '⛶ 全屏模式';
-              } else {
-                self.close();
-              }
-            }
-          });
-        },
-
-        isOpen: function () {
-          const el = document.getElementById('rwStudioOverlay');
-          return !!(el && !el.classList.contains('hidden'));
-        },
-
-        open: function (mode) {
-          this.mount();
-          if (mode) this.mode = mode;
-          if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.currentDoc) {
-            const cd = WorkModePdfReader.currentDoc;
-            if (!this.docs.some(function (d) { return d.id === cd.id; })) {
-              const isPdf = !!(cd.file && (/\.pdf$/i.test(cd.file.name || '') || cd.file.type === 'application/pdf'));
-              this.docs.unshift({
-                id: cd.id,
-                name: cd.fileName || '已导入文档',
-                file: isPdf ? cd.file : null,
-                isPdf: isPdf,
-                text: cd.text || '',
-                html: (cd.info && (cd.info.mdHtml || cd.info.html)) || '',
-                kind: isPdf ? 'pdf' : ((cd.info && cd.info.isMd) ? 'md' : ((cd.info && (cd.info.isDocx || cd.info.isSheet)) ? 'html' : 'text'))
-              });
-              if (!this.activeDocId) this.activeDocId = cd.id;
-            }
-          }
-          const el = document.getElementById('rwStudioOverlay');
-          if (el) {
-            el.classList.remove('hidden');
-            el.classList.toggle('is-fullscreen', !!this.isFullscreen);
-          }
-          const fsBtn = document.getElementById('rwStudioFullscreenBtn');
-          if (fsBtn) {
-            fsBtn.textContent = this.isFullscreen ? '退出全屏' : '⛶ 全屏模式';
-          }
-          this.render();
-        },
-
-        close: function () {
-          const el = document.getElementById('rwStudioOverlay');
-          if (el) {
-            el.classList.add('hidden');
-            el.classList.remove('is-fullscreen');
-          }
-          this.isFullscreen = false;
-          this.selectedPassage = '';
-          this.selectionRect = null;
-          this.floatingReply = '';
-        },
-
-        toggle: function () {
-          if (this.isOpen()) this.close();
-          else this.open(this.mode || 'write');
-        },
-
-        insertImageAtCursor: function (dataUrl, fileName) {
-          const ta = document.getElementById('rwContentTextarea');
-          const curVal = ta ? ta.value : (this.draft.content || '');
-          const start = ta && typeof ta.selectionStart === 'number' ? ta.selectionStart : curVal.length;
-          const end = ta && typeof ta.selectionEnd === 'number' ? ta.selectionEnd : curVal.length;
-          const imgId = 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
-          const safeName = String(fileName || '粘贴图片.png').replace(/[\[\]]/g, '');
-          const token = '\n![' + safeName + '](' + imgId + ')\n';
-
-          this.draft.images = (this.draft.images || []).concat([{
-            id: imgId,
-            name: safeName,
-            dataUrl: dataUrl
-          }]);
-          this.draft.content = curVal.slice(0, start) + token + curVal.slice(end);
-          if (typeof WriterDraftStore !== 'undefined') WriterDraftStore.saveCurrent(this.draft);
-          this.render();
-          UI.toast('已在光标位置插入图片：' + safeName, 'success');
-        },
-
-        handleImageFiles: function (fileList) {
-          const self = this;
-          const files = Array.from(fileList || []).filter(function (f) { return f && /^image\//i.test(f.type); });
-          if (!files.length) return;
-          files.slice(0, 6).forEach(function (file) {
-            const reader = new FileReader();
-            reader.onload = function () {
-              const dataUrl = String(reader.result || '');
-              if (!dataUrl) return;
-              self.insertImageAtCursor(dataUrl, file.name || '粘贴图片.png');
-            };
-            reader.readAsDataURL(file);
-          });
-        },
-
-        handleDocFiles: async function (fileList) {
-          const files = Array.from(fileList || []);
-          if (!files.length) return;
-          for (let i = 0; i < files.length; i++) {
-            const file = files[i];
-            const fName = String(file.name || 'document');
-            const fMime = String(file.type || '');
-            const isMd = fMime === 'text/markdown' || fMime === 'text/x-markdown' || /\.(md|markdown)$/i.test(fName);
-            const isTxt = isMd || fMime === 'text/plain' || /\.txt$/i.test(fName);
-            const isPdf = fMime === 'application/pdf' || /\.pdf$/i.test(fName);
-            const isDocx = fMime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || /\.docx$/i.test(fName);
-            const isCsv = fMime === 'text/csv' || /\.csv$/i.test(fName);
-            const isSheet = isCsv || fMime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || fMime === 'application/vnd.ms-excel' || /\.(xlsx|xls)$/i.test(fName);
-
-            try {
-              let text = '';
-              let html = '';
-              let kind = 'text';
-              if (isPdf) {
-                kind = 'pdf';
-                if (typeof LocalPdfParser !== 'undefined' && LocalPdfParser.extractText) {
-                  text = await LocalPdfParser.extractText(file).catch(function () { return ''; });
-                }
-              } else if (isTxt) {
-                text = (typeof file.text === 'function' ? await file.text() : await new Response(file).text()).replace(/\r\n/g, '\n').trim();
-                if (isMd && text) {
-                  kind = 'md';
-                  html = (typeof UI !== 'undefined' && UI.renderMarkdown) ? UI.renderMarkdown(text) : '';
-                }
-              } else if (isDocx && window.mammoth && typeof window.mammoth.convertToHtml === 'function') {
-                const ab = await file.arrayBuffer();
-                const htmlRes = await window.mammoth.convertToHtml({ arrayBuffer: ab });
-                const rawRes = await window.mammoth.extractRawText({ arrayBuffer: ab });
-                text = String((rawRes && rawRes.value) || '').trim();
-                html = (window.DOMPurify && typeof window.DOMPurify.sanitize === 'function')
-                  ? window.DOMPurify.sanitize(String((htmlRes && htmlRes.value) || ''))
-                  : String((htmlRes && htmlRes.value) || '');
-                kind = 'html';
-              } else if (isSheet && window.XLSX && typeof window.XLSX.read === 'function') {
-                const wb = isCsv
-                  ? window.XLSX.read(await file.text(), { type: 'string' })
-                  : window.XLSX.read(await file.arrayBuffer(), { type: 'array' });
-                const esc = UI.escapeHtml.bind(UI);
-                const htmlParts = [];
-                const txtParts = [];
-                (wb.SheetNames || []).forEach(function (sn) {
-                  const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '' }) || [];
-                  if (!rows.length) return;
-                  const rowsHtml = rows.slice(0, 300).map(function (r, rIdx) {
-                    const tag = rIdx === 0 ? 'th' : 'td';
-                    return '<tr>' + r.map(function (c) { return '<' + tag + '>' + esc(c) + '</' + tag + '>'; }).join('') + '</tr>';
-                  }).join('');
-                  htmlParts.push('<div class="sheet-section"><div class="sheet-section-header"><span>' + esc(sn) + '</span><span>' + rows.length + ' 行</span></div><div class="sheet-table-wrap"><table class="sheet-table"><tbody>' + rowsHtml + '</tbody></table></div></div>');
-                  txtParts.push('### ' + sn + '\n' + rows.slice(0, 120).map(function (r) { return r.join(' | '); }).join('\n'));
-                });
-                html = htmlParts.join('');
-                text = txtParts.join('\n\n');
-                kind = 'html';
-              } else {
-                UI.toast('暂不支持该文件格式：' + fName, 'warn');
-                continue;
-              }
-
-              const docObj = {
-                id: 'rwdoc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-                name: fName,
-                file: isPdf ? file : null,
-                isPdf: isPdf,
-                text: String(text || '').slice(0, 200000),
-                html: html,
-                kind: kind
-              };
-              this.docs.unshift(docObj);
-              this.activeDocId = docObj.id;
-              this.selectedPassage = '';
-              this.selectionRect = null;
-              this.floatingReply = '';
-              UI.toast('已添加到阅读侧边栏：' + fName, 'success');
-            } catch (err) {
-              UI.toast('解析文档失败：' + (err && err.message ? err.message : String(err)), 'error');
-            }
-          }
-          this.mode = 'read';
-          this.render();
-        },
-
-        renderPdfPagesInto: async function (containerEl, docObj) {
-          if (!containerEl || !docObj || !docObj.file || !window.pdfjsLib || typeof window.pdfjsLib.getDocument !== 'function') {
-            return;
-          }
-          const myToken = ++this.renderToken;
-          const baseScale = 1.25;
-          containerEl.innerHTML = '<div style="padding:24px;color:var(--text-secondary);font-size:14px;">正在渲染 PDF 页面…</div>';
-          try {
-            const ab = await docObj.file.arrayBuffer();
-            if (myToken !== this.renderToken) return;
-            const isFileProto = window.location.protocol === 'file:';
-            const workerUrl = (window.AYN_CDN_ASSETS && window.AYN_CDN_ASSETS.pdfJsWorkerUrl) || '';
-            if (window.pdfjsLib.GlobalWorkerOptions && !isFileProto && workerUrl) {
-              window.pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
-            }
-            const pdfDoc = await window.pdfjsLib.getDocument({
-              data: ab,
-              disableWorker: isFileProto || !workerUrl,
-              useSystemFonts: true
-            }).promise;
-            if (myToken !== this.renderToken) return;
-            containerEl.innerHTML = '';
-
-            const maxPages = Math.min(pdfDoc.numPages || 1, 35);
-            for (let p = 1; p <= maxPages; p++) {
-              if (myToken !== this.renderToken) return;
-              const page = await pdfDoc.getPage(p);
-              const vp = page.getViewport({ scale: baseScale });
-              const sheetW = Math.floor(vp.width);
-              const sheetH = Math.floor(vp.height);
-
-              const sheet = document.createElement('div');
-              sheet.className = 'rw-pdf-page-sheet';
-              sheet.style.width = sheetW + 'px';
-              sheet.style.height = sheetH + 'px';
-
-              const canvas = document.createElement('canvas');
-              canvas.width = sheetW;
-              canvas.height = sheetH;
-              sheet.appendChild(canvas);
-
-              const textLayer = document.createElement('div');
-              textLayer.className = 'rw-pdf-text-overlay';
-              textLayer.style.width = sheetW + 'px';
-              textLayer.style.height = sheetH + 'px';
-              sheet.appendChild(textLayer);
-
-              containerEl.appendChild(sheet);
-              await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-
-              try {
-                const tc = await page.getTextContent();
-                const items = Array.isArray(tc && tc.items) ? tc.items : [];
-                let extractedForDoc = '';
-                items.forEach(function (it) {
-                  if (!it || typeof it.str !== 'string' || !it.str.trim()) return;
-                  extractedForDoc += it.str + ' ';
-                  const tx = window.pdfjsLib.Util.transform(vp.transform, it.transform);
-                  const fontHeight = Math.hypot(tx[2], tx[3]) || 12;
-                  const angle = Math.atan2(tx[1], tx[0]);
-                  const span = document.createElement('span');
-                  span.textContent = it.str;
-                  span.style.left = tx[4] + 'px';
-                  span.style.top = (tx[5] - fontHeight * 0.85) + 'px';
-                  span.style.fontSize = fontHeight + 'px';
-                  span.style.lineHeight = '1';
-                  if (it.width && vp.scale) {
-                    const targetW = it.width * vp.scale;
-                    span.style.display = 'inline-block';
-                    span.style.width = targetW + 'px';
-                  }
-                  if (Math.abs(angle) > 0.005) {
-                    span.style.transform = 'rotate(' + angle + 'rad)';
-                  }
-                  textLayer.appendChild(span);
-                });
-                if (!docObj.text && extractedForDoc.trim()) {
-                  docObj.text = (docObj.text + '\n' + extractedForDoc.trim()).slice(0, 200000);
-                }
-              } catch (_) {}
-            }
-            this.applyReadZoom();
-          } catch (err) {
-            if (myToken === this.renderToken) {
-              containerEl.innerHTML = '<div class="rw-read-content">' + UI.escapeHtml(docObj.text || ('PDF 渲染失败：' + (err && err.message ? err.message : String(err)))) + '</div>';
-            }
-          }
-        },
-
-        applyReadZoom: function () {
-          const pct = Math.max(75, Math.min(160, Number(this.scalePercent) || 100));
-          this.scalePercent = pct;
-          const lbl = document.getElementById('rwZoomPctLabel');
-          if (lbl) lbl.textContent = pct + '%';
-
-          const proseWrap = document.querySelector('#rwStudioBody .rw-read-prose-wrap');
-          if (!proseWrap) return;
-          const factor = pct / 100;
-          proseWrap.style.fontSize = (17 * factor).toFixed(2) + 'px';
-          proseWrap.querySelectorAll('.rw-read-content, .rw-read-content p, .rw-read-content li, .rw-read-content td, .rw-read-content th').forEach(function (node) {
-            node.style.fontSize = (17 * factor).toFixed(2) + 'px';
-          });
-          proseWrap.querySelectorAll('.rw-pdf-page-sheet').forEach(function (sheet) {
-            const baseW = parseFloat(sheet.dataset.baseW || sheet.style.width || '0') || sheet.offsetWidth;
-            const baseH = parseFloat(sheet.dataset.baseH || sheet.style.height || '0') || sheet.offsetHeight;
-            if (!sheet.dataset.baseW && baseW) sheet.dataset.baseW = String(baseW);
-            if (!sheet.dataset.baseH && baseH) sheet.dataset.baseH = String(baseH);
-            if (baseW) sheet.style.width = Math.round(baseW * factor) + 'px';
-            if (baseH) sheet.style.height = Math.round(baseH * factor) + 'px';
-            const cv = sheet.querySelector('canvas');
-            const tl = sheet.querySelector('.rw-pdf-text-overlay');
-            if (cv) {
-              cv.style.width = Math.round(baseW * factor) + 'px';
-              cv.style.height = Math.round(baseH * factor) + 'px';
-            }
-            if (tl) {
-              tl.style.width = baseW + 'px';
-              tl.style.height = baseH + 'px';
-              tl.style.transformOrigin = '0 0';
-              tl.style.transform = 'scale(' + factor.toFixed(4) + ')';
-            }
-          });
-        },
-
-        clearPersistentSelectionHighlight: function () {
-          try {
-            if (typeof CSS !== 'undefined' && CSS.highlights) {
-              CSS.highlights.delete('ayn-active-selection');
-            }
-          } catch (_) {}
-          document.querySelectorAll('#rwStudioBody mark.ayn-sel-persist').forEach(function (mk) {
-            const parent = mk.parentNode;
-            if (!parent) return;
-            while (mk.firstChild) parent.insertBefore(mk.firstChild, mk);
-            parent.removeChild(mk);
-            parent.normalize();
-          });
-        },
-
-        applyPersistentSelectionHighlight: function (rangeObj) {
-          this.clearPersistentSelectionHighlight();
-          if (!rangeObj) return;
-          // 1. Modern CSS Custom Highlight API (non-invasive, survives input focus/blur cleanly!)
-          try {
-            if (typeof Highlight !== 'undefined' && typeof CSS !== 'undefined' && CSS.highlights) {
-              const hl = new Highlight(rangeObj.cloneRange());
-              CSS.highlights.set('ayn-active-selection', hl);
-              return;
-            }
-          } catch (_) {}
-          // 2. Safe single-node <mark> fallback if Custom Highlight API is unavailable
-          try {
-            if (rangeObj.startContainer === rangeObj.endContainer && rangeObj.startContainer.nodeType === 3) {
-              const mk = document.createElement('mark');
-              mk.className = 'ayn-sel-persist';
-              rangeObj.surroundContents(mk);
-            }
-          } catch (_) {}
-        },
-
-        syncSelectionPopoverDom: function () {
-          const self = this;
-          const body = document.getElementById('rwStudioBody');
-          if (!body) return;
-          let popEl = document.getElementById('rwSelectionPopover');
-          if (!this.selectedPassage) {
-            this.clearPersistentSelectionHighlight();
-            if (popEl) popEl.remove();
-            return;
-          }
-          if (!popEl) {
-            popEl = document.createElement('div');
-            popEl.id = 'rwSelectionPopover';
-            popEl.className = 'rw-selection-popover rw-selection-mini-pill';
-            body.appendChild(popEl);
-          } else {
-            popEl.className = 'rw-selection-popover rw-selection-mini-pill';
-          }
-
-          if (this.mode === 'read') {
-            popEl.innerHTML =
-              '<button type="button" id="rwPopExplainBtn" class="rw-mini-sel-btn" title="解读选中内容">' +
-                '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>' +
-                '<span>解读</span>' +
-              '</button>';
-          } else {
-            popEl.innerHTML =
-              '<button type="button" id="rwPopWriteFocusBtn" class="rw-mini-sel-icon-btn" title="已选中该段文字，可在下方直接与模型交流" aria-label="已选中该段文字，可在下方直接与模型交流">' +
-                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' +
-              '</button>';
-          }
-
-          const footerAskEl = document.querySelector('#rwStudioBody .rw-read-footer-ask, #rwStudioBody .rw-write-composer-box');
-          const footerTop = footerAskEl ? footerAskEl.getBoundingClientRect().top : (window.innerHeight - 110);
-          const pillW = this.mode === 'read' ? 76 : 34;
-          const pillH = 30;
-          const safeBottomLimit = Math.max(78, footerTop - pillH - 8);
-
-          if (this.selectionRect) {
-            const r = this.selectionRect;
-            // Anchor tightly right next to the end of the selected text (or right above/below the selection edge)
-            const anchorX = (typeof r.endX === 'number' && r.endX > 0) ? r.endX : ((typeof r.right === 'number' && r.right > 0) ? r.right : r.left);
-            const left = Math.max(16, Math.min(window.innerWidth - pillW - 16, Math.round(anchorX - pillW * 0.35)));
-            const preferredAbove = r.top - pillH - 6;
-            const preferredBelow = r.bottom + 6;
-            let top;
-            if (preferredAbove >= 68 && preferredAbove <= safeBottomLimit) {
-              top = preferredAbove;
-            } else if (preferredBelow <= safeBottomLimit) {
-              top = Math.max(68, preferredBelow);
-            } else {
-              top = Math.max(68, safeBottomLimit);
-            }
-            popEl.style.left = left + 'px';
-            popEl.style.top = Math.round(top) + 'px';
-            popEl.style.right = 'auto';
-            popEl.style.bottom = 'auto';
-          } else {
-            popEl.style.right = '28px';
-            popEl.style.bottom = Math.max(110, Math.round(window.innerHeight - footerTop + 12)) + 'px';
-            popEl.style.left = 'auto';
-            popEl.style.top = 'auto';
-          }
-
-          const explainBtn = document.getElementById('rwPopExplainBtn');
-          if (explainBtn) {
-            explainBtn.addEventListener('pointerdown', function (ev) { ev.preventDefault(); });
-            explainBtn.addEventListener('click', function (ev) {
-              ev.stopPropagation();
-              const passage = self.selectedPassage;
-              if (!passage) return;
-              self.sendFloatingQuestion('请简要解读这段内容：' + passage, 'read');
-            });
-          }
-          const writeFocusBtn = document.getElementById('rwPopWriteFocusBtn');
-          if (writeFocusBtn) {
-            writeFocusBtn.addEventListener('pointerdown', function (ev) { ev.preventDefault(); });
-            writeFocusBtn.addEventListener('click', function (ev) {
-              ev.stopPropagation();
-              const qInp = document.getElementById('rwWriteQuickInput');
-              if (qInp) qInp.focus();
-            });
-          }
-        },
-
-        // Update floating AI answer bubble in-place without re-rendering writing editor
-        syncFloatingBubbleDom: function () {
-          const self = this;
-          const body = document.getElementById('rwStudioBody');
-          if (!body) return;
-          let bubbleEl = document.getElementById('rwFloatingAnswerBubble');
-          if (!this.floatingReply) {
-            if (bubbleEl) bubbleEl.remove();
-            return;
-          }
-          if (!bubbleEl) {
-            bubbleEl = document.createElement('div');
-            bubbleEl.id = 'rwFloatingAnswerBubble';
-            bubbleEl.className = 'rw-floating-bubble glass-panel';
-            body.appendChild(bubbleEl);
-          }
-          const esc = UI.escapeHtml.bind(UI);
-          bubbleEl.innerHTML =
-            '<div class="rw-floating-bubble-head">' +
-              '<span style="font-size:13px;font-weight:700;color:var(--text-primary);">' + esc(this.floatingTitle || '✦ Ayn') + '</span>' +
-              '<button type="button" id="rwCloseFloatingBubbleBtn" style="color:var(--text-muted);font-size:15px;">×</button>' +
-            '</div>' +
-            '<div class="rw-floating-bubble-body md-content selectable">' +
-              ((typeof UI !== 'undefined' && UI.renderMarkdown) ? UI.renderMarkdown(this.floatingReply) : esc(this.floatingReply)) +
-            '</div>';
-
-          const closeBtn = document.getElementById('rwCloseFloatingBubbleBtn');
-          if (closeBtn) {
-            closeBtn.addEventListener('click', function () {
-              self.floatingReply = '';
-              self.syncFloatingBubbleDom();
-            });
-          }
-        },
-
-        // Record Q&A into AppState.turns (统一纳入聊天记录)
-        appendTurnToChatHistory: function (userDisplayText, assistantReplyText) {
-          if (typeof AppState === 'undefined' || typeof Store === 'undefined') return;
-          const nowTs = Date.now();
-          const newTurns = [];
-          if (userDisplayText) {
-            newTurns.push({ role: 'user', text: String(userDisplayText), at: nowTs });
-          }
-          if (assistantReplyText) {
-            newTurns.push({ role: 'assistant', text: String(assistantReplyText), at: nowTs + 1 });
-          }
-          if (!newTurns.length) return;
-          AppState.turns = (Array.isArray(AppState.turns) ? AppState.turns : []).concat(newTurns);
-          AppState.lastTurnAt = nowTs + 1;
-          Store.saveTurns(AppState.turns);
-          if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
-          if (typeof UI !== 'undefined' && UI.updateIdleArchivePrompt) UI.updateIdleArchivePrompt();
-        },
-
-        sendFloatingQuestion: async function (questionText, modeKind) {
-          const q = String(questionText || '').trim();
-          const sel = String(this.selectedPassage || '').trim();
-          if (!q && !sel) return;
-          if (!Store.hasActiveApiKey()) { UI.toast('请先配置 API Key', 'warn'); return; }
-
-          this.floatingTitle = modeKind === 'read' ? '✦ Ayn 伴读气泡' : '✦ Ayn 写作助手';
-          this.floatingReply = '正在思考…';
-          this.syncFloatingBubbleDom();
-
-          // Never auto-upload full author text; only attach selected passage when user highlighted text
-          const promptParts = [];
-          if (sel) {
-            promptParts.push('【选中片段】\n' + sel);
-          }
-          promptParts.push('【问题】\n' + (q || ('请解读选中片段：' + sel)));
-          const finalPrompt = promptParts.join('\n\n');
-          const historyUserText = sel
-            ? ((q ? (q + '\n') : '') + '【选中片段】' + sel)
-            : (q || sel);
-
-          try {
-            const active = Store.getActiveProviderConfig();
-            const reply = await LLM.call({
-              providerId: active.providerId,
-              config: active.config,
-              tier: 'fast',
-              system: 'You are Ayn, a concise and insightful assistant. Respond clearly in ' + t('llmReplyLang') + '.',
-              messages: [{ role: 'user', content: finalPrompt }],
-              json: false,
-              timeoutMs: 22000
-            });
-            const cleanReply = String(reply || '').trim();
-            this.floatingReply = cleanReply;
-            this.syncFloatingBubbleDom();
-            this.appendTurnToChatHistory(historyUserText, cleanReply);
-          } catch (e) {
-            const errMsg = '请求失败：' + (e && e.message ? e.message : String(e));
-            this.floatingReply = errMsg;
-            this.syncFloatingBubbleDom();
-            this.appendTurnToChatHistory(historyUserText, errMsg);
-          }
-        },
-
-        buildInlineArticleFlowHtml: function (draftObj, esc) {
-          const d = draftObj || { title: '', content: '', images: [] };
-          const str = String(d.content || '');
-          const imgMap = new Map();
-          (d.images || []).forEach(function (im) { if (im && im.id) imgMap.set(im.id, im); });
-
-          const parts = str.split(/(!\[[^\]]*\]\([^)]+\))/g);
-          const usedIds = new Set();
-          const chunks = parts.map(function (seg) {
-            if (!seg) return '';
-            const m = seg.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
-            if (m && imgMap.has(m[2])) {
-              const im = imgMap.get(m[2]);
-              usedIds.add(im.id);
-              return (
-                '<div class="studio-inline-image-card" contenteditable="false">' +
-                  '<img src="' + esc(im.dataUrl) + '" alt="' + esc(im.name) + '" data-rw-preview-img="' + esc(im.id) + '" />' +
-                  '<div class="studio-inline-image-bar">' +
-                    '<span>' + esc(im.name) + '</span>' +
-                    '<button type="button" class="btn-ghost btn-danger-outline" style="min-height:26px;padding:2px 10px;font-size:12px;" data-rw-del-img="' + esc(im.id) + '">移除</button>' +
-                  '</div>' +
-                '</div>'
-              );
-            }
-            return '<span class="rw-flow-text-seg">' + esc(seg) + '</span>';
-          });
-
-          (d.images || []).forEach(function (im) {
-            if (im && !usedIds.has(im.id)) {
-              chunks.push(
-                '<div class="studio-inline-image-card" contenteditable="false">' +
-                  '<img src="' + esc(im.dataUrl) + '" alt="' + esc(im.name) + '" data-rw-preview-img="' + esc(im.id) + '" />' +
-                  '<div class="studio-inline-image-bar">' +
-                    '<span>' + esc(im.name) + '</span>' +
-                    '<button type="button" class="btn-ghost btn-danger-outline" style="min-height:26px;padding:2px 10px;font-size:12px;" data-rw-del-img="' + esc(im.id) + '">移除</button>' +
-                  '</div>' +
-                '</div>'
-              );
-            }
-          });
-
-          return chunks.filter(Boolean).join('');
-        },
-
-        render: function () {
-          const self = this;
-          const body = document.getElementById('rwStudioBody');
-          const overlay = document.getElementById('rwStudioOverlay');
-          const headerRight = document.getElementById('rwStudioHeaderRight');
-          if (!body || !overlay) return;
-          const actualFs = !!(this.isFullscreen && overlay.classList.contains('is-fullscreen'));
-          this.isFullscreen = actualFs;
-          overlay.classList.toggle('is-fullscreen', actualFs);
-          const fsBtnSync = document.getElementById('rwStudioFullscreenBtn');
-          if (fsBtnSync) {
-            fsBtnSync.textContent = actualFs ? '退出全屏' : '⛶ 全屏模式';
-          }
-          overlay.querySelectorAll('[data-rw-tab]').forEach(function (btn) {
-            btn.classList.toggle('is-active', btn.dataset.rwTab === self.mode);
-          });
-
-          const esc = UI.escapeHtml.bind(UI);
-          const countEl = document.getElementById('rwStudioWordCount');
-
-          if (headerRight) {
-            let zoomWrap = document.getElementById('rwHeaderZoomGroup');
-            if (this.mode === 'read') {
-              if (!zoomWrap) {
-                zoomWrap = document.createElement('div');
-                zoomWrap.id = 'rwHeaderZoomGroup';
-                zoomWrap.className = 'pdf-zoom-group';
-                zoomWrap.innerHTML =
-                  '<button type="button" class="pdf-zoom-btn" id="rwZoomOutBtn" title="缩小">−</button>' +
-                  '<span class="pdf-zoom-label" id="rwZoomPctLabel">' + this.scalePercent + '%</span>' +
-                  '<button type="button" class="pdf-zoom-btn" id="rwZoomInBtn" title="放大">+</button>';
-                headerRight.insertBefore(zoomWrap, headerRight.firstChild);
-                document.getElementById('rwZoomOutBtn').addEventListener('click', function () {
-                  self.scalePercent = Math.max(75, Number(self.scalePercent || 100) - 10);
-                  self.applyReadZoom();
-                });
-                document.getElementById('rwZoomInBtn').addEventListener('click', function () {
-                  self.scalePercent = Math.min(160, Number(self.scalePercent || 100) + 10);
-                  self.applyReadZoom();
-                });
-              } else {
-                const lbl = document.getElementById('rwZoomPctLabel');
-                if (lbl) lbl.textContent = this.scalePercent + '%';
-              }
-            } else if (zoomWrap) {
-              zoomWrap.remove();
-            }
-          }
-
-          /* ---------------- Reading Mode ---------------- */
-          if (this.mode === 'read') {
-            const activeDoc = this.docs.find(function (d) { return d.id === self.activeDocId; }) || this.docs[0] || null;
-            if (activeDoc) this.activeDocId = activeDoc.id;
-            if (countEl) {
-              countEl.textContent = activeDoc
-                ? ((activeDoc.isPdf ? 'PDF 原版' : ((activeDoc.text || '').length + ' 字')) + ' · 共 ' + this.docs.length + ' 份')
-                : ('共 ' + this.docs.length + ' 份文档');
-            }
-
-            const docListHtml = this.docs.length
-              ? this.docs.map(function (doc) {
-                  const isAct = activeDoc && doc.id === activeDoc.id;
-                  return (
-                    '<div class="rw-doc-item ' + (isAct ? 'is-active' : '') + '" data-rw-select-doc="' + esc(doc.id) + '">' +
-                      '<div style="min-width:0;flex:1;">' +
-                        '<div class="rw-doc-item-name">' + esc(doc.name) + '</div>' +
-                        '<div class="rw-doc-item-meta">' + (doc.isPdf ? 'PDF 原版渲染' : ((doc.text || '').length + ' 字')) + '</div>' +
-                      '</div>' +
-                      '<button type="button" class="rw-doc-del-btn" data-rw-del-doc="' + esc(doc.id) + '" title="移除文档">×</button>' +
-                    '</div>'
-                  );
-                }).join('')
-              : '<div style="padding:18px 8px;text-align:center;font-size:13px;color:var(--text-muted);line-height:1.6;">尚未添加文档<br/>点击上方按钮导入 PDF、MD、Word、表格或 TXT</div>';
-
-            let mainContentHtml = '';
-            if (!activeDoc) {
-              mainContentHtml =
-                '<div class="rw-read-scroll">' +
-                  '<div class="rw-read-prose-wrap" style="align-items:center;text-align:center;padding:72px 16px;">' +
-                    '<h3 style="font-size:21px;font-weight:700;color:var(--text-primary);">在左侧添加文档开始沉浸阅读</h3>' +
-                    '<p style="font-size:15.5px;color:var(--text-secondary);max-width:46ch;">划选段落后会将选中内容随问题一起发送；未划选时仅发送你的问题，不主动上传全文。</p>' +
-                    '<button type="button" id="rwEmptyAddDocBtn" class="btn-primary" style="margin-top:6px;">+ 添加本地文档</button>' +
-                  '</div>' +
-                '</div>';
-            } else {
-              const renderedBody = activeDoc.isPdf
-                ? '<div id="rwPdfPagesContainer" class="rw-pdf-pages-stack"></div>'
-                : ((activeDoc.kind === 'md' || activeDoc.kind === 'html') && activeDoc.html
-                  ? '<div id="rwReadContentArea" class="rw-read-content ' + (activeDoc.kind === 'md' ? 'md-content' : 'doc-rich-block') + '">' + activeDoc.html + '</div>'
-                  : '<div id="rwReadContentArea" class="rw-read-content">' + esc(activeDoc.text) + '</div>');
-
-              mainContentHtml =
-                '<div class="rw-read-scroll" id="rwReadScrollContainer">' +
-                  '<div class="rw-read-prose-wrap">' +
-                    '<div class="rw-read-doc-title">' + esc(activeDoc.name) + '</div>' +
-                    renderedBody +
-                  '</div>' +
-                '</div>' +
-                '<div class="rw-read-footer-ask">' +
-                  '<div class="rw-read-composer-box is-compact">' +
-                    '<textarea id="rwReadAskTextarea" class="rw-multiline-textarea is-single-line" rows="1" placeholder="有什么想问的，在这里输入后发送…（Shift+Enter 换行）"></textarea>' +
-                    '<div class="rw-composer-bottom-row">' +
-                      '<span class="rw-composer-hint">Shift + Enter 换行</span>' +
-                      '<button type="button" id="rwReadAskSendBtn" class="ayn-send-btn">发送</button>' +
-                    '</div>' +
-                  '</div>' +
-                '</div>';
-            }
-
-            const allBookmarks = (typeof BookmarkStore !== 'undefined' && BookmarkStore.getAll) ? BookmarkStore.getAll() : [];
-            const bStatus = this.briefingStatus || 'idle';
-            const hasReadyBriefing = !!(this.briefingDocId && this.docs.some(function (d) { return d.id === self.briefingDocId; }));
-            const bBadgeText = bStatus === 'loading'
-              ? '搜索整理中…'
-              : (hasReadyBriefing ? '可查看 · ' + allBookmarks.length + ' 源' : (allBookmarks.length + ' 源'));
-            const bSubText = bStatus === 'loading'
-              ? '正在检索并汇总书签信息流，请稍候（无需退出阅读）…'
-              : (hasReadyBriefing
-                ? '简报已生成，点击直接在当前阅读窗口查看（再次点击可刷新）'
-                : '点击基于书签集合生成信息流简报，在当前窗口阅读');
-            const bookmarkFeedCardHtml = allBookmarks.length > 0
-              ? ('<div id="rwBookmarkFeedCard" class="rw-bm-feed-card ' + (bStatus === 'loading' ? 'is-loading' : (hasReadyBriefing ? 'is-ready' : '')) + '" role="button" tabindex="0" title="生成并在当前阅读窗口查看书签简报">' +
-                  '<div class="rw-bm-feed-card-top">' +
-                    '<span class="rw-bm-feed-dot"></span>' +
-                    '<span class="rw-bm-feed-title">简报</span>' +
-                    '<span class="rw-bm-feed-count">' + bBadgeText + '</span>' +
-                  '</div>' +
-                  '<div class="rw-bm-feed-sub">' + bSubText + '</div>' +
-                  (hasReadyBriefing
-                    ? '<div class="rw-bm-feed-actions"><button type="button" id="rwOpenBriefingBtn" class="rw-bm-mini-act">打开简报</button><button type="button" id="rwRefreshBriefingBtn" class="rw-bm-mini-act">重新搜索</button></div>'
-                    : '') +
-                '</div>')
-              : '';
-
-            body.innerHTML =
-              '<div class="rw-read-layout">' +
-                '<aside class="rw-read-sidebar">' +
-                  bookmarkFeedCardHtml +
-                  '<button type="button" id="rwSidebarAddDocBtn" class="btn-primary" style="width:100%;">+ 添加文档</button>' +
-                  '<div class="rw-read-doc-list">' + docListHtml + '</div>' +
-                '</aside>' +
-                '<section class="rw-read-main">' + mainContentHtml + '</section>' +
-              '</div>';
-
-            self.syncSelectionPopoverDom();
-            self.syncFloatingBubbleDom();
-
-            if (activeDoc && activeDoc.isPdf) {
-              const pdfContainer = document.getElementById('rwPdfPagesContainer');
-              this.renderPdfPagesInto(pdfContainer, activeDoc);
-            } else {
-              this.applyReadZoom();
-            }
-
-            const triggerAddDoc = function () {
-              const inp = document.getElementById('rwStudioDocInput');
-              if (inp) inp.click();
-            };
-            const bmFeedCard = document.getElementById('rwBookmarkFeedCard');
-            if (bmFeedCard) {
-              const runBriefingInReader = async function (forceRefresh) {
-                if (self.briefingStatus === 'loading') return;
-                const existingDoc = self.briefingDocId
-                  ? self.docs.find(function (d) { return d.id === self.briefingDocId; })
-                  : null;
-                if (existingDoc && !forceRefresh) {
-                  self.activeDocId = existingDoc.id;
-                  self.selectedPassage = '';
-                  self.selectionRect = null;
-                  self.render();
-                  return;
-                }
-                const bms = (typeof BookmarkStore !== 'undefined' && BookmarkStore.getAll) ? BookmarkStore.getAll() : [];
-                if (!bms.length) return;
-                if (!Store.hasActiveApiKey()) {
-                  UI.toast(t('toastNeedKeyListen'), 'warn');
-                  UI.openWorkspace('model');
-                  return;
-                }
-
-                self.briefingStatus = 'loading';
-                const loadingDocId = 'rw_briefing_doc';
-                const loadingMd = '### 正在搜索并整理书签信息流…\n\n已锁定 **' + bms.length + '** 个书签来源，正在汇总最新动态与核心要点，请稍候…';
-                const loadingHtml = (typeof UI !== 'undefined' && UI.renderMarkdown) ? UI.renderMarkdown(loadingMd) : loadingMd;
-                const prevIdx = self.docs.findIndex(function (d) { return d.id === loadingDocId; });
-                const loadingDocObj = {
-                  id: loadingDocId,
-                  name: '✦ 书签信息流简报（搜索中…）',
-                  file: null,
-                  isPdf: false,
-                  text: loadingMd,
-                  html: loadingHtml,
-                  kind: 'md'
-                };
-                if (prevIdx >= 0) self.docs[prevIdx] = loadingDocObj;
-                else self.docs.unshift(loadingDocObj);
-                self.briefingDocId = loadingDocId;
-                self.activeDocId = loadingDocId;
-                self.render();
-
-                const bmLines = bms.slice(0, 20).map(function (b, idx) {
-                  return (idx + 1) + '. [' + (b.tag || '默认') + '] ' + (b.title || b.url) + ' - ' + b.url + (b.note ? ('（' + b.note + '）') : '');
-                }).join('\n');
-                const prompt = [
-                  '请基于我当前的书签集合，检索并整理一份清晰、结构化的「书签信息流简报」（使用 Markdown 排版）：',
-                  '1. 按分类标签归纳核心动态、值得关注的趋势与要点；',
-                  '2. 每条附带对应书签来源名称与链接；',
-                  '3. 结尾给出简短阅读建议。',
-                  '',
-                  bmLines
-                ].join('\n');
-
-                try {
-                  const active = Store.getActiveProviderConfig();
-                  const reply = await LLM.call({
-                    providerId: active.providerId,
-                    config: active.config,
-                    tier: 'fast',
-                    system: 'You are Ayn, an insightful research briefing assistant. Produce a clean, well-structured Markdown briefing in ' + t('llmReplyLang') + '.',
-                    messages: [{ role: 'user', content: prompt }],
-                    json: false,
-                    timeoutMs: 32000
-                  });
-                  const mdContent = String(reply || '').trim() || '暂无可汇总的信息流内容。';
-                  const renderedHtml = (typeof UI !== 'undefined' && UI.renderMarkdown) ? UI.renderMarkdown(mdContent) : mdContent;
-                  const nowLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                  const readyDoc = {
-                    id: loadingDocId,
-                    name: '✦ 书签信息流简报 (' + nowLabel + ')',
-                    file: null,
-                    isPdf: false,
-                    text: mdContent,
-                    html: renderedHtml,
-                    kind: 'md'
-                  };
-                  const idxNow = self.docs.findIndex(function (d) { return d.id === loadingDocId; });
-                  if (idxNow >= 0) self.docs[idxNow] = readyDoc;
-                  else self.docs.unshift(readyDoc);
-                  self.briefingStatus = 'ready';
-                  self.briefingDocId = loadingDocId;
-                  self.activeDocId = loadingDocId;
-                  if (self.isOpen()) self.render();
-                  UI.toast('简报已生成，可在当前阅读窗口查看', 'success');
-                } catch (err) {
-                  const errMd = '### 简报生成失败\n\n' + (err && err.message ? err.message : String(err));
-                  const idxErr = self.docs.findIndex(function (d) { return d.id === loadingDocId; });
-                  if (idxErr >= 0) {
-                    self.docs[idxErr].name = '✦ 书签信息流简报（失败）';
-                    self.docs[idxErr].text = errMd;
-                    self.docs[idxErr].html = (typeof UI !== 'undefined' && UI.renderMarkdown) ? UI.renderMarkdown(errMd) : errMd;
-                  }
-                  self.briefingStatus = 'error';
-                  if (self.isOpen()) self.render();
-                }
-              };
-
-              bmFeedCard.addEventListener('click', function (ev) {
-                if (ev.target && ev.target.closest && ev.target.closest('#rwRefreshBriefingBtn')) {
-                  ev.stopPropagation();
-                  runBriefingInReader(true);
-                  return;
-                }
-                if (ev.target && ev.target.closest && ev.target.closest('#rwOpenBriefingBtn')) {
-                  ev.stopPropagation();
-                  runBriefingInReader(false);
-                  return;
-                }
-                runBriefingInReader(false);
-              });
-              bmFeedCard.addEventListener('keydown', function (ev) {
-                if (ev.key === 'Enter' || ev.key === ' ') {
-                  ev.preventDefault();
-                  runBriefingInReader(false);
-                }
-              });
-            }
-            const sideAddBtn = document.getElementById('rwSidebarAddDocBtn');
-            if (sideAddBtn) sideAddBtn.addEventListener('click', triggerAddDoc);
-            const emptyAddBtn = document.getElementById('rwEmptyAddDocBtn');
-            if (emptyAddBtn) emptyAddBtn.addEventListener('click', triggerAddDoc);
-
-            body.querySelectorAll('[data-rw-select-doc]').forEach(function (item) {
-              item.addEventListener('click', function (ev) {
-                if (ev.target && ev.target.closest && ev.target.closest('[data-rw-del-doc]')) return;
-                self.activeDocId = item.dataset.rwSelectDoc;
-                self.selectedPassage = '';
-                self.selectionRect = null;
-                self.floatingReply = '';
-                self.render();
-              });
-            });
-            body.querySelectorAll('[data-rw-del-doc]').forEach(function (btn) {
-              btn.addEventListener('click', function (ev) {
-                ev.stopPropagation();
-                const delId = btn.dataset.rwDelDoc;
-                self.docs = self.docs.filter(function (d) { return d.id !== delId; });
-                if (self.activeDocId === delId) self.activeDocId = self.docs[0] ? self.docs[0].id : '';
-                self.selectedPassage = '';
-                self.selectionRect = null;
-                self.floatingReply = '';
-                self.render();
-              });
-            });
-
-            // Capture selection inside document; clicking inside document without dragging clears selection,
-            // while clicking outside the document (e.g. composer input) preserves selection!
-            const readScroll = document.getElementById('rwReadScrollContainer');
-            if (readScroll) {
-              readScroll.addEventListener('mouseup', function (ev) {
-                if (ev.target && ev.target.closest && ev.target.closest('#rwSelectionPopover, #rwFloatingAnswerBubble')) return;
-                setTimeout(function () {
-                  const selObj = window.getSelection ? window.getSelection() : null;
-                  const sel = selObj ? String(selObj.toString() || '').trim() : '';
-                  if (sel && sel.length >= 1) {
-                    let rect = null;
-                    let activeRange = null;
-                    try {
-                      if (selObj.rangeCount > 0) {
-                        activeRange = selObj.getRangeAt(0);
-                        const clientRects = activeRange.getClientRects ? Array.from(activeRange.getClientRects()).filter(r => r.width > 0 || r.height > 0) : [];
-                        const lastRect = clientRects.length ? clientRects[clientRects.length - 1] : activeRange.getBoundingClientRect();
-                        const br = activeRange.getBoundingClientRect();
-                        if (lastRect && (lastRect.width > 0 || lastRect.height > 0)) {
-                          rect = {
-                            left: lastRect.left,
-                            right: lastRect.right,
-                            endX: lastRect.right,
-                            top: br ? br.top : lastRect.top,
-                            bottom: lastRect.bottom
-                          };
-                        }
-                      }
-                    } catch (_) {}
-                    self.selectedPassage = sel.slice(0, 2000);
-                    self.selectionRect = rect;
-                    if (activeRange) self.applyPersistentSelectionHighlight(activeRange);
-                    self.syncSelectionPopoverDom();
-                  } else if (self.selectedPassage) {
-                    self.selectedPassage = '';
-                    self.selectionRect = null;
-                    self.syncSelectionPopoverDom();
-                  }
-                }, 10);
-              });
-            }
-
-            const askTa = document.getElementById('rwReadAskTextarea');
-            const askSend = document.getElementById('rwReadAskSendBtn');
-            const resizeAskTa = function () {
-              if (!askTa) return;
-              askTa.style.height = '34px';
-              askTa.style.height = Math.min(110, Math.max(34, askTa.scrollHeight)) + 'px';
-            };
-            const submitReadAsk = function () {
-              const q = String(askTa ? askTa.value : '').trim();
-              if (!q && !self.selectedPassage) return;
-              if (askTa) { askTa.value = ''; resizeAskTa(); }
-              self.sendFloatingQuestion(q, 'read');
-            };
-            if (askSend) askSend.addEventListener('click', submitReadAsk);
-            if (askTa) {
-              askTa.addEventListener('input', resizeAskTa);
-              askTa.addEventListener('keydown', function (e) {
-                if (e.isComposing) return;
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  submitReadAsk();
-                }
-              });
-            }
-            return;
-          }
-
-          /* ---------------- Writing Mode ---------------- */
-          const d = this.draft || { title: '', content: '', images: [] };
-          if (countEl) countEl.textContent = (d.content || '').length + ' 字 · ' + (d.images || []).length + ' 图';
-
-          const hasImages = Array.isArray(d.images) && d.images.length > 0;
-          const editorMainHtml = hasImages
-            ? ('<div id="rwInlineRichEditor" class="rw-inline-rich-editor" contenteditable="true" data-placeholder="在这里专注写作… 插入图片后会按位置实时显示（Shift+Enter 换行）。">' +
-                self.buildInlineArticleFlowHtml(d, esc) +
-               '</div>' +
-               '<textarea id="rwContentTextarea" class="hidden">' + esc(d.content) + '</textarea>')
-            : ('<textarea id="rwContentTextarea" class="studio-writer-textarea" placeholder="在这里专注写作… 插入图片后会按位置实时显示（Shift+Enter 换行）。">' + esc(d.content) + '</textarea>');
-
-          body.innerHTML =
-            '<div class="rw-write-shell">' +
-              '<div class="rw-write-scroll" id="rwWriteScrollContainer">' +
-                '<div class="studio-writer-pane">' +
-                  '<div class="studio-writer-toolbar">' +
-                    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-                      '<button type="button" id="rwInsertImgBtn" class="btn-ghost">🖼 插入图片（支持 Cmd/Ctrl+V 贴图）</button>' +
-                      '<button type="button" id="rwPolishBtn" class="btn-ghost btn-ai-accent">✦ 校对与排版</button>' +
-                    '</div>' +
-                    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-                      '<button type="button" id="rwExportMdBtn" class="btn-ghost">导出 MD</button>' +
-                    '</div>' +
-                  '</div>' +
-                  '<div id="rwAiSuggestionBox" class="hidden"></div>' +
-                  '<input id="rwTitleInput" type="text" class="studio-writer-title" placeholder="输入文章标题…" value="' + esc(d.title) + '" />' +
-                  editorMainHtml +
-                '</div>' +
-              '</div>' +
-              '<div class="rw-write-composer-box">' +
-                '<div class="rw-write-composer-inner is-compact">' +
-                  '<textarea id="rwWriteQuickInput" class="rw-multiline-textarea is-single-line" rows="1" placeholder="想向 Ayn 问什么？输入后发送将以悬浮气泡展示…（Shift+Enter 换行）"></textarea>' +
-                  '<div class="rw-composer-bottom-row">' +
-                    '<span class="rw-composer-hint">Shift + Enter 换行</span>' +
-                    '<button type="button" id="rwWriteQuickSendBtn" class="ayn-send-btn">发送</button>' +
-                  '</div>' +
-                '</div>' +
-              '</div>' +
-            '</div>';
-
-          self.syncFloatingBubbleDom();
-
-          const titleInp = document.getElementById('rwTitleInput');
-          const contentTa = document.getElementById('rwContentTextarea');
-          const richEditor = document.getElementById('rwInlineRichEditor');
-          const writeScroll = document.getElementById('rwWriteScrollContainer');
-
-          // Keep the bottom line comfortably visible above the composer footer when typing/wrapping
-          const keepWriterBottomVisible = function () {
-            if (!writeScroll) return;
-            requestAnimationFrame(function () {
-              writeScroll.scrollTop = Math.max(0, writeScroll.scrollHeight - writeScroll.clientHeight + 28);
-            });
-          };
-
-          const syncFromRichEditor = function () {
-            if (!richEditor || !contentTa) return;
-            const serializeNode = function (node) {
-              if (!node) return '';
-              if (node.nodeType === 3) return String(node.nodeValue || '');
-              if (node.nodeType !== 1) return '';
-              const el = node;
-              if (el.classList && el.classList.contains('studio-inline-image-card')) {
-                const imgId = (el.querySelector('[data-rw-del-img]') && el.querySelector('[data-rw-del-img]').dataset.rwDelImg) || '';
-                const altName = (el.querySelector('img') && el.querySelector('img').alt) || '图片';
-                return imgId ? ('\n![' + altName + '](' + imgId + ')\n') : '';
-              }
-              const tag = (el.tagName || '').toUpperCase();
-              if (tag === 'BR') return '\n';
-              let out = '';
-              Array.from(el.childNodes || []).forEach(function (ch) { out += serializeNode(ch); });
-              if ((tag === 'DIV' || tag === 'P') && out && !out.endsWith('\n')) out += '\n';
-              return out;
-            };
-            let rawOut = '';
-            Array.from(richEditor.childNodes || []).forEach(function (ch) { rawOut += serializeNode(ch); });
-            contentTa.value = rawOut.replace(/\n{3,}/g, '\n\n');
-          };
-
-          const saveDraft = function () {
-            if (richEditor) syncFromRichEditor();
-            self.draft.title = titleInp.value;
-            self.draft.content = contentTa.value;
-            if (typeof WriterDraftStore !== 'undefined') WriterDraftStore.saveCurrent(self.draft);
-            if (countEl) countEl.textContent = self.draft.content.length + ' 字 · ' + (self.draft.images || []).length + ' 图';
-            keepWriterBottomVisible();
-          };
-
-          titleInp.addEventListener('input', saveDraft);
-          if (contentTa && !richEditor) {
-            contentTa.addEventListener('input', saveDraft);
-            contentTa.addEventListener('keyup', keepWriterBottomVisible);
-          }
-          if (richEditor) {
-            richEditor.addEventListener('input', saveDraft);
-            richEditor.addEventListener('keyup', keepWriterBottomVisible);
-          }
-
-          const pasteTarget = richEditor || contentTa;
-          if (pasteTarget) {
-            pasteTarget.addEventListener('paste', function (ev) {
-              const items = ev.clipboardData && ev.clipboardData.items ? Array.from(ev.clipboardData.items) : [];
-              const imgFiles = items.filter(function (it) { return it.type && it.type.indexOf('image/') === 0; }).map(function (it) { return it.getAsFile(); }).filter(Boolean);
-              if (imgFiles.length) {
-                ev.preventDefault();
-                self.handleImageFiles(imgFiles);
-              }
-            });
-          }
-
-          document.getElementById('rwInsertImgBtn').addEventListener('click', function () {
-            const inp = document.getElementById('rwStudioImageInput');
-            if (inp) inp.click();
-          });
-
-          body.querySelectorAll('[data-rw-del-img]').forEach(function (btn) {
-            btn.addEventListener('click', function (ev) {
-              ev.preventDefault();
-              ev.stopPropagation();
-              const delId = btn.dataset.rwDelImg;
-              self.draft.images = (self.draft.images || []).filter(function (x) { return x.id !== delId; });
-              self.draft.content = String(self.draft.content || '').replace(new RegExp('\\n*!\\[[^\\]]*\\]\\(' + delId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\)\\n*', 'g'), '\n').trim();
-              if (typeof WriterDraftStore !== 'undefined') WriterDraftStore.saveCurrent(self.draft);
-              self.render();
-            });
-          });
-          body.querySelectorAll('[data-rw-preview-img]').forEach(function (imgEl) {
-            imgEl.addEventListener('click', function (ev) {
-              ev.stopPropagation();
-              /* click-to-zoom disabled */
-            });
-          });
-
-          const quickInp = document.getElementById('rwWriteQuickInput');
-          const quickSend = document.getElementById('rwWriteQuickSendBtn');
-          const resizeQuickTa = function () {
-            if (!quickInp) return;
-            quickInp.style.height = '34px';
-            quickInp.style.height = Math.min(110, Math.max(34, quickInp.scrollHeight)) + 'px';
-          };
-          const submitWriteQuick = function () {
-            const q = String(quickInp ? quickInp.value : '').trim();
-            if (!q) return;
-            if (quickInp) { quickInp.value = ''; resizeQuickTa(); }
-            self.sendFloatingQuestion(q, 'write');
-          };
-          if (quickSend) quickSend.addEventListener('click', submitWriteQuick);
-          if (quickInp) {
-            quickInp.addEventListener('input', resizeQuickTa);
-            quickInp.addEventListener('keydown', function (e) {
-              if (e.isComposing) return;
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                submitWriteQuick();
-              }
-            });
-          }
-
-          // Enable selection popover in writing mode (textarea selection or rich-editor selection)
-          const writeScrollArea = document.getElementById('rwWriteScrollContainer');
-          if (writeScrollArea) {
-            const captureWriteSelection = function (ev) {
-              if (ev && ev.target && ev.target.closest && ev.target.closest('#rwSelectionPopover, #rwFloatingAnswerBubble')) return;
-              const mouseX = (ev && typeof ev.clientX === 'number' && ev.clientX > 0) ? ev.clientX : 0;
-              const mouseY = (ev && typeof ev.clientY === 'number' && ev.clientY > 0) ? ev.clientY : 0;
-              setTimeout(function () {
-                let selText = '';
-                let rect = null;
-                let activeRange = null;
-                if (contentTa && document.activeElement === contentTa && typeof contentTa.selectionStart === 'number') {
-                  selText = String(contentTa.value || '').slice(contentTa.selectionStart, contentTa.selectionEnd).trim();
-                  const br = contentTa.getBoundingClientRect();
-                  if (br && selText.length >= 1) {
-                    self.writeSelRange = { start: contentTa.selectionStart, end: contentTa.selectionEnd };
-                    const ex = mouseX || (br.left + 48);
-                    const ey = mouseY || (br.top + 32);
-                    rect = { left: ex, right: ex, endX: ex, top: ey - 14, bottom: ey + 10 };
-                  }
-                } else {
-                  const selObj = window.getSelection ? window.getSelection() : null;
-                  selText = selObj ? String(selObj.toString() || '').trim() : '';
-                  if (selText.length >= 1 && selObj && selObj.rangeCount > 0) {
-                    try {
-                      activeRange = selObj.getRangeAt(0);
-                      const clientRects = activeRange.getClientRects ? Array.from(activeRange.getClientRects()).filter(r => r.width > 0 || r.height > 0) : [];
-                      const lastRect = clientRects.length ? clientRects[clientRects.length - 1] : activeRange.getBoundingClientRect();
-                      const br = activeRange.getBoundingClientRect();
-                      if (lastRect && (lastRect.width > 0 || lastRect.height > 0)) {
-                        rect = { left: lastRect.left, right: lastRect.right, endX: lastRect.right, top: br ? br.top : lastRect.top, bottom: lastRect.bottom };
-                      }
-                    } catch (_) {}
-                  }
-                }
-                if (selText.length >= 1) {
-                  self.selectedPassage = selText.slice(0, 2000);
-                  self.selectionRect = rect;
-                  if (activeRange) self.applyPersistentSelectionHighlight(activeRange);
-                  self.syncSelectionPopoverDom();
-                } else if (ev && ev.type === 'mouseup' && self.selectedPassage) {
-                  const inEditor = ev.target && ev.target.closest && ev.target.closest('#rwContentTextarea, #rwInlineRichEditor');
-                  if (inEditor) {
-                    self.selectedPassage = '';
-                    self.selectionRect = null;
-                    self.writeSelRange = null;
-                    self.syncSelectionPopoverDom();
-                  }
-                }
-              }, 10);
-            };
-            writeScrollArea.addEventListener('mouseup', captureWriteSelection);
-            writeScrollArea.addEventListener('keyup', captureWriteSelection);
-          }
-
-          document.getElementById('rwExportMdBtn').addEventListener('click', function () {
-            const md = '# ' + (self.draft.title || '未命名文稿') + '\n\n' + (self.draft.content || '') + '\n';
-            const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = (self.draft.title || 'ayn-draft').replace(/[\\/:*?"<>|]+/g, '_') + '.md';
-            a.click();
-            setTimeout(function () { try { URL.revokeObjectURL(a.href); } catch (_) {} }, 1200);
-            UI.toast('已导出 Markdown', 'success');
-          });
-
-
-
-          document.getElementById('rwPolishBtn').addEventListener('click', async function () {
-            const btn = this;
-            const txt = (contentTa.value || '').trim();
-            if (!txt) { UI.toast('请先写一点正文内容', 'warn'); return; }
-            if (!Store.hasActiveApiKey()) { UI.toast('请先配置 API Key', 'warn'); return; }
-            btn.disabled = true;
-            btn.textContent = '校对中…';
-            try {
-              const active = Store.getActiveProviderConfig();
-              const checked = await LLM.call({
-                providerId: active.providerId,
-                config: active.config,
-                tier: 'fast',
-                system: [
-                  'You are a strict copy-editor and proofreader. Your ONLY job is to:',
-                  '1. Fix typos, spelling errors, wrong characters, and punctuation mistakes.',
-                  '2. Fix clear grammatical errors or missing/duplicated words.',
-                  '3. Clean up paragraph breaks, spacing, and Markdown formatting for neat readability.',
-                  'STRICT PROHIBITIONS:',
-                  '- Do NOT rewrite, expand, embellish, summarize, or noticeably alter the author\'s original content, wording, voice, or ideas.',
-                  '- Keep the original sentences and style intact as much as possible.',
-                  'Output ONLY the corrected and neatly formatted text without any preamble or commentary.'
-                ].join('\n'),
-                messages: [{ role: 'user', content: txt.slice(0, 8000) }],
-                json: false,
-                timeoutMs: 22000
-              });
-              const box = document.getElementById('rwAiSuggestionBox');
-              if (box && checked) {
-                box.className = 'studio-ai-banner';
-                box.innerHTML =
-                  '<div style="font-weight:700;">✦ 校对与排版结果（仅修正错别字、语法与格式，保留原文内容）</div>' +
-                  '<div style="white-space:pre-wrap;">' + esc(checked.trim()) + '</div>' +
-                  '<div style="display:flex;gap:8px;">' +
-                    '<button type="button" id="rwApplyPolishBtn" class="btn-primary" style="min-height:34px;padding:6px 14px;font-size:13px;">采纳替换</button>' +
-                    '<button type="button" id="rwDismissPolishBtn" class="btn-ghost" style="min-height:34px;padding:6px 14px;font-size:13px;">忽略</button>' +
-                  '</div>';
-                document.getElementById('rwApplyPolishBtn').addEventListener('click', function () {
-                  contentTa.value = checked.trim();
-                  saveDraft();
-                  box.className = 'hidden';
-                  UI.toast('已应用校对与排版', 'success');
-                });
-                document.getElementById('rwDismissPolishBtn').addEventListener('click', function () {
-                  box.className = 'hidden';
-                });
-              }
-            } catch (e) {
-              UI.toast('校对失败：' + (e && e.message ? e.message : String(e)), 'error');
-            } finally {
-              btn.disabled = false;
-              btn.textContent = '✦ 校对与排版';
-            }
-          });
-        }
-      };
-
-
-
-
-
-
+            /* ReadingWritingStudio decoupled into js/ui/unified-studio.js */
 
 function getAyuniPureLogoSvg(sizePx) {
   const sz = sizePx || 32;
