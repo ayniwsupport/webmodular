@@ -5,3 +5,5 @@ _backup
 .theme-fix-backup
 fix-mono-theme.js
 __MACOSX
+update_ayn.sh
+package-cf.sh
