@@ -7,3 +7,5 @@ fix-mono-theme.js
 __MACOSX
 update_ayn.sh
 package-cf.sh
+*.py
+*.zip
