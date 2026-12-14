@@ -7671,6 +7671,53 @@ button,
   color: #FFFFFF !important;
 }
 
+/* Fix legal modal tab contrast & spacing across all themes */
+#legalComplianceModal .legal-doc-tabs {
+  gap: 8px;
+}
+#legalComplianceModal .legal-doc-tabs .ws-tab {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--text-secondary);
+}
+#legalComplianceModal .legal-doc-tabs .ws-tab:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-primary);
+}
+#legalComplianceModal .legal-doc-tabs .ws-tab.is-active {
+  background: rgba(52, 211, 153, 0.2);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #A7F3D0;
+}
+[data-theme="light"] #legalComplianceModal .legal-doc-tabs .ws-tab {
+  background: #F2F7F4 !important;
+  border: 1px solid #C8DDD2 !important;
+  color: #2B4237 !important;
+}
+[data-theme="light"] #legalComplianceModal .legal-doc-tabs .ws-tab:hover {
+  background: #E2EFE8 !important;
+  color: #10231B !important;
+}
+[data-theme="light"] #legalComplianceModal .legal-doc-tabs .ws-tab.is-active {
+  background: #0B7F58 !important;
+  border-color: #0B7F58 !important;
+  color: #FFFFFF !important;
+}
+[data-theme="mono"] #legalComplianceModal .legal-doc-tabs .ws-tab {
+  background: #F4F4F5 !important;
+  border: 1px solid #D4D4D8 !important;
+  color: #27272A !important;
+}
+[data-theme="mono"] #legalComplianceModal .legal-doc-tabs .ws-tab:hover {
+  background: #E4E4E7 !important;
+  color: #0A0A0A !important;
+}
+[data-theme="mono"] #legalComplianceModal .legal-doc-tabs .ws-tab.is-active {
+  background: #0A0A0A !important;
+  border-color: #0A0A0A !important;
+  color: #FFFFFF !important;
+}
+
 /* 3. Smaller Chat History Typography */
 #summaryMsgList .msg-bubble,
 #summaryMsgList .msg-bubble p,
