@@ -1991,10 +1991,11 @@ if (!hasKey) {
         },
 
         switchWorkspaceTab: function (tabName) {
+          if (!tabName) return;
           const tab = (tabName === 'logs' && !DEBUG_MODE) ? 'vault' : tabName;
           AppState.activeWorkspaceTab = tab;
           this.syncWorkspaceHeaderMeta(tab);
-          document.querySelectorAll('.ws-tab').forEach(function (btn) {
+          document.querySelectorAll('#workspaceModal .ws-tab[data-tab]').forEach(function (btn) {
             btn.classList.toggle('is-active', btn.dataset.tab === tab);
           });
           ['vault', 'schedule', 'skills', 'bookmarks', 'services', 'voice', 'model', 'logs'].forEach(function (id) {
@@ -3799,7 +3800,7 @@ const moreBtn = document.getElementById('topMoreBtn');
           document.getElementById('workspaceModal').addEventListener('click', function (e) {
             if (e.target.id === 'workspaceModal') self.closeWorkspace();
           });
-          document.querySelectorAll('.ws-tab').forEach(function (btn) {
+          document.querySelectorAll('#workspaceModal .ws-tab[data-tab]').forEach(function (btn) {
             btn.addEventListener('click', function () { self.switchWorkspaceTab(btn.dataset.tab); });
           });
           document.getElementById('wsDevReonboardBtn').addEventListener('click', function () { self.triggerDevReonboard(); });
