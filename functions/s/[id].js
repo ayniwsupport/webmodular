@@ -1,7 +1,40 @@
-// Cloudflare Pages Function: /s/:id
-// 为公开分享链接动态注入 OpenGraph / Twitter Card 元信息
+/* ============================================================================
+ * Cloudflare Pages Function: /s/[id] -> Share Reading Page
+ * 修复说明：
+ * - Cloudflare Pages 默认开启 Pretty URLs，用 ASSETS.fetch('/share.html')
+ *   会返回 308 永久重定向到 /share，导致 res.ok === false 并误报 "Share page not found"。
+ * - 本实现优先请求 /share，并兼容 301/302/307/308 重定向与 /share.html 回退，
+ *   确保线上 Pretty URLs 与本地 Wrangler 均可稳定返回 200 OK。
+ * ============================================================================ */
 
-function escapeAttr(str) {
+async function fetchShareTemplate(env, requestUrl) {
+  if (!env || !env.ASSETS || typeof env.ASSETS.fetch !== 'function') {
+    return null;
+  }
+
+  const candidates = ['/share', '/share.html'];
+  for (let i = 0; i < candidates.length; i++) {
+    const targetUrl = new URL(candidates[i], requestUrl);
+    let res = await env.ASSETS.fetch(new Request(targetUrl.toString(), { method: 'GET' }));
+
+    // 兼容 Cloudflare Pages Pretty URLs 返回 301/302/307/308 重定向
+    let hops = 0;
+    while (res && res.status >= 300 && res.status < 400 && hops < 3) {
+      const loc = res.headers.get('Location');
+      if (!loc) break;
+      const nextUrl = new URL(loc, targetUrl);
+      res = await env.ASSETS.fetch(new Request(nextUrl.toString(), { method: 'GET' }));
+      hops++;
+    }
+
+    if (res && res.ok) {
+      return await res.text();
+    }
+  }
+  return null;
+}
+
+function escapeHtmlAttr(str) {
   return String(str || '')
     .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;')
@@ -10,57 +43,54 @@ function escapeAttr(str) {
 }
 
 export async function onRequestGet(context) {
-  const { params, request, env } = context;
-  const id = String((params && params.id) || '').trim();
-  const url = new URL(request.url);
+  const { request, env, params } = context;
+  const rawId = Array.isArray(params && params.id) ? params.id[0] : (params && params.id);
+  const id = String(rawId || '').trim();
 
-  const assetUrl = new URL('/share.html', url.origin);
-  const assetResp = await env.ASSETS.fetch(new Request(assetUrl.toString(), request));
-  if (!assetResp || !assetResp.ok) {
-    return new Response('Share reader page not found', { status: 404 });
+  if (!id || !/^[a-zA-Z0-9_-]{4,64}$/.test(id)) {
+    return new Response('Invalid share ID', {
+      status: 400,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+    });
   }
 
-  let html = await assetResp.text();
-  let title = 'Ayuni · 分享文章';
-  let desc = '通过 Ayuni 分享的精排版文章';
+  const html = await fetchShareTemplate(env, request.url);
+  if (!html) {
+    return new Response('Share page not found (please ensure share.html exists in site root)', {
+      status: 404,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+    });
+  }
 
-  if (env && env.AYUNI_SHARE_KV && /^[a-zA-Z0-9_-]{6,24}$/.test(id)) {
-    try {
-      const raw = await env.AYUNI_SHARE_KV.get(`share:${id}`);
+  // 若为公开分享（非端到端加密），顺带注入动态标题与 OG 元信息便于社交卡片预览
+  let ogMeta = '';
+  try {
+    if (env && env.AYUNI_SHARE_KV && typeof env.AYUNI_SHARE_KV.get === 'function') {
+      const raw = await env.AYUNI_SHARE_KV.get('share:' + id) || await env.AYUNI_SHARE_KV.get(id);
       if (raw) {
-        const rec = JSON.parse(raw);
-        if (rec && !rec.encrypted) {
-          if (rec.title) title = `${rec.title} · Ayuni`;
-          if (rec.summary) desc = rec.summary;
+        const parsed = JSON.parse(raw);
+        if (parsed && !parsed.encrypted && parsed.title) {
+          const safeTitle = escapeHtmlAttr(String(parsed.title).slice(0, 80));
+          ogMeta =
+            '<meta property="og:title" content="' + safeTitle + ' · Ayuni" />\n' +
+            '<meta name="twitter:title" content="' + safeTitle + ' · Ayuni" />\n';
         }
       }
-    } catch (_) {}
+    }
+  } catch (_) {
+    // 忽略 KV 读取异常，不影响前端页面渲染
   }
 
-  const safeTitle = escapeAttr(title);
-  const safeDesc = escapeAttr(desc);
-  const safeUrl = escapeAttr(url.href);
+  const injectScript = ogMeta + '<script>window.__AYUNI_SHARE_ID__ = ' + JSON.stringify(id) + ';</script>\n';
+  const outHtml = html.includes('</head>')
+    ? html.replace('</head>', injectScript + '</head>')
+    : (injectScript + html);
 
-  const ogTags = [
-    `<title>${safeTitle}</title>`,
-    `<meta name="description" content="${safeDesc}" />`,
-    `<meta property="og:type" content="article" />`,
-    `<meta property="og:title" content="${safeTitle}" />`,
-    `<meta property="og:description" content="${safeDesc}" />`,
-    `<meta property="og:url" content="${safeUrl}" />`,
-    `<meta name="twitter:card" content="summary" />`,
-    `<meta name="twitter:title" content="${safeTitle}" />`,
-    `<meta name="twitter:description" content="${safeDesc}" />`,
-    `<script>window.__AYUNI_SHARE_ID__ = ${JSON.stringify(id)};</script>`
-  ].join('\n  ');
-
-  html = html.replace(/<title>[\s\S]*?<\/title>/i, ogTags);
-
-  return new Response(html, {
+  return new Response(outHtml, {
     status: 200,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'public, max-age=180'
+      'Cache-Control': 'no-store'
     }
   });
 }
