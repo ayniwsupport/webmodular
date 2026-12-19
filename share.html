@@ -393,7 +393,8 @@
     async function boot() {
       const paper = document.getElementById('paper');
       const params = new URLSearchParams(location.search);
-      const id = window.__AYUNI_SHARE_ID__ || params.get('id') || '';
+      const pathMatch = (location.pathname || '').match(/^\/s\/([a-zA-Z0-9_-]{4,64})\/?$/);
+      const id = window.__AYUNI_SHARE_ID__ || params.get('id') || (pathMatch ? pathMatch[1] : '');
       const hashParams = new URLSearchParams((location.hash || '').replace(/^#/, ''));
       const keyStr = hashParams.get('k') || '';
 
@@ -430,7 +431,7 @@
           '<div class="sh-body">' + renderMd(doc.markdown || '') + '</div>' +
           (dateStr ? ('<footer class="sh-footer"><span>' + esc(dateStr) + '</span></footer>') : '');
       } catch (err) {
-        paper.innerHTML = '<div class="sh-state">' + esc(SH_L.fail) + ' + esc(err && err.message ? err.message : String(err)) + '</div>';
+        paper.innerHTML = '<div class="sh-state">' + esc(SH_L.fail) + ' ' + esc(err && err.message ? err.message : String(err)) + '</div>';
       }
     }
     boot();
