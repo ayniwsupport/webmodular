@@ -430,6 +430,14 @@
           '<h1 class="sh-title">' + esc(doc.title || SH_L.untitled) + '</h1>' +
           '<div class="sh-body">' + renderMd(doc.markdown || '') + '</div>' +
           (dateStr ? ('<footer class="sh-footer"><span>' + esc(dateStr) + '</span></footer>') : '');
+        // 合规保护：仅当文章正文实际非空且成功渲染后，才解锁底部 AdSense 广告位
+        if (String(doc.markdown || '').trim().length > 0) {
+          const adWrap = document.getElementById('shareBottomAdWrap');
+          if (adWrap) adWrap.setAttribute('data-ayuni-ad-ready', '1');
+          if (window.AyuniAdSense && typeof window.AyuniAdSense.refresh === 'function') {
+            window.AyuniAdSense.refresh();
+          }
+        }
       } catch (err) {
         paper.innerHTML = '<div class="sh-state">' + esc(SH_L.fail) + ' ' + esc(err && err.message ? err.message : String(err)) + '</div>';
       }
@@ -437,7 +445,7 @@
     boot();
   })();
   </script>
-  <div id="shareBottomAdWrap" class="sh-ad-wrap hidden" data-ayuni-ad-slot="shareBottom" aria-label="Advertisement">
+  <div id="shareBottomAdWrap" class="sh-ad-wrap hidden" data-ayuni-ad-slot="shareBottom" data-ayuni-ad-defer="1" aria-label="Advertisement">
     <div class="sh-ad-label">Advertisement</div>
     <ins class="adsbygoogle"
          style="display:block"

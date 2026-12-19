@@ -86,6 +86,11 @@
 
     if (!cfg.showAds || !cfg.slots) return;
     document.querySelectorAll('[data-ayuni-ad-slot]').forEach(function (wrap) {
+      // 合规保护：带有 data-ayuni-ad-defer="1" 的广告位（如 share.html），
+      // 必须等正文成功渲染并标记 data-ayuni-ad-ready="1" 后才挂载，避免在过期/报错页展示广告
+      if (wrap.getAttribute('data-ayuni-ad-defer') === '1' && wrap.getAttribute('data-ayuni-ad-ready') !== '1') {
+        return;
+      }
       const key = wrap.getAttribute('data-ayuni-ad-slot');
       const slotId = key && cfg.slots[key] ? String(cfg.slots[key]).trim() : '';
       if (/^\d{6,16}$/.test(slotId)) {
