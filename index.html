@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#FAFAFA" />
-  <meta name="ayn-build" content="20261214_144636" />
+  <meta name="ayn-build" content="20261219_153057" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -73,8 +73,24 @@
   <link id="aynManifest" rel="manifest" href="" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/main.css?v=20261214_144636" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="css/tokens.css?v=20261219_153057" />
+  <link rel="stylesheet" href="css/main.css?v=20261219_153057" />
+  <script src="js/vendor/tailwindcss-browser.js?v=20261219_153057"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-bg: var(--ayn-bg);
+      --color-surface: var(--ayn-surface);
+      --color-surface-solid: var(--ayn-surface-solid);
+      --color-control: var(--ayn-control);
+      --color-control-hover: var(--ayn-control-hover);
+      --color-ink: var(--ayn-ink);
+      --color-ink-muted: var(--ayn-ink-muted);
+      --color-hairline: var(--ayn-border);
+      --color-accent: var(--ayn-accent);
+      --color-accent-ink: var(--ayn-accent-ink);
+    }
+  </style>
   <!-- ==================== Pre-Hydration Boot Gate (Prevents Slow-Network Unconfigured API Flash) ==================== -->
   <script>
     (function () {
@@ -113,10 +129,10 @@
           }, 260);
         }
       };
-      // Failsafe: never block the UI forever if an external script stalls
+      // Failsafe: never block the UI if an external asset stalls
       setTimeout(function () {
         if (window.__aynBootRelease) window.__aynBootRelease();
-      }, 8000);
+      }, 2500);
     })();
   </script>
   <style id="aynBootSplashStyle">
@@ -217,40 +233,50 @@
     }
   </style>
   <!-- ==================== External CDN Dependencies (PDF.js Official Mozilla Releases / npm pdfjs-dist) ==================== -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf_viewer.min.css" crossorigin="anonymous" />
-  <link id="aynPdfJsWorkerSrc" rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js" crossorigin="anonymous" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf_viewer.min.css" crossorigin="anonymous" media="print" onload="this.media='all'" />
+  <link id="aynPdfJsWorkerSrc" rel="prefetch" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js" crossorigin="anonymous" />
   <script>
     window.AYN_CDN_ASSETS = Object.freeze({
       pdfJsLibUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
       pdfJsWorkerUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
     });
   </script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" crossorigin="anonymous"></script>
+  <script async src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous"></script>
+  <script async src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js" crossorigin="anonymous"></script>
+  <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous"></script>
+  <script async src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js" crossorigin="anonymous"></script>
+  <script async src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" crossorigin="anonymous"></script>
 </head>
 
 <body>
   <!-- ==================== Instant Boot Splash (Hidden Automatically Once App Hydrates) ==================== -->
-  <div id="aynBootSplash" class="ayn-boot-splash" role="status" aria-live="polite" aria-label="Loading AYN">
-    <div class="ayn-boot-spinner" aria-hidden="true"></div>
-    <div class="ayn-boot-brand">AYN</div>
-    <div class="ayn-boot-sub">Loading workspace...</div>
+  <div id="aynBootSplash" class="ayn-boot-splash" role="status" aria-live="polite" aria-label="Loading Ayuni">
+    <div class="ayn-boot-mark" aria-hidden="true">
+      <svg width="68" height="68" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.4" stroke-linecap="round"/>
+        <ellipse cx="51.0" cy="71.0" rx="4.4" ry="7.8" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/>
+        <ellipse cx="77.0" cy="71.0" rx="4.4" ry="7.8" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/>
+      </svg>
+    </div>
+    <div class="ayn-boot-brand"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</div>
+    <div class="ayn-boot-sub">Private · Local-First AI</div>
+    <div class="ayn-boot-bar" aria-hidden="true"><span></span></div>
   </div>
 
   <!-- ==================== Mobile Unsupported Overlay ==================== -->
-  <div id="mobileUnsupportedOverlay" class="mobile-unsupported-overlay" role="dialog" aria-modal="true" aria-label="Desktop Only">
-    <div class="glass-panel mobile-unsupported-card">
-      <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-        <line x1="8" y1="21" x2="16" y2="21"></line>
-        <line x1="12" y1="17" x2="12" y2="21"></line>
-      </svg>
-      <span class="brand-name" style="font-size:18px;letter-spacing:0.16em;">AYN</span>
-      <h2 class="mobile-unsupported-title">Mobile Not Supported Yet</h2>
-      <p class="mobile-unsupported-desc">Ayn is currently optimized for desktop browsers only. Please open this page on a desktop or laptop computer for the best experience.</p>
+  <div id="mobileUnsupportedOverlay" class="fixed inset-0 z-[9999] hidden flex items-center justify-center p-6 text-center bg-[image:var(--surface-lock)] backdrop-blur-[22px]" role="dialog" aria-modal="true" aria-label="Ayuni Mobile Apps">
+    <div class="glass-panel w-[min(390px,100%)] rounded-[24px] px-6 py-8 flex flex-col items-center gap-3.5">
+      <div class="ayn-pure-mark" style="width:72px;height:72px;color:var(--accent);" aria-hidden="true">
+        <svg width="72" height="72" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.4" stroke-linecap="round"/>
+          <ellipse cx="51.0" cy="71.0" rx="4.4" ry="7.8" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/>
+          <ellipse cx="77.0" cy="71.0" rx="4.4" ry="7.8" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="mob-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</div>
+      <h2 id="mobOverlayTitle" class="text-[18px] font-bold tracking-[-0.01em] text-[var(--text-primary)]">在手机上使用 Ayuni</h2>
+      <p id="mobOverlayDesc" class="text-[13px] leading-[1.65] text-[var(--text-secondary)]">网页版专为桌面深度阅读与写作打造；手机端请下载原生 App，享受随手对话、语音与本地隐私存储。</p>
+      <div id="mobDownloadBtns" class="mob-dl-stack"></div>
     </div>
   </div>
   <script>
@@ -261,7 +287,9 @@
         var ua = navigator.userAgent || '';
         var isMobileUa = /Android|webOS|iPhone|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(ua) && !/iPad/i.test(ua);
         var isNarrowViewport = window.innerWidth <= 768;
-        el.classList.toggle('is-visible', isMobileUa || isNarrowViewport);
+        var show = isMobileUa || isNarrowViewport;
+        el.classList.toggle('is-visible', show);
+        el.classList.toggle('hidden', !show);
       }
       checkMobileUnsupported();
       window.addEventListener('resize', checkMobileUnsupported);
@@ -274,8 +302,10 @@
     <!-- 顶部状态栏 -->
     <header class="top-bar">
       <div class="top-brand">
-        <div id="mainHeaderLogo" class="brand-logo-slot ayn-pure-mark" style="width:32px;height:32px;"><svg width="32" height="32" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg></div>
-        <span class="brand-name">AYN</span>
+        <button id="topBrandHomeBtn" type="button" class="top-brand-trigger" title="返回欢迎页 / 获取手机客户端" aria-label="Ayuni Welcome">
+          <div id="mainHeaderLogo" class="brand-logo-slot ayn-pure-mark" style="width:32px;height:32px;"><svg width="32" height="32" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg></div>
+          <span class="brand-name"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span>
+        </button>
         <span id="topPersonaTag" class="persona-badge">极简</span>
       </div>
       <div class="top-center-island">
@@ -315,6 +345,7 @@
                 <span id="netText">网络已连接</span>
               </span>
             </div>
+            <button id="topOpenWelcomeBtn" type="button" class="btn-ghost" style="width:100%;justify-content:center;">获取 iOS / Android 客户端</button>
             <button id="topOpenHelpBtn" type="button" class="btn-ghost"
               style="width:100%;justify-content:center;border-color:var(--accent-border);color:var(--text-mint);">使用指南 · Help</button>
             <button id="topCheckConnBtn" type="button" class="btn-ghost"
@@ -324,14 +355,24 @@
       </div>
     </header>
 
+    <!-- 离线只读感知横幅（断网时自动浮现，联网自动隐藏） -->
+    <div id="offlineReadonlyBanner" class="offline-banner hidden" role="status" aria-live="polite">
+      <span class="dot dot-amber" aria-hidden="true"></span>
+      <span id="offlineBannerText">当前处于离线模式 · 本地对话记录与读写草稿仍可浏览与编辑</span>
+    </div>
+
     <!-- 纯语音主舞台 -->
     <main class="main-stage">
       <div class="orb-wrap">
+        <span class="orb-gallery-ring orb-gallery-ring-1" aria-hidden="true"></span>
+        <span class="orb-gallery-ring orb-gallery-ring-2" aria-hidden="true"></span>
         <button id="orbButton" type="button" class="orb-button">
           <canvas id="mainOrbCanvas"></canvas>
         </button>
         <div id="personaBubble" class="persona-bubble" role="status" aria-live="polite"></div>
       </div>
+
+      <h1 id="stageGalleryHeadline" class="stage-gallery-headline">有什么想法，随时开始。</h1>
 
       <div class="stage-status-wrap">
         <div class="state-pill">
@@ -397,37 +438,42 @@
           <span id="autoArchiveCountdown" class="countdown-text"></span>
         </div>
       </div>
+
+      <div id="stageGalleryFooter" class="stage-gallery-footer" aria-label="Ayuni Info">
+        <span>Private · Local-First AI</span>
+        <span class="sgf-dot" aria-hidden="true">·</span>
+        <span id="stageFooterLocalNote">数据仅存本地浏览器</span>
+        <span id="stageFooterAppDot" class="sgf-dot" aria-hidden="true">·</span>
+        <button id="stageFooterGetAppBtn" type="button" class="stage-gallery-link">获取 iOS &amp; Android 客户端 ↗</button>
+      </div>
     </main>
-        <footer id="complianceFooterBar" class="compliance-footer-bar" aria-label="Support & Legal">
-      <div class="compliance-footer-left">
+    <footer id="complianceFooterBar" x-data class="relative shrink-0 z-[45] flex items-center justify-between flex-wrap gap-2.5 max-sm:gap-1.5 px-[18px] py-1.5 max-sm:px-3 border-t border-[var(--ayn-footer-border)] bg-[var(--ayn-footer-bg)] backdrop-blur-md text-[11px] max-sm:text-[10.5px] text-[var(--ayn-footer-ink)]" style="padding-left:calc(18px + env(safe-area-inset-left, 0px));padding-right:calc(18px + env(safe-area-inset-right, 0px));padding-bottom:calc(6px + env(safe-area-inset-bottom, 0px));" aria-label="Support & Legal">
+      <div class="flex items-center gap-2.5 flex-wrap">
         <span id="complianceSupportText">Support: <span>ayniwsupport@gmail.com</span></span>
       </div>
-      <div class="compliance-footer-right">
-        <button id="openLegalPricingBtn" type="button" class="compliance-link-btn">Pricing &amp; Terms</button>
-        <button id="openLegalPrivacyBtn" type="button" class="compliance-link-btn">Privacy Policy</button>
-        <button id="openLegalTermsBtn" type="button" class="compliance-link-btn">Terms of Service</button>
-        <button id="openLegalAupBtn" type="button" class="compliance-link-btn">Acceptable Use Policy</button>
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <button id="openLegalPricingBtn" type="button" @click="$store.legal.open('pricing')" class="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2 transition-colors">Pricing &amp; Terms</button>
+        <button id="openLegalPrivacyBtn" type="button" @click="$store.legal.open('privacy')" class="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2 transition-colors">Privacy Policy</button>
+        <button id="openLegalTermsBtn" type="button" @click="$store.legal.open('terms')" class="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2 transition-colors">Terms of Service</button>
+        <button id="openLegalAupBtn" type="button" @click="$store.legal.open('aup')" class="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2 transition-colors">Acceptable Use Policy</button>
       </div>
     </footer>
   </div>
 
 
-  <!-- ==================== 合规页脚栏（定价/授权说明、支持邮箱与政策链接） ==================== -->
-  
-
-  <!-- ==================== 公开合规文档弹窗（定价/隐私/服务条款/AUP） ==================== -->
-  <div id="legalComplianceModal" class="overlay overlay-top hidden" role="dialog" aria-modal="true" aria-label="Legal & Compliance">
-    <div class="glass-panel modal-enter legal-modal-card">
-      <div class="onboard-header" style="gap:10px;flex-wrap:wrap;">
-        <div class="legal-doc-tabs">
-          <button id="legalTabPricing" type="button" data-legal-doc="pricing" class="ws-tab is-active">Pricing &amp; Terms ($0 USD)</button>
-          <button id="legalTabPrivacy" type="button" data-legal-doc="privacy" class="ws-tab">Privacy Policy</button>
-          <button id="legalTabTerms" type="button" data-legal-doc="terms" class="ws-tab">Terms of Service</button>
-          <button id="legalTabAup" type="button" data-legal-doc="aup" class="ws-tab">Acceptable Use Policy</button>
+  <!-- ==================== 公开合规文档弹窗（Alpine.js 响应式驱动） ==================== -->
+  <div id="legalComplianceModal" x-data x-cloak x-show="$store.legal.isOpen" @click.self="$store.legal.close()" @keydown.escape.window="if ($store.legal.isOpen) $store.legal.close()" class="overlay overlay-top" role="dialog" aria-modal="true" aria-label="Legal & Compliance">
+    <div class="glass-panel modal-enter w-[min(720px,100%)] max-h-[min(86dvh,680px)] rounded-[22px] flex flex-col overflow-hidden">
+      <div class="onboard-header gap-2.5 flex-wrap">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="legalTabPricing" type="button" data-legal-doc="pricing" @click="$store.legal.open('pricing')" class="px-3 py-1.5 rounded-full border text-[12px] font-medium transition-colors" :class="$store.legal.doc === 'pricing' ? 'bg-[var(--ayn-tab-active-bg)] border-[var(--ayn-tab-active-border)] text-[var(--ayn-tab-active-ink)]' : 'bg-[var(--ayn-tab-bg)] border-[var(--ayn-tab-border)] text-[var(--ayn-tab-ink)] hover:bg-[var(--ayn-tab-hover)] hover:text-[var(--text-primary)]'">Pricing &amp; Terms ($0 USD)</button>
+          <button id="legalTabPrivacy" type="button" data-legal-doc="privacy" @click="$store.legal.open('privacy')" class="px-3 py-1.5 rounded-full border text-[12px] font-medium transition-colors" :class="$store.legal.doc === 'privacy' ? 'bg-[var(--ayn-tab-active-bg)] border-[var(--ayn-tab-active-border)] text-[var(--ayn-tab-active-ink)]' : 'bg-[var(--ayn-tab-bg)] border-[var(--ayn-tab-border)] text-[var(--ayn-tab-ink)] hover:bg-[var(--ayn-tab-hover)] hover:text-[var(--text-primary)]'">Privacy Policy</button>
+          <button id="legalTabTerms" type="button" data-legal-doc="terms" @click="$store.legal.open('terms')" class="px-3 py-1.5 rounded-full border text-[12px] font-medium transition-colors" :class="$store.legal.doc === 'terms' ? 'bg-[var(--ayn-tab-active-bg)] border-[var(--ayn-tab-active-border)] text-[var(--ayn-tab-active-ink)]' : 'bg-[var(--ayn-tab-bg)] border-[var(--ayn-tab-border)] text-[var(--ayn-tab-ink)] hover:bg-[var(--ayn-tab-hover)] hover:text-[var(--text-primary)]'">Terms of Service</button>
+          <button id="legalTabAup" type="button" data-legal-doc="aup" @click="$store.legal.open('aup')" class="px-3 py-1.5 rounded-full border text-[12px] font-medium transition-colors" :class="$store.legal.doc === 'aup' ? 'bg-[var(--ayn-tab-active-bg)] border-[var(--ayn-tab-active-border)] text-[var(--ayn-tab-active-ink)]' : 'bg-[var(--ayn-tab-bg)] border-[var(--ayn-tab-border)] text-[var(--ayn-tab-ink)] hover:bg-[var(--ayn-tab-hover)] hover:text-[var(--text-primary)]'">Acceptable Use Policy</button>
         </div>
-        <button id="closeLegalModalBtn" type="button" class="btn-ghost">关闭</button>
+        <button id="closeLegalModalBtn" type="button" @click="$store.legal.close()" class="btn-ghost">Close</button>
       </div>
-      <div id="legalDocContent" class="legal-doc-body selectable"></div>
+      <div id="legalDocContent" x-html="$store.legal.html" class="flex-1 min-h-0 overflow-y-auto px-5 py-[18px] text-[12.5px] leading-[1.7] text-[var(--text-primary)] flex flex-col gap-3 selectable [&_h3]:text-[14px] [&_h3]:font-bold [&_h3]:mt-1 [&_p]:text-[var(--text-secondary)] [&_li]:text-[var(--text-secondary)] [&_ul]:pl-[18px] [&_ul]:list-disc [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5"></div>
     </div>
   </div>
 
@@ -445,10 +491,6 @@
             <button type="button" data-tab="vault" id="wsTabVault" class="ws-tab is-active">
               <span class="ws-tab-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
               <span class="ws-tab-label">记忆资料库</span>
-            </button>
-            <button type="button" data-tab="skills" id="wsTabSkills" class="ws-tab">
-              <span class="ws-tab-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
-              <span class="ws-tab-label">技能</span>
             </button>
             <button type="button" data-tab="bookmarks" id="wsTabBookmarks" class="ws-tab">
               <span class="ws-tab-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
@@ -503,31 +545,6 @@
           </div>
 
         </section>
-
-        <!-- Tab 1.5: 技能 (Lightweight Skills) -->
-        <section id="tab-skills" class="ws-panel hidden">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;flex-shrink:0;">
-            <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:220px;">
-              <div class="skill-search-wrap">
-                <input id="skillSearchInput" type="text" class="field-input" placeholder="搜索技能名称、ID 或用途…" />
-                <button id="skillNewBtn" type="button" class="skill-inline-new-btn" title="新建技能">+ 新建</button>
-              </div>
-              <span id="skillCountBadge" class="skill-count-chip" title="最多同时启用 3 个技能">已启用 0 / 3</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <button id="skillImportBtn" type="button" class="btn-ghost">导入 MD</button>
-              <button id="skillExportAllBtn" type="button" class="btn-ghost">导出全部 MD</button>
-              <input id="skillImportInput" type="file" accept=".md,.markdown,text/markdown,text/plain" class="hidden" />
-            </div>
-          </div>
-
-          <div class="vault-layout">
-            <div class="vault-sidebar">
-              <div id="skillList" class="vault-list"></div>
-            </div>
-            <div id="skillEditor" class="glass-soft vault-detail selectable"></div>
-          </div>
-        </section>
         <!-- Tab 1.6: 书签（仅文字聊天新增 · 不可编辑 · 强制启用 · 支持删除） -->
         <section id="tab-bookmarks" class="ws-panel hidden">
           <div class="bm-toolbar-row" style="display:flex;align-items:center;gap:10px;flex-wrap:nowrap;flex-shrink:0;">
@@ -544,7 +561,7 @@
         <section id="tab-services" class="ws-panel hidden">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;flex-shrink:0;">
             <div id="srvHeaderTitle" style="font-size:13.5px;font-weight:600;color:var(--text-primary);">查询服务</div>
-            <div id="srvHeaderSub" style="font-size:12px;color:var(--text-secondary);">由 Ayn 统一配置与维护，可按需开启或停用</div>
+            <div id="srvHeaderSub" style="font-size:12px;color:var(--text-secondary);">由 Ayuni 统一配置与维护，可按需开启或停用</div>
           </div>
           <div id="srvList" style="display:flex;flex-direction:column;gap:10px;"></div>
         </section>
@@ -556,7 +573,7 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
               <div>
                 <div style="display:flex;align-items:center;gap:8px;">
-                  <span id="wsPersonaCardTitle" style="font-size:14px;font-weight:600;color:var(--text-primary);">Ayn 的个性</span>
+                  <span id="wsPersonaCardTitle" style="font-size:14px;font-weight:600;color:var(--text-primary);">Ayuni 的个性</span>
                   <span id="wsPersonaLockedBadge" class="persona-badge">极简</span>
                   <span id="wsPersonaLockedTag"
                     style="padding:2px 8px;border-radius:999px;font-size:10.5px;color:var(--text-amber);background:var(--amber-soft);border:1px solid var(--amber-border);">已锁定</span>
@@ -595,7 +612,7 @@
               <select id="wsLangSelect" class="field-select"></select>
             </div>
             <div style="display:flex;align-items:flex-end;">
-              <button id="wsPreviewVoiceBtn" type="button" class="btn-ghost" style="width:100%;">试听 Ayn 的声音</button>
+              <button id="wsPreviewVoiceBtn" type="button" class="btn-ghost" style="width:100%;">试听 Ayuni 的声音</button>
             </div>
             <div id="wsVoiceLockedNotice" class="lock-notice hidden" style="grid-column:1 / -1;">
               提示：语音声线与语速在初始设置完成后已锁定，无法更改，你仍可随时点击右侧按钮试听。
@@ -622,45 +639,53 @@
               <span id="msProviderStatusChip" class="status-pill"></span>
             </div>
 
-            <div class="dual-brain-grid">
-              <div class="brain-card">
-                <div>
-                  <div class="brain-card-head">
-                    <span id="msFastBrainTitle" class="brain-card-title"><span style="color:var(--accent);">⚡</span> <span id="msFastBrainTitleText">对话模型（快脑）</span></span>
-                  </div>
-                  <div id="msFastBrainDesc" class="brain-card-sub">实时语音聊天 · 插话判定 · 口语摘要</div>
-                </div>
-                <input id="msModelCustomInput" type="text" class="field-input" placeholder="输入或选择对话模型 ID"
-                  spellcheck="false" />
-                <div id="msPresetChips" class="preset-chip-wrap"></div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <label id="msApiKeyLabel" for="msApiKeyInput" style="font-size:12px;color:var(--text-secondary);">API Key（仅存储在当前浏览器本地）</label>
+                <span id="msActiveModelSummary" class="ms-model-summary-pill"></span>
               </div>
-
-              <div class="brain-card">
-                <div>
-                  <div class="brain-card-head">
-                    <span id="msSlowBrainTitle" class="brain-card-title"><span style="color:var(--sky);">🧠</span> <span id="msSlowBrainTitleText">任务模型（慢脑）</span></span>
-                  </div>
-                  <div id="msSlowBrainDesc" class="brain-card-sub">后台任务执行 · 记忆整理 · 长期画像</div>
-                </div>
-                <input id="msTaskModelInput" type="text" class="field-input" placeholder="输入或选择任务模型 ID"
-                  spellcheck="false" />
-                <div id="msTaskPresetChips" class="preset-chip-wrap"></div>
-              </div>
+              <input id="msApiKeyInput" type="text" class="field-input masked-pwd-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" />
             </div>
 
-            <div class="dual-field-row">
-              <div style="display:flex;flex-direction:column;gap:6px;">
-                <label id="msApiKeyLabel" for="msApiKeyInput" style="font-size:12px;color:var(--text-secondary);">API
-                  Key（仅存储在当前浏览器本地）</label>
-                <input id="msApiKeyInput" type="text" class="field-input masked-pwd-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" />
-              </div>
+            <details id="msAdvancedDetails" class="ms-advanced-details">
+              <summary id="msAdvancedSummary" class="ms-advanced-summary">
+                <span id="msAdvancedToggleText">高级模型与接口设置（快脑 / 慢脑 / 自定义 Base URL）</span>
+                <svg class="ms-adv-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </summary>
+              <div class="ms-advanced-body">
+                <div class="dual-brain-grid">
+                  <div class="brain-card">
+                    <div>
+                      <div class="brain-card-head">
+                        <span id="msFastBrainTitle" class="brain-card-title"><span style="color:var(--accent);">⚡</span> <span id="msFastBrainTitleText">对话模型（快脑）</span></span>
+                      </div>
+                      <div id="msFastBrainDesc" class="brain-card-sub">实时语音聊天 · 插话判定 · 口语摘要</div>
+                    </div>
+                    <input id="msModelCustomInput" type="text" class="field-input" placeholder="输入或选择对话模型 ID"
+                      spellcheck="false" />
+                    <div id="msPresetChips" class="preset-chip-wrap"></div>
+                  </div>
 
-              <div style="display:flex;flex-direction:column;gap:6px;">
-                <label id="msBaseUrlLabel" for="msBaseUrlInput"
-                  style="font-size:12px;color:var(--text-secondary);">自定义接口地址 Base URL（留空则使用官方默认地址）</label>
-                <input id="msBaseUrlInput" type="text" class="field-input" spellcheck="false" />
+                  <div class="brain-card">
+                    <div>
+                      <div class="brain-card-head">
+                        <span id="msSlowBrainTitle" class="brain-card-title"><span style="color:var(--sky);">🧠</span> <span id="msSlowBrainTitleText">任务模型（慢脑）</span></span>
+                      </div>
+                      <div id="msSlowBrainDesc" class="brain-card-sub">后台任务执行 · 记忆整理 · 长期画像</div>
+                    </div>
+                    <input id="msTaskModelInput" type="text" class="field-input" placeholder="输入或选择任务模型 ID"
+                      spellcheck="false" />
+                    <div id="msTaskPresetChips" class="preset-chip-wrap"></div>
+                  </div>
+                </div>
+
+                <div style="display:flex;flex-direction:column;gap:6px;margin-top:12px;">
+                  <label id="msBaseUrlLabel" for="msBaseUrlInput"
+                    style="font-size:12px;color:var(--text-secondary);">自定义接口地址 Base URL（留空则使用官方默认地址）</label>
+                  <input id="msBaseUrlInput" type="text" class="field-input" spellcheck="false" />
+                </div>
               </div>
-            </div>
+            </details>
 
             <div
               style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:4px;">
@@ -702,12 +727,12 @@
 
   <!-- ==================== 停止对话记录与归档弹窗 ==================== -->
   <div id="sessionSummaryModal" class="overlay hidden" role="dialog" aria-modal="true">
-    <div class="glass-panel modal-enter summary-modal">
+    <div class="glass-panel modal-enter w-[min(860px,94vw)] max-h-[min(88dvh,780px)] rounded-[22px] flex flex-col overflow-hidden">
       <div class="onboard-header">
         <div style="display:flex;align-items:center;gap:9px;">
           <div id="summaryHeaderLogo" class="brand-logo-slot ayn-pure-mark" style="width:28px;height:28px;"><svg width="28" height="28" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg></div>
           <div>
-            <div id="summaryModalTitle" style="font-size:14px;font-weight:600;color:var(--text-primary);">本次与 Ayn 的对话记录</div>
+            <div id="summaryModalTitle" style="font-size:14px;font-weight:600;color:var(--text-primary);">本次与 Ayuni 的对话记录</div>
             <div id="summaryMetaText" style="font-size:11.5px;color:var(--text-secondary);"></div>
           </div>
         </div>
@@ -721,7 +746,7 @@
         <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-primary);cursor:pointer;">
           <input id="summaryArchiveCheckbox" type="checkbox"
             style="width:16px;height:16px;accent-color:var(--accent);" />
-          <span id="summaryArchiveLabel">将本次对话整理为记忆卡片并存入 Ayn 记忆资料库（默认关闭）</span>
+          <span id="summaryArchiveLabel">将本次对话整理为记忆卡片并存入 Ayuni 记忆资料库（默认关闭）</span>
         </label>
         <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
           <button id="summaryExportPdfBtn" type="button" class="btn-ghost hidden" style="border-color:var(--sky-border);color:var(--text-sky);">导出 MD</button>
@@ -734,28 +759,67 @@
 
   <!-- ==================== 首次进入全屏欢迎画面 ==================== -->
   <div id="welcomeScreen" class="overlay overlay-top hidden" style="flex-direction:column;justify-content:space-between;padding:18px 18px 0;">
-        <div class="welcome-lang-corner" style="display:flex;align-items:center;gap:8px;">
-<select id="welcomeLangSelect" class="lang-pill-select" aria-label="Language"></select>
+    <div class="welcome-top-bar">
+      <div class="welcome-top-left">
+        <button id="welcomeBackBtn" type="button" class="btn-ghost welcome-back-btn hidden">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          <span id="welcomeBackBtnLabel">返回工作台</span>
+        </button>
+      </div>
+      <div class="welcome-top-right">
+        <div id="welcomeSkinSwitcher" class="welcome-skin-seg" role="group" aria-label="Theme">
+          <button type="button" class="welcome-skin-btn" data-wel-theme="mono">Mono</button>
+          <button type="button" class="welcome-skin-btn" data-wel-theme="light">Light</button>
+          <button type="button" class="welcome-skin-btn" data-wel-theme="dark">Dark</button>
+        </div>
+        <select id="welcomeLangSelect" class="lang-pill-select" aria-label="Language"></select>
+      </div>
     </div>
-    <div style="flex:1;display:flex;align-items:center;justify-content:center;width:100%;"><div class="welcome-card modal-enter">
-      <div id="ayuniWelcomeLogoSlot" class="ayn-pure-mark" style="width:168px;height:168px;margin:0 auto;">
-        <svg width="168" height="168" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg>
+
+    <div class="welcome-center-wrap">
+      <div class="welcome-card modal-enter">
+        <div id="ayuniWelcomeLogoSlot" class="ayn-pure-mark" style="width:104px;height:104px;margin:0 auto;">
+          <svg width="104" height="104" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.4" ry="7.8" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.4" ry="7.8" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg>
+        </div>
+
+        <div class="welcome-hero-copy">
+          <h1 class="welcome-title" data-ayn-headline="ayuni_v3"><span class="welcome-ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span></h1>
+          <p class="welcome-eyebrow">Private · Local-First AI</p>
+          <p id="welcomeSubText" class="welcome-sub">桌面专注办公 · 手机随身陪伴</p>
+        </div>
+
+        <div class="welcome-primary-cta">
+          <button id="welcomeStartBtn" type="button" class="btn-primary welcome-start-btn">开始使用网页版</button>
+        </div>
+
+        <div id="welcomeDownloadSection" class="welcome-download-sec">
+          <div class="welcome-dl-divider"><span id="welcomeMobileLabel">原生移动客户端 · 密钥与数据仅存本地</span></div>
+          <div id="welcomeDownloadRow" class="welcome-dl-row"></div>
+          <div id="welcomeQrPopover" class="welcome-qr-popover hidden" role="dialog" aria-modal="true" aria-label="Download QR Code">
+            <div class="welcome-qr-card">
+              <div class="welcome-qr-head">
+                <span id="welcomeQrTitle" class="welcome-qr-title">手机扫码下载</span>
+                <button id="welcomeQrCloseBtn" type="button" class="icon-action-btn" style="width:26px;height:26px;font-size:15px;" aria-label="Close">×</button>
+              </div>
+              <div class="welcome-qr-canvas-wrap"><canvas id="welcomeQrCanvas"></canvas></div>
+              <div id="welcomeQrSub" class="welcome-qr-sub">使用手机相机或微信扫描二维码</div>
+              <a id="welcomeQrDirectLink" class="btn-ghost welcome-qr-link" href="#" target="_blank" rel="noopener noreferrer">直接打开链接 ↗</a>
+            </div>
+          </div>
+        </div>
       </div>
-      <div>
-        <h1 class="welcome-title" data-ayn-headline="v2"><span class="ayn-headline-prefix">a assistant the friend</span><span class="ayn-headline-main"><span class="welcome-ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span></span></h1>
-        <p id="welcomeSubText" class="welcome-sub">深呼吸，慢下来</p>
-      </div>
-      <button id="welcomeStartBtn" type="button" class="btn-primary welcome-start-btn">开始体验</button>
-    </div></div>
-    <footer id="welcomeComplianceFooterBar" class="compliance-footer-bar" aria-label="Support & Legal" style="width:100%;margin-top:auto;">
-      <div class="compliance-footer-left">
+    </div>
+    <footer id="welcomeComplianceFooterBar" x-data class="relative shrink-0 z-[45] w-full mt-auto flex items-center justify-between flex-wrap gap-2.5 max-sm:gap-1.5 px-[18px] py-1.5 max-sm:px-3 border-t border-[var(--ayn-footer-border)] bg-[var(--ayn-footer-bg)] backdrop-blur-md text-[11px] max-sm:text-[10.5px] text-[var(--ayn-footer-ink)]" aria-label="Support & Legal">
+      <div class="flex items-center gap-2.5 flex-wrap">
         <span id="welcomeComplianceSupportText">Support: <span>ayniwsupport@gmail.com</span></span>
       </div>
-      <div class="compliance-footer-right">
-        <button id="welLegalPricingBtn" type="button" class="compliance-link-btn">Pricing &amp; Terms</button>
-        <button id="welLegalPrivacyBtn" type="button" class="compliance-link-btn">Privacy Policy</button>
-        <button id="welLegalTermsBtn" type="button" class="compliance-link-btn">Terms of Service</button>
-        <button id="welLegalAupBtn" type="button" class="compliance-link-btn">Acceptable Use Policy</button>
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <a href="/guide.html" class="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2 transition-colors">Guide</a>
+        <a href="/privacy.html" class="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2 transition-colors">Privacy (Full)</a>
+        <button id="welLegalPricingBtn" type="button" @click="$store.legal.open('pricing')" class="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2 transition-colors">Pricing &amp; Terms</button>
+        <button id="welLegalPrivacyBtn" type="button" @click="$store.legal.open('privacy')" class="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2 transition-colors">Privacy Policy</button>
+        <button id="welLegalTermsBtn" type="button" @click="$store.legal.open('terms')" class="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2 transition-colors">Terms of Service</button>
+        <button id="welLegalAupBtn" type="button" @click="$store.legal.open('aup')" class="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2 transition-colors">Acceptable Use Policy</button>
       </div>
     </footer>
   </div>
@@ -778,18 +842,18 @@
 
   <!-- ==================== 极简 4 步单任务引导弹窗 ==================== -->
   <div id="onboardingModal" class="overlay overlay-top hidden" role="dialog" aria-modal="true">
-    <div class="glass-panel modal-enter onboard-card">
+    <div class="glass-panel modal-enter w-[min(540px,100%)] max-h-[min(90dvh,660px)] rounded-[22px] flex flex-col overflow-hidden">
       <div class="onboard-header">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <div id="onboardHeaderLogo" class="brand-logo-slot ayn-pure-mark" style="width:28px;height:28px;"><svg width="28" height="28" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg></div>
-          <span class="brand-name" style="font-size:15px;">AYN</span>
+        <div class="flex items-center gap-2">
+          <div id="onboardHeaderLogo" class="brand-logo-slot ayn-pure-mark w-7 h-7"><svg width="28" height="28" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg></div>
+          <span class="brand-name text-[15px]"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span>
         </div>
-        <span id="obPageIndicator" class="onboard-page">1 / 4</span>
+        <span id="obPageIndicator" class="text-[12px] text-[var(--ayn-page-pill-ink)] px-2.5 py-[3px] rounded-full bg-[var(--ayn-page-pill-bg)]">1 / 2</span>
       </div>
 
-      <div id="onboardBody" class="onboard-body"></div>
+      <div id="onboardBody" class="p-5 overflow-y-auto flex flex-col gap-4"></div>
 
-      <div class="onboard-footer">
+      <div class="px-5 py-3.5 border-t border-[var(--ayn-footer-divider)] flex items-center justify-between gap-2.5">
         <div style="display:flex;align-items:center;gap:8px;">
           <button id="obPrevBtn" type="button" class="btn-ghost">上一步</button>
         </div>
@@ -803,10 +867,10 @@
 
   <!-- ==================== 自定义确认弹窗 ==================== -->
   <div id="confirmModal" class="overlay overlay-confirm hidden" role="dialog" aria-modal="true">
-    <div class="glass-panel modal-enter confirm-card">
-      <div id="confirmTitle" style="font-size:15px;font-weight:600;color:var(--text-primary);">请确认</div>
-      <div id="confirmMessage" style="font-size:13px;color:var(--text-secondary);line-height:1.6;"></div>
-      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+    <div class="glass-panel modal-enter w-[min(400px,100%)] rounded-[20px] p-5 flex flex-col gap-3.5">
+      <div id="confirmTitle" class="text-[15px] font-semibold text-[var(--text-primary)]">请确认</div>
+      <div id="confirmMessage" class="text-[13px] text-[var(--text-secondary)] leading-[1.6]"></div>
+      <div class="flex justify-end gap-2 mt-1">
         <button id="confirmCancelBtn" type="button" class="btn-ghost">取消</button>
         <button id="confirmOkBtn" type="button" class="btn-primary">确定</button>
       </div>
@@ -816,44 +880,81 @@
   <!-- ==================== 右侧后台任务大脑抽屉 ==================== -->
   <div id="taskDrawerBackdrop" class="task-island-popover-wrap hidden" role="dialog" aria-modal="false" aria-label="Activity Monitor">
     <div id="taskIslandPopover" class="task-island-popover glass-panel">
-      <div class="task-popover-header">
-        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-          <div class="task-popover-tabs" role="tablist">
+      <div class="px-3.5 py-2.5 border-b border-[var(--hairline)] flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="inline-flex items-center gap-[3px] p-0.5 rounded-full bg-[var(--control-bg)] border border-[var(--control-border)]" role="tablist">
             <button type="button" id="taskTabTasksBtn" class="task-pop-tab is-active" data-task-pop-tab="tasks" role="tab" aria-selected="true">Tasks</button>
             <button type="button" id="taskTabLogBtn" class="task-pop-tab" data-task-pop-tab="log" role="tab" aria-selected="false">Log</button>
           </div>
           <span id="taskDrawerModeBadge" class="persona-badge">Idle</span>
         </div>
-        <button id="closeTaskDrawerBtn" type="button" class="icon-action-btn" title="Close" aria-label="Close" style="width:26px;height:26px;min-width:26px;padding:0;">×</button>
+        <button id="closeTaskDrawerBtn" type="button" class="icon-action-btn w-[26px] h-[26px] min-w-[26px] p-0" title="Close" aria-label="Close">×</button>
       </div>
-      <div id="taskDrawerBody" class="task-popover-body selectable"></div>
+      <div id="taskDrawerBody" class="flex-1 min-h-0 overflow-y-auto px-3.5 py-3 flex flex-col gap-3 selectable"></div>
     </div>
   </div>
 
   <!-- ==================== 全局加载遮罩 ==================== -->
-  <div id="globalLoadingOverlay" class="loading-overlay hidden" role="status" aria-live="assertive" aria-busy="true">
-    <div class="glass-panel modal-enter loading-card">
-      <div class="loading-spinner"></div>
-      <div id="globalLoadingText" style="font-size:14px;font-weight:600;color:var(--text-primary);">正在整理对话并存入记忆资料库…</div>
-      <div id="globalLoadingSub" style="font-size:12px;color:var(--text-secondary);line-height:1.5;">请稍候，整理完成后会自动恢复操作</div>
+  <div id="globalLoadingOverlay" class="fixed inset-0 z-[100] flex items-center justify-center p-5 bg-[var(--ayn-loading-bg)] backdrop-blur-md hidden" role="status" aria-live="assertive" aria-busy="true">
+    <div class="glass-panel modal-enter w-[min(320px,100%)] px-[22px] py-6 rounded-[20px] flex flex-col items-center text-center gap-3.5">
+      <div class="w-9 h-9 rounded-full border-[3px] border-[var(--ayn-spinner-track)] border-t-[var(--ayn-spinner-head)] animate-spin"></div>
+      <div id="globalLoadingText" class="text-[14px] font-semibold text-[var(--text-primary)]">正在整理对话并存入记忆资料库…</div>
+      <div id="globalLoadingSub" class="text-[12px] text-[var(--text-secondary)] leading-[1.5]">请稍候，整理完成后会自动恢复操作</div>
     </div>
   </div>
 
-  <!-- ==================== 强制密码锁屏遮罩 ==================== -->
-  <div id="lockScreenModal" class="lock-screen-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lockScreenTitle">
-    <div class="glass-panel modal-enter lock-screen-card">
-      <div id="ayuniLockLogoSlot" class="ayn-pure-mark" style="width:124px;height:124px;margin:0 auto;">
-        <svg width="124" height="124" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.2" ry="7.6" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg>
+  <!-- ==================== 强制密码锁屏遮罩（静谧时钟画廊风） ==================== -->
+  <div id="lockScreenModal" class="lock-screen-overlay fixed inset-0 z-[90] flex flex-col items-center justify-between p-5 hidden" role="dialog" aria-modal="true" aria-labelledby="lockScreenTitle">
+    <div class="lock-top-status">
+      <span class="lock-shield-pill">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+        <span id="lockBadgeText">本地私密保护</span>
+      </span>
+    </div>
+
+    <div class="lock-stage-center modal-enter">
+      <div class="lock-clock-block" aria-live="off">
+        <div id="lockClockDate" class="lock-clock-date"></div>
       </div>
-      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
-        <h2 id="lockScreenTitle" style="font-size:17px;font-weight:700;color:var(--text-primary);"><span class="ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span> 已锁定</h2>
-        <p id="lockScreenSub" style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;">深呼吸，慢下来</p>
+
+      <div class="lock-card glass-panel">
+        <div class="lock-orb-halo">
+          <span class="lock-halo-ring lock-halo-ring-1" aria-hidden="true"></span>
+          <span class="lock-halo-ring lock-halo-ring-2" aria-hidden="true"></span>
+          <div id="ayuniLockLogoSlot" class="ayn-pure-mark" style="width:88px;height:88px;margin:0 auto;">
+            <svg width="88" height="88" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.4" ry="7.8" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.4" ry="7.8" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg>
+          </div>
+        </div>
+
+        <div class="lock-copy-block">
+          <h2 id="lockScreenTitle" class="lock-screen-title"><span class="ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span> 已锁定</h2>
+          <p id="lockScreenSub" class="lock-screen-sub">深呼吸，慢下来</p>
+        </div>
+
+        <form id="lockUnlockForm" autocomplete="off" class="lock-unlock-form">
+          <div class="lock-input-capsule">
+            <span class="lock-input-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+              </svg>
+            </span>
+            <input id="lockUnlockInput" type="text" class="lock-pwd-field masked-pwd-input" placeholder="输入锁屏密码…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" />
+            <button id="lockUnlockBtn" type="submit" class="btn-primary lock-unlock-btn">解锁</button>
+          </div>
+          <div id="lockUnlockError" class="lock-unlock-err"></div>
+        </form>
       </div>
-      <form id="lockUnlockForm" autocomplete="off" style="width:100%;display:flex;flex-direction:column;gap:10px;text-align:left;">
-        <input id="lockUnlockInput" type="text" class="field-input masked-pwd-input" placeholder="输入锁屏密码…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" />
-        <div id="lockUnlockError" style="font-size:12px;color:var(--text-rose);min-height:16px;"></div>
-        <button id="lockUnlockBtn" type="submit" class="btn-primary" style="width:100%;">解锁</button>
-      </form>
+    </div>
+
+    <div class="lock-bottom-footer">
+      <span>Private · Local-First AI</span>
+      <span class="sgf-dot" aria-hidden="true">·</span>
+      <span id="lockFooterNote">工作区已锁定 · 所有数据仅存于本机浏览器</span>
+      <span id="lockFooterDlDot" class="sgf-dot" aria-hidden="true">·</span>
+      <button id="lockFooterGetAppBtn" type="button" class="stage-gallery-link">获取 iOS &amp; Android 客户端 ↗</button>
     </div>
   </div>
 
@@ -937,7 +1038,7 @@
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--text-mint);">
               <span class="dot dot-mint"></span>
-              <span id="pdfReplyBubbleTitle">Ayn 的回复</span>
+              <span id="pdfReplyBubbleTitle">Ayuni 的回复</span>
             </span>
             <button id="pdfFsReplyCloseBtn" type="button" class="btn-ghost" style="padding:2px 8px;font-size:11px;" title="关闭气泡">收起</button>
           </div>
@@ -1000,7 +1101,7 @@
         <aside class="glass-soft pdf-reader-side-panel" style="border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;">
             <span id="helpGuideChatTitle" style="font-size:13px;font-weight:700;color:var(--text-mint);">循序渐进引导对话</span>
-            <button id="helpQuickHowToBtn" type="button" class="btn-ghost" style="padding:4px 10px;font-size:11px;">我该如何使用 Ayn？</button>
+            <button id="helpQuickHowToBtn" type="button" class="btn-ghost" style="padding:4px 10px;font-size:11px;">我该如何使用 Ayuni？</button>
           </div>
           <div id="helpQuickChips" style="display:flex;flex-wrap:wrap;gap:6px;flex-shrink:0;"></div>
           <div id="helpChatLog" class="selectable" style="flex:1;min-height:120px;overflow-y:auto;overscroll-behavior:contain;padding:10px;border-radius:12px;background:var(--surface-card-sub);border:1px solid var(--hairline);display:flex;flex-direction:column;gap:10px;"></div>
@@ -1015,15 +1116,15 @@
 
 
   <div id="imageLightboxModal" class="overlay overlay-top hidden" role="dialog" aria-modal="true" aria-label="图片预览">
-    <div class="glass-panel modal-enter img-lightbox-card">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-        <span id="imageLightboxCaption" style="font-size:12.5px;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">图片预览（仅内存暂存，刷新后清除）</span>
-        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-          <a id="imageLightboxDownloadBtn" href="#" download="ayn-image.png" class="btn-primary" style="padding:6px 14px;font-size:12px;text-decoration:none;">下载原图</a>
+    <div class="glass-panel modal-enter w-[min(92vw,960px)] max-h-[90dvh] rounded-[18px] p-3.5 flex flex-col gap-2.5 overflow-hidden">
+      <div class="flex items-center justify-between gap-2.5">
+        <span id="imageLightboxCaption" class="text-[12.5px] text-[var(--text-primary)] truncate">图片预览（仅内存暂存，刷新后清除）</span>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="imageLightboxDownloadBtn" href="#" download="ayn-image.png" class="btn-primary px-3.5 py-1.5 text-[12px] no-underline">下载原图</a>
           <button id="closeImageLightboxBtn" type="button" class="btn-ghost">关闭</button>
         </div>
       </div>
-      <img id="imageLightboxImg" class="img-lightbox-full" alt="Generated preview" />
+      <img id="imageLightboxImg" class="w-full max-h-[calc(90dvh-86px)] object-contain rounded-[12px] bg-[var(--ayn-lightbox-img-bg)]" alt="Generated preview" />
     </div>
   </div>
 
@@ -1032,12 +1133,14 @@
     <div class="glass-panel modal-enter task-result-window-card">
       <div class="onboard-header" style="gap:10px;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+          <div id="taskResultHeaderLogo" class="brand-logo-slot ayn-pure-mark" style="width:24px;height:24px;flex-shrink:0;" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="5.2" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.4" ry="7.8" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.4" ry="7.8" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg></div>
           <span id="taskResBadge" class="persona-badge" style="font-size:11px;">任务结果</span>
           <span id="taskResultWinTitle" style="font-size:15px;font-weight:700;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
           <span id="taskResultWinMeta" style="font-size:11.5px;color:var(--text-secondary);white-space:nowrap;"></span>
           <button id="taskResultWinImportDocBtn" type="button" class="btn-ghost" style="display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:3px 10px;font-size:12px;flex-shrink:0;" title="引用到文档">引用到文档</button>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0;">
+          <button id="taskResultWinShareBtn" type="button" class="btn-ghost" style="display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:3px 10px;font-size:12px;" title="分享到社交媒体">分享</button>
           <button id="taskResultWinExportPdfBtn" type="button" class="icon-action-btn" aria-label="导出 MD">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -1085,30 +1188,37 @@
   </div>
 
   <!-- ==================== Toast 提示容器 ==================== -->
-  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+  <div id="toastStack" class="fixed left-1/2 -translate-x-1/2 z-[95] pointer-events-none flex flex-col items-center gap-1.5 w-[min(440px,calc(100vw-32px))]" style="top:calc(64px + env(safe-area-inset-top, 0px));" aria-live="polite"></div>
 
-  <script src="js/config/app-config.js?v=20261214_144636"></script>
-  <script src="js/config/services.js?v=20261214_144636"></script>
-  <script src="js/config/i18n.js?v=20261214_144636"></script>
-  <script src="js/core/storage.js?v=20261214_144636"></script>
-  <script src="js/core/idb-store.js?v=20261214_144636"></script>
-  <script src="js/core/brand.js?v=20261214_144636"></script>
-  <script src="js/config/constants.js?v=20261214_144636"></script>
-  <script src="js/core/store-and-state.js?v=20261214_144636"></script>
-  <script src="js/core/orb-renderer.js?v=20261214_144636"></script>
-  <script src="js/audio/voice-io.js?v=20261214_144636"></script>
-  <script src="js/services/llm.js?v=20261214_144636"></script>
-  <script src="js/services/realtime-data.js?v=20261214_144636"></script>
-  <script src="js/services/profile.js?v=20261214_144636"></script>
-  <script src="js/services/lock-screen.js?v=20261214_144636"></script>
-  <script src="js/services/task-brain.js?v=20261214_144636"></script>
-  <script src="js/services/intent-router.js?v=20261214_144636"></script>
-  <script src="js/services/conversation.js?v=20261214_144636"></script>
-  <script src="js/ui/unified-studio.js?v=20261214_144636"></script>
-  <script src="js/ui/ui-controller.js?v=20261214_144636"></script>
-  <script src="js/ui/bootstrap.js?v=20261214_144636"></script>
-  <script src="js/services/help-guide.js?v=20261214_144636"></script>
-  <script src="js/services/compliance.js?v=20261214_144636"></script>
+  <script src="js/config/app-config.js?v=20261219_153057"></script>
+  <script src="js/config/share-config.js?v=20261219_153057"></script>
+  <script src="js/config/app-download-config.js?v=20261219_153057"></script>
+  <script src="js/config/adsense-config.js?v=20261219_153057"></script>
+  <script defer src="js/services/adsense.js?v=20261219_153057"></script>
+  <script src="js/config/services.js?v=20261219_153057"></script>
+  <script src="js/config/i18n.js?v=20261219_153057"></script>
+  <script src="js/config/i18n-patch.js?v=20261219_153057"></script>
+  <script src="js/core/storage.js?v=20261219_153057"></script>
+  <script src="js/core/idb-store.js?v=20261219_153057"></script>
+  <script src="js/core/brand.js?v=20261219_153057"></script>
+  <script src="js/config/constants.js?v=20261219_153057"></script>
+  <script src="js/core/store-and-state.js?v=20261219_153057"></script>
+  <script src="js/core/orb-renderer.js?v=20261219_153057"></script>
+  <script src="js/audio/voice-io.js?v=20261219_153057"></script>
+  <script src="js/services/llm.js?v=20261219_153057"></script>
+  <script src="js/services/realtime-data.js?v=20261219_153057"></script>
+  <script src="js/services/profile.js?v=20261219_153057"></script>
+  <script src="js/services/lock-screen.js?v=20261219_153057"></script>
+  <script src="js/services/task-brain.js?v=20261219_153057"></script>
+  <script src="js/services/intent-router.js?v=20261219_153057"></script>
+  <script src="js/services/tool-protocol.js?v=20261219_153057"></script>
+  <script src="js/services/conversation.js?v=20261219_153057"></script>
+  <script src="js/services/social-share.js?v=20261219_153057"></script>
+  <script src="js/ui/unified-studio.js?v=20261219_153057"></script>
+  <script src="js/ui/ui-controller.js?v=20261219_153057"></script>
+  <script src="js/ui/bootstrap.js?v=20261219_153057"></script>
+  <script src="js/services/help-guide.js?v=20261219_153057"></script>
+  <script src="js/services/compliance.js?v=20261219_153057"></script>
   <script>
     (function () {
       function revealApp() {
@@ -1158,9 +1268,12 @@
       <h2>Ayuni (Ayn) — 本地隐私 AI 对话搭档与阅读写作工作台</h2>
       <p>Ayuni (Ayn) 是一款纯浏览器本地运行的隐私优先 AI 对话助手与读写工作台。所有密钥、文档、草稿与记忆库均保存在本机 IndexedDB 中，支持自带 API Key（DeepSeek / Gemini / Claude / OpenAI）以及免 Key 直连本地 Ollama 模型。</p>
       <p>Please enable JavaScript in Chrome or Edge to launch Ayuni. / 请在 Chrome 或 Edge 中启用 JavaScript 以启动 Ayuni。</p>
+      <p><a href="/guide.html">Read the Ayuni User Guide &amp; FAQ</a> · <a href="/privacy.html">Privacy Policy &amp; Terms</a></p>
     </main>
   </noscript>
   <!-- AYN-SEO-NOSCRIPT-END -->
+  <script src="js/core/alpine-store.js?v=20261219_153057"></script>
+  <script defer src="js/vendor/alpine.min.js?v=20261219_153057"></script>
 </body>
 
 </html>

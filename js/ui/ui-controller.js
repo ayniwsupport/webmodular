@@ -214,7 +214,7 @@
           if (!Array.from(sel.options || []).some(function (o) { return o.value === 'mono'; })) {
             const monoOpt = document.createElement('option');
             monoOpt.value = 'mono';
-            monoOpt.textContent = '纯黑白排版 (Mono)';
+            monoOpt.textContent = ayuniTr('topSkinMono');
             sel.appendChild(monoOpt);
           }
         },
@@ -297,6 +297,43 @@
 
         init: function () {
           this.applySavedThemeOnBoot();
+          (function initOfflineReadonlyBanner() {
+            const syncOffline = function () {
+              const b = document.getElementById('offlineReadonlyBanner');
+              if (!b) return;
+              const isOff = (typeof navigator !== 'undefined' && navigator.onLine === false);
+              b.classList.toggle('hidden', !isOff);
+            };
+            syncOffline();
+            window.addEventListener('online', syncOffline);
+            window.addEventListener('offline', syncOffline);
+          })();
+          (function initLockScreenDate() {
+            const updateDate = function () {
+              const modal = document.getElementById('lockScreenModal');
+              if (!modal || modal.classList.contains('hidden')) return;
+              const dateEl = document.getElementById('lockClockDate');
+              if (dateEl) {
+                const now = new Date();
+                const loc = (typeof getLangConfig === 'function' && getLangConfig().locale) ? getLangConfig().locale : undefined;
+                try {
+                  dateEl.textContent = now.toLocaleDateString(loc, { month: 'long', day: 'numeric', weekday: 'long' });
+                } catch (_) {
+                  dateEl.textContent = now.toLocaleDateString();
+                }
+              }
+            };
+            updateDate();
+            setInterval(updateDate, 60000);
+            const modalEl = document.getElementById('lockScreenModal');
+            if (modalEl && typeof MutationObserver !== 'undefined') {
+              const mo = new MutationObserver(function () {
+                if (!modalEl.classList.contains('hidden')) updateDate();
+              });
+              mo.observe(modalEl, { attributes: true, attributeFilter: ['class'] });
+            }
+          })();
+
           syncAyuniFaviconAndSlots();
           
           this.populateLanguageSelectors();
@@ -380,7 +417,7 @@
           if (_skinSel) {
       const _cur = (AppState.settings && AppState.settings.theme) || document.documentElement.getAttribute('data-theme') || 'mono';
       const _monoRaw = (typeof t === 'function') ? t('topSkinMono') : '';
-      const _monoLabel = (_monoRaw && _monoRaw !== 'topSkinMono') ? _monoRaw : '纯黑白排版 (Mono)';
+      const _monoLabel = ayuniTr('topSkinMono');
       _skinSel.innerHTML =
         '<option value="dark">' + this.escapeHtml(t('topSkinDark')) + '</option>' +
         '<option value="light">' + this.escapeHtml(t('topSkinLight')) + '</option>' +
@@ -452,6 +489,10 @@
           setText('pdfReplyBubbleTitle', t('pdfReplyBubbleTitle'));
           setText('pdfFsReplyCloseBtn', t('pdfReplyBubbleClose'));
           setText('taskResBadge', t('taskResBadge'));
+          setText('taskResultWinShareBtn', ayuniTr('shareBtnLabel'));
+          setAttr('taskResultWinShareBtn', 'title', ayuniTr('shareModalTitle'));
+          const _wsSbLbl = document.querySelector('.ws-sidebar-section-label');
+          if (_wsSbLbl) _wsSbLbl.textContent = ayuniTr('wsSidebarTitle');
           setAttr('taskResultWinExportPdfBtn', 'title', t('summaryExportPdfBtn'));
           setAttr('taskResultWinExportPdfBtn', 'aria-label', t('summaryExportPdfBtn'));
           setAttr('taskResultWinVaultBtn', 'title', t('taskBtnVault'));
@@ -471,12 +512,7 @@
           setText('imageLightboxDownloadBtn', t('imgLightboxDownload'));
           setText('closeImageLightboxBtn', t('summaryCloseBtn'));
           if (typeof this.renderBookmarksTab === 'function') this.renderBookmarksTab();
-          if (typeof this.renderSkillsTab === 'function') this.renderSkillsTab();
           if (typeof this.renderServicesTab === 'function') this.renderServicesTab();
-          setText('skillNewBtn', t('skillNewBtn'));
-          setText('skillImportBtn', t('skillImportBtn'));
-          setText('skillExportAllBtn', t('skillExportAllBtn'));
-          setAttr('skillSearchInput', 'placeholder', t('skillSearchPlaceholder'));
           setAttr('bmSearchInput', 'placeholder', t('bmSearchPlaceholder'));
           const _syncMenuLabels = function (menuId, attrName) {
             const menu = document.getElementById(menuId);
@@ -504,7 +540,6 @@
           }
 
           setTabText('wsTabVault', t('tabVault'));
-          setTabText('wsTabSkills', t('tabSkills'));
           setTabText('wsTabBookmarks', t('tabBookmarks'));
           setTabText('wsTabServices', t('tabServices'));
           setTabText('wsTabVoice', t('tabVoice'));
@@ -556,8 +591,21 @@
           const _sumChk = document.getElementById('summaryArchiveCheckbox');
           setText('summaryConfirmBtn', (_sumChk && _sumChk.checked) ? t('summaryConfirmBtn') : t('summaryConfirmEndOnly'));
 
-          setText('welcomeSubText', t('welcomeSub'));
-          setText('welcomeStartBtn', t('welcomeStartBtn'));
+          setText('welcomeSubText', ayuniTr('welTagline'));
+          setText('welcomeBackBtnLabel', ayuniTr('welBackBtn'));
+          setText('welcomeMobileLabel', ayuniTr('welMobileSectionLabel'));
+          setText('topOpenWelcomeBtn', ayuniTr('topMenuGetMobile'));
+          setAttr('topBrandHomeBtn', 'title', ayuniTr('welTopBrandTitle'));
+          setText('mobOverlayTitle', ayuniTr('mobTitle'));
+          setText('mobOverlayDesc', ayuniTr('mobDesc'));
+          setText('msAdvancedToggleText', ayuniTr('msAdvancedToggle'));
+          setText('offlineBannerText', ayuniTr('offlineBannerText'));
+          setText('stageGalleryHeadline', ayuniTr('homeGalleryHeadline'));
+          setText('stageFooterLocalNote', ayuniTr('homeFooterLocalNote'));
+          setText('stageFooterGetAppBtn', ayuniTr('homeFooterGetApp'));
+          const _isOnbNow = !!(AppState && AppState.settings && AppState.settings.onboarded);
+          setText('welcomeStartBtn', _isOnbNow ? ayuniTr('welReturnWorkspace') : ayuniTr('welStartWeb'));
+          if (typeof this.renderWelcomeDownloads === 'function') this.renderWelcomeDownloads();
           setText('obPrevBtn', t('obPrevBtn'));
           setText('obSkipBtn', t('obSkipBtn'));
           setText('confirmCancelBtn', t('confirmCancelBtn'));
@@ -575,6 +623,9 @@
           setText('lockScreenSub', t('lockScreenSub'));
           setAttr('lockUnlockInput', 'placeholder', t('lockUnlockPlaceholder'));
           setText('lockUnlockBtn', t('lockUnlockBtn'));
+          setText('lockBadgeText', ayuniTr('lockBadgeText'));
+          setText('lockFooterNote', ayuniTr('lockFooterNote'));
+          setText('lockFooterGetAppBtn', ayuniTr('homeFooterGetApp'));
           setText('wsVoiceLockedTag', t('voiceLockedTag'));
           setText('wsVoiceLockedNotice', t('voiceLockedNotice'));
 
@@ -736,10 +787,10 @@
           const alt = String(item.alt || '').trim();
           if (!this.isSafeMediaUrl(url, kind)) return '';
           const safeUrl = this.escapeHtml(url);
-          const safeAlt = this.escapeHtml(alt || (kind === 'video' ? '视频' : (kind === 'audio' ? '音频' : '图片')));
+          const safeAlt = this.escapeHtml(alt || (kind === 'video' ? ayuniTr('mediaVideo') : (kind === 'audio' ? ayuniTr('mediaAudio') : ayuniTr('mediaImage'))));
           const isExternal = /^https?:\/\//i.test(url);
           const openLinkHtml = isExternal
-            ? ('<a class="chat-media-open" href="' + safeUrl + '" target="_blank" rel="noopener noreferrer">原链接 ↗</a>')
+            ? ('<a class="chat-media-open" href="' + safeUrl + '" target="_blank" rel="noopener noreferrer">' + this.escapeHtml(ayuniTr('mediaOrigLink')) + '</a>')
             : '';
 
           if (kind === 'embed') {
@@ -750,18 +801,18 @@
             const safePlatform = self.escapeHtml(platform);
             return (
               '<div class="chat-media-card" data-media-kind="embed" data-media-url="' + safeUrl + '" data-embed-src="' + safeEmbedUrl + '" data-embed-title="' + safeAlt + '">' +
-                '<div class="chat-embed-poster" data-embed-activate="1" role="button" tabindex="0" title="点击加载播放器">' +
+                '<div class="chat-embed-poster" data-embed-activate="1" role="button" tabindex="0" title="' + self.escapeHtml(ayuniTr('mediaClickPlayer')) + '">' +
                   '<span class="chat-embed-platform">' + safePlatform + '</span>' +
                   '<span class="chat-embed-play-btn" aria-hidden="true">' +
                     '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"></polygon></svg>' +
                   '</span>' +
                   '<span class="chat-embed-title">' + safeAlt + '</span>' +
-                  '<button type="button" class="persona-bubble-btn" data-embed-activate="1" style="padding:4px 12px;font-size:11.5px;color:var(--text-mint);border-color:var(--accent-border);background:var(--accent-soft);">▶ 播放视频</button>' +
+                  '<button type="button" class="persona-bubble-btn" data-embed-activate="1" style="padding:4px 12px;font-size:11.5px;color:var(--text-mint);border-color:var(--accent-border);background:var(--accent-soft);">' + self.escapeHtml(ayuniTr('mediaPlayVideoBtn')) + '</button>' +
                 '</div>' +
                 '<div class="chat-media-bar">' +
                   '<span class="chat-media-cap">▶ ' + safePlatform + ' · ' + safeAlt + '</span>' +
                   '<span style="display:inline-flex;align-items:center;gap:8px;flex-shrink:0;">' +
-                    '<button type="button" class="chat-media-open" data-embed-activate="1" style="font-size:11px;">播放</button>' +
+                    '<button type="button" class="chat-media-open" data-embed-activate="1" style="font-size:11px;">' + self.escapeHtml(ayuniTr('mediaPlayShort')) + '</button>' +
                     openLinkHtml +
                   '</span>' +
                 '</div>' +
@@ -792,7 +843,7 @@
           }
           return (
             '<div class="chat-media-card" data-media-kind="image" data-media-url="' + safeUrl + '">' +
-              '<img class="chat-media-img" src="' + safeUrl + '" alt="' + safeAlt + '" loading="lazy" data-bubble-preview-img="' + safeUrl + '" data-bubble-preview-alt="' + safeAlt + '" />' +
+              '<img class="chat-media-img" referrerpolicy="no-referrer" src="' + safeUrl + '" alt="' + safeAlt + '" loading="lazy" data-bubble-preview-img="' + safeUrl + '" data-bubble-preview-alt="' + safeAlt + '" />' +
               '<div class="chat-media-bar">' +
                 '<span class="chat-media-cap">' + safeAlt + '</span>' +
                 openLinkHtml +
@@ -899,9 +950,9 @@
               if (card) {
                 const safeUrl = self.escapeHtml(url);
                 const link = /^https?:\/\//i.test(url)
-                  ? ('<a class="chat-media-open" href="' + safeUrl + '" target="_blank" rel="noopener noreferrer">在新窗口打开 ↗</a>')
+                  ? ('<a class="chat-media-open" href="' + safeUrl + '" target="_blank" rel="noopener noreferrer">' + self.escapeHtml(ayuniTr('mediaOpenNewWin')) + '</a>')
                   : '';
-                card.innerHTML = '<div class="chat-media-fallback"><span>图片暂无法直接加载（可能受外链限制或已失效）</span>' + link + '</div>';
+                card.innerHTML = '<div class="chat-media-fallback"><span>' + self.escapeHtml(ayuniTr('mediaImgLoadErr')) + '</span>' + link + '</div>';
               } else {
                 img.style.display = 'none';
               }
@@ -952,11 +1003,87 @@
               if (card) {
                 const safeUrl = self.escapeHtml(url);
                 const link = /^https?:\/\//i.test(url)
-                  ? ('<a class="chat-media-open" href="' + safeUrl + '" target="_blank" rel="noopener noreferrer">打开视频链接 ↗</a>')
+                  ? ('<a class="chat-media-open" href="' + safeUrl + '" target="_blank" rel="noopener noreferrer">' + self.escapeHtml(ayuniTr('mediaOpenVideoLink')) + '</a>')
                   : '';
-                card.innerHTML = '<div class="chat-media-fallback"><span>视频暂无法在气泡内直接播放</span>' + link + '</div>';
+                card.innerHTML = '<div class="chat-media-fallback"><span>' + self.escapeHtml(ayuniTr('mediaVideoLoadErr')) + '</span>' + link + '</div>';
               }
             });
+          });
+        },
+
+        _mdCodeCopyDelegated: false,
+
+        _ensureMdCodeCopyDelegation: function () {
+          if (this._mdCodeCopyDelegated || typeof document === 'undefined') return;
+          this._mdCodeCopyDelegated = true;
+          document.addEventListener('click', function (ev) {
+            const btn = ev.target && ev.target.closest ? ev.target.closest('[data-md-copy-code="1"]') : null;
+            if (!btn) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            const wrap = btn.closest('.md-code-block');
+            const codeEl = wrap ? (wrap.querySelector('pre code') || wrap.querySelector('pre')) : null;
+            const rawCode = codeEl ? String(codeEl.textContent || '') : '';
+            if (!rawCode) return;
+
+            const isZh = (typeof getLangCode === 'function' && String(getLangCode()).toLowerCase().indexOf('zh') === 0);
+            const showCopied = function () {
+              const orig = btn.getAttribute('data-orig-label') || ayuniTr('codeCopyBtn');
+              if (!btn.getAttribute('data-orig-label')) btn.setAttribute('data-orig-label', orig);
+              btn.textContent = ayuniTr('codeCopiedBtn');
+              btn.classList.add('is-copied');
+              clearTimeout(btn._copyResetTimer);
+              btn._copyResetTimer = setTimeout(function () {
+                btn.textContent = orig;
+                btn.classList.remove('is-copied');
+              }, 1800);
+            };
+
+            const fallbackCopy = function () {
+              try {
+                const ta = document.createElement('textarea');
+                ta.value = rawCode;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                ta.style.pointerEvents = 'none';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showCopied();
+              } catch (_) {}
+            };
+
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+              navigator.clipboard.writeText(rawCode).then(showCopied).catch(fallbackCopy);
+            } else {
+              fallbackCopy();
+            }
+          });
+        },
+
+        enhanceMarkdownCodeBlocks: function (htmlStr) {
+          this._ensureMdCodeCopyDelegation();
+          const s = String(htmlStr || '');
+          if (s.indexOf('<pre') < 0) return s;
+          const isZh = (typeof getLangCode === 'function' && String(getLangCode()).toLowerCase().indexOf('zh') === 0);
+          const copyLabel = ayuniTr('codeCopyBtn');
+          const self = this;
+          return s.replace(/<pre\b[^>]*>\s*<code(?:\s+class="([^"]*)")?[^>]*>([\s\S]*?)<\/code>\s*<\/pre>/gi, function (match, cls, inner) {
+            let lang = '';
+            if (cls) {
+              const lm = String(cls).match(/language-([a-z0-9_+#.-]+)/i);
+              if (lm && lm[1]) lang = lm[1];
+            }
+            const langLabel = lang ? self.escapeHtml(lang) : 'code';
+            return '<div class="md-code-block">' +
+              '<div class="md-code-head" contenteditable="false">' +
+                '<span class="md-code-lang">' + langLabel + '</span>' +
+                '<button type="button" class="md-code-copy-btn" data-md-copy-code="1" data-orig-label="' + copyLabel + '">' + copyLabel + '</button>' +
+              '</div>' +
+              match +
+            '</div>';
           });
         },
 
@@ -995,7 +1122,10 @@
                   });
                   html = doc.body ? doc.body.innerHTML : html;
                 }
-                bodyHtml = html.replace(/<a\s+/gi, '<a target="_blank" rel="noopener noreferrer" ');
+                bodyHtml = html
+                  .replace(/<a\s+/gi, '<a target="_blank" rel="noopener noreferrer" ')
+                  .replace(/<img\s+(?![^>]*\breferrerpolicy\s*=)/gi, '<img referrerpolicy="no-referrer" loading="lazy" ');
+                bodyHtml = this.enhanceMarkdownCodeBlocks(bodyHtml);
               } catch (e) {
                 bodyHtml = '<span style="white-space:pre-wrap;">' + this.escapeHtml(text) + '</span>';
               }
@@ -1073,7 +1203,7 @@
           for (let i = 0; i < sorted.length; i++) {
             const v = sorted[i];
             const isMaleHit = tts.scoreVoice(v, langCode) >= 395;
-            const badge = isMaleHit ? ' [男声推荐]' : '';
+            const badge = isMaleHit ? ayuniTr('voiceMaleRec') : '';
             options.push('<option value="' + this.escapeHtml(v.name) + '">' + this.escapeHtml(v.name + badge) + ' (' + this.escapeHtml(v.lang) + ')</option>');
           }
           selectEl.innerHTML = options.join('');
@@ -1097,9 +1227,107 @@
         renderInterim: function () {},
 
         // 个性管理器的页面文字：以对话气泡显示在光球右上角（仅未倾听时使用；倾听时用语音）
+        _personaBubbleRO: null,
+        _personaBubbleResizeBound: false,
+
+        // 严格按未缩放布局高度将主舞台气泡锚定在顶栏下方安全区（彻底防止长文本、动画过冲、图片异步加载或缩放导致被顶栏遮挡）
+        positionPersonaBubble: function (el) {
+          const bubble = el || document.getElementById('personaBubble');
+          if (!bubble) return;
+          try {
+            const isTextReply = bubble.classList.contains('is-text-reply');
+            const hdr = document.querySelector('.top-bar, header');
+            const hdrBottom = hdr ? Math.ceil(hdr.getBoundingClientRect().bottom) : 60;
+            const safeTop = hdrBottom + 14;
+            const footerEl = document.getElementById('complianceFooterBar');
+            const footerRect = (footerEl && footerEl.offsetHeight > 0) ? footerEl.getBoundingClientRect() : null;
+            const bottomLimit = (footerRect && footerRect.top > safeTop + 160 && footerRect.top < window.innerHeight)
+              ? Math.floor(footerRect.top) - 12
+              : (window.innerHeight - 16);
+            const safeBottom = Math.max(safeTop + 140, bottomLimit);
+            const availH = Math.max(140, safeBottom - safeTop);
+
+            // 动态限定最大高度，让内部 .persona-bubble-body 在安全可视区内自然滚动
+            const capH = isTextReply ? Math.min(availH, 520) : Math.min(availH, 300);
+            bubble.style.setProperty('--bubble-max-h', Math.floor(capH) + 'px');
+
+            // 窄屏/小视口：自动切换为水平居中定宽浮层，避免右侧空间不足导致气泡被挤成超长细条顶出顶栏
+            const parentEl = bubble.offsetParent || bubble.parentElement;
+            const parentRect = parentEl ? parentEl.getBoundingClientRect() : null;
+            const rightAvail = parentRect ? (window.innerWidth - parentRect.right - 28) : 0;
+            const useFixedNarrow = (isTextReply && (window.innerWidth <= 760 || rightAvail < 250))
+              || (!isTextReply && window.innerWidth <= 640);
+
+            bubble.classList.toggle('is-fixed-narrow', !!useFixedNarrow);
+            bubble.classList.add('is-pinned-pos');
+
+            // 读取未受 scale() 动画影响的真实布局高度 offsetHeight
+            const bubbleH = Math.min(bubble.offsetHeight || 0, capH);
+            if (bubbleH <= 0) return;
+
+            if (useFixedNarrow) {
+              const capsule = document.querySelector('.text-session-capsule');
+              const capRect = (capsule && capsule.offsetHeight > 0) ? capsule.getBoundingClientRect() : null;
+              const narrowBottom = (capRect && capRect.top > safeTop + 120)
+                ? Math.min(safeBottom, Math.floor(capRect.top) - 12)
+                : safeBottom;
+              const narrowAvail = Math.max(120, narrowBottom - safeTop);
+              const narrowCap = Math.min(narrowAvail, capH);
+              bubble.style.setProperty('--bubble-max-h', Math.floor(narrowCap) + 'px');
+              const finalH = Math.min(bubble.offsetHeight || bubbleH, narrowCap);
+              let topPx = safeTop;
+              if (parentRect) {
+                const ideal = Math.round(parentRect.top - finalH - 12);
+                topPx = Math.max(safeTop, Math.min(ideal, narrowBottom - finalH));
+              }
+              bubble.style.bottom = 'auto';
+              bubble.style.top = Math.round(topPx) + 'px';
+              return;
+            }
+
+            if (!parentRect) return;
+            const orbCenterY = parentRect.top + parentRect.height / 2;
+            const idealTop = isTextReply
+              ? (orbCenterY - bubbleH / 2)
+              : (parentRect.top + parentRect.height * 0.26 - bubbleH);
+
+            let targetTop = idealTop;
+            if (targetTop + bubbleH > safeBottom) targetTop = safeBottom - bubbleH;
+            if (targetTop < safeTop) targetTop = safeTop;
+
+            bubble.style.bottom = 'auto';
+            bubble.style.top = Math.round(targetTop - parentRect.top) + 'px';
+
+            if (isTextReply) {
+              const tailY = Math.max(22, Math.min(bubbleH - 22, Math.round(orbCenterY - targetTop)));
+              bubble.style.setProperty('--bubble-tail-top', tailY + 'px');
+            }
+          } catch (_) {}
+        },
+
+        _ensurePersonaBubbleWatchers: function (el) {
+          const self = this;
+          if (!this._personaBubbleResizeBound && typeof window !== 'undefined') {
+            this._personaBubbleResizeBound = true;
+            window.addEventListener('resize', function () {
+              const b = document.getElementById('personaBubble');
+              if (b && b.classList.contains('show')) self.positionPersonaBubble(b);
+            });
+          }
+          if (!this._personaBubbleRO && typeof ResizeObserver !== 'undefined' && el) {
+            this._personaBubbleRO = new ResizeObserver(function () {
+              if (el.classList.contains('show')) {
+                self.positionPersonaBubble(el);
+              }
+            });
+            try { this._personaBubbleRO.observe(el); } catch (_) {}
+          }
+        },
+
         setPersonaCaption: function (text, ttlMs, opts) {
           const el = document.getElementById('personaBubble');
           if (!el) return;
+          const self = this;
           clearTimeout(this._captionTimer);
           clearTimeout(this._bubbleDissolveTimer);
           const clean = String(text || '').trim();
@@ -1108,23 +1336,28 @@
             el.onclick = null;
             this._bubbleDissolveTimer = setTimeout(function () {
               if (!el.classList.contains('show')) {
-                el.classList.remove('is-text-reply');
+                el.classList.remove('is-text-reply', 'is-pinned-pos', 'is-fixed-narrow');
+                el.style.top = '';
+                el.style.bottom = '';
               }
             }, 580);
             return;
           }
 
+          this._ensurePersonaBubbleWatchers(el);
           const hasInlineMedia = !!(this.extractBubbleMedia && this.extractBubbleMedia(clean).mediaItems.length);
           const isTextReply = !!((opts && opts.textReply) || hasInlineMedia);
           if (isTextReply) {
             el.classList.add('is-text-reply');
+            el.style.top = '';
+            el.style.bottom = '';
             el.style.maxWidth = '';
             el.style.whiteSpace = '';
             el.onclick = null;
             const closeTip = this.escapeHtml(t('pdfReplyBubbleClose'));
             el.innerHTML =
               '<div class="persona-bubble-head">' +
-                '<span class="persona-bubble-title"><span class="dot dot-mint"></span><span>Ayn</span></span>' +
+                '<span class="persona-bubble-title"><span class="dot dot-mint"></span><span>Ayuni</span></span>' +
                 '<span class="persona-bubble-actions">' +
                   '<button type="button" class="icon-action-btn" data-bubble-action="close" style="min-width:24px;height:24px;padding:0;" title="' + closeTip + '" aria-label="' + closeTip + '">' +
                     '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>' +
@@ -1137,6 +1370,10 @@
               bodyEl.innerHTML = (opts && opts.rawHtml) ? clean : ((typeof UI !== 'undefined' && UI.renderMarkdown) ? UI.renderMarkdown(clean) : clean);
               if (typeof UI !== 'undefined' && UI.bindBubbleMediaEvents) UI.bindBubbleMediaEvents(bodyEl);
               bodyEl.scrollTop = 0;
+              // 异步图片加载完成后重新校准高度与顶边边界
+              bodyEl.querySelectorAll('img').forEach(function (img) {
+                img.addEventListener('load', function () { self.positionPersonaBubble(el); }, { once: true });
+              });
             }
             const closeBtn = el.querySelector('[data-bubble-action="close"]');
             if (closeBtn) {
@@ -1146,7 +1383,9 @@
                 clearTimeout(UI._bubbleDissolveTimer);
                 UI._bubbleDissolveTimer = setTimeout(function () {
                   if (!el.classList.contains('show')) {
-                    el.classList.remove('is-text-reply');
+                    el.classList.remove('is-text-reply', 'is-pinned-pos', 'is-fixed-narrow');
+                    el.style.top = '';
+                    el.style.bottom = '';
                   }
                 }, 580);
               });
@@ -1179,27 +1418,15 @@
                 }
               });
             }
+            // 先同步定位再显示，避免首帧闪到顶栏下方后才跳回
+            this.positionPersonaBubble(el);
             el.classList.add('show');
-          requestAnimationFrame(function () {
-            try {
-              const hdr = document.querySelector('.top-bar, header');
-              const safeTop = (hdr ? Math.round(hdr.getBoundingClientRect().bottom) : 60) + 12;
-              const rect = el.getBoundingClientRect();
-              if (rect.height > 0 && rect.top < safeTop) {
-                const delta = safeTop - rect.top;
-                const curTop = parseFloat(window.getComputedStyle(el).top);
-                if (!Number.isNaN(curTop)) {
-                  el.style.bottom = 'auto';
-                  el.style.top = Math.round(curTop + delta) + 'px';
-                }
-              }
-            } catch (_) {}
-          });
+            requestAnimationFrame(function () { self.positionPersonaBubble(el); });
             // 文字模式回复常驻显示，不设自动隐藏，确保长文能完整阅读完
             return;
           }
 
-          el.classList.remove('is-text-reply');
+          el.classList.remove('is-text-reply', 'is-fixed-narrow');
           el.style.top = '';
           el.style.bottom = '';
           el.textContent = clean;
@@ -1214,22 +1441,9 @@
               UI.openSessionSummaryModal();
             }
           };
+          this.positionPersonaBubble(el);
           el.classList.add('show');
-          requestAnimationFrame(function () {
-            try {
-              const hdr = document.querySelector('.top-bar, header');
-              const safeTop = (hdr ? Math.round(hdr.getBoundingClientRect().bottom) : 60) + 12;
-              const rect = el.getBoundingClientRect();
-              if (rect.height > 0 && rect.top < safeTop) {
-                const delta = safeTop - rect.top;
-                const curTop = parseFloat(window.getComputedStyle(el).top);
-                if (!Number.isNaN(curTop)) {
-                  el.style.bottom = 'auto';
-                  el.style.top = Math.round(curTop + delta) + 'px';
-                }
-              }
-            } catch (_) {}
-          });
+          requestAnimationFrame(function () { self.positionPersonaBubble(el); });
           const ttl = ttlMs || Math.max(9000, clean.length * 260);
           this._captionTimer = setTimeout(function () { el.classList.remove('show'); }, ttl);
         },
@@ -1246,7 +1460,7 @@
 
           const active = Store.getActiveProviderConfig();
           const pDot = document.getElementById('providerDot');
-          const hasKey = !!(active.config.apiKey && active.config.apiKey.trim());
+          const hasKey = !!((active.meta && active.meta.noKeyRequired) || (active.config.apiKey && active.config.apiKey.trim()));
 
           if (!hasKey) {
             pDot.className = 'dot dot-amber';
@@ -1276,7 +1490,7 @@
             return false;
           }
           if (AppState.sessionInputMode === 'text') {
-            this.toast('当前对话已锁定为文字静音模式，结束本次对话后可重新选择', 'warn');
+            this.toast(ayuniTr('toastLockedTextMode'), 'warn');
             return false;
           }
           AppState.sessionInputMode = 'voice';
@@ -1309,7 +1523,7 @@
             return false;
           }
           if (AppState.sessionInputMode === 'voice') {
-            this.toast('当前对话已锁定为语音聊天模式，结束本次对话后可重新选择', 'warn');
+            this.toast(ayuniTr('toastLockedVoiceMode'), 'warn');
             return false;
           }
           AppState.sessionInputMode = 'text';
@@ -1369,7 +1583,7 @@
               Conversation.applyAlwaysListen(true, false);
             }
             const enterMsg = endFlow
-              ? '已进入阅读和工作（支持导入 PDF / TXT 解析），并已完全结束当前对话流程（静默阈值已统一为 10 分钟）'
+              ? ayuniTr('workModeEnteredEndFlow')
               : t('workModeEnteredToast');
             UI.setPersonaCaption(enterMsg, 8000);
             // toast suppressed for cleaner UX
@@ -1380,7 +1594,7 @@
               WorkModePdfReader.close();
             }
             const exitMsg = endFlow
-              ? '已退出阅读和工作，并已完全结束当前对话流程'
+              ? ayuniTr('workModeExitedEndFlow')
               : t('workModeExitedToast');
             // toast suppressed for cleaner UX
             Logger.info('work', '已退出工作模式', { endConversationFlow: endFlow });
@@ -1498,6 +1712,10 @@
           const workHoldLabel = document.getElementById('textCapsuleWorkLabel');
 
           const inLockedSession = hasKey && (isVoiceLocked || isTextLocked);
+          const galleryHeadline = document.getElementById('stageGalleryHeadline');
+          if (galleryHeadline) {
+            galleryHeadline.classList.toggle('hidden', inLockedSession);
+          }
           if (choicePair) {
             choicePair.classList.toggle('hidden', inLockedSession);
           }
@@ -1676,14 +1894,185 @@ if (!hasKey) {
         },
 
         /* ---------- 欢迎页与 4 步极简单任务引导 ---------- */
-        openWelcome: function () {
+        _welcomePreviewMode: false,
+        _welcomeOpenedFromLock: false,
+
+        openWelcome: function (previewMode) {
+          const lockEl = document.getElementById('lockScreenModal');
+          const isLockedNow = !!(
+            (typeof LockScreen !== 'undefined' && LockScreen.locked) ||
+            (lockEl && !lockEl.classList.contains('hidden'))
+          );
+          const isReturning = !!(previewMode || isLockedNow || (AppState && AppState.settings && AppState.settings.onboarded));
+          this._welcomePreviewMode = isReturning;
+          this._welcomeOpenedFromLock = isLockedNow;
+
+          // Temporarily hide #lockScreenModal while previewing Welcome Screen so it never
+          // fights z-index with #welcomeScreen or steals focus; LockScreen.locked stays true.
+          if (isLockedNow && lockEl) {
+            const pwdInp = document.getElementById('lockUnlockInput');
+            if (pwdInp && typeof pwdInp.blur === 'function') {
+              try { pwdInp.blur(); } catch (_) {}
+            }
+            lockEl.classList.add('hidden');
+          }
+
           const ws = document.getElementById('welcomeScreen');
-          if (ws) ws.classList.remove('hidden');
-          document.getElementById('onboardingModal').classList.add('hidden');
+          if (ws) {
+            ws.classList.toggle('is-above-lock', isLockedNow);
+            ws.classList.remove('hidden');
+          }
+          const onb = document.getElementById('onboardingModal');
+          if (onb) onb.classList.add('hidden');
+          const backBtn = document.getElementById('welcomeBackBtn');
+          if (backBtn) backBtn.classList.toggle('hidden', !isReturning);
+          const backLbl = document.getElementById('welcomeBackBtnLabel');
+          if (backLbl) {
+            backLbl.textContent = isLockedNow ? ayuniTr('welBackToLock') : ayuniTr('welBackBtn');
+          }
+          const startBtn = document.getElementById('welcomeStartBtn');
+          if (startBtn) {
+            startBtn.textContent = isLockedNow
+              ? ayuniTr('welBackToLock')
+              : (isReturning ? ayuniTr('welReturnWorkspace') : ayuniTr('welStartWeb'));
+          }
+          const qrPop = document.getElementById('welcomeQrPopover');
+          if (qrPop) qrPop.classList.add('hidden');
+          this.syncWelcomeSkinButtons();
+          this.renderWelcomeDownloads();
           if (welcomeOrb) {
             welcomeOrb.resize();
             welcomeOrb.start();
           }
+        },
+
+        closeWelcome: function () {
+          const returnToLock = !!(this._welcomeOpenedFromLock || (typeof LockScreen !== 'undefined' && LockScreen.locked));
+          const ws = document.getElementById('welcomeScreen');
+          if (ws) {
+            ws.classList.add('hidden');
+            ws.classList.remove('is-above-lock');
+          }
+          const qrPop = document.getElementById('welcomeQrPopover');
+          if (qrPop) qrPop.classList.add('hidden');
+          if (welcomeOrb) welcomeOrb.stop();
+          this._welcomePreviewMode = false;
+          this._welcomeOpenedFromLock = false;
+
+          if (returnToLock) {
+            const lockEl = document.getElementById('lockScreenModal');
+            if (lockEl) lockEl.classList.remove('hidden');
+            const pwdInp = document.getElementById('lockUnlockInput');
+            if (pwdInp) setTimeout(function () { pwdInp.focus(); }, 40);
+          }
+        },
+
+        syncWelcomeSkinButtons: function () {
+          const cur = document.documentElement.getAttribute('data-theme') || 'mono';
+          document.querySelectorAll('#welcomeSkinSwitcher [data-wel-theme]').forEach(function (btn) {
+            btn.classList.toggle('is-active', btn.getAttribute('data-wel-theme') === cur);
+          });
+        },
+
+        renderWelcomeDownloads: function () {
+          const self = this;
+          const sec = document.getElementById('welcomeDownloadSection');
+          const row = document.getElementById('welcomeDownloadRow');
+          const mobBox = document.getElementById('mobDownloadBtns');
+          const dlEnabled = (typeof AyuniDownloadConfig !== 'undefined' && AyuniDownloadConfig.isEnabled());
+
+          if (sec) sec.classList.toggle('hidden', !dlEnabled);
+          if (!dlEnabled) {
+            if (mobBox) mobBox.innerHTML = '';
+            return;
+          }
+
+          const ios = AyuniDownloadConfig.getPlatform('ios');
+          const andr = AyuniDownloadConfig.getPlatform('android');
+          const esc = this.escapeHtml.bind(this);
+
+          const appleSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.61.7-.115 1.85-1.01 2.97 1.07.08 2.16-.54 2.83-1.34z"/></svg>';
+          const androidSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85l1.84 3.18C4.09 10.97 2.5 13.5 2.5 16.5h19c0-3-1.59-5.53-3.9-7.02zM8.5 14a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm7 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>';
+
+          function subFor(p, defaultKey) {
+            if (!p) return '';
+            if (p.status === 'coming_soon') return ayuniTr('welComingSoon');
+            if (p.status === 'testflight') return ayuniTr('welTestFlight');
+            return ayuniTr(defaultKey);
+          }
+
+          if (row) {
+            const btns = [];
+            if (ios) {
+              btns.push(
+                '<button type="button" class="welcome-dl-btn" data-wel-dl="ios">' +
+                  appleSvg +
+                  '<span class="welcome-dl-copy"><strong>' + esc(ayuniTr('welIosTitle')) + '</strong><small>' + esc(subFor(ios, 'welIosSub')) + '</small></span>' +
+                '</button>'
+              );
+            }
+            if (andr) {
+              btns.push(
+                '<button type="button" class="welcome-dl-btn" data-wel-dl="android">' +
+                  androidSvg +
+                  '<span class="welcome-dl-copy"><strong>' + esc(ayuniTr('welAndroidTitle')) + '</strong><small>' + esc(subFor(andr, 'welAndroidSub')) + '</small></span>' +
+                '</button>'
+              );
+            }
+            row.innerHTML = btns.join('');
+
+            row.querySelectorAll('[data-wel-dl]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                const pid = btn.getAttribute('data-wel-dl');
+                const pCfg = AyuniDownloadConfig.getPlatform(pid);
+                if (!pCfg) return;
+                if (pCfg.status === 'coming_soon' || !pCfg.url) {
+                  self.toast(ayuniTr('welComingSoonToast'), 'info');
+                  return;
+                }
+                const pop = document.getElementById('welcomeQrPopover');
+                const qrCanvas = document.getElementById('welcomeQrCanvas');
+                const qrTitle = document.getElementById('welcomeQrTitle');
+                const qrSub = document.getElementById('welcomeQrSub');
+                const qrLink = document.getElementById('welcomeQrDirectLink');
+                if (!pop) {
+                  window.open(pCfg.url, '_blank', 'noopener,noreferrer');
+                  return;
+                }
+                const pName = pid === 'ios' ? 'iOS' : 'Android';
+                if (qrTitle) qrTitle.textContent = ayuniTr('welScanTitle', { platform: pName });
+                if (qrSub) qrSub.textContent = ayuniTr('welScanSub');
+                if (qrLink) {
+                  qrLink.href = pCfg.url;
+                  qrLink.textContent = ayuniTr('welDirectOpen');
+                }
+                if (qrCanvas && window.AyuniMiniQR && typeof window.AyuniMiniQR.drawToCanvas === 'function') {
+                  window.AyuniMiniQR.drawToCanvas(qrCanvas, pCfg.url, 168);
+                }
+                pop.classList.remove('hidden');
+              });
+            });
+          }
+
+          if (mobBox) {
+            const mBtns = [];
+            if (ios) {
+              const isSoon = ios.status === 'coming_soon' || !ios.url;
+              mBtns.push(isSoon
+                ? '<button type="button" class="btn-primary mob-dl-btn" disabled style="opacity:0.65;">' + appleSvg + '<span>' + esc(ayuniTr('mobIosBtn')) + ' · ' + esc(ayuniTr('welComingSoon')) + '</span></button>'
+                : '<a class="btn-primary mob-dl-btn" href="' + esc(ios.url) + '" target="_blank" rel="noopener noreferrer">' + appleSvg + '<span>' + esc(ayuniTr('mobIosBtn')) + '</span></a>'
+              );
+            }
+            if (andr) {
+              const isSoon = andr.status === 'coming_soon' || !andr.url;
+              mBtns.push(isSoon
+                ? '<button type="button" class="btn-ghost mob-dl-btn" disabled style="opacity:0.65;">' + androidSvg + '<span>' + esc(ayuniTr('mobAndroidBtn')) + ' · ' + esc(ayuniTr('welComingSoon')) + '</span></button>'
+                : '<a class="btn-ghost mob-dl-btn" href="' + esc(andr.url) + '" target="_blank" rel="noopener noreferrer">' + androidSvg + '<span>' + esc(ayuniTr('mobAndroidBtn')) + '</span></a>'
+              );
+            }
+            mobBox.innerHTML = mBtns.join('');
+          }
+
         },
 
         openOnboarding: function (resetProgress) {
@@ -1698,11 +2087,6 @@ if (!hasKey) {
         },
 
         finishOnboarding: function () {
-          if (typeof LockScreen !== 'undefined' && !LockScreen.hasPasswordConfigured()) {
-            AppState.onboardingStep = 3;
-            this.renderOnboardingStep();
-            return;
-          }
           try { stt.stop(); } catch (e) { /* 忽略 */ }
           try { meter.stop(); } catch (e) { /* 忽略 */ }
           document.getElementById('onboardingModal').classList.add('hidden');
@@ -1734,7 +2118,8 @@ if (!hasKey) {
 
         renderOnboardingStep: function () {
           const self = this;
-          const step = AppState.onboardingStep;
+          const step = Math.max(0, Math.min(1, Number(AppState.onboardingStep) || 0));
+          AppState.onboardingStep = step;
           const body = document.getElementById('onboardBody');
           const pageEl = document.getElementById('obPageIndicator');
           const prevBtn = document.getElementById('obPrevBtn');
@@ -1742,93 +2127,101 @@ if (!hasKey) {
           const nextBtn = document.getElementById('obNextBtn');
 
           AppState.settings = Store.saveSettings({ persona: 'friendly_concise', personaLocked: true });
-          const totalSteps = 4;
+          const totalSteps = 2;
           pageEl.textContent = (step + 1) + ' / ' + totalSteps;
           prevBtn.textContent = t('obPrevBtn');
           skipBtn.textContent = t('obSkipBtn');
           prevBtn.classList.toggle('hidden', step === 0);
-          // API Key 步（第 3 步）可稍后设置，锁屏密码步（第 4 步）强制必设、不显示跳过
-          skipBtn.classList.toggle('hidden', step !== 2);
+          skipBtn.classList.toggle('hidden', step !== 1);
           nextBtn.textContent = step === (totalSteps - 1) ? t('obFinishBtn') : t('obNextBtn');
 
           if (step === 0) {
-            const rateDisplay = Number(AppState.settings.rate).toFixed(2).replace(/\.00$/, '.0') + 'x';
-            const sampleText = t('previewText');
+            const curTheme = document.documentElement.getAttribute('data-theme') || 'mono';
+            const esc = this.escapeHtml.bind(this);
+            const skins = [
+              { id: 'mono',  label: ayuniTr('ob2SkinMono'),  bg: '#f6f5f2', fg: '#141413', border: 'rgba(20,20,19,0.14)' },
+              { id: 'light', label: ayuniTr('ob2SkinLight'), bg: '#eef5f1', fg: '#0b7f58', border: 'rgba(11,127,88,0.22)' },
+              { id: 'dark',  label: ayuniTr('ob2SkinDark'),  bg: '#0c141c', fg: '#34d399', border: 'rgba(52,211,153,0.26)' }
+            ];
+            const logoSvg = function (col) {
+              return '<svg width="40" height="40" viewBox="0 0 128 128" fill="none" aria-hidden="true">' +
+                '<path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="' + col + '" stroke-width="4.6" stroke-linecap="round"/>' +
+                '<ellipse cx="51" cy="71" rx="4.5" ry="8.0" transform="rotate(-14 51 71)" fill="' + col + '"/>' +
+                '<ellipse cx="77" cy="71" rx="4.5" ry="8.0" transform="rotate(14 77 71)" fill="' + col + '"/>' +
+              '</svg>';
+            };
+            const cardsHtml = skins.map(function (sk) {
+              const active = sk.id === curTheme;
+              const txtCol = sk.id === 'dark' ? '#edf5f2' : '#141413';
+              return (
+                '<button type="button" class="ob-skin-card' + (active ? ' is-active' : '') + '" data-ob-skin="' + sk.id + '" style="background:' + sk.bg + ';border-color:' + sk.border + ';">' +
+                  logoSvg(sk.fg) +
+                  '<span class="ob-skin-card-label" style="color:' + txtCol + ';">' + esc(sk.label) + '</span>' +
+                '</button>'
+              );
+            }).join('');
+
+            const langOptions = (typeof SUPPORTED_LANGS !== 'undefined' ? SUPPORTED_LANGS : [
+              { code: 'zh-CN', label: '简体中文' },
+              { code: 'zh-TW', label: '繁體中文' },
+              { code: 'en-US', label: 'English' },
+              { code: 'ja-JP', label: '日本語' },
+              { code: 'ko-KR', label: '한국어' }
+            ]).map(function (l) {
+              const sel = (l.code === getLangCode()) ? ' selected' : '';
+              return '<option value="' + esc(l.code) + '"' + sel + '>' + esc(l.label) + '</option>';
+            }).join('');
+
             body.innerHTML =
               '<div>' +
-              '<h2 class="onboard-title">' + this.escapeHtml(t('obStep2Title')) + '</h2>' +
-              '<p class="onboard-desc">' + this.escapeHtml(t('obStep2Desc')) + '</p>' +
+                '<h2 class="onboard-title">' + esc(ayuniTr('ob2Step1Title')) + '</h2>' +
+                '<p class="onboard-desc">' + esc(ayuniTr('ob2Step1Desc')) + '</p>' +
               '</div>' +
-              '<div style="display:flex;flex-direction:column;gap:12px;">' +
-
-              '<div style="display:flex;flex-direction:column;gap:6px;">' +
-              '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);">' +
-              '<label for="obRateSlider">' + this.escapeHtml(t('obRateLabel')) + '</label>' +
-              '<span id="obRateVal" style="color:var(--text-mint);">' + rateDisplay + '</span>' +
-              '</div>' +
-              '<input id="obRateSlider" type="range" min="0.7" max="1.4" step="0.05" value="' + AppState.settings.rate + '" style="accent-color:var(--accent);" />' +
-              '</div>' +
-              '<button id="obPreviewBtn" type="button" class="btn-ghost" style="align-self:flex-start;">' + this.escapeHtml(t('obPreviewBtn', { text: sampleText })) + '</button>' +
-              '</div>' +
-              '<div class="lock-notice">' + this.escapeHtml(t('obStep2LockNotice')) + '</div>';
-
-
-            const slider = document.getElementById('obRateSlider');
-            slider.addEventListener('input', function () {
-              const r = parseFloat(slider.value) || 1;
-              document.getElementById('obRateVal').textContent = r.toFixed(2).replace(/\.00$/, '.0') + 'x';
-              AppState.settings = Store.saveSettings({ rate: r });
-            });
-            document.getElementById('obPreviewBtn').addEventListener('click', function () {
-              tts.cancel();
-              tts.speakSentence(t('previewText'), {
-                voiceName: AppState.settings.voiceName,
-                rate: AppState.settings.rate,
-                lang: AppState.settings.language
-              });
-            });
-            return;
-          }
-
-          if (step === 1) {
-            body.innerHTML =
-              '<div>' +
-              '<h2 class="onboard-title">' + this.escapeHtml(t('obStep3Title')) + '</h2>' +
-              '<p class="onboard-desc">' + this.escapeHtml(t('obStep3Desc')) + '</p>' +
-              '</div>' +
-              '<div class="glass-soft" style="border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px;">' +
-              '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
-              '<span style="font-size:12.5px;color:var(--text-primary);">' + this.escapeHtml(t('obMicRealtimeLabel')) + '</span>' +
-              '<button id="obMicAuthBtn" type="button" class="btn-primary" style="padding:7px 14px;font-size:12px;">' + this.escapeHtml(t('obMicAuthBtn')) + '</button>' +
-              '</div>' +
-              '<div class="meter-track"><div id="obMicMeterFill" class="meter-fill"></div></div>' +
-              '</div>' +
-              '<div id="obHeardBox" class="glass-soft" style="border-radius:14px;padding:13px 14px;font-size:12.5px;color:var(--text-primary);min-height:54px;display:flex;align-items:center;">' +
-              this.escapeHtml(stt.supported ? t('obMicIdleHint') : t('obMicNoStt')) +
+              '<div class="ob-skin-grid">' + cardsHtml + '</div>' +
+              '<div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">' +
+                '<label for="obLangSelect" style="font-size:12px;color:var(--text-secondary);">' + esc(ayuniTr('ob2LangLabel')) + '</label>' +
+                '<select id="obLangSelect" class="field-select">' + langOptions + '</select>' +
               '</div>';
 
-            document.getElementById('obMicAuthBtn').addEventListener('click', async function () {
-              const ok = await meter.start();
-              if (ok) {
-                if (stt.supported) {
-                  stt.configure({ lang: AppState.settings.language, patienceMs: 250 });
-                  stt.start();
+            body.querySelectorAll('[data-ob-skin]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                const th = btn.getAttribute('data-ob-skin');
+                if (!th) return;
+                try { window.localStorage.setItem('ayn_preferred_theme_v1', th); } catch (_) {}
+                AppState.settings = Store.saveSettings({ theme: th });
+                document.documentElement.setAttribute('data-theme', th);
+                if (document.body) document.body.setAttribute('data-theme', th);
+                if (typeof AynAppearanceStore !== 'undefined' && AynAppearanceStore.update) {
+                  AynAppearanceStore.update({ theme: th });
                 }
-                self.toast(t('toastMicReady'), 'success');
-              } else {
-                self.toast(t('toastMicDenied'), 'warn');
-              }
+                const skinSel = document.getElementById('topSkinSelect');
+                if (skinSel) skinSel.value = th;
+                if (typeof syncAyuniFaviconAndSlots === 'function') {
+                  try { syncAyuniFaviconAndSlots(); } catch (_) {}
+                }
+                self.syncWelcomeSkinButtons();
+                body.querySelectorAll('[data-ob-skin]').forEach(function (b) {
+                  b.classList.toggle('is-active', b === btn);
+                });
+              });
             });
+
+            const obLangSel = document.getElementById('obLangSelect');
+            if (obLangSel) {
+              obLangSel.addEventListener('change', function () {
+                self.applyLanguage(obLangSel.value, true);
+                self.renderOnboardingStep();
+              });
+            }
             return;
           }
 
-          if (step === 2) {
-          stt.stop();
-          meter.stop();
+          // Step 2 / 2: Minimalist Provider & API Key Setup (Advanced collapsed)
           const pId = AppState.onboardingProviderId || 'gemini';
           const pInfo = getLocalizedProviderInfo(pId);
           const meta = pInfo.meta;
           const cfg = AppState.providers[pId] || { apiKey: '', model: meta.defaultModel, baseUrl: '' };
+          const esc = this.escapeHtml.bind(this);
 
           const providerBtns = Object.values(PROVIDERS_META).map(function (m) {
             return '<button type="button" class="ms-provider-btn ' + (m.id === pId ? 'is-active' : '') + '" data-ob-provider="' + m.id + '"><span class="provider-logo-icon">' + getProviderLogoSvg(m.id, 15) + '</span><span>' + m.shortName + '</span></button>';
@@ -1836,38 +2229,52 @@ if (!hasKey) {
 
           const presetBtns = pInfo.presets.map(function (pr) {
             return (
-              '<button type="button" class="preset-chip ' + (cfg.model === pr.id ? 'is-active' : '') + '" data-ob-preset="' + self.escapeHtml(pr.id) + '">' +
-              '<span>' + self.escapeHtml(pr.id) + '</span>' +
-              '<span class="preset-tag">' + self.escapeHtml(pr.tag) + '</span>' +
+              '<button type="button" class="preset-chip ' + ((cfg.model || meta.defaultModel) === pr.id ? 'is-active' : '') + '" data-ob-preset="' + esc(pr.id) + '">' +
+                '<span>' + esc(pr.id) + '</span>' +
+                '<span class="preset-tag">' + esc(pr.tag) + '</span>' +
               '</button>'
             );
           }).join('');
 
+          const isNoKey = !!(meta && meta.noKeyRequired);
           body.innerHTML =
             '<div>' +
-            '<h2 class="onboard-title">' + this.escapeHtml(t('obStep4Title')) + '</h2>' +
-            '<p class="onboard-desc">' + this.escapeHtml(t('obStep4Desc')) + '</p>' +
+              '<h2 class="onboard-title">' + esc(ayuniTr('ob2Step2Title')) + '</h2>' +
+              '<p class="onboard-desc">' + esc(ayuniTr('ob2Step2Desc')) + '</p>' +
             '</div>' +
             '<div class="provider-tabs" id="obProviderTabs">' + providerBtns + '</div>' +
-            '<div style="display:flex;flex-direction:column;gap:10px;">' +
-            '<div>' +
-            '<label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:5px;">' + this.escapeHtml(t('obKeyLabel', { name: meta.shortName })) + '</label>' +
-            '<input id="obKeyInput" type="text" class="field-input masked-pwd-input" value="' + this.escapeHtml(cfg.apiKey) + '" placeholder="' + this.escapeHtml(meta.keyPlaceholder) + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" />' +
-            '</div>' +
-            '<div>' +
-            '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">' + this.escapeHtml(t('obModelHint')) + '</div>' +
-            '<div class="preset-chip-wrap" id="obPresetChips" style="margin-bottom:8px;">' + presetBtns + '</div>' +
-            '<input id="obModelInput" type="text" class="field-input" value="' + this.escapeHtml(cfg.model || meta.defaultModel) + '" placeholder="' + this.escapeHtml(t('obModelPlaceholder')) + '" spellcheck="false" />' +
-            '<div style="font-size:11.5px;color:var(--text-muted);margin-top:6px;">' + this.escapeHtml(t('obSlowBrainAutoHint')).replace('{model}', '<span style="color:var(--text-sky);">' + this.escapeHtml(cfg.taskModel || meta.defaultTaskModel || meta.defaultModel) + '</span>') + '</div>' +
-            '</div>' +
-            '<div>' +
-            '<label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:5px;">' + this.escapeHtml(t('obBaseUrlLabel')) + '</label>' +
-            '<input id="obBaseUrlInput" type="text" class="field-input" value="' + this.escapeHtml(cfg.baseUrl || '') + '" placeholder="' + this.escapeHtml(meta.defaultBaseUrl) + '" spellcheck="false" />' +
-            '</div>' +
-            '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:2px;">' +
-            '<button id="obTestConnBtn" type="button" class="btn-ghost">' + this.escapeHtml(t('obTestConnBtn')) + '</button>' +
-            '<span id="obTestConnMsg" style="font-size:12px;color:var(--text-secondary);"></span>' +
-            '</div>' +
+            '<div style="display:flex;flex-direction:column;gap:12px;">' +
+              (isNoKey
+                ? ('<div style="font-size:12.5px;color:var(--text-secondary);padding:10px 12px;border-radius:12px;background:var(--control-bg);border:1px solid var(--glass-border);">' + esc(ayuniTr('ob2OllamaHint')) + '</div>' +
+                   '<input id="obKeyInput" type="hidden" value="' + esc(cfg.apiKey) + '" />')
+                : ('<div>' +
+                    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;flex-wrap:wrap;">' +
+                      '<label style="font-size:12px;color:var(--text-secondary);">' + esc(t('obKeyLabel', { name: meta.shortName })) + '</label>' +
+                      '<span style="font-size:11.5px;color:var(--text-muted);">' + esc(ayuniTr('ob2DefaultModelNote', { model: cfg.model || meta.defaultModel })) + '</span>' +
+                    '</div>' +
+                    '<input id="obKeyInput" type="text" class="field-input masked-pwd-input" value="' + esc(cfg.apiKey) + '" placeholder="' + esc(meta.keyPlaceholder) + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" />' +
+                  '</div>')) +
+              '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
+                '<button id="obTestConnBtn" type="button" class="btn-ghost">' + esc(t('obTestConnBtn')) + '</button>' +
+                '<span id="obTestConnMsg" style="font-size:12px;color:var(--text-secondary);"></span>' +
+              '</div>' +
+              '<details class="ms-advanced-details"' + (isNoKey ? ' open' : '') + '>' +
+                '<summary class="ms-advanced-summary">' +
+                  '<span>' + esc(ayuniTr('ob2AdvancedToggle')) + '</span>' +
+                  '<svg class="ms-adv-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>' +
+                '</summary>' +
+                '<div class="ms-advanced-body" style="display:flex;flex-direction:column;gap:10px;">' +
+                  '<div>' +
+                    '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">' + esc(t('obModelHint')) + '</div>' +
+                    '<div class="preset-chip-wrap" id="obPresetChips" style="margin-bottom:8px;">' + presetBtns + '</div>' +
+                    '<input id="obModelInput" type="text" class="field-input" value="' + esc(cfg.model || meta.defaultModel) + '" placeholder="' + esc(t('obModelPlaceholder')) + '" spellcheck="false" />' +
+                  '</div>' +
+                  '<div>' +
+                    '<label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:5px;">' + esc(t('obBaseUrlLabel')) + '</label>' +
+                    '<input id="obBaseUrlInput" type="text" class="field-input" value="' + esc(cfg.baseUrl || '') + '" placeholder="' + esc(meta.defaultBaseUrl) + '" spellcheck="false" />' +
+                  '</div>' +
+                '</div>' +
+              '</details>' +
             '</div>';
 
           body.querySelectorAll('[data-ob-provider]').forEach(function (btn) {
@@ -1897,9 +2304,12 @@ if (!hasKey) {
           }
 
           document.getElementById('obTestConnBtn').addEventListener('click', async function () {
-            const keyVal = document.getElementById('obKeyInput').value.trim();
-            const modelVal = document.getElementById('obModelInput').value.trim() || meta.defaultModel;
-            const urlVal = document.getElementById('obBaseUrlInput').value.trim();
+            const keyEl = document.getElementById('obKeyInput');
+            const modelEl = document.getElementById('obModelInput');
+            const urlEl = document.getElementById('obBaseUrlInput');
+            const keyVal = keyEl ? keyEl.value.trim() : '';
+            const modelVal = (modelEl && modelEl.value.trim()) || meta.defaultModel;
+            const urlVal = urlEl ? urlEl.value.trim() : '';
             const msgEl = document.getElementById('obTestConnMsg');
             if (!keyVal && !(meta && meta.noKeyRequired)) {
               msgEl.style.color = 'var(--text-amber)';
@@ -1920,33 +2330,6 @@ if (!hasKey) {
               msgEl.textContent = res.error || t('msgVerifyFailed');
             }
           });
-          return;
-          }
-
-          if (step === 3) {
-            body.innerHTML =
-              '<div>' +
-              '<h2 class="onboard-title">' + this.escapeHtml(t('obStep5Title')) + '</h2>' +
-              '<p class="onboard-desc">' + this.escapeHtml(t('obStep5Desc')) + '</p>' +
-              '</div>' +
-              '<div style="display:flex;flex-direction:column;gap:10px;">' +
-              '<div>' +
-              '<label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:5px;">' + this.escapeHtml(t('obStep5PwdLabel', { n: LockScreen.MIN_LEN })) + '</label>' +
-              '<input id="obLockPwdInput" type="text" class="field-input masked-pwd-input" value="' + this.escapeHtml(LockScreen.draftPwd) + '" placeholder="' + this.escapeHtml(t('obStep5PwdPlaceholder')) + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" />' +
-              '</div>' +
-              '<div>' +
-              '<label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:5px;">' + this.escapeHtml(t('obStep5ConfirmLabel')) + '</label>' +
-              '<input id="obLockPwdConfirmInput" type="text" class="field-input masked-pwd-input" value="' + this.escapeHtml(LockScreen.draftConfirm) + '" placeholder="' + this.escapeHtml(t('obStep5ConfirmPlaceholder')) + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" />' +
-              '</div>' +
-              '<div id="obLockPwdErr" style="font-size:12px;color:var(--text-rose);min-height:16px;"></div>' +
-              '</div>' +
-              '<div class="lock-notice">' + this.escapeHtml(t('obStep5Notice')) + '</div>';
-
-            const pInp = document.getElementById('obLockPwdInput');
-            const cInp = document.getElementById('obLockPwdConfirmInput');
-            if (pInp) pInp.addEventListener('input', function () { LockScreen.draftPwd = pInp.value; });
-            if (cInp) cInp.addEventListener('input', function () { LockScreen.draftConfirm = cInp.value; });
-          }
         },
 
         /* ---------- 工作台控制 ---------- */
@@ -1976,7 +2359,6 @@ if (!hasKey) {
           }
           const map = {
             vault: { title: t('wsMetaVaultTitle'), sub: t('wsMetaVaultSub') },
-            skills: { title: t('wsMetaSkillsTitle'), sub: t('wsMetaSkillsSub') },
             bookmarks: { title: t('wsMetaBookmarksTitle'), sub: t('wsMetaBookmarksSub') },
             services: { title: t('wsMetaServicesTitle'), sub: t('wsMetaServicesSub') },
             voice: { title: t('wsMetaVoiceTitle'), sub: t('wsMetaVoiceSub') },
@@ -1998,7 +2380,7 @@ if (!hasKey) {
           document.querySelectorAll('#workspaceModal .ws-tab[data-tab]').forEach(function (btn) {
             btn.classList.toggle('is-active', btn.dataset.tab === tab);
           });
-          ['vault', 'schedule', 'skills', 'bookmarks', 'services', 'voice', 'model', 'logs'].forEach(function (id) {
+          ['vault', 'schedule', 'bookmarks', 'services', 'voice', 'model', 'logs'].forEach(function (id) {
             const sec = document.getElementById('tab-' + id);
             if (sec) {
               sec.classList.toggle('hidden', id !== tab);
@@ -2007,16 +2389,12 @@ if (!hasKey) {
           });
           if (tab === 'vault') this.renderVaultTab();
           if (tab === 'schedule' && typeof this.renderScheduleTab === 'function') this.renderScheduleTab();
-          if (tab === 'skills') this.renderSkillsTab();
           if (tab === 'bookmarks') this.renderBookmarksTab();
           if (tab === 'services') this.renderServicesTab();
           if (tab === 'voice') { this.renderVoiceAndPersonaTab(); this.renderProfileCard(); }
           if (tab === 'model') this.renderModelTab();
           if (tab === 'logs' && DEBUG_MODE) this.renderLogs();
         },
-
-        selectedSkillId: '',
-        creatingNewSkill: false,
 
         renderBookmarksTab: function () {
           const listEl = document.getElementById('bmList');
@@ -2065,7 +2443,7 @@ if (!hasKey) {
                   '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">' +
                     '<span class="dot dot-mint"></span>' +
                     '<span style="font-size:13.5px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + self.escapeHtml(b.title) + '</span>' +
-                    '<span class="skill-id-pill">' + self.escapeHtml(b.tag || '默认') + '</span>' +
+                    '<span class="skill-id-pill">' + self.escapeHtml(b.tag || ayuniTr('bmTagDefault')) + '</span>' +
                     '<span class="persona-badge">' + self.escapeHtml(t('bmEnabledBadge')) + '</span>' +
                   '</div>' +
                   '<div style="display:flex;align-items:center;gap:8px;">' +
@@ -2093,20 +2471,20 @@ if (!hasKey) {
               const box = document.getElementById('bmBatchUrlsInput');
               const raw = String(box ? box.value : '').trim();
               if (!raw) {
-                self.toast('请先输入至少一个网页链接', 'warn');
+                self.toast(ayuniTr('bmNeedUrlToast'), 'warn');
                 return;
               }
               batchBtn.disabled = true;
               const prevTxt = batchBtn.textContent;
-              batchBtn.textContent = '整理导入中…';
+              batchBtn.textContent = ayuniTr('bmImportingBtn');
               try {
                 const count = await self.importBookmarksFromText(raw);
                 if (count > 0) {
                   if (box) box.value = '';
                   self.renderBookmarksTab();
-                  self.toast('已成功导入 ' + count + ' 条书签并自动整理标签', 'success');
+                  self.toast(ayuniTr('bmImportedToast', { n: count }), 'success');
                 } else {
-                  self.toast('未识别到有效网页链接（需包含 http:// 或 https://）', 'warn');
+                  self.toast(ayuniTr('bmNoValidUrlToast'), 'warn');
                 }
               } finally {
                 batchBtn.disabled = false;
@@ -2210,201 +2588,6 @@ if (!hasKey) {
             }
           }
           return added;
-        },
-
-                renderSkillsTab: function () {
-          const self = this;
-          const _newSkillBtn = document.getElementById('skillNewBtn');
-          if (_newSkillBtn) _newSkillBtn.classList.add('hidden');
-          const _impSkillBtn = document.getElementById('skillImportBtn');
-          if (_impSkillBtn) _impSkillBtn.classList.add('hidden');
-          self.creatingNewSkill = false;
-          const listEl = document.getElementById('skillList');
-          const searchEl = document.getElementById('skillSearchInput');
-          if (!listEl || typeof SkillStore === 'undefined') return;
-
-          const q = String(searchEl ? searchEl.value : '').trim().toLowerCase();
-          const all = SkillStore.getAll();
-          const enabledCount = all.filter(function (s) { return s.enabled !== false; }).length;
-          const isEnabledFull = enabledCount >= SkillStore.MAX_ENABLED_SKILLS;
-          const countEl = document.getElementById('skillCountBadge');
-          if (countEl) {
-            countEl.textContent = t('skillCountText', { n: enabledCount, max: SkillStore.MAX_ENABLED_SKILLS });
-            countEl.title = t('skillCountTitle', { max: SkillStore.MAX_ENABLED_SKILLS });
-            countEl.classList.toggle('is-full', isEnabledFull);
-          }
-          const filtered = all.filter(function (s) {
-            if (!q) return true;
-            return (
-              s.name.toLowerCase().indexOf(q) >= 0 ||
-              s.id.toLowerCase().indexOf(q) >= 0 ||
-              s.description.toLowerCase().indexOf(q) >= 0
-            );
-          });
-
-          if (!this.creatingNewSkill) {
-            if (!this.selectedSkillId || !all.some(function (s) { return s.id === self.selectedSkillId; })) {
-              this.selectedSkillId = filtered[0] ? filtered[0].id : (all[0] ? all[0].id : '');
-            }
-          }
-
-          if (!filtered.length) {
-            listEl.innerHTML = '<div style="font-size:12.5px;color:var(--text-secondary);padding:12px;">' + self.escapeHtml(t('skillEmptyList')) + '</div>';
-          } else {
-            listEl.innerHTML = filtered.map(function (s) {
-              const isSel = !self.creatingNewSkill && s.id === self.selectedSkillId;
-              return (
-                '<div class="vault-item ' + (isSel ? 'is-selected' : '') + '" data-skill-select="' + self.escapeHtml(s.id) + '" style="cursor:pointer;">' +
-                '<div class="skill-item-row">' +
-                '<div style="min-width:0;display:flex;flex-direction:column;gap:4px;">' +
-                '<div style="font-size:13px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + self.escapeHtml(s.name) + '</div>' +
-                '<div><span class="skill-id-pill">/' + self.escapeHtml(s.id) + '</span></div>' +
-                '</div>' +
-                '<label class="toggle-switch" data-skill-toggle-wrap="1" title="' + self.escapeHtml(t('srvToggleTitle')) + '">' +
-                '<input type="checkbox" data-skill-toggle="' + self.escapeHtml(s.id) + '" ' + (s.enabled !== false ? 'checked' : '') + ' />' +
-                '<span class="toggle-track"></span>' +
-                '</label>' +
-                '</div>' +
-                '<div style="font-size:11.5px;color:var(--text-secondary);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">' +
-                self.escapeHtml(s.description || t('skillNoDesc')) +
-                '</div>' +
-                '</div>'
-              );
-            }).join('');
-
-            listEl.querySelectorAll('[data-skill-select]').forEach(function (card) {
-              card.addEventListener('click', function (ev) {
-                if (ev.target && ev.target.closest && ev.target.closest('[data-skill-toggle-wrap]')) return;
-                self.creatingNewSkill = false;
-                self.selectedSkillId = card.dataset.skillSelect;
-                self.renderSkillsTab();
-              });
-            });
-
-            listEl.querySelectorAll('[data-skill-toggle]').forEach(function (chk) {
-              chk.addEventListener('change', function (ev) {
-                ev.stopPropagation();
-                const res = SkillStore.toggle(chk.dataset.skillToggle, chk.checked);
-                if (!res || !res.ok) {
-                  chk.checked = false;
-                  UI.toast(t('skillLimitWarn', { max: SkillStore.MAX_ENABLED_SKILLS }), 'warn');
-                  return;
-                }
-                self.renderSkillsTab();
-                UI.toast(chk.checked ? t('skillEnabledToast') : t('skillDisabledToast'), 'success');
-              });
-            });
-          }
-
-          this.renderSkillEditor();
-        },
-
-        renderSkillEditor: function () {
-          const self = this;
-          const editorEl = document.getElementById('skillEditor');
-          if (!editorEl || typeof SkillStore === 'undefined') return;
-
-          const current = this.creatingNewSkill
-            ? { id: '', name: '', description: '', instructions: '# 技能名称 SOP\n1. 第一步…\n2. 输出格式…', enabled: true }
-            : SkillStore.getById(this.selectedSkillId);
-
-          if (!current) {
-            editorEl.innerHTML = '<div style="margin:auto;text-align:center;color:var(--text-secondary);font-size:13px;">' + self.escapeHtml(t('skillEditorEmpty')) + '</div>';
-            return;
-          }
-
-          editorEl.innerHTML =
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-            '<span style="font-size:14.5px;font-weight:700;color:var(--text-primary);">' + self.escapeHtml(current.name) + '</span>' +
-            '<span class="skill-id-pill">系统内置技能</span>' +
-            '</div>' +
-            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-            '<button type="button" id="skillExportMdBtn" class="btn-ghost" style="padding:5px 11px;font-size:12px;">' + self.escapeHtml(t('skillExportMdBtn')) + '</button>' +
-            '<button type="button" id="skillSaveBtn" class="btn-primary" style="padding:6px 15px;font-size:12.5px;">保存配置</button>' +
-            '</div>' +
-            '</div>' +
-            '<div class="dual-field-row">' +
-            '<div style="display:flex;flex-direction:column;gap:5px;">' +
-            '<label for="skillNameInput" style="font-size:11.5px;color:var(--text-secondary);">' + self.escapeHtml(t('skillNameLabel')) + '</label>' +
-            '<input id="skillNameInput" type="text" class="field-input" placeholder="' + self.escapeHtml(t('skillNamePlaceholder')) + '" value="' + self.escapeHtml(current.name) + '" />' +
-            '</div>' +
-            '<div style="display:flex;flex-direction:column;gap:5px;">' +
-            '<label for="skillIdInput" style="font-size:11.5px;color:var(--text-secondary);">' + self.escapeHtml(t('skillIdLabel')) + '</label>' +
-            '<input id="skillIdInput" type="text" class="field-input" readonly value="' + self.escapeHtml(current.id) + '" spellcheck="false" />' +
-            '</div>' +
-            '</div>' +
-            '<div style="display:flex;flex-direction:column;gap:5px;">' +
-            '<label for="skillDescInput" style="font-size:11.5px;color:var(--text-secondary);">' + self.escapeHtml(t('skillDescLabel')) + '</label>' +
-            '<input id="skillDescInput" type="text" class="field-input" placeholder="' + self.escapeHtml(t('skillDescPlaceholder')) + '" value="' + self.escapeHtml(current.description) + '" />' +
-            '</div>' +
-            '<div style="display:flex;flex-direction:column;gap:5px;flex:1 1 auto;min-height:130px;overflow:hidden;">' +
-            '<label for="skillInstrInput" style="font-size:11.5px;color:var(--text-secondary);flex-shrink:0;">' + self.escapeHtml(t('skillInstrLabel')) + '</label>' +
-            '<textarea id="skillInstrInput" class="skill-editor-textarea">' + self.escapeHtml(current.instructions) + '</textarea>' +
-            '</div>' +
-            '<div style="font-size:11.5px;color:var(--text-muted);flex-shrink:0;line-height:1.5;padding-top:2px;">' + self.escapeHtml(t('skillTipText', { id: current.id || 'skill-id' })) + '</div>';
-
-          const saveBtn = document.getElementById('skillSaveBtn');
-          if (saveBtn) {
-            saveBtn.addEventListener('click', function () {
-              const nameVal = (document.getElementById('skillNameInput').value || '').trim();
-              const idVal = (document.getElementById('skillIdInput').value || '').trim();
-              const descVal = (document.getElementById('skillDescInput').value || '').trim();
-              const instrVal = (document.getElementById('skillInstrInput').value || '').trim();
-              if (!nameVal) {
-                UI.toast(t('skillNeedNameWarn'), 'warn');
-                return;
-              }
-              if (!instrVal) {
-                UI.toast(t('skillNeedInstrWarn'), 'warn');
-                return;
-              }
-              const wantEnabled = current.enabled !== false;
-              const saved = SkillStore.upsert({
-                id: idVal || nameVal,
-                name: nameVal,
-                description: descVal || nameVal,
-                instructions: instrVal,
-                enabled: wantEnabled
-              }, isNew ? '' : current.id);
-              if (saved) {
-                self.creatingNewSkill = false;
-                self.selectedSkillId = saved.id;
-                self.renderSkillsTab();
-                if (wantEnabled && saved.enabled === false) {
-                  UI.toast(t('skillSavedLimitWarn', { name: saved.name, max: SkillStore.MAX_ENABLED_SKILLS }), 'warn');
-                } else {
-                  UI.toast(t('skillSavedToast', { name: saved.name }), 'success');
-                }
-              }
-            });
-          }
-
-          const exportMdBtn = document.getElementById('skillExportMdBtn');
-          if (exportMdBtn) {
-            exportMdBtn.addEventListener('click', function () {
-              const md = SkillStore.toMarkdown(current);
-              const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-              const a = document.createElement('a');
-              a.href = URL.createObjectURL(blob);
-              a.download = (current.id || 'skill') + '.md';
-              a.click();
-              setTimeout(function () { try { URL.revokeObjectURL(a.href); } catch (_) {} }, 1500);
-              UI.toast(t('skillExportedToast', { file: a.download }), 'success');
-            });
-          }
-
-          const delBtn = document.getElementById('skillDeleteBtn');
-          if (delBtn) {
-            delBtn.addEventListener('click', async function () {
-              const ok = await self.confirm(t('skillDeleteTitle'), t('skillDeleteMsg', { name: current.name }));
-              if (!ok) return;
-              SkillStore.remove(current.id);
-              self.selectedSkillId = '';
-              self.renderSkillsTab();
-              UI.toast(t('skillDeletedToast'), 'success');
-            });
-          }
         },
 
         renderServicesTab: function () {
@@ -2846,6 +3029,14 @@ if (!hasKey) {
           pTitleEl.style.alignItems = 'center';
           pTitleEl.style.gap = '8px';
           pTitleEl.innerHTML = '<span class="provider-logo-icon">' + getProviderLogoSvg(activeId, 18) + '</span><span>' + this.escapeHtml(activeId === 'qwen' ? t('qwenName') : meta.name) + '</span>';
+          const sumPill = document.getElementById('msActiveModelSummary');
+          if (sumPill) {
+            sumPill.textContent = ayuniTr('msDefaultModelBadge', { model: cfg.model || meta.defaultModel });
+          }
+          const advDet = document.getElementById('msAdvancedDetails');
+          if (advDet && activeId === 'ollama') {
+            advDet.open = true;
+          }
           const descEl = document.getElementById('msProviderDesc');
           if (descEl) {
             descEl.textContent = pInfo.desc;
@@ -2891,7 +3082,7 @@ if (!hasKey) {
           }
 
           const chip = document.getElementById('msProviderStatusChip');
-          const hasKey = !!(cfg.apiKey && cfg.apiKey.trim());
+          const hasKey = !!((meta && meta.noKeyRequired) || (cfg.apiKey && cfg.apiKey.trim()));
           if (!hasKey) {
             chip.innerHTML = '<span class="dot dot-amber"></span><span>' + this.escapeHtml(t('statusChipUnconfigured')) + '</span>';
           } else if (AppState.providerStatus === 'ok') {
@@ -3044,13 +3235,13 @@ if (!hasKey) {
             const timeStr = new Date(turn.at).toLocaleTimeString(langLocale, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             if (turn.type === 'pdf_upload' && turn.pdfDocId) {
               const labelName = turn.pdfFileName || turn.text || 'document.pdf';
-              const charsTag = turn.pdfChars ? (' · ' + turn.pdfChars + ' 字') : '';
+              const charsTag = turn.pdfChars ? (' · ' + ayuniTr('summaryCharsUnit', { n: turn.pdfChars })) : '';
               return (
                 '<div class="msg-row is-user">' +
                 '<button type="button" class="summary-pdf-tag" data-summary-open-pdf="' + self.escapeHtml(turn.pdfDocId) + '">' +
                 '<span class="summary-pdf-pill">PDF</span>' +
                 '<span>' + self.escapeHtml(labelName + charsTag) + '</span>' +
-                '<span style="font-size:11px;color:var(--text-sky);">↗ 重新打开阅读器</span>' +
+                '<span style="font-size:11px;color:var(--text-sky);">' + self.escapeHtml(ayuniTr('summaryReopenReader')) + '</span>' +
                 '</button>' +
                 '<span style="font-size:10.5px;color:var(--text-muted);padding:0 4px;">' + self.escapeHtml(t('roleMe')) + ' · ' + timeStr + '</span>' +
                 '</div>'
@@ -3145,7 +3336,100 @@ if (!hasKey) {
  }
           /* [theme-fix] 已移除 auto 系统主题监听（auto 模式已废弃） */
 
-          document.getElementById('welcomeStartBtn').addEventListener('click', function () { self.openOnboarding(true); });
+          document.getElementById('welcomeStartBtn').addEventListener('click', function () {
+            if (self._welcomePreviewMode || (AppState && AppState.settings && AppState.settings.onboarded)) {
+              self.closeWelcome();
+            } else {
+              self.openOnboarding(true);
+            }
+          });
+          const welBackBtn = document.getElementById('welcomeBackBtn');
+          if (welBackBtn) {
+            welBackBtn.addEventListener('click', function () { self.closeWelcome(); });
+          }
+          const welQrPop = document.getElementById('welcomeQrPopover');
+          const welQrClose = document.getElementById('welcomeQrCloseBtn');
+          if (welQrClose && welQrPop) {
+            welQrClose.addEventListener('click', function () {
+              welQrPop.classList.add('hidden');
+            });
+          }
+          if (welQrPop) {
+            welQrPop.addEventListener('click', function (ev) {
+              if (ev.target === welQrPop) welQrPop.classList.add('hidden');
+            });
+          }
+
+          document.querySelectorAll('#welcomeSkinSwitcher [data-wel-theme]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              const th = btn.getAttribute('data-wel-theme');
+              if (!th) return;
+              try { window.localStorage.setItem('ayn_preferred_theme_v1', th); } catch (_) {}
+              AppState.settings = Store.saveSettings({ theme: th });
+              document.documentElement.setAttribute('data-theme', th);
+              if (document.body) document.body.setAttribute('data-theme', th);
+              if (typeof AynAppearanceStore !== 'undefined' && AynAppearanceStore.update) {
+                AynAppearanceStore.update({ theme: th });
+              }
+              const skinSel = document.getElementById('topSkinSelect');
+              if (skinSel) skinSel.value = th;
+              if (typeof syncAyuniFaviconAndSlots === 'function') {
+                try { syncAyuniFaviconAndSlots(); } catch (_) {}
+              }
+              self.syncWelcomeSkinButtons();
+            });
+          });
+          const topBrandBtn = document.getElementById('topBrandHomeBtn');
+          if (topBrandBtn) {
+            topBrandBtn.addEventListener('click', function () { self.openWelcome(true); });
+          }
+          const topWelMenuBtn = document.getElementById('topOpenWelcomeBtn');
+          if (topWelMenuBtn) {
+            topWelMenuBtn.addEventListener('click', function () {
+              const pop = document.getElementById('topMorePopover');
+              if (pop) pop.classList.add('hidden');
+              self.openWelcome(true);
+            });
+          }
+          const stageFooterAppBtn = document.getElementById('stageFooterGetAppBtn');
+          const stageFooterAppDot = document.getElementById('stageFooterAppDot');
+          if (stageFooterAppBtn) {
+            const dlOn = (typeof AyuniDownloadConfig === 'undefined') ? true : AyuniDownloadConfig.isEnabled();
+            stageFooterAppBtn.classList.toggle('hidden', !dlOn);
+            if (stageFooterAppDot) stageFooterAppDot.classList.toggle('hidden', !dlOn);
+            stageFooterAppBtn.addEventListener('click', function () {
+              self.openWelcome(true);
+            });
+          }
+          const lockFooterAppBtn = document.getElementById('lockFooterGetAppBtn');
+          const lockFooterDlDot = document.getElementById('lockFooterDlDot');
+          if (lockFooterAppBtn) {
+            const dlOn = (typeof AyuniDownloadConfig === 'undefined') ? true : AyuniDownloadConfig.isEnabled();
+            lockFooterAppBtn.classList.toggle('hidden', !dlOn);
+            if (lockFooterDlDot) lockFooterDlDot.classList.toggle('hidden', !dlOn);
+            lockFooterAppBtn.addEventListener('click', function (ev) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              self.openWelcome(true);
+            });
+          }
+          window.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape') {
+              const qrEl = document.getElementById('welcomeQrPopover');
+              if (qrEl && !qrEl.classList.contains('hidden')) {
+                qrEl.classList.add('hidden');
+                return;
+              }
+              if (self._welcomePreviewMode) {
+                const wsEl = document.getElementById('welcomeScreen');
+                if (wsEl && !wsEl.classList.contains('hidden')) {
+                  self.closeWelcome();
+                }
+              }
+            }
+          });
+          self.syncWelcomeSkinButtons();
+          self.renderWelcomeDownloads();
           const unlockForm = document.getElementById('lockUnlockForm');
           if (unlockForm) {
             unlockForm.addEventListener('submit', async function (e) {
@@ -3222,7 +3506,7 @@ if (!hasKey) {
                   info = { isTxt: true, isMd: isMd, mdHtml: mdRenderedHtml, truncated: truncated, elapsedMs: Date.now() - t0 };
                 } else if (isDocx) {
                   if (!window.mammoth || typeof window.mammoth.convertToHtml !== 'function') {
-                    throw new Error('Word 解析组件未就绪，请检查网络连接后刷新重试');
+                    throw new Error(ayuniTr('docWordParserNotReady'));
                   }
                   const t0 = Date.now();
                   const ab = await file.arrayBuffer();
@@ -3249,7 +3533,7 @@ if (!hasKey) {
                   info = { isDocx: true, html: safeHtml, truncated: truncated, elapsedMs: Date.now() - t0 };
                 } else if (isSheet) {
                   if (!window.XLSX || typeof window.XLSX.read !== 'function') {
-                    throw new Error('表格解析组件未就绪，请检查网络连接后刷新重试');
+                    throw new Error(ayuniTr('docSheetParserNotReady'));
                   }
                   const t0 = Date.now();
                   let wb;
@@ -3291,10 +3575,10 @@ if (!hasKey) {
                       }
                       return '<tr>' + cells.join('') + '</tr>';
                     }).join('');
-                    const previewClipNote = totalRows > MAX_PREVIEW_ROWS ? (' · 预览前 ' + MAX_PREVIEW_ROWS + ' 行') : '';
+                    const previewClipNote = totalRows > MAX_PREVIEW_ROWS ? ayuniTr('sheetPreviewClip', { n: MAX_PREVIEW_ROWS }) : '';
                     htmlParts.push(
                       '<div class="sheet-section">' +
-                      '<div class="sheet-section-header"><span>' + esc(sName) + '</span><span>' + totalRows + ' 行 × ' + maxCols + ' 列' + previewClipNote + '</span></div>' +
+                      '<div class="sheet-section-header"><span>' + esc(sName) + '</span><span>' + esc(ayuniTr('sheetDimLabel', { rows: totalRows, cols: maxCols })) + esc(previewClipNote) + '</span></div>' +
                       '<div class="sheet-table-wrap"><table class="sheet-table"><tbody>' + rowHtml + '</tbody></table></div>' +
                       '</div>'
                     );
@@ -3335,14 +3619,14 @@ if (!hasKey) {
                 const _tdEl = document.getElementById('taskDrawerBackdrop'); if (_tdEl) _tdEl.classList.add('hidden');
                 const docEntry = await WorkModePdfReader.open(file, extracted.trim(), info);
                 const nowTs = Date.now();
-                const kindLabel = isMd ? 'Markdown 文档' : (isTxt ? 'TXT 文本' : (isDocx ? 'Word 文档' : (isSheet ? '表格文件' : 'PDF 文档')));
+                const kindLabel = isMd ? ayuniTr('docKindMd') : (isTxt ? ayuniTr('docKindTxt') : (isDocx ? ayuniTr('docKindWord') : (isSheet ? ayuniTr('docKindSheet') : ayuniTr('docKindPdf'))));
                 AppState.turns = (AppState.turns || []).concat([{
                   role: 'user',
                   type: 'pdf_upload',
                   pdfDocId: docEntry.id,
                   pdfFileName: docEntry.fileName,
                   pdfChars: docEntry.text.length,
-                  text: '已上传' + kindLabel + '：' + docEntry.fileName + '（' + docEntry.text.length + ' 字）',
+                  text: ayuniTr('docUploadedSummary', { kind: kindLabel, name: docEntry.fileName, n: docEntry.text.length }),
                   at: nowTs
                 }]);
                 Store.saveTurns(AppState.turns);
@@ -3528,7 +3812,7 @@ const moreBtn = document.getElementById('topMoreBtn');
             ta.id = textSessInput.id;
             ta.className = (textSessInput.className || 'text-session-input') + ' text-session-textarea';
             ta.rows = 2;
-            ta.placeholder = textSessInput.placeholder || '输入想法、待办或定时任务… (Enter 发送，Shift + Enter 换行)';
+            ta.placeholder = textSessInput.placeholder || ayuniTr('textInputPlaceholderFallback');
             ta.value = textSessInput.value || '';
             ta.disabled = !!textSessInput.disabled;
             if (textSessInput.getAttribute('aria-label')) ta.setAttribute('aria-label', textSessInput.getAttribute('aria-label'));
@@ -3632,7 +3916,7 @@ const moreBtn = document.getElementById('topMoreBtn');
               UI.importBookmarksFromText(q).then(function (cnt) {
                 if (cnt > 0) {
                   if (UI.renderBookmarksTab) UI.renderBookmarksTab();
-                  UI.toast('已批量导入 ' + cnt + ' 条书签并自动整理标签', 'success');
+                  UI.toast(ayuniTr('bmBatchImportedToast', { n: cnt }), 'success');
                 }
               });
               return;
@@ -3859,7 +4143,6 @@ const moreBtn = document.getElementById('topMoreBtn');
                 memos: (typeof MemoStore !== 'undefined' && MemoStore.getAll) ? MemoStore.getAll().length : 0,
                 schedules: (typeof ScheduleStore !== 'undefined' && ScheduleStore.getAll) ? ScheduleStore.getAll().length : 0,
                 bookmarks: (typeof BookmarkStore !== 'undefined' && BookmarkStore.getAll) ? BookmarkStore.getAll().length : 0,
-                skills: (typeof SkillStore !== 'undefined' && SkillStore.getAll) ? SkillStore.getAll().length : 0,
                 drafts: Array.isArray(idbDump.drafts) ? idbDump.drafts.length : 0
               },
               storage: storageDump,
@@ -3890,90 +4173,6 @@ const moreBtn = document.getElementById('topMoreBtn');
             bmTagFilterSelect.addEventListener('change', function () { self.renderBookmarksTab(); });
           }
 
-          const skillSearchEl = document.getElementById('skillSearchInput');
-          if (skillSearchEl) {
-            skillSearchEl.addEventListener('input', function () { self.renderSkillsTab(); });
-          }
-          const skillNewBtn = document.getElementById('skillNewBtn');
-          if (skillNewBtn) {
-            skillNewBtn.addEventListener('click', function () {
-              self.creatingNewSkill = true;
-              self.renderSkillsTab();
-            });
-          }
-          const skillExportAllBtn = document.getElementById('skillExportAllBtn');
-          if (skillExportAllBtn) {
-            skillExportAllBtn.addEventListener('click', function () {
-              const allSkills = SkillStore.getAll();
-              const combinedMd = allSkills.map(function (sk, i) {
-                return (i > 0 ? '\n\n---\n\n' : '') + SkillStore.toMarkdown(sk);
-              }).join('') + '\n';
-              const blob = new Blob([combinedMd], { type: 'text/markdown;charset=utf-8' });
-              const a = document.createElement('a');
-              a.href = URL.createObjectURL(blob);
-              a.download = 'ayn-skills-' + new Date().toISOString().slice(0, 10) + '.md';
-              a.click();
-              setTimeout(function () { try { URL.revokeObjectURL(a.href); } catch (_) {} }, 1500);
-              UI.toast('Exported all skills as Markdown', 'success');
-            });
-          }
-          const skillImportBtn = document.getElementById('skillImportBtn');
-          const skillImportInput = document.getElementById('skillImportInput');
-          if (skillImportBtn && skillImportInput) {
-            skillImportBtn.addEventListener('click', function () { skillImportInput.click(); });
-            skillImportInput.addEventListener('change', async function (ev) {
-              const file = ev.target && ev.target.files && ev.target.files[0];
-              ev.target.value = '';
-              if (!file) return;
-              try {
-                                if (!/\.(md|markdown|txt)$/i.test(file.name || '') && file.type && !/markdown|plain/i.test(file.type)) {
-                  UI.toast('Please select a Markdown (.md) skill file', 'warn');
-                  return;
-                }
-                const rawText = typeof file.text === 'function' ? await file.text() : await new Response(file).text();
-                let importedCount = 0;
-                let autoDisabledCount = 0;
-                let lastId = '';
-                const tryImportOne = function (item) {
-                  const norm = SkillStore.normalize(item);
-                  if (!norm) return;
-                  const wantedEnabled = norm.enabled !== false;
-                  const saved = SkillStore.upsert(norm);
-                  if (saved) {
-                    importedCount++;
-                    lastId = saved.id;
-                    if (wantedEnabled && saved.enabled === false) {
-                      autoDisabledCount++;
-                    }
-                  }
-                };
-                const segments = String(rawText || '')
-                  .replace(/\r\n/g, '\n')
-                  .split(/\n\s*---\s*\n(?=---\s*\n)/g)
-                  .map(function (s) { return s.trim(); })
-                  .filter(Boolean);
-                const docList = segments.length > 1 ? segments : [rawText];
-                docList.forEach(function (seg) {
-                  const sk = SkillStore.parseMarkdown(seg, file.name);
-                  if (sk) tryImportOne(sk);
-                });
-                if (importedCount > 0) {
-                  self.creatingNewSkill = false;
-                  self.selectedSkillId = lastId;
-                  self.renderSkillsTab();
-                  if (autoDisabledCount > 0) {
-                    UI.toast('Imported ' + importedCount + ' skill(s) (' + autoDisabledCount + ' disabled by default due to the max ' + SkillStore.MAX_ENABLED_SKILLS + ' enabled limit)', 'warn');
-                  } else {
-                    UI.toast('Successfully imported ' + importedCount + ' skill(s)', 'success');
-                  }
-                } else {
-                  UI.toast('No valid skills could be parsed from the file', 'warn');
-                }
-              } catch (err) {
-                UI.toast('Failed to import skills: ' + (err && err.message ? err.message : String(err)), 'error');
-              }
-            });
-          }
           document.getElementById('vaultImportInput').addEventListener('change', async function (e) {
             const file = e.target.files && e.target.files[0];
             e.target.value = '';
@@ -4046,7 +4245,6 @@ const moreBtn = document.getElementById('topMoreBtn');
                   try { if (typeof MemoStore !== 'undefined') MemoStore.cache = null; } catch (_) {}
                   try { if (typeof ScheduleStore !== 'undefined') ScheduleStore.cache = null; } catch (_) {}
                   try { if (typeof BookmarkStore !== 'undefined' && 'cache' in BookmarkStore) BookmarkStore.cache = null; } catch (_) {}
-                  try { if (typeof SkillStore !== 'undefined' && 'cache' in SkillStore) SkillStore.cache = null; } catch (_) {}
                   self.toast(t('backupImportedToast', { n: restoredCount }), 'success');
                   setTimeout(function () {
                     try { window.location.reload(); } catch (_) {}
@@ -4385,7 +4583,7 @@ const moreBtn = document.getElementById('topMoreBtn');
                 return '[用户诉求 ' + (idx + 1) + '] ' + String(tr.text || '').trim().slice(0, 1200);
               }).join('\n\n').slice(0, 9000);
               const dialogueDigest = cleanTurns.map(function (tr, idx) {
-                const who = tr.role === 'user' ? '用户' : 'Ayn';
+                const who = tr.role === 'user' ? '用户' : 'Ayuni';
                 return '[' + (idx + 1) + '] ' + who + ': ' + String(tr.text || '').trim().slice(0, 1200);
               }).join('\n\n').slice(0, 14000);
 
@@ -5286,6 +5484,21 @@ const moreBtn = document.getElementById('topMoreBtn');
           }
 
           document.addEventListener('click', function (ev) {
+            const shareBtn = ev.target && ev.target.closest ? ev.target.closest('#taskResultWinShareBtn') : null;
+            if (shareBtn) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              const curId = (typeof TaskBrain !== 'undefined' && TaskBrain.activeResultWindowTaskId) ? TaskBrain.activeResultWindowTaskId : '';
+              const cList = (typeof TaskBrain !== 'undefined' && TaskBrain.state && Array.isArray(TaskBrain.state.completed)) ? TaskBrain.state.completed : [];
+              const tObj = cList.find(function (x) { return x.id === curId; }) || cList[0] || {
+                title: (document.getElementById('taskResultWinTitle') && document.getElementById('taskResultWinTitle').textContent) || ayuniTr('shareTaskDefaultTitle'),
+                result: (document.getElementById('taskResultWinBody') && document.getElementById('taskResultWinBody').innerText) || ''
+              };
+              if (typeof AyuniSocialShare !== 'undefined' && AyuniSocialShare.open) {
+                AyuniSocialShare.open({ title: tObj.title || ayuniTr('shareTaskDefaultTitle'), markdown: tObj.result || '' });
+              }
+              return;
+            }
             const btn = ev.target && ev.target.closest ? ev.target.closest('#taskResultWinExportPdfBtn') : null;
             if (!btn) return;
             ev.preventDefault();
@@ -5391,82 +5604,48 @@ const moreBtn = document.getElementById('topMoreBtn');
 
           // 4 步引导导航（0: 声音, 1: 麦克风, 2: API Key, 3: 锁屏密码）
           document.getElementById('obPrevBtn').addEventListener('click', function () {
-            if (AppState.onboardingStep === 2) {
+            if (AppState.onboardingStep === 1) {
               const pId = AppState.onboardingProviderId || 'gemini';
               const keyEl = document.getElementById('obKeyInput');
               const modelEl = document.getElementById('obModelInput');
               const urlEl = document.getElementById('obBaseUrlInput');
-              if (keyEl && modelEl && urlEl) {
+              if (keyEl) {
                 const k = keyEl.value.trim();
-                const m = modelEl.value.trim() || PROVIDERS_META[pId].defaultModel;
-                const u = urlEl.value.trim();
+                const m = (modelEl && modelEl.value.trim()) || PROVIDERS_META[pId].defaultModel;
+                const u = urlEl ? urlEl.value.trim() : '';
                 AppState.settings = Store.saveSettings({ activeProvider: pId });
                 AppState.providers = Store.saveProviderConfig(pId, { apiKey: k, model: m, baseUrl: u });
               }
             }
             if (AppState.onboardingStep > 0) {
-              try { stt.stop(); } catch (e) { /* 忽略 */ }
-              try { meter.stop(); } catch (e) { /* 忽略 */ }
               AppState.onboardingStep--;
               self.renderOnboardingStep();
             }
           });
           document.getElementById('obSkipBtn').addEventListener('click', function () {
-            if (AppState.onboardingStep === 2) {
-              AppState.onboardingStep = 3;
-              self.renderOnboardingStep();
-            }
+            self.finishOnboarding();
           });
-          document.getElementById('obNextBtn').addEventListener('click', async function () {
-            if (AppState.onboardingStep === 2) {
-              const pId = AppState.onboardingProviderId || 'gemini';
-              const keyEl = document.getElementById('obKeyInput');
-              const modelEl = document.getElementById('obModelInput');
-              const urlEl = document.getElementById('obBaseUrlInput');
-              if (keyEl && modelEl && urlEl) {
-                const k = keyEl.value.trim();
-                const m = modelEl.value.trim() || PROVIDERS_META[pId].defaultModel;
-                const u = urlEl.value.trim();
-                AppState.settings = Store.saveSettings({ activeProvider: pId });
-                AppState.providers = Store.saveProviderConfig(pId, { apiKey: k, model: m, baseUrl: u });
-                Conversation.enforceApiKeyGate();
-                self.renderStatusPills();
-                self.renderModelTab();
-              }
-              AppState.onboardingStep = 3;
+          document.getElementById('obNextBtn').addEventListener('click', function () {
+            if (AppState.onboardingStep === 0) {
+              AppState.onboardingStep = 1;
               self.renderOnboardingStep();
               return;
             }
-            if (AppState.onboardingStep === 3) {
-              const pEl = document.getElementById('obLockPwdInput');
-              const cEl = document.getElementById('obLockPwdConfirmInput');
-              const errEl = document.getElementById('obLockPwdErr');
-              const pwd = pEl ? pEl.value : LockScreen.draftPwd;
-              const conf = cEl ? cEl.value : LockScreen.draftConfirm;
-              if (!pwd || pwd.length < LockScreen.MIN_LEN) {
-                if (errEl) errEl.textContent = t('obStep5ErrRequired', { n: LockScreen.MIN_LEN });
-                if (pEl) pEl.focus();
-                return;
-              }
-              if (pwd !== conf) {
-                if (errEl) errEl.textContent = t('obStep5ErrMismatch');
-                if (cEl) cEl.focus();
-                return;
-              }
-              const saved = await LockScreen.setMandatoryPassword(pwd);
-              if (!saved.ok) {
-                if (errEl) errEl.textContent = saved.error || t('obStep5ErrFailed');
-                return;
-              }
-              self.finishOnboarding();
-              return;
+            const pId = AppState.onboardingProviderId || 'gemini';
+            const keyEl = document.getElementById('obKeyInput');
+            const modelEl = document.getElementById('obModelInput');
+            const urlEl = document.getElementById('obBaseUrlInput');
+            if (keyEl) {
+              const k = keyEl.value.trim();
+              const m = (modelEl && modelEl.value.trim()) || PROVIDERS_META[pId].defaultModel;
+              const u = urlEl ? urlEl.value.trim() : '';
+              AppState.settings = Store.saveSettings({ activeProvider: pId });
+              AppState.providers = Store.saveProviderConfig(pId, { apiKey: k, model: m, baseUrl: u });
+              Conversation.enforceApiKeyGate();
+              self.renderStatusPills();
+              self.renderModelTab();
             }
-            if (AppState.onboardingStep === 1) {
-              try { stt.stop(); } catch (e) { /* 忽略 */ }
-              try { meter.stop(); } catch (e) { /* 忽略 */ }
-            }
-            AppState.onboardingStep = Math.min(3, AppState.onboardingStep + 1);
-            self.renderOnboardingStep();
+            self.finishOnboarding();
           });
 
           // 自定义确认弹窗
@@ -5503,7 +5682,7 @@ const moreBtn = document.getElementById('topMoreBtn');
           sidebar.className = 'ws-sidebar';
           const lbl = document.createElement('div');
           lbl.className = 'ws-sidebar-section-label';
-          lbl.textContent = '工作台';
+          lbl.textContent = ayuniTr('wsSidebarTitle');
           sidebar.appendChild(lbl);
           sidebar.appendChild(tabsBar);
           wsBody.parentNode.insertBefore(shell, wsBody);
@@ -5528,7 +5707,7 @@ const moreBtn = document.getElementById('topMoreBtn');
 
         const todoCards = todos.length
           ? todos.map(function (td) {
-              const dtStr = td.dueAt ? new Date(td.dueAt).toLocaleString(getLangConfig().locale, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '未设定时间';
+              const dtStr = td.dueAt ? new Date(td.dueAt).toLocaleString(getLangConfig().locale, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : ayuniTr('schedNoTime');
               return (
                 '<div class="sched-card">' +
                   '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
@@ -5536,46 +5715,46 @@ const moreBtn = document.getElementById('topMoreBtn');
                       '<input type="checkbox" data-sched-done="' + esc(td.id) + '" ' + (td.done ? 'checked' : '') + ' style="width:18px;height:18px;accent-color:var(--accent);" />' +
                       '<span class="sched-card-title" style="' + (td.done ? 'text-decoration:line-through;opacity:0.55;' : '') + '">' + esc(td.title) + '</span>' +
                     '</label>' +
-                    '<button type="button" class="btn-ghost btn-danger-outline" data-sched-del="' + esc(td.id) + '">删除</button>' +
+                    '<button type="button" class="btn-ghost btn-danger-outline" data-sched-del="' + esc(td.id) + '">' + esc(ayuniTr('schedDeleteBtn')) + '</button>' +
                   '</div>' +
-                  '<div class="sched-card-meta">时间：' + esc(dtStr) + '</div>' +
+                  '<div class="sched-card-meta">' + esc(ayuniTr('schedTimePrefix')) + esc(dtStr) + '</div>' +
                 '</div>'
               );
             }).join('')
-          : '<div class="glass-soft" style="border-radius:14px;padding:18px;color:var(--text-secondary);">暂无待办事件。直接对 Ayn 说「明天下午3点提醒我开会」即可自动创建。</div>';
+          : '<div class="glass-soft" style="border-radius:14px;padding:18px;color:var(--text-secondary);">' + esc(ayuniTr('schedEmptyTodos')) + '</div>';
 
         const cronCards = crons.length
           ? crons.map(function (cr) {
               const ruleStr = cr.recurrence === 'weekdays'
-                ? ('每个交易日 ' + cr.timeOfDay)
-                : (cr.recurrence === 'interval' ? ('每隔 ' + cr.intervalMin + ' 分钟') : ('每天 ' + cr.timeOfDay));
+                ? ayuniTr('schedRuleWeekdays', { t: cr.timeOfDay })
+                : (cr.recurrence === 'interval' ? ayuniTr('schedRuleInterval', { m: cr.intervalMin }) : ayuniTr('schedRuleDaily', { t: cr.timeOfDay }));
               return (
                 '<div class="sched-card">' +
                   '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
                     '<span class="sched-card-title">' + esc(cr.title) + '</span>' +
                     '<div style="display:flex;align-items:center;gap:8px;">' +
-                      '<button type="button" class="btn-ghost" data-sched-run="' + esc(cr.id) + '">立即运行</button>' +
+                      '<button type="button" class="btn-ghost" data-sched-run="' + esc(cr.id) + '">' + esc(ayuniTr('schedRunNowBtn')) + '</button>' +
                       '<label class="toggle-switch"><input type="checkbox" data-sched-toggle="' + esc(cr.id) + '" ' + (cr.enabled ? 'checked' : '') + ' /><span class="toggle-track"></span></label>' +
-                      '<button type="button" class="btn-ghost btn-danger-outline" data-sched-del="' + esc(cr.id) + '">删除</button>' +
+                      '<button type="button" class="btn-ghost btn-danger-outline" data-sched-del="' + esc(cr.id) + '">' + esc(ayuniTr('schedDeleteBtn')) + '</button>' +
                     '</div>' +
                   '</div>' +
-                  '<div class="sched-card-meta">周期：' + esc(ruleStr) + ' · 服务：' + esc(cr.service || 'reminder') + '</div>' +
+                  '<div class="sched-card-meta">' + esc(ayuniTr('schedRulePrefix')) + esc(ruleStr) + esc(ayuniTr('schedServicePrefix')) + esc(cr.service || 'reminder') + '</div>' +
                   (cr.lastResult ? ('<div class="sched-card-result">' + esc(cr.lastResult) + '</div>') : '') +
                 '</div>'
               );
             }).join('')
-          : '<div class="glass-soft" style="border-radius:14px;padding:18px;color:var(--text-secondary);">暂无定时自动化任务。直接说「每个交易日早上9:30查一下 AAPL 和 NVDA 的股价」即可建立。</div>';
+          : '<div class="glass-soft" style="border-radius:14px;padding:18px;color:var(--text-secondary);">' + esc(ayuniTr('schedEmptyCrons')) + '</div>';
 
         panel.innerHTML =
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">' +
             '<div>' +
-              '<h3 style="font-size:18px;font-weight:700;color:var(--text-primary);">日常与生活</h3>' +
-              '<div style="font-size:13.5px;color:var(--text-secondary);margin-top:4px;">可直接通过首页输入框告诉 Ayn 添加日程或定时任务；到点或临近时会在右侧弹出提醒卡片</div>' +
+              '<h3 style="font-size:18px;font-weight:700;color:var(--text-primary);">' + esc(ayuniTr('schedTitle')) + '</h3>' +
+              '<div style="font-size:13.5px;color:var(--text-secondary);margin-top:4px;">' + esc(ayuniTr('schedSub')) + '</div>' +
             '</div>' +
           '</div>' +
           '<div class="sched-grid">' +
-            '<div class="sched-col"><div style="font-size:14.5px;font-weight:700;color:var(--text-primary);">📅 日常待办与提醒 (' + todos.length + ')</div>' + todoCards + '</div>' +
-            '<div class="sched-col"><div style="font-size:14.5px;font-weight:700;color:var(--text-primary);">⏱ 周期性生活与定时 (' + crons.length + ')</div>' + cronCards + '</div>' +
+            '<div class="sched-col"><div style="font-size:14.5px;font-weight:700;color:var(--text-primary);">' + esc(ayuniTr('schedTodosHeading', { n: todos.length })) + '</div>' + todoCards + '</div>' +
+            '<div class="sched-col"><div style="font-size:14.5px;font-weight:700;color:var(--text-primary);">' + esc(ayuniTr('schedCronsHeading', { n: crons.length })) + '</div>' + cronCards + '</div>' +
           '</div>';
 
         const addQuick = function () {
@@ -5589,7 +5768,7 @@ const moreBtn = document.getElementById('topMoreBtn');
           if (typeof StageTaskSlot !== 'undefined' && StageTaskSlot.notifySchedule) {
             StageTaskSlot.notifySchedule(saved, 'created');
           }
-          UI.toast('已添加：' + saved.title, 'success');
+          UI.toast(ayuniTr('schedAddedToast', { title: saved.title }), 'success');
         };
         const addBtn = document.getElementById('schedQuickAddBtn');
         const quickInp = document.getElementById('schedQuickInput');
@@ -5605,13 +5784,13 @@ const moreBtn = document.getElementById('topMoreBtn');
         panel.querySelectorAll('[data-sched-toggle]').forEach(function (cb) {
           cb.addEventListener('change', function () {
             ScheduleStore.update(cb.dataset.schedToggle, { enabled: cb.checked });
-            UI.toast(cb.checked ? '定时任务已开启' : '定时任务已暂停', 'info');
+            UI.toast(cb.checked ? ayuniTr('schedEnabledToast') : ayuniTr('schedPausedToast'), 'info');
           });
         });
         panel.querySelectorAll('[data-sched-run]').forEach(function (btn) {
           btn.addEventListener('click', async function () {
             btn.disabled = true;
-            btn.textContent = '执行中…';
+            btn.textContent = ayuniTr('schedRunningBtn');
             await ScheduleDaemon.runNow(btn.dataset.schedRun);
             UI.renderScheduleTab();
           });
@@ -5620,7 +5799,7 @@ const moreBtn = document.getElementById('topMoreBtn');
           btn.addEventListener('click', function () {
             ScheduleStore.remove(btn.dataset.schedDel);
             UI.renderScheduleTab();
-            UI.toast('已删除', 'info');
+            UI.toast(ayuniTr('schedDeletedToast'), 'info');
           });
         });
       };
@@ -5688,33 +5867,34 @@ function syncAyuniFaviconAndSlots() {
   if (welcomeSlot) {
     welcomeSlot.classList.add('ayn-pure-mark');
     welcomeSlot.style.color = markCol;
-    welcomeSlot.style.width = '168px';
-    welcomeSlot.style.height = '168px';
-    const expectedW = getAyuniPureLogoSvg(168);
+    welcomeSlot.style.width = '104px';
+    welcomeSlot.style.height = '104px';
+    const expectedW = getAyuniPureLogoSvg(104);
     if (expectedW && welcomeSlot.innerHTML !== expectedW) welcomeSlot.innerHTML = expectedW;
   }
   const lockSlot = document.querySelector('#lockScreenModal .brand-logo-slot, #ayuniLockLogoSlot');
   if (lockSlot) {
     lockSlot.classList.add('ayn-pure-mark');
     lockSlot.style.color = markCol;
-    lockSlot.style.width = '124px';
-    lockSlot.style.height = '124px';
-    const expectedL = getAyuniPureLogoSvg(124);
+    lockSlot.style.width = '88px';
+    lockSlot.style.height = '88px';
+    const expectedL = getAyuniPureLogoSvg(88);
     if (expectedL && lockSlot.innerHTML !== expectedL) lockSlot.innerHTML = expectedL;
   }
 
   const welcomeTitleEl = document.querySelector('#welcomeScreen .welcome-title');
   if (welcomeTitleEl) {
-    welcomeTitleEl.setAttribute('data-ayn-headline', 'v2');
-    const expectedWelTitle = '<span class="ayn-headline-prefix">a assistant the friend</span><span class="ayn-headline-main"><span class="welcome-ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span></span>';
+    welcomeTitleEl.setAttribute('data-ayn-headline', 'ayuni_v3');
+    const expectedWelTitle = '<span class="welcome-ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span>';
     if (welcomeTitleEl.innerHTML !== expectedWelTitle) {
       welcomeTitleEl.innerHTML = expectedWelTitle;
     }
   }
 
   document.querySelectorAll('.brand-name').forEach(function (bn) {
-    if (bn.textContent !== 'AYN') {
-      bn.textContent = 'AYN';
+    const expectedBrandHtml = '<span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i';
+    if (bn.innerHTML !== expectedBrandHtml) {
+      bn.innerHTML = expectedBrandHtml;
     }
   });
 }

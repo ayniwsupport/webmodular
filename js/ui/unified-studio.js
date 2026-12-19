@@ -28,6 +28,193 @@
     return out;
   }
 
+  function compressImageFileToDataUrl(file) {
+    return new Promise(function (resolve) {
+      if (!file) return resolve('');
+      const mime = String(file.type || '').toLowerCase();
+      const reader = new FileReader();
+      reader.onerror = function () { resolve(''); };
+      reader.onload = function () {
+        const origUrl = String(reader.result || '');
+        if (!origUrl) return resolve('');
+        // Preserve SVG vectors and animated GIFs untouched
+        if (mime === 'image/svg+xml' || mime === 'image/gif') return resolve(origUrl);
+
+        const img = new Image();
+        img.onerror = function () { resolve(origUrl); };
+        img.onload = function () {
+          try {
+            const w = img.naturalWidth || img.width || 0;
+            const h = img.naturalHeight || img.height || 0;
+            if (!w || !h) return resolve(origUrl);
+            const MAX_DIM = 1600;
+            // Skip re-encoding if already small enough in both dimensions and file size (< 140 KB)
+            if (w <= MAX_DIM && h <= MAX_DIM && file.size > 0 && file.size <= 140 * 1024) {
+              return resolve(origUrl);
+            }
+            const scale = Math.min(1, MAX_DIM / Math.max(w, h));
+            const tw = Math.max(1, Math.round(w * scale));
+            const th = Math.max(1, Math.round(h * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = tw;
+            canvas.height = th;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return resolve(origUrl);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, tw, th);
+
+            let outUrl = '';
+            try {
+              const webpUrl = canvas.toDataURL('image/webp', 0.85);
+              if (webpUrl && webpUrl.indexOf('data:image/webp') === 0) outUrl = webpUrl;
+            } catch (_) {}
+            if (!outUrl) {
+              // Fill white background before JPEG fallback if source might have alpha
+              if (mime === 'image/png') {
+                ctx.globalCompositeOperation = 'destination-over';
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, tw, th);
+              }
+              outUrl = canvas.toDataURL('image/jpeg', 0.86);
+            }
+            if (outUrl && outUrl.length < origUrl.length) {
+              resolve(outUrl);
+            } else {
+              resolve(origUrl);
+            }
+          } catch (_) {
+            resolve(origUrl);
+          }
+        };
+        img.src = origUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function buildInlineImgFigureHtml(src, rawAlt, isWide) {
+    const cleanAlt = String(rawAlt || 'image').replace(/\|wide$/i, '').replace(/[\[\]]/g, '').trim() || 'image';
+    const esc = (typeof UI !== 'undefined' && UI.escapeHtml) ? UI.escapeHtml.bind(UI) : function (s) { return String(s || ''); };
+    const wideCls = isWide ? ' is-wide' : '';
+    const sizeLabel = isWide ? tr('usImgStandard', 'Fit') : tr('usImgWide', 'Full');
+    const sizeTitle = isWide ? tr('usImgToStandardTitle', 'Standard width') : tr('usImgToWideTitle', 'Full width');
+    return (
+      '<figure class="us-inline-img-figure' + wideCls + '" contenteditable="false">' +
+        '<img src="' + esc(src) + '" alt="' + esc(cleanAlt) + '" loading="lazy" />' +
+        '<div class="us-inline-img-tools">' +
+          '<button type="button" class="us-inline-img-btn us-inline-img-size" title="' + sizeTitle + '">' + sizeLabel + '</button>' +
+          '<button type="button" class="us-inline-img-btn us-inline-img-del" title="' + esc(tr('usImgRemoveTitle', 'Remove image')) + '">×</button>' +
+        '</div>' +
+      '</figure>'
+    );
+  }
+
+  function findAncestorTag(node, root, tagNames) {
+    const tags = Array.isArray(tagNames) ? tagNames : [tagNames];
+    let cur = node && node.nodeType === 3 ? node.parentNode : node;
+    while (cur && cur !== root && cur !== document.body) {
+      if (cur.nodeType === 1 && tags.indexOf(cur.tagName.toUpperCase()) !== -1) {
+        return cur;
+      }
+      cur = cur.parentNode;
+    }
+    return null;
+  }
+
+  function placeCaretInNode(el, atEnd) {
+    if (!el || !window.getSelection) return;
+    try {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      range.collapse(!atEnd);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } catch (_) {}
+  }
+
+  function unwrapBlockToParagraph(blockEl, caretMode) {
+    if (!blockEl || !blockEl.parentNode) return null;
+    const parent = blockEl.parentNode;
+    const hasBlockChildren = Array.from(blockEl.children).some(function (ch) {
+      return /^(P|DIV|BLOCKQUOTE|H[1-6]|UL|OL)$/.test(ch.tagName);
+    });
+    let firstOut = null;
+    let lastOut = null;
+    if (hasBlockChildren) {
+      const nodes = Array.from(blockEl.childNodes);
+      nodes.forEach(function (n) {
+        if (n.nodeType === 3) {
+          if (!String(n.nodeValue || '').trim()) return;
+          const p = document.createElement('p');
+          p.textContent = n.nodeValue;
+          parent.insertBefore(p, blockEl);
+          if (!firstOut) firstOut = p;
+          lastOut = p;
+        } else if (n.nodeType === 1) {
+          const p = document.createElement('p');
+          p.innerHTML = n.innerHTML || '<br>';
+          parent.insertBefore(p, blockEl);
+          if (!firstOut) firstOut = p;
+          lastOut = p;
+        }
+      });
+    } else {
+      const p = document.createElement('p');
+      p.innerHTML = blockEl.innerHTML || '<br>';
+      parent.insertBefore(p, blockEl);
+      firstOut = p;
+      lastOut = p;
+    }
+    if (!firstOut) {
+      const p = document.createElement('p');
+      p.innerHTML = '<br>';
+      parent.insertBefore(p, blockEl);
+      firstOut = p;
+      lastOut = p;
+    }
+    parent.removeChild(blockEl);
+    if (caretMode === 'start') placeCaretInNode(firstOut, false);
+    else if (caretMode === 'end') placeCaretInNode(lastOut, true);
+    return firstOut;
+  }
+
+  function exitBlockquoteToNewParagraph(bqEl, emptyChildEl) {
+    if (!bqEl || !bqEl.parentNode) return;
+    if (emptyChildEl && emptyChildEl.parentNode === bqEl) {
+      bqEl.removeChild(emptyChildEl);
+    }
+    // Trim trailing <br> nodes left by the first Enter
+    while (bqEl.lastChild && bqEl.lastChild.nodeName === 'BR') {
+      bqEl.removeChild(bqEl.lastChild);
+    }
+    const p = document.createElement('p');
+    p.innerHTML = '<br>';
+    if (bqEl.nextSibling) {
+      bqEl.parentNode.insertBefore(p, bqEl.nextSibling);
+    } else {
+      bqEl.parentNode.appendChild(p);
+    }
+    // If blockquote became completely empty, remove it
+    if (!String(bqEl.textContent || '').trim() && !bqEl.querySelector('img')) {
+      bqEl.parentNode.removeChild(bqEl);
+    }
+    placeCaretInNode(p, false);
+  }
+
+  function isCaretAtStartOf(el, range) {
+    if (!el || !range || !range.collapsed) return false;
+    try {
+      const pre = document.createRange();
+      pre.selectNodeContents(el);
+      pre.setEnd(range.startContainer, range.startOffset);
+      return pre.toString().length === 0;
+    } catch (_) {
+      return false;
+    }
+  }
+
   function loadDrafts() {
     if (typeof WriterDraftStore !== 'undefined' && typeof WriterDraftStore.getAll === 'function') {
       return WriterDraftStore.getAll();
@@ -86,9 +273,12 @@
       } else if (tag === 'blockquote') {
         const txt = serializeInline(node).trim();
         if (txt) blocks.push(txt.split('\n').map(function (l) { return '> ' + l; }).join('\n'));
-      } else if (tag === 'pre') {
-        const code = node.textContent || '';
-        blocks.push('```\n' + code.replace(/\n$/, '') + '\n```');
+      } else if (tag === 'pre' || (node.classList && node.classList.contains('md-code-block'))) {
+        const codeEl = tag === 'pre' ? node : (node.querySelector('pre code') || node.querySelector('pre'));
+        const langEl = node.querySelector ? node.querySelector('.md-code-lang') : null;
+        const lang = langEl ? String(langEl.textContent || '').trim().toLowerCase() : '';
+        const code = codeEl ? (codeEl.textContent || '') : '';
+        blocks.push('```' + (lang && lang !== 'code' ? lang : '') + '\n' + code.replace(/\n$/, '') + '\n```');
       } else if (tag === 'hr') {
         blocks.push('---');
       } else if (tag === 'table') {
@@ -106,7 +296,9 @@
       } else if (tag === 'figure' || tag === 'img') {
         const img = tag === 'img' ? node : node.querySelector('img');
         if (img && img.getAttribute('src')) {
-          const alt = String(img.getAttribute('alt') || 'image').replace(/[\[\]]/g, '');
+          const baseAlt = String(img.getAttribute('alt') || 'image').replace(/\|wide$/i, '').replace(/[\[\]]/g, '').trim() || 'image';
+          const isWide = tag === 'figure' && node.classList && node.classList.contains('is-wide');
+          const alt = isWide ? (baseAlt + '|wide') : baseAlt;
           blocks.push('![' + alt + '](' + img.getAttribute('src') + ')');
         }
       } else {
@@ -141,6 +333,7 @@
     quotedContexts: [],
     selectedPassage: '',
     selectionRect: null,
+    savedSelectionRange: null,
     floatingReply: '',
     floatingTitle: '',
     cmdBarOpen: false,
@@ -250,6 +443,9 @@
               '<button type="button" id="usToggleSidebarBtn" class="icon-action-btn" title="' + tr('usToggleSidebar', 'Toggle Sidebar') + '" aria-label="' + tr('usToggleSidebar', 'Toggle Sidebar') + '">' +
                 '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>' +
               '</button>' +
+              '<span class="us-brand-mark ayn-pure-mark" aria-hidden="true" title="Ayuni">' +
+                '<svg width="22" height="22" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.5" ry="8.0" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.5" ry="8.0" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg>' +
+              '</span>' +
               '<span id="usActiveDocLabel" class="us-active-doc-label">' + tr('usStudioTitle', 'Reading & Writing') + '</span>' +
               '<span id="rwStudioWordCount" class="us-word-count"></span>' +
             '</div>' +
@@ -262,7 +458,7 @@
             '</div>' +
             '<div id="rwStudioHeaderRight" class="us-header-right">' +
               '<div id="usContextualActions" class="us-contextual-actions"></div>' +
-              '<button type="button" id="usCmdTriggerBtn" class="btn-ghost us-cmd-trigger-btn" title="' + tr('usAskAynShortcut', 'Ask Ayn (Cmd+/ or Ctrl+/)') + '">' +
+              '<button type="button" id="usCmdTriggerBtn" class="btn-ghost us-cmd-trigger-btn" title="' + tr('usAskAynShortcut', 'Ask Ayuni (Cmd+/ or Ctrl+/)') + '">' +
                 '<span>⌘/</span>' +
                 '<span id="usCmdQuoteBadge" class="us-cmd-quote-badge hidden">0</span>' +
               '</button>' +
@@ -324,6 +520,7 @@
           return;
         }
         if (e.key === 'Escape') {
+          if (self.closeImageLightbox && self.closeImageLightbox()) return;
           if (self.cmdBarOpen) { self.closeCommandBar(); return; }
           const taskPop = document.getElementById('taskDrawerBackdrop');
           if (taskPop && !taskPop.classList.contains('hidden')) { taskPop.classList.add('hidden'); return; }
@@ -387,7 +584,10 @@
       if (el) el.classList.add('hidden');
       this.selectedPassage = '';
       this.selectionRect = null;
+      this.savedSelectionRange = null;
       this.floatingReply = '';
+      this.closeImageLightbox();
+      this.syncOutlineRailDom();
     },
 
     toggle: function () {
@@ -406,7 +606,7 @@
       const islBtn = document.getElementById('usTaskIslandBtn');
       if (islBtn) islBtn.title = tr('usActivityMonitor', 'Activity Monitor');
       const cmdBtn = document.getElementById('usCmdTriggerBtn');
-      if (cmdBtn) cmdBtn.title = tr('usAskAynShortcut', 'Ask Ayn (Cmd+/ or Ctrl+/)');
+      if (cmdBtn) cmdBtn.title = tr('usAskAynShortcut', 'Ask Ayuni (Cmd+/ or Ctrl+/)');
       const exitBtn = document.getElementById('rwStudioCloseBtn');
       if (exitBtn) exitBtn.textContent = tr('usExit', 'Exit');
       this.syncTaskIsland();
@@ -650,8 +850,10 @@
       if (contentEl) contentEl.style.fontSize = (17 * factor).toFixed(2) + 'px';
       const liveEd = document.getElementById('usLiveEditor');
       if (liveEd) liveEd.style.fontSize = (16 * factor).toFixed(2) + 'px';
+      const archivedEd = document.getElementById('usArchivedBody');
+      if (archivedEd) archivedEd.style.fontSize = (16 * factor).toFixed(2) + 'px';
       const titleInp = document.getElementById('usDraftTitleInput');
-      if (titleInp) titleInp.style.fontSize = (26 * factor).toFixed(2) + 'px';
+      if (titleInp) titleInp.style.fontSize = (29 * factor).toFixed(2) + 'px';
       document.querySelectorAll('#rwPdfPagesContainer .rw-pdf-page-sheet').forEach(function (sheet) {
         const bw = Number(sheet.dataset.baseW || 0);
         const bh = Number(sheet.dataset.baseH || 0);
@@ -671,24 +873,71 @@
       const files = Array.from(fileList || []).filter(function (f) { return f && /^image\//i.test(f.type); });
       if (!files.length) return;
       files.slice(0, 6).forEach(function (file) {
-        const reader = new FileReader();
-        reader.onload = function () {
-          const dataUrl = String(reader.result || '');
+        compressImageFileToDataUrl(file).then(function (dataUrl) {
           if (!dataUrl) return;
-          const safeAlt = UI.escapeHtml(String(file.name || 'image').replace(/[\[\]]/g, ''));
-          const figHtml =
-            '<figure class="us-inline-img-figure" contenteditable="false">' +
-              '<img src="' + dataUrl + '" alt="' + safeAlt + '" />' +
-              '<button type="button" class="us-inline-img-del" title="Remove image">×</button>' +
-            '</figure><p><br></p>';
+          const figHtml = buildInlineImgFigureHtml(dataUrl, file.name || 'image', false) + '<p><br></p>';
           ed.focus();
           let ok = false;
           try { ok = document.execCommand('insertHTML', false, figHtml); } catch (_) {}
           if (!ok) ed.insertAdjacentHTML('beforeend', figHtml);
           self.syncLiveEditorToDraft();
-        };
-        reader.readAsDataURL(file);
+        });
       });
+    },
+
+    decorateWriteEditorImages: function (ed) {
+      if (!ed) return;
+      const imgs = Array.from(ed.querySelectorAll('img'));
+      imgs.forEach(function (img) {
+        if (img.closest('.us-inline-img-figure')) return;
+        const src = img.getAttribute('src') || '';
+        if (!src) return;
+        const rawAlt = String(img.getAttribute('alt') || 'image');
+        const isWide = /\|wide$/i.test(rawAlt);
+        const tmp = document.createElement('div');
+        tmp.innerHTML = buildInlineImgFigureHtml(src, rawAlt, isWide);
+        const fig = tmp.firstElementChild;
+        if (!fig) return;
+        const parent = img.parentElement;
+        if (parent && parent.tagName === 'P' && parent.childNodes.length === 1) {
+          parent.replaceWith(fig);
+        } else {
+          img.replaceWith(fig);
+        }
+      });
+    },
+
+    openImageLightbox: function (src, altText) {
+      if (!src) return;
+      const self = this;
+      this.closeImageLightbox();
+      const box = document.createElement('div');
+      box.id = 'usImgLightbox';
+      box.className = 'us-img-lightbox';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      const cleanAlt = String(altText || '').replace(/\|wide$/i, '').trim();
+      box.innerHTML =
+        '<button type="button" class="us-img-lightbox-close" aria-label="' + UI.escapeHtml(tr('usImgCloseLightbox', 'Close')) + '">×</button>' +
+        '<div class="us-img-lightbox-stage">' +
+          '<img src="' + UI.escapeHtml(src) + '" alt="' + UI.escapeHtml(cleanAlt) + '" />' +
+          (cleanAlt && cleanAlt !== 'image' ? '<div class="us-img-lightbox-cap">' + UI.escapeHtml(cleanAlt) + '</div>' : '') +
+        '</div>';
+      box.addEventListener('click', function (ev) {
+        if (ev.target === box || ev.target.closest('.us-img-lightbox-close') || ev.target.tagName === 'IMG') {
+          self.closeImageLightbox();
+        }
+      });
+      document.body.appendChild(box);
+    },
+
+    closeImageLightbox: function () {
+      const box = document.getElementById('usImgLightbox');
+      if (box) {
+        box.remove();
+        return true;
+      }
+      return false;
     },
 
     buildReadingDocContext: function (docObj, questionText) {
@@ -766,8 +1015,51 @@
       writeDoc.content = htmlToMarkdown(ed);
       writeDoc.updatedAt = Date.now();
       saveDrafts(this.drafts);
+      const plainLen = (ed.textContent || '').replace(/\s+/g, '').length;
+      const mins = Math.max(1, Math.ceil(plainLen / 400));
       const countEl = document.getElementById('rwStudioWordCount');
-      if (countEl) countEl.textContent = tr('usCharsCount', '{n} chars', { n: (ed.textContent || '').trim().length });
+      if (countEl) {
+        countEl.innerHTML = '<span class="us-save-dot" aria-hidden="true"></span>' +
+          UI.escapeHtml(tr('usCharsCount', '{n} chars', { n: plainLen }) + ' · ' + mins + 'm');
+      }
+      this.syncOutlineRailDom();
+    },
+
+    syncOutlineRailDom: function () {
+      const body = document.getElementById('rwStudioBody');
+      const existing = document.getElementById('usOutlineRail');
+      const overlay = document.getElementById('rwStudioOverlay');
+      if (!body || !overlay || overlay.classList.contains('hidden')) {
+        if (existing) existing.remove();
+        return;
+      }
+      const rootEl = document.getElementById('usLiveEditor') || document.getElementById('usArchivedBody');
+      const headings = rootEl ? Array.from(rootEl.querySelectorAll('h1, h2, h3')) : [];
+      if (headings.length < 2) {
+        if (existing) existing.remove();
+        return;
+      }
+      let rail = existing;
+      if (!rail) {
+        rail = document.createElement('nav');
+        rail.id = 'usOutlineRail';
+        rail.className = 'us-outline-rail';
+        rail.setAttribute('aria-label', 'Document Outline');
+        body.appendChild(rail);
+      }
+      rail.innerHTML = '';
+      headings.slice(0, 18).forEach(function (h, idx) {
+        const tag = (h.tagName || 'H2').toLowerCase();
+        const label = String(h.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 36) || ('Section ' + (idx + 1));
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'us-outline-item is-' + tag;
+        btn.innerHTML = '<span class="us-outline-label">' + UI.escapeHtml(label) + '</span><span class="us-outline-tick"></span>';
+        btn.addEventListener('click', function () {
+          h.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        rail.appendChild(btn);
+      });
     },
 
     // Unified Spotlight Command Bar (Cmd/Ctrl + /) — Purely for conversation -> bubble reply
@@ -887,9 +1179,21 @@
       const activeWriteForSel = this.activeItemType === 'write' ? this.getActiveWriteDoc() : null;
       const isEditableWrite = !!(activeWriteForSel && activeWriteForSel.status !== 'archived');
       if (isEditableWrite) {
+        const liveEdForState = document.getElementById('usLiveEditor');
+        const selNode = (this.savedSelectionRange && this.savedSelectionRange.commonAncestorContainer)
+          || (window.getSelection && window.getSelection().anchorNode) || null;
+        const activeH2 = !!(liveEdForState && selNode && findAncestorTag(selNode, liveEdForState, 'H2'));
+        const activeBold = !!(liveEdForState && selNode && findAncestorTag(selNode, liveEdForState, ['B', 'STRONG']));
+        const activeUl = !!(liveEdForState && selNode && findAncestorTag(selNode, liveEdForState, 'UL'));
+        const activeQuote = !!(liveEdForState && selNode && findAncestorTag(selNode, liveEdForState, 'BLOCKQUOTE'));
         popEl.innerHTML =
           '<div class="us-sel-pill-group">' +
-            '<button type="button" id="usSelAskBtn" class="rw-mini-sel-btn" title="' + tr('usSelAskTitle', 'Discuss this selection with Ayn') + '"><span>' + tr('usSelAsk', 'Ask') + '</span></button>' +
+            '<button type="button" class="us-sel-fmt-btn' + (activeH2 ? ' is-active' : '') + '" data-us-fmt="h2" title="' + tr('usFmtH2Title', 'Heading 2') + '">H2</button>' +
+            '<button type="button" class="us-sel-fmt-btn' + (activeBold ? ' is-active' : '') + '" data-us-fmt="bold" title="' + tr('usFmtBoldTitle', 'Bold (Cmd/Ctrl+B)') + '"><b>B</b></button>' +
+            '<button type="button" class="us-sel-fmt-btn' + (activeUl ? ' is-active' : '') + '" data-us-fmt="ul" title="' + tr('usFmtUlTitle', 'Bullet List') + '">•</button>' +
+            '<button type="button" class="us-sel-fmt-btn' + (activeQuote ? ' is-active' : '') + '" data-us-fmt="quote" title="' + tr('usFmtQuoteTitle', 'Quote') + '">❝</button>' +
+            '<span class="us-sel-sep" aria-hidden="true"></span>' +
+            '<button type="button" id="usSelAskBtn" class="rw-mini-sel-btn" title="' + tr('usSelAskTitle', 'Discuss this selection with Ayuni') + '"><span>' + tr('usSelAsk', 'Ask') + '</span></button>' +
             '<button type="button" id="usSelFormatBtn" class="rw-mini-sel-btn is-secondary" title="' + tr('usSelFormatTitle', 'Format into readable Markdown in bubble') + '"><span>' + tr('usSelFormat', 'Format') + '</span></button>' +
           '</div>';
       } else {
@@ -900,23 +1204,83 @@
           '</div>';
       }
 
-      // Compute coordinates relative to `#usMainScroll` content (NOT viewport!)
+      // Compute coordinates relative to `#usMainScroll` content with smart viewport avoidance
       const scRect = scroller.getBoundingClientRect();
       const r = this.selectionRect;
-      const pillW = 148;
-      const pillH = 32;
-      const relX = (typeof r.endX === 'number' && r.endX > 0 ? r.endX : r.left) - scRect.left + scroller.scrollLeft;
+      popEl.style.visibility = 'hidden';
+      popEl.style.left = '0px';
+      popEl.style.top = '0px';
+      const pillW = Math.max(120, Math.round(popEl.offsetWidth || 148));
+      const pillH = Math.max(28, Math.round(popEl.offsetHeight || 34));
+      const gap = 10;
+
+      const selLeft = r.left - scRect.left + scroller.scrollLeft;
+      const selRight = (typeof r.right === 'number' && r.right >= r.left ? r.right : r.left) - scRect.left + scroller.scrollLeft;
+      const selCenterX = (selLeft + selRight) * 0.5;
       const relTop = r.top - scRect.top + scroller.scrollTop;
       const relBottom = r.bottom - scRect.top + scroller.scrollTop;
 
       const maxLeft = Math.max(12, scroller.clientWidth - pillW - 12);
-      const left = Math.max(12, Math.min(maxLeft, Math.round(relX - pillW * 0.45)));
-      const top = (relTop - pillH - 8 >= 8) ? Math.round(relTop - pillH - 8) : Math.round(relBottom + 8);
+      const left = Math.max(12, Math.min(maxLeft, Math.round(selCenterX - pillW * 0.5)));
+
+      // Prefer above the selection if there is enough room in the visible scroll viewport; otherwise place below
+      const visibleTop = scroller.scrollTop + 8;
+      const visibleBottom = scroller.scrollTop + scroller.clientHeight - 8;
+      const aboveTop = Math.round(relTop - pillH - gap);
+      const belowTop = Math.round(relBottom + gap);
+      let top = aboveTop;
+      if (aboveTop < visibleTop && belowTop + pillH <= visibleBottom) {
+        top = belowTop;
+      } else if (aboveTop < 8) {
+        top = belowTop;
+      }
 
       popEl.style.left = left + 'px';
       popEl.style.top = top + 'px';
       popEl.style.right = 'auto';
       popEl.style.bottom = 'auto';
+      popEl.style.visibility = 'visible';
+
+      popEl.querySelectorAll('[data-us-fmt]').forEach(function (fmtEl) {
+        fmtEl.addEventListener('pointerdown', function (ev) { ev.preventDefault(); });
+        fmtEl.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          const cmd = fmtEl.getAttribute('data-us-fmt');
+          const liveEd = document.getElementById('usLiveEditor');
+          if (liveEd && typeof liveEd.focus === 'function') {
+            try { liveEd.focus({ preventScroll: true }); } catch (_) { liveEd.focus(); }
+          }
+          if (self.savedSelectionRange && window.getSelection) {
+            try {
+              const s = window.getSelection();
+              s.removeAllRanges();
+              s.addRange(self.savedSelectionRange.cloneRange());
+            } catch (_) {}
+          }
+          try {
+            const curSel = window.getSelection ? window.getSelection() : null;
+            const anchorNode = (curSel && curSel.rangeCount > 0) ? curSel.getRangeAt(0).commonAncestorContainer : null;
+            if (cmd === 'bold') {
+              document.execCommand('bold');
+            } else if (cmd === 'h2') {
+              const existingH2 = liveEd && anchorNode ? findAncestorTag(anchorNode, liveEd, 'H2') : null;
+              if (existingH2) unwrapBlockToParagraph(existingH2, 'end');
+              else document.execCommand('formatBlock', false, '<h2>');
+            } else if (cmd === 'quote') {
+              const existingBq = liveEd && anchorNode ? findAncestorTag(anchorNode, liveEd, 'BLOCKQUOTE') : null;
+              if (existingBq) unwrapBlockToParagraph(existingBq, 'end');
+              else document.execCommand('formatBlock', false, '<blockquote>');
+            } else if (cmd === 'ul') {
+              document.execCommand('insertUnorderedList');
+            }
+          } catch (_) {}
+          self.syncLiveEditorToDraft();
+          self.selectedPassage = '';
+          self.selectionRect = null;
+          self.savedSelectionRange = null;
+          self.syncSelectionPopoverDom();
+        });
+      });
 
       const askBtn = document.getElementById('usSelAskBtn');
       if (askBtn) {
@@ -988,7 +1352,7 @@
       const isReady = this.floatingReply && this.floatingReply !== 'Thinking…';
       bubbleEl.innerHTML =
         '<div class="rw-floating-bubble-head">' +
-          '<span style="font-size:13px;font-weight:700;color:var(--text-primary);">' + esc(this.floatingTitle || 'Ayn') + '</span>' +
+          '<span style="font-size:13px;font-weight:700;color:var(--text-primary);">' + esc(this.floatingTitle || 'Ayuni') + '</span>' +
           '<div style="display:inline-flex;align-items:center;gap:6px;">' +
             (isReady ? '<button type="button" id="usCopyBubbleBtn" class="us-seg-btn" title="' + tr('usCopyTitle', 'Copy to clipboard') + '">' + tr('usCopy', 'Copy') + '</button>' : '') +
             '<button type="button" id="rwCloseFloatingBubbleBtn" style="color:var(--text-muted);font-size:15px;">×</button>' +
@@ -1180,12 +1544,15 @@
               '<button type="button" id="rwZoomPctLabel" class="rw-zoom-pct" title="' + tr('usZoomReset', 'Click to reset to 100%') + '">' + this.scalePercent + '%</button>' +
               '<button type="button" id="rwZoomInBtn" class="rw-zoom-btn" title="' + tr('usZoomIn', 'Zoom In') + '">+</button>' +
             '</div>';
+          const shareBtnHtml = '<button type="button" id="usShareSocialBtn" class="btn-ghost" title="' + tr('shareBtnLabel', 'Share') + '">' + tr('shareBtnLabel', 'Share') + '</button>';
           const writeBtns = activeWrite
             ? (isArchived
                 ? ('<button type="button" id="usUnarchiveBtn" class="btn-ghost" title="' + tr('usUnarchiveTitle', 'Restore to editable draft') + '">' + tr('usUnarchiveBtn', 'Restore Draft') + '</button>' +
+                   shareBtnHtml +
                    '<button type="button" id="usExportMdBtn" class="btn-ghost">' + tr('usExportMd', 'Export MD') + '</button>')
                 : ('<button type="button" id="usInsertImgBtn" class="btn-ghost" title="' + tr('usInsertImgTitle', 'Insert Image (or Cmd/Ctrl+V)') + '">' + tr('usInsertImgBtn', '+ Image') + '</button>' +
                    '<button type="button" id="usArchiveBtn" class="btn-ghost" title="' + tr('usArchiveTitle', 'Archive this draft as read-only') + '">' + tr('usArchiveBtn', 'Archive') + '</button>' +
+                   shareBtnHtml +
                    '<button type="button" id="usExportMdBtn" class="btn-ghost">' + tr('usExportMd', 'Export MD') + '</button>'))
             : '';
           ctxActions.innerHTML = zoomHtml + writeBtns;
@@ -1194,6 +1561,19 @@
           document.getElementById('rwZoomInBtn').addEventListener('click', function () { self.scalePercent = Math.min(200, self.scalePercent + 15); self.applyReadZoom(); });
           const zReset = document.getElementById('rwZoomPctLabel');
           if (zReset) zReset.addEventListener('click', function () { self.scalePercent = 100; self.applyReadZoom(); });
+
+          const shareBtn = document.getElementById('usShareSocialBtn');
+          if (shareBtn && activeWrite) {
+            shareBtn.addEventListener('click', function () {
+              if (activeWrite.status !== 'archived') self.syncLiveEditorToDraft();
+              if (typeof AyuniSocialShare !== 'undefined' && AyuniSocialShare.open) {
+                AyuniSocialShare.open({
+                  title: activeWrite.title || tr('usUntitledDoc', 'Untitled Document'),
+                  markdown: activeWrite.content || ''
+                });
+              }
+            });
+          }
 
           const imgBtn = document.getElementById('usInsertImgBtn');
           if (imgBtn) {
@@ -1315,7 +1695,7 @@
       const archivedListHtml = archivedDrafts.map(function (dr) {
         const isAct = self.activeItemType === 'write' && self.activeItemId === dr.id;
         return (
-          '<div class="rw-doc-item is-archived-item ' + (isAct ? 'is-active' : '') + '" data-us-open-write="' + esc(dr.id) + '">' +
+          '<div class="rw-doc-item ' + (isAct ? 'is-active opacity-100' : 'opacity-80') + '" data-us-open-write="' + esc(dr.id) + '">' +
             '<div style="min-width:0;flex:1;">' +
               '<div class="rw-doc-item-name">✓ ' + esc(dr.title || tr('usUntitledDoc', 'Untitled Document')) + '</div>' +
               '<div class="rw-doc-item-meta">' + esc(tr('usCharsCount', '{n} chars', { n: dr.content ? dr.content.length : 0 })) + '</div>' +
@@ -1326,9 +1706,9 @@
       }).join('');
 
       const archivedSectionHtml = archivedDrafts.length
-        ? ('<button type="button" id="usToggleArchivedBtn" class="us-sidebar-sec-label us-sidebar-sec-toggle" aria-expanded="' + (!this.archiveCollapsed ? 'true' : 'false') + '">' +
+        ? ('<button type="button" id="usToggleArchivedBtn" class="us-sidebar-sec-label w-full flex items-center justify-between bg-transparent border-0 px-1 py-1.5 cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-primary)] text-left" aria-expanded="' + (!this.archiveCollapsed ? 'true' : 'false') + '">' +
             '<span>' + esc(tr('usSectionArchived', 'Archived')) + ' (' + archivedDrafts.length + ')</span>' +
-            '<span class="us-sec-chevron">' + (this.archiveCollapsed ? '▸' : '▾') + '</span>' +
+            '<span class="text-[11px] opacity-80">' + (this.archiveCollapsed ? '▸' : '▾') + '</span>' +
           '</button>' +
           (this.archiveCollapsed ? '' : archivedListHtml))
         : '';
@@ -1444,16 +1824,33 @@
         host.innerHTML =
           '<div class="rw-read-scroll us-scroll-anchor" id="usMainScroll">' +
             '<div class="us-write-canvas us-archived-readonly">' +
-              '<div class="us-archived-readonly-head">' +
-                '<span class="us-archived-badge">' + esc(tr('usArchivedBadge', 'Archived · Read-only')) + '</span>' +
+              '<div class="flex items-center mb-2.5">' +
+                '<span class="inline-flex items-center px-2.5 py-[3px] rounded-full text-[11.5px] font-semibold text-[var(--text-secondary)] bg-[var(--control-bg)] border border-[var(--hairline)]">' + esc(tr('usArchivedBadge', 'Archived · Read-only')) + '</span>' +
               '</div>' +
-              '<h1 class="us-archived-readonly-title">' + esc(activeWrite.title || tr('usUntitledDoc', 'Untitled Document')) + '</h1>' +
+              '<h1 class="m-0 mb-[18px] text-[28px] font-bold leading-[1.3] text-[var(--text-primary)]">' + esc(activeWrite.title || tr('usUntitledDoc', 'Untitled Document')) + '</h1>' +
               '<div id="usArchivedBody" class="us-live-md-editor md-content selectable">' + renderedArchivedHtml + '</div>' +
             '</div>' +
           '</div>';
+        const archBody = document.getElementById('usArchivedBody');
+        if (archBody) {
+          archBody.querySelectorAll('img').forEach(function (img) {
+            const rawAlt = String(img.getAttribute('alt') || '');
+            if (/\|wide$/i.test(rawAlt)) {
+              img.classList.add('us-archived-img-wide');
+              img.setAttribute('alt', rawAlt.replace(/\|wide$/i, '').trim());
+            }
+          });
+          archBody.addEventListener('click', function (ev) {
+            const img = ev.target && ev.target.tagName === 'IMG' ? ev.target : null;
+            if (img && img.getAttribute('src')) {
+              self.openImageLightbox(img.getAttribute('src'), img.getAttribute('alt') || '');
+            }
+          });
+        }
         this.applyReadZoom();
         this.restoreScrollState();
         this.syncFloatingBubbleDom();
+        this.syncOutlineRailDom();
         return;
       }
 
@@ -1465,7 +1862,7 @@
           '<div class="rw-read-scroll us-scroll-anchor" id="usMainScroll">' +
             '<div class="us-write-canvas">' +
               '<input id="usDraftTitleInput" type="text" class="studio-writer-title" placeholder="' + esc(tr('usDocTitlePlaceholder', 'Document Title…')) + '" value="' + esc(activeWrite.title || '') + '" />' +
-              '<div id="usLiveEditor" class="us-live-md-editor md-content selectable" contenteditable="true" data-placeholder="' + esc(tr('usEditorPlaceholder', 'Write naturally in plain text… Highlight any passage to Ask or Format, or press Cmd/Ctrl+/ to chat with Ayn.')) + '">' + initialHtml + '</div>' +
+              '<div id="usLiveEditor" class="us-live-md-editor md-content selectable" contenteditable="true" data-placeholder="' + esc(tr('usEditorPlaceholder', 'Write naturally in plain text… Highlight any passage to Ask or Format, or press Cmd/Ctrl+/ to chat with Ayuni.')) + '">' + initialHtml + '</div>' +
             '</div>' +
           '</div>';
 
@@ -1486,8 +1883,57 @@
             self.syncLiveEditorToDraft();
           });
 
-          // When user copies formatted Markdown from Ayn's bubble and pastes into the editor,
-          // automatically render it into clean readable formatted Markdown HTML!
+          // Allow natural exit from <blockquote> via Enter on empty line, Cmd/Ctrl+Enter, or Backspace at start
+          ed.addEventListener('keydown', function (ev) {
+            if (!window.getSelection) return;
+            const sel = window.getSelection();
+            if (!sel || sel.rangeCount === 0) return;
+            const range = sel.getRangeAt(0);
+            const bq = findAncestorTag(range.startContainer, ed, 'BLOCKQUOTE');
+            if (!bq) return;
+
+            if (ev.key === 'Backspace' && range.collapsed && isCaretAtStartOf(bq, range)) {
+              ev.preventDefault();
+              unwrapBlockToParagraph(bq, 'start');
+              self.syncLiveEditorToDraft();
+              return;
+            }
+
+            if (ev.key === 'Enter' && !ev.shiftKey) {
+              if (ev.metaKey || ev.ctrlKey) {
+                ev.preventDefault();
+                exitBlockquoteToNewParagraph(bq, null);
+                self.syncLiveEditorToDraft();
+                return;
+              }
+              if (range.collapsed) {
+                const innerBlock = findAncestorTag(range.startContainer, bq, ['P', 'DIV']);
+                const isInnerEmpty = innerBlock && !String(innerBlock.textContent || '').trim();
+                const isBqEmpty = !String(bq.textContent || '').trim();
+
+                // Detect pressing Enter right after a trailing <br> inside blockquote (double-Enter exit)
+                let afterTrailingBr = false;
+                if (range.startContainer === bq && range.startOffset > 0) {
+                  const prevNode = bq.childNodes[range.startOffset - 1];
+                  if (prevNode && prevNode.nodeName === 'BR') afterTrailingBr = true;
+                } else if (range.startContainer.nodeType === 3) {
+                  const txt = String(range.startContainer.nodeValue || '');
+                  if (range.startOffset === txt.length && txt.endsWith('\n')) afterTrailingBr = true;
+                }
+
+                if (isInnerEmpty || isBqEmpty || afterTrailingBr) {
+                  ev.preventDefault();
+                  exitBlockquoteToNewParagraph(bq, isInnerEmpty ? innerBlock : null);
+                  self.syncLiveEditorToDraft();
+                  return;
+                }
+              }
+            }
+          });
+
+          self.decorateWriteEditorImages(ed);
+
+          // Image hover controls (resize / delete) & click-to-lightbox
           ed.addEventListener('click', function (ev) {
             const delBtn = ev.target && ev.target.closest ? ev.target.closest('.us-inline-img-del') : null;
             if (delBtn) {
@@ -1496,6 +1942,26 @@
               const fig = delBtn.closest('.us-inline-img-figure');
               if (fig) fig.remove();
               self.syncLiveEditorToDraft();
+              return;
+            }
+            const sizeBtn = ev.target && ev.target.closest ? ev.target.closest('.us-inline-img-size') : null;
+            if (sizeBtn) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              const fig = sizeBtn.closest('.us-inline-img-figure');
+              if (fig) {
+                const nowWide = fig.classList.toggle('is-wide');
+                sizeBtn.textContent = nowWide ? tr('usImgStandard', 'Fit') : tr('usImgWide', 'Full');
+                sizeBtn.title = nowWide ? tr('usImgToStandardTitle', 'Standard width') : tr('usImgToWideTitle', 'Full width');
+                self.syncLiveEditorToDraft();
+              }
+              return;
+            }
+            const clickedImg = ev.target && ev.target.tagName === 'IMG' ? ev.target : null;
+            if (clickedImg && clickedImg.getAttribute('src')) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              self.openImageLightbox(clickedImg.getAttribute('src'), clickedImg.getAttribute('alt') || '');
             }
           });
 
@@ -1519,6 +1985,14 @@
                 ed.innerHTML += rendered;
               }
               self.syncLiveEditorToDraft();
+            } else if (plain) {
+              ev.preventDefault();
+              try {
+                document.execCommand('insertText', false, plain);
+              } catch (_) {
+                ed.appendChild(document.createTextNode(plain));
+              }
+              self.syncLiveEditorToDraft();
             }
           });
 
@@ -1527,13 +2001,14 @@
             setTimeout(function () {
               const selObj = window.getSelection ? window.getSelection() : null;
               const txt = selObj ? String(selObj.toString() || '').trim() : '';
-              if (txt.length >= 2 && selObj.rangeCount > 0 && ed.contains(selObj.anchorNode)) {
+              if (txt.length >= 1 && selObj.rangeCount > 0 && ed.contains(selObj.anchorNode)) {
                 const r = selObj.getRangeAt(0);
                 const rects = r.getClientRects ? Array.from(r.getClientRects()).filter(function (rc) { return rc.width > 0 || rc.height > 0; }) : [];
                 const lastR = rects.length ? rects[rects.length - 1] : r.getBoundingClientRect();
                 const br = r.getBoundingClientRect();
                 self.selectedPassage = txt.slice(0, 2000);
-                self.selectionRect = { left: lastR.left, right: lastR.right, endX: lastR.right, top: br.top, bottom: lastR.bottom };
+                self.savedSelectionRange = r.cloneRange();
+                self.selectionRect = { left: br.left, right: br.right, endX: lastR.right, top: br.top, bottom: br.bottom };
                 self.applyPersistentSelectionHighlight(r);
                 self.syncSelectionPopoverDom();
               } else if (self.selectedPassage) {
@@ -1604,7 +2079,7 @@
           '<div class="rw-read-scroll us-scroll-anchor" id="usMainScroll">' +
             '<div class="rw-read-prose-wrap" style="align-items:center;text-align:center;padding:72px 16px;">' +
               '<h3 style="font-size:20px;font-weight:700;color:var(--text-primary);">Minimalist Reading & Writing Studio</h3>' +
-              '<p style="font-size:14.5px;color:var(--text-secondary);max-width:46ch;">Distraction-free canvas. Press <strong>Cmd/Ctrl + /</strong> anytime to talk with Ayn.</p>' +
+              '<p style="font-size:14.5px;color:var(--text-secondary);max-width:46ch;">Distraction-free canvas. Press <strong>Cmd/Ctrl + /</strong> anytime to talk with Ayuni.</p>' +
               '<div style="display:flex;gap:10px;margin-top:10px;">' +
                 '<button type="button" id="usEmptyAddDocBtn" class="btn-primary">+ Add Document</button>' +
                 '<button type="button" id="usEmptyNewDocBtn" class="btn-ghost">+ New Document</button>' +

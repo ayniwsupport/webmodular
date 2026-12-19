@@ -328,9 +328,10 @@
                   parts: [{ text: m.content }]
                 };
               }),
-              generationConfig: json
-                ? { responseMimeType: 'application/json', temperature: 0.2 }
-                : { temperature: 0.75 }
+              generationConfig: Object.assign(
+                json ? { responseMimeType: 'application/json', temperature: 0.2 } : { temperature: 0.75 },
+                opts.maxTokens ? { maxOutputTokens: Number(opts.maxTokens) } : {}
+              )
             };
             const res = await this.fetchWithTimeout(url, {
               method: 'POST',
@@ -387,6 +388,7 @@
               temperature: json ? 0.2 : 0.75,
               messages: [{ role: 'system', content: system }].concat(messages)
             };
+            if (opts.maxTokens && Number(opts.maxTokens) > 0) payload.max_tokens = Number(opts.maxTokens);
             if (json && providerId !== 'deepseek') {
               payload.response_format = { type: 'json_object' };
             }
@@ -509,11 +511,7 @@
               }
               return 'Image Generation Restriction: The current model provider (' + curPid + ') DOES NOT support image generation. Only GPT (OpenAI) and Gemini support image generation. If the user asks to generate, draw, or create an image/picture, do NOT emit any [[TASK:...]] token; instead politely tell the user directly in your reply that image generation requires switching to GPT (OpenAI) or Gemini in Workspace -> Model & Keys.';
             })(),
-            (function () {
-              const idx = (typeof SkillStore !== 'undefined') ? SkillStore.getPromptIndex() : '';
-              if (!idx) return '';
-              return 'Available Custom Skills (Progressive Disclosure — dispatch to [[TASK:...]] when matched):\n' + idx + '\n- When the user request matches one of the skills above, dispatch a background task using [[TASK:{"action":"new","title":"<skill name>","query":"Use skill <skill-id>: <full user request>"}]] so the background agent loads the skill instructions and executes it.';
-            })(),
+
             (function () {
               return (typeof ServiceRegistry !== 'undefined') ? ServiceRegistry.getPromptSpec() : '';
             })(),
@@ -702,6 +700,615 @@
             clearTimeout(timer);
           }
           return full;
+        },
+
+        _toolFallbackNotified: {},
+
+        // 将历史对话与本轮输入归一化为严格交替且以 user 开头的消息序列（兼容 Claude / Gemini / OpenAI / Ollama）
+        normalizeHistoryMessages: function (history, userText) {
+          const PROACTIVE_STALE_MS = 10 * 60 * 1000;
+          const nowMs = Date.now();
+          const rawSlice = (Array.isArray(history) ? history : []).slice(-14);
+          const filteredSlice = rawSlice.filter(function (turn, idx) {
+            if (!turn || !String(turn.text || '').trim()) return false;
+            const isTrailingUnansweredProactive = !!(turn.proactive && turn.role !== 'user' && idx === rawSlice.length - 1);
+            if (isTrailingUnansweredProactive && turn.at && (nowMs - turn.at) > PROACTIVE_STALE_MS) {
+              return false;
+            }
+            return true;
+          });
+
+          const leadingAssistantNotes = [];
+          const normalized = [];
+          let seenUser = false;
+          for (let i = 0; i < filteredSlice.length; i++) {
+            const turn = filteredSlice[i];
+            const role = turn.role === 'user' ? 'user' : 'assistant';
+            const text = turn.interrupted
+              ? (String(turn.text || '') + ' [you were interrupted by the user here and did not finish]')
+              : String(turn.text || '');
+            if (!text.trim()) continue;
+            if (!seenUser && role === 'assistant') {
+              leadingAssistantNotes.push(text.trim());
+              continue;
+            }
+            if (role === 'user') seenUser = true;
+            if (normalized.length && normalized[normalized.length - 1].role === role) {
+              normalized[normalized.length - 1].content += '\n\n' + text;
+            } else {
+              normalized.push({ role: role, content: text });
+            }
+          }
+
+          const currentUserContent = String(userText || '');
+          if (normalized.length && normalized[normalized.length - 1].role === 'user') {
+            normalized[normalized.length - 1].content += '\n\n' + currentUserContent;
+          } else {
+            normalized.push({ role: 'user', content: currentUserContent });
+          }
+
+          return { messages: normalized, leadingAssistantNotes: leadingAssistantNotes };
+        },
+
+        // 构建原生 Tool Calling 对话上下文（静态规则在前保 Prompt Caching，动态时间/状态在后）
+        buildChatContext: function (opts) {
+          const persona = getPersonaMeta(opts.personaId);
+          const replyLang = t('llmReplyLang');
+          const isSilentText = !!(opts && opts.isSilentText);
+          const runningTask = (typeof TaskBrain !== 'undefined' && TaskBrain.state && TaskBrain.state.running) ? TaskBrain.state.running : null;
+          const taskContextLine = runningTask
+            ? ('Current background task running: title="' + runningTask.title + '", instruction="' + runningTask.query + '"' + (runningTask.notes && runningTask.notes.length ? (', notes="' + runningTask.notes.join('; ') + '"') : '') + '.')
+            : 'Current background task: none.';
+          const memItems = ((typeof AppState !== 'undefined' && AppState.memories) ? AppState.memories : []).slice(0, 3).map(function (m) {
+            return String(m.title || '') + ': ' + (Array.isArray(m.points) ? m.points.slice(0, 2).join('; ') : '');
+          }).join(' | ').slice(0, 500);
+          const memoryLine = memItems ? ('Earlier conversations you remember (use naturally and only if relevant, never recite them): ' + memItems) : '';
+          const profileCtx = (typeof UserProfile !== 'undefined') ? UserProfile.getPromptContext() : '';
+          const hasHeldTaskResult = (typeof PersonaManager !== 'undefined') && (!!PersonaManager.heldText || PersonaManager.holdUntil > Date.now());
+          const heldResultLine = hasHeldTaskResult
+            ? 'Pending held background task result: YES (if the user asks to hear it now, call control_session with action="resume_result").'
+            : 'Pending held background task result: none.';
+          const isWorkMode = !!(typeof AppState !== 'undefined' && AppState.workMode);
+          const workModeLine = isWorkMode
+            ? 'WORK MODE ACTIVE: Be crisp, focused, structured, and concise. Minimize casual banter; lead with clear conclusions, key points, or concrete steps.'
+            : '';
+          const pdfReaderCtxLine = (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.isOpen() && WorkModePdfReader.currentDoc)
+            ? (WorkModePdfReader.selectedText
+                ? ('ACTIVE PDF READER SELECTION: The user is reading "' + WorkModePdfReader.currentDoc.fileName + '" and has currently highlighted this passage: "' + WorkModePdfReader.selectedText.slice(0, 2500) + '".')
+                : ('ACTIVE PDF READER DOCUMENT: The user is reading "' + WorkModePdfReader.currentDoc.fileName + '". Excerpt: "' + String(WorkModePdfReader.currentDoc.text || '').slice(0, 2500) + '".'))
+            : '';
+          const nowDate = new Date();
+          const pad = function (n) { return String(n).padStart(2, '0'); };
+          const localIso = nowDate.getFullYear() + '-' + pad(nowDate.getMonth() + 1) + '-' + pad(nowDate.getDate()) + 'T' + pad(nowDate.getHours()) + ':' + pad(nowDate.getMinutes()) + ':' + pad(nowDate.getSeconds());
+          const localTimeLine = 'Current local device time: ' + localIso + ' (' + nowDate.toLocaleString(getLangCode(), { weekday: 'long' }) + '). Use this as the reference when computing relative reminder times (dueIso) or answering time/date questions.';
+
+          const norm = this.normalizeHistoryMessages(opts.history, opts.userText);
+
+          // 稳定前缀（高 Prompt Caching 命中率）
+          const staticPart = [
+            'You are Ayn, a local-first AI companion living in the browser.',
+            persona.prompt,
+            'Always respond naturally in ' + replyLang + ' (unless the user explicitly asks for another language).',
+            isSilentText
+              ? 'Text chat mode: keep replies crisp, direct, and easy to scan (clean Markdown is fine when helpful).'
+              : 'Live voice mode (TTS): use natural spoken language, keep replies concise (usually within 3 sentences), and never use Markdown symbols, asterisks, bullet lists, emojis, or stage directions.',
+            'Help the user grow and improve with warmth and zero fluff: skip empty praise, clichés, and preachy lectures; give the core point or practical next step right away.',
+            'If your previous message ends with a note that you were interrupted, do not repeat it all; pick it up only if needed.',
+            'Native Tool Protocol Rules:',
+            '- You have native tools declaring Ayn\'s local private data stores (schedules/todos, memos, bookmarks) and live/background capabilities (web_search, query_realtime, dispatch_task, control_session).',
+            '- Plan autonomously based on user intent and conversation context. You may call multiple tools in one turn when the user expresses compound requests (e.g. saving a schedule AND starting a background research task).',
+            '- For pure casual chat, explanations, or brainstorming that need no local action or live lookup, answer directly without calling any tool.',
+            '- When calling direct local tools (manage_schedule, manage_memo, save_bookmark), invoke the tool directly without fabricating local list contents or adding redundant filler text; Ayn renders the verified local result cleanly.',
+            '- When calling dispatch_task, you may give a brief 1-sentence confirmation while invoking the tool. Never verbally promise to run a background task or generate an image without actually calling dispatch_task.',
+            '- When resolving pronouns or follow-ups (e.g. "第一个完成了", "删掉第2条", "帮我查一下"), use conversation history to determine the exact target and populate self-contained parameters.',
+            '- For quick factual web lookups, prefer web_search; for simple live weather/FX/crypto/stock quotes, prefer query_realtime; for deep competitor research, multi-source reports, or image generation, use dispatch_task.'
+          ];
+
+          // 动态后缀（时间、运行态、记忆、上下文）
+          const dynamicPart = [
+            workModeLine,
+            profileCtx,
+            memoryLine,
+            pdfReaderCtxLine,
+            taskContextLine,
+            heldResultLine,
+            localTimeLine,
+            norm.leadingAssistantNotes.length
+              ? ('Recent message(s) you displayed to the user right before they spoke (treat naturally as your own preceding words if they reply to them):\n- ' + norm.leadingAssistantNotes.join('\n- '))
+              : ''
+          ].filter(Boolean);
+
+          return {
+            system: staticPart.concat(dynamicPart).join('\n'),
+            messages: norm.messages
+          };
+        },
+
+        // 将统一内部消息列表转换为各厂商原生 Tool Calling 请求体
+        _formatProviderToolRequest: function (providerId, model, system, messages, tools, maxTokens, toolChoice) {
+          const hasTools = Array.isArray(tools) && tools.length > 0;
+
+          if (providerId === 'gemini') {
+            const contents = [];
+            for (let i = 0; i < messages.length; i++) {
+              const m = messages[i];
+              if (m.role === 'assistant') {
+                const parts = [];
+                if (m.content) parts.push({ text: String(m.content) });
+                if (Array.isArray(m.toolCalls)) {
+                  m.toolCalls.forEach(function (tc) {
+                    const p = { functionCall: { name: tc.name, args: tc.args || {} } };
+                    if (tc.thoughtSignature) p.thoughtSignature = tc.thoughtSignature;
+                    parts.push(p);
+                  });
+                }
+                if (parts.length) contents.push({ role: 'model', parts: parts });
+              } else if (m.role === 'tool_results') {
+                const parts = (m.results || []).map(function (r) {
+                  return {
+                    functionResponse: {
+                      name: r.name,
+                      response: { content: String(r.content || '') }
+                    }
+                  };
+                });
+                if (parts.length) contents.push({ role: 'user', parts: parts });
+              } else {
+                contents.push({ role: 'user', parts: [{ text: String(m.content || '') }] });
+              }
+            }
+            const body = {
+              systemInstruction: { parts: [{ text: system }] },
+              contents: contents,
+              generationConfig: (maxTokens && Number(maxTokens) > 0) ? { temperature: 0.7, maxOutputTokens: Number(maxTokens) } : { temperature: 0.7 }
+            };
+            if (hasTools) {
+              body.tools = [{
+                functionDeclarations: tools.map(function (tl) {
+                  return {
+                    name: tl.name,
+                    description: tl.description,
+                    parameters: tl.parameters
+                  };
+                })
+              }];
+              body.toolConfig = { functionCallingConfig: { mode: toolChoice === 'none' ? 'NONE' : 'AUTO' } };
+            }
+            return body;
+          }
+
+          if (providerId === 'anthropic') {
+            const anthMsgs = [];
+            for (let i = 0; i < messages.length; i++) {
+              const m = messages[i];
+              if (m.role === 'assistant') {
+                if (Array.isArray(m.toolCalls) && m.toolCalls.length) {
+                  const blocks = [];
+                  if (m.content) blocks.push({ type: 'text', text: String(m.content) });
+                  m.toolCalls.forEach(function (tc) {
+                    blocks.push({
+                      type: 'tool_use',
+                      id: tc.id,
+                      name: tc.name,
+                      input: tc.args || {}
+                    });
+                  });
+                  anthMsgs.push({ role: 'assistant', content: blocks });
+                } else {
+                  anthMsgs.push({ role: 'assistant', content: String(m.content || '') });
+                }
+              } else if (m.role === 'tool_results') {
+                const blocks = (m.results || []).map(function (r) {
+                  return {
+                    type: 'tool_result',
+                    tool_use_id: r.id,
+                    content: String(r.content || '')
+                  };
+                });
+                anthMsgs.push({ role: 'user', content: blocks });
+              } else {
+                anthMsgs.push({ role: 'user', content: String(m.content || '') });
+              }
+            }
+            const body = {
+              model: model,
+              max_tokens: maxTokens || 900,
+              system: system,
+              stream: true,
+              messages: anthMsgs
+            };
+            if (hasTools) {
+              body.tools = tools.map(function (tl) {
+                return {
+                  name: tl.name,
+                  description: tl.description,
+                  input_schema: tl.parameters
+                };
+              });
+            }
+            return body;
+          }
+
+          if (providerId === 'ollama') {
+            const olMsgs = [{ role: 'system', content: system }];
+            for (let i = 0; i < messages.length; i++) {
+              const m = messages[i];
+              if (m.role === 'assistant') {
+                const entry = { role: 'assistant', content: String(m.content || '') };
+                if (Array.isArray(m.toolCalls) && m.toolCalls.length) {
+                  entry.tool_calls = m.toolCalls.map(function (tc) {
+                    return {
+                      function: { name: tc.name, arguments: tc.args || {} }
+                    };
+                  });
+                }
+                olMsgs.push(entry);
+              } else if (m.role === 'tool_results') {
+                (m.results || []).forEach(function (r) {
+                  olMsgs.push({ role: 'tool', content: String(r.content || '') });
+                });
+              } else {
+                olMsgs.push({ role: 'user', content: String(m.content || '') });
+              }
+            }
+            const body = {
+              model: model,
+              stream: true,
+              messages: olMsgs,
+              options: { temperature: 0.7 }
+            };
+            if (hasTools) {
+              body.tools = tools.map(function (tl) {
+                return {
+                  type: 'function',
+                  function: {
+                    name: tl.name,
+                    description: tl.description,
+                    parameters: tl.parameters
+                  }
+                };
+              });
+            }
+            return body;
+          }
+
+          // OpenAI / DeepSeek / Qwen compatible
+          const oaMsgs = [{ role: 'system', content: system }];
+          for (let i = 0; i < messages.length; i++) {
+            const m = messages[i];
+            if (m.role === 'assistant') {
+              const entry = { role: 'assistant', content: m.content ? String(m.content) : null };
+              if (Array.isArray(m.toolCalls) && m.toolCalls.length) {
+                entry.tool_calls = m.toolCalls.map(function (tc) {
+                  return {
+                    id: tc.id,
+                    type: 'function',
+                    function: {
+                      name: tc.name,
+                      arguments: JSON.stringify(tc.args || {})
+                    }
+                  };
+                });
+              } else if (entry.content === null) {
+                entry.content = '';
+              }
+              oaMsgs.push(entry);
+            } else if (m.role === 'tool_results') {
+              (m.results || []).forEach(function (r) {
+                oaMsgs.push({
+                  role: 'tool',
+                  tool_call_id: r.id,
+                  name: r.name,
+                  content: String(r.content || '')
+                });
+              });
+            } else {
+              oaMsgs.push({ role: 'user', content: String(m.content || '') });
+            }
+          }
+          const body = {
+            model: model,
+            temperature: 0.7,
+            stream: true,
+            messages: oaMsgs
+          };
+          if (maxTokens && Number(maxTokens) > 0) body.max_tokens = Number(maxTokens);
+          if (hasTools) {
+            body.tools = tools.map(function (tl) {
+              return {
+                type: 'function',
+                function: {
+                  name: tl.name,
+                  description: tl.description,
+                  parameters: tl.parameters
+                }
+              };
+            });
+            body.tool_choice = (toolChoice === 'none') ? 'none' : 'auto';
+          }
+          return body;
+        },
+
+        // 三厂商统一原生 Tool Calling 流式引擎（支持自动检测不支持 tools 的旧模型并无缝降级为纯文本对话）
+        callStreamWithTools: async function (opts, onDelta, shouldStop) {
+          const providerId = opts.providerId;
+          const config = opts.config || {};
+          const meta = PROVIDERS_META[providerId];
+          const apiKey = (config.apiKey || '').trim();
+          if (!apiKey && !(meta && meta.noKeyRequired)) throw new Error(t('msgEnterApiKey'));
+          const tier = opts.tier === 'slow' ? 'slow' : 'fast';
+          const model = (tier === 'slow'
+            ? (config.taskModel || meta.defaultTaskModel || config.model || meta.defaultModel)
+            : (config.model || meta.defaultModel)).trim();
+          const tools = Array.isArray(opts.tools) ? opts.tools : [];
+          const hasTools = tools.length > 0;
+
+          let url, headers;
+          if (providerId === 'gemini') {
+            const base = (config.baseUrl || meta.defaultBaseUrl).replace(/\/+$/, '');
+            url = base + '/models/' + encodeURIComponent(model) + ':streamGenerateContent?alt=sse';
+            headers = { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey };
+          } else if (providerId === 'anthropic') {
+            url = (config.baseUrl || meta.defaultBaseUrl).trim();
+            headers = {
+              'Content-Type': 'application/json',
+              'x-api-key': apiKey,
+              'anthropic-version': '2023-06-01',
+              'anthropic-dangerous-direct-browser-access': 'true'
+            };
+          } else if (providerId === 'ollama') {
+            url = this.resolveOllamaUrl(config.baseUrl || meta.defaultBaseUrl, '/api/chat');
+            headers = { 'Content-Type': 'application/json' };
+            if (apiKey) headers.Authorization = 'Bearer ' + apiKey;
+          } else {
+            url = (config.baseUrl || meta.defaultBaseUrl).trim();
+            headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey };
+          }
+
+          const body = this._formatProviderToolRequest(providerId, model, opts.system, opts.messages || [], tools, opts.maxTokens, opts.toolChoice);
+          const reqSeq = ++this._traceSeq;
+          console.log(
+            '\n[Ayn:LLM:TOOL_OUT #' + reqSeq + '] ' + providerId + '/' + model + ' | tools=' + tools.length + ' | msgs=' + (opts.messages || []).length
+          );
+
+          const controller = new AbortController();
+          let timedOut = false;
+          const firstTimeoutMs = Math.max(22000, Number(opts.timeoutMs) || 22000);
+          const chunkTimeoutMs = Math.max(25000, firstTimeoutMs);
+          let timer = setTimeout(function () { timedOut = true; controller.abort(); }, firstTimeoutMs);
+          let fullText = '';
+          let reasoningChars = 0;
+          let finishReason = '';
+          const toolCalls = [];
+          const oaSlots = {};      // index -> { id, name, argsStr }
+          const anthSlots = {};    // index -> { id, name, argsStr }
+          const streamStart = performance.now();
+          let headersMs = 0;
+          let ttftMs = 0;
+
+          const safeParseArgs = function (raw) {
+            if (raw && typeof raw === 'object') return raw;
+            const s = String(raw || '').trim();
+            if (!s) return {};
+            try { return JSON.parse(s); } catch (_) {
+              try { return JSON.parse(s.replace(/,\s*\}/g, '}')); } catch (__) { return {}; }
+            }
+          };
+
+          try {
+            const res = await fetch(url, { method: 'POST', headers: headers, body: JSON.stringify(body), signal: controller.signal });
+            headersMs = Math.round(performance.now() - streamStart);
+            if (!res.ok) {
+              const errBody = (await res.text()).slice(0, 320);
+              // 自动降级：若遇到不支持 tools / function calling 的模型或中转站（HTTP 400/404/422），不带 tools 重试一次纯聊天
+              if (hasTools && !opts._noToolFallback && (res.status === 400 || res.status === 404 || res.status === 422) &&
+                  /(tool|function|does not support|unsupported|unknown field|invalid.*tool)/i.test(errBody)) {
+                clearTimeout(timer);
+                Logger.warn('llm', '当前模型不支持原生 Tool Calling，已自动降级为纯文本对话', { providerId: providerId, model: model, status: res.status, err: errBody.slice(0, 120) });
+                const notifyKey = providerId + '/' + model;
+                if (!this._toolFallbackNotified[notifyKey] && typeof UI !== 'undefined' && UI.toast) {
+                  this._toolFallbackNotified[notifyKey] = true;
+                  const isEn = (typeof getLangCode === 'function' && String(getLangCode()).toLowerCase().indexOf('en') === 0);
+                  UI.toast(
+                    isEn
+                      ? ('Model ' + model + ' does not support native tools; running in plain chat mode.')
+                      : ('当前模型 ' + model + ' 不支持原生工具调用，已自动降级为纯对话模式。'),
+                    'warn'
+                  );
+                }
+                const plainRes = await this.callStreamWithTools(
+                  Object.assign({}, opts, { tools: [], _noToolFallback: true }),
+                  onDelta,
+                  shouldStop
+                );
+                plainRes.fallbackPlainChat = true;
+                return plainRes;
+              }
+              throw new Error(meta.shortName + ' ' + res.status + ': ' + errBody.slice(0, 180));
+            }
+            if (!res.body || !res.body.getReader) throw new Error('stream-unsupported');
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let buf = '';
+
+            while (true) {
+              clearTimeout(timer);
+              timer = setTimeout(function () { timedOut = true; controller.abort(); }, chunkTimeoutMs);
+              const chunk = await reader.read();
+              if (chunk.done) break;
+              buf += decoder.decode(chunk.value, { stream: true });
+              const lines = buf.split('\n');
+              buf = lines.pop();
+              for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                let payload = '';
+                if (providerId === 'ollama') {
+                  payload = line.indexOf('data:') === 0 ? line.slice(5).trim() : line;
+                } else {
+                  if (line.indexOf('data:') !== 0) continue;
+                  payload = line.slice(5).trim();
+                }
+                if (!payload || payload === '[DONE]') continue;
+                let j = null;
+                try { j = JSON.parse(payload); } catch (e) { continue; }
+
+                let delta = '';
+                if (providerId === 'gemini') {
+                  const cand0 = j.candidates && j.candidates[0];
+                  if (cand0 && cand0.finishReason) finishReason = String(cand0.finishReason);
+                  const parts = (cand0 && cand0.content && cand0.content.parts) || [];
+                  for (let pi = 0; pi < parts.length; pi++) {
+                    const p = parts[pi];
+                    if (p.text && p.thought) reasoningChars += p.text.length;
+                    else if (p.text) delta += p.text;
+                    if (p.functionCall && p.functionCall.name) {
+                      toolCalls.push({
+                        id: 'gcall_' + Date.now() + '_' + toolCalls.length,
+                        name: String(p.functionCall.name),
+                        args: safeParseArgs(p.functionCall.args),
+                        thoughtSignature: p.thoughtSignature || undefined
+                      });
+                    }
+                  }
+                } else if (providerId === 'anthropic') {
+                  if (j.type === 'content_block_start' && j.content_block && j.content_block.type === 'tool_use') {
+                    anthSlots[j.index] = {
+                      id: j.content_block.id || ('acall_' + Date.now() + '_' + j.index),
+                      name: j.content_block.name || '',
+                      argsStr: ''
+                    };
+                  } else if (j.type === 'content_block_delta' && j.delta) {
+                    if (j.delta.type === 'text_delta' && j.delta.text) {
+                      delta = j.delta.text;
+                    } else if (j.delta.type === 'input_json_delta' && j.delta.partial_json && anthSlots[j.index]) {
+                      anthSlots[j.index].argsStr += j.delta.partial_json;
+                    }
+                  } else if (j.type === 'content_block_stop' && anthSlots[j.index]) {
+                    const sl = anthSlots[j.index];
+                    if (sl.name) {
+                      toolCalls.push({ id: sl.id, name: sl.name, args: safeParseArgs(sl.argsStr) });
+                    }
+                    delete anthSlots[j.index];
+                  }
+                } else if (providerId === 'ollama') {
+                  delta = (j.message && j.message.content) || j.response || '';
+                  const olCalls = (j.message && Array.isArray(j.message.tool_calls)) ? j.message.tool_calls : [];
+                  for (let oi = 0; oi < olCalls.length; oi++) {
+                    const fn = olCalls[oi] && olCalls[oi].function;
+                    if (fn && fn.name) {
+                      toolCalls.push({
+                        id: 'ocall_' + Date.now() + '_' + toolCalls.length,
+                        name: String(fn.name),
+                        args: safeParseArgs(fn.arguments)
+                      });
+                    }
+                  }
+                } else {
+                  const ch0 = (j.choices && j.choices[0]) || {};
+                  if (ch0.finish_reason) finishReason = String(ch0.finish_reason);
+                  const d = ch0.delta || {};
+                  if (d.reasoning_content) reasoningChars += String(d.reasoning_content).length;
+                  if (d.content) delta = d.content;
+                  if (Array.isArray(d.tool_calls)) {
+                    for (let ti = 0; ti < d.tool_calls.length; ti++) {
+                      const tc = d.tool_calls[ti];
+                      const slotIdx = (tc.index !== undefined && tc.index !== null) ? tc.index : ti;
+                      if (!oaSlots[slotIdx]) {
+                        oaSlots[slotIdx] = { id: tc.id || ('call_' + Date.now() + '_' + slotIdx), name: '', argsStr: '' };
+                      }
+                      if (tc.id) oaSlots[slotIdx].id = tc.id;
+                      if (tc.function) {
+                        if (tc.function.name) oaSlots[slotIdx].name += tc.function.name;
+                        if (tc.function.arguments) oaSlots[slotIdx].argsStr += tc.function.arguments;
+                      }
+                    }
+                  }
+                }
+
+                if (delta) {
+                  if (!ttftMs) {
+                    ttftMs = Math.round(performance.now() - streamStart);
+                    console.log('[Ayn:NET:ToolStream] 首字到达(TTFT) | ' + providerId + '/' + model + ' | 建连: ' + headersMs + 'ms | 首字: ' + ttftMs + 'ms');
+                  }
+                  fullText += delta;
+                  if (typeof onDelta === 'function') onDelta(delta, fullText);
+                }
+              }
+              if (shouldStop && shouldStop()) { controller.abort(); break; }
+            }
+
+            // Finalize any buffered OpenAI/Anthropic tool call slots
+            Object.keys(oaSlots).sort(function (a, b) { return Number(a) - Number(b); }).forEach(function (k) {
+              const sl = oaSlots[k];
+              if (sl && sl.name) {
+                toolCalls.push({ id: sl.id, name: sl.name, args: safeParseArgs(sl.argsStr) });
+              }
+            });
+            Object.keys(anthSlots).sort(function (a, b) { return Number(a) - Number(b); }).forEach(function (k) {
+              const sl = anthSlots[k];
+              if (sl && sl.name) {
+                toolCalls.push({ id: sl.id, name: sl.name, args: safeParseArgs(sl.argsStr) });
+              }
+            });
+
+            console.log(
+              '[Ayn:NET:ToolStream] 完成 | ' + providerId + '/' + model +
+              ' | 总耗时: ' + Math.round(performance.now() - streamStart) + 'ms' +
+              ' | 正文: ' + fullText.length + '字 | 思考: ' + reasoningChars + '字 | finish: ' + (finishReason || '-') + ' | toolCalls: ' + toolCalls.length,
+              toolCalls.length ? toolCalls.map(function (c) { return c.name; }) : ''
+            );
+          } catch (err) {
+            if (shouldStop && shouldStop()) {
+              return { text: fullText, toolCalls: toolCalls, assistantMessage: { role: 'assistant', content: fullText, toolCalls: toolCalls }, fallbackPlainChat: false };
+            }
+            if (timedOut || (err && err.name === 'AbortError')) {
+              if (fullText || toolCalls.length) {
+                return { text: fullText, toolCalls: toolCalls, assistantMessage: { role: 'assistant', content: fullText, toolCalls: toolCalls }, fallbackPlainChat: false };
+              }
+              throw new Error(this.formatNetworkError(providerId, true, 'timeout'));
+            }
+            if (err && /^(Gemini|Anthropic|\S+) \d{3}:/.test(err.message || '')) throw err;
+            throw new Error(this.formatNetworkError(providerId, false, err && err.message ? err.message : String(err)));
+          } finally {
+            clearTimeout(timer);
+          }
+
+          return {
+            text: fullText,
+            reasoningChars: reasoningChars,
+            finishReason: finishReason,
+            toolCalls: toolCalls,
+            assistantMessage: { role: 'assistant', content: fullText, toolCalls: toolCalls },
+            fallbackPlainChat: false
+          };
+        },
+
+        // 主对话统一入口：自动装配上下文与声明式工具词典
+        chatWithTools: async function (opts) {
+          const ctxBuilt = this.buildChatContext(opts);
+          const tools = (typeof ToolProtocol !== 'undefined' && ToolProtocol.getActiveTools)
+            ? ToolProtocol.getActiveTools({
+                isSilentText: !!(opts && opts.isSilentText),
+                userText: (opts && opts.userText) || ''
+              })
+            : [];
+          const res = await this.callStreamWithTools(
+            {
+              providerId: opts.providerId,
+              config: opts.config,
+              system: ctxBuilt.system,
+              messages: ctxBuilt.messages,
+              tools: tools,
+              maxTokens: 900
+            },
+            opts.onDelta,
+            opts.shouldStop
+          );
+          res.system = ctxBuilt.system;
+          res.messages = ctxBuilt.messages;
+          res.tools = tools;
+          return res;
         },
 
         judgeChromeInterrupt: async function (opts) {

@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="mono">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ayuni · 分享阅读</title>
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --bg: #f6f5f2;
+      --paper: #fcfbf9;
+      --text: #141413;
+      --text-2: #575652;
+      --text-3: #8c8a84;
+      --border: rgba(20, 20, 19, 0.09);
+      --accent: #141413;
+      --accent-soft: rgba(20, 20, 19, 0.06);
+      --code-bg: #151a22;
+      --code-text: #e6edf3;
+    }
+    [data-theme="light"] {
+      --bg: #f2f7f5;
+      --paper: #ffffff;
+      --text: #10231b;
+      --text-2: #4b6358;
+      --text-3: #839a90;
+      --border: rgba(16, 35, 27, 0.10);
+      --accent: #0b7f58;
+      --accent-soft: rgba(11, 127, 88, 0.09);
+    }
+    [data-theme="dark"] {
+      --bg: #080d12;
+      --paper: #0e161e;
+      --text: #edf5f2;
+      --text-2: #9ab2aa;
+      --text-3: #647d75;
+      --border: rgba(255, 255, 255, 0.09);
+      --accent: #34d399;
+      --accent-soft: rgba(52, 211, 153, 0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
+    [data-theme="mono"] body {
+      background-image: radial-gradient(rgba(20, 20, 19, 0.06) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .sh-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 54px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .sh-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+    }
+    .sh-brand svg { color: var(--accent); }
+    .sh-theme-group {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--paper);
+    }
+    .sh-tbtn {
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .sh-tbtn.is-active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    [data-theme="dark"] .sh-tbtn.is-active { color: #052016; }
+
+    .sh-wrap {
+      max-width: 74ch;
+      margin: 26px auto 54px;
+      padding: 0 16px;
+    }
+    .sh-paper {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 38px 46px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.05);
+    }
+    @media (max-width: 640px) {
+      .sh-wrap { margin: 14px auto 40px; padding: 0 10px; }
+      .sh-paper { padding: 24px 18px 34px; border-radius: 16px; }
+    }
+    .sh-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-3);
+      margin-bottom: 12px;
+    }
+    .sh-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 11px;
+    }
+    .sh-title {
+      font-size: clamp(23px, 4vw, 30px);
+      font-weight: 750;
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+      margin-bottom: 22px;
+    }
+    .sh-body { font-size: 16px; line-height: 1.82; word-break: break-word; }
+    .sh-body p { margin: 0 0 15px; }
+    .sh-body h1, .sh-body h2 { font-size: 20px; font-weight: 700; margin: 26px 0 12px; line-height: 1.38; }
+    .sh-body h3 { font-size: 17px; font-weight: 650; margin: 20px 0 10px; }
+    .sh-body ul, .sh-body ol { margin: 0 0 16px 22px; }
+    .sh-body li { margin: 5px 0; }
+    .sh-body blockquote {
+      margin: 16px 0;
+      padding: 10px 15px;
+      border-left: 3px solid var(--accent);
+      background: var(--accent-soft);
+      border-radius: 0 10px 10px 0;
+      color: var(--text-2);
+    }
+    .sh-body a { color: var(--accent); text-underline-offset: 3px; }
+    .sh-body img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border-radius: 12px;
+      margin: 16px auto;
+      border: 1px solid var(--border);
+    }
+    .sh-body pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 14px 16px;
+      border-radius: 12px;
+      overflow-x: auto;
+      margin: 16px 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .sh-body code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: var(--accent-soft);
+    }
+    .sh-body pre code { padding: 0; background: transparent; }
+    .sh-table-wrap {
+      overflow-x: auto;
+      margin: 16px 0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .sh-body table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 420px; }
+    .sh-body th, .sh-body td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .sh-body th { background: var(--accent-soft); font-weight: 650; }
+    .sh-footer {
+      margin-top: 34px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-3);
+    }
+    .sh-state {
+      text-align: center;
+      padding: 56px 16px;
+      color: var(--text-2);
+      font-size: 14.5px;
+    }
+    .sh-ad-wrap {
+      max-width: 740px;
+      margin: 22px auto 0;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--paper);
+      text-align: center;
+      min-height: 100px;
+    }
+    .sh-ad-wrap.hidden { display: none; }
+    .sh-ad-label {
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin-bottom: 8px;
+    }
+    .sh-site-links {
+      max-width: 740px;
+      margin: 18px auto 36px;
+      padding: 0 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-3);
+    }
+    .sh-site-links a { color: var(--text-2); text-decoration: none; }
+    .sh-site-links a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header class="sh-bar">
+    <a class="sh-brand" href="/">
+      <svg width="24" height="24" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
+        <ellipse cx="51.0" cy="71.0" rx="4.6" ry="8.2" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/>
+        <ellipse cx="77.0" cy="71.0" rx="4.6" ry="8.2" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/>
+      </svg>
+      <span>Ayuni</span>
+    </a>
+    <div class="sh-theme-group" id="themeGroup">
+      <button type="button" class="sh-tbtn is-active" data-t="mono">暖纸</button>
+      <button type="button" class="sh-tbtn" data-t="light">浅色</button>
+      <button type="button" class="sh-tbtn" data-t="dark">暗黑</button>
+    </div>
+  </header>
+
+  <main class="sh-wrap">
+    <article class="sh-paper" id="paper">
+      <div class="sh-state" id="stateBox">正在加载文章…</div>
+    </article>
+  </main>
+
+  <script>
+  (function () {
+    const SH_I18N = {
+      'zh-CN': { mono: '暖纸', light: '浅色', dark: '暗黑', loading: '正在加载文章…', missingId: '缺少分享链接参数，请重新扫码或检查网址。', expired: SH_L.expired, noKey: '此文章已端到端加密，链接中缺少解密密钥（#k=...）。', e2ee: '🔒 端到端加密', shared: '分享阅读', untitled: '未命名文章', fail: '加载或解密失败：' },
+      'zh-TW': { mono: '暖紙', light: '淺色', dark: '暗黑', loading: '正在載入文章…', missingId: '缺少分享連結參數，請重新掃碼或檢查網址。', expired: '該分享連結已過期或不存在', noKey: '此文章已端對端加密，連結中缺少解密金鑰（#k=...）。', e2ee: '🔒 端對端加密', shared: '分享閱讀', untitled: '未命名文章', fail: '載入或解密失敗：' },
+      'en':    { mono: 'Paper', light: 'Light', dark: 'Dark', loading: 'Loading article…', missingId: 'Missing share link ID. Please scan again.', expired: 'This share link has expired or does not exist.', noKey: 'This article is end-to-end encrypted and missing its decryption key (#k=...).', e2ee: '🔒 End-to-End Encrypted', shared: 'Shared Article', untitled: 'Untitled', fail: 'Failed to load or decrypt: ' },
+      'ja':    { mono: '紙面', light: 'ライト', dark: 'ダーク', loading: '記事を読み込み中…', missingId: '共有リンクのパラメータが不足しています。', expired: 'この共有リンクは期限切れか存在しません。', noKey: 'この記事は暗号化されており、復号鍵（#k=...）が不足しています。', e2ee: '🔒 エンドツーエンド暗号化', shared: '共有記事', untitled: '無題', fail: '読み込みまたは復号に失敗しました：' },
+      'ko':    { mono: '페이퍼', light: '라이트', dark: '다크', loading: '글을 불러오는 중…', missingId: '공유 링크 파라미터가 없습니다.', expired: '만료되었거나 존재하지 않는 공유 링크입니다.', noKey: '종단간 암호화된 글이며 복호화 키(#k=...)가 누락되었습니다.', e2ee: '🔒 종단간 암호화', shared: '공유 글', untitled: '제목 없음', fail: '불러오기 또는 복호화 실패: ' }
+    };
+    const _qpLang = new URLSearchParams(location.search).get('lang') || navigator.language || 'en';
+    const _lowLang = String(_qpLang).toLowerCase();
+    const _shBucket = (_lowLang.indexOf('zh-tw') === 0 || _lowLang.indexOf('zh-hk') === 0) ? 'zh-TW'
+      : (_lowLang.indexOf('zh') === 0 ? 'zh-CN' : (_lowLang.indexOf('ja') === 0 ? 'ja' : (_lowLang.indexOf('ko') === 0 ? 'ko' : 'en')));
+    const SH_L = SH_I18N[_shBucket] || SH_I18N['en'];
+    document.documentElement.lang = _shBucket;
+    document.querySelectorAll('#themeGroup button').forEach(function (b) {
+      if (SH_L[b.dataset.t]) b.textContent = SH_L[b.dataset.t];
+    });
+    const _stBox = document.getElementById('stateBox');
+    if (_stBox) _stBox.textContent = SH_L.loading;
+
+    function setTheme(th) {
+      const norm = (th === 'light' || th === 'dark') ? th : 'mono';
+      document.documentElement.setAttribute('data-theme', norm);
+      document.querySelectorAll('#themeGroup button').forEach(function (b) {
+        b.classList.toggle('is-active', b.dataset.t === norm);
+      });
+    }
+    document.querySelectorAll('#themeGroup button').forEach(function (b) {
+      b.addEventListener('click', function () { setTheme(b.dataset.t); });
+    });
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function inlineMd(s) {
+      let out = esc(s);
+      out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (_, alt, url) {
+        if (!/^(https?:|data:image\/)/i.test(url)) return '';
+        return '<img src="' + url + '" alt="' + alt.replace(/\|wide$/i, '') + '" referrerpolicy="no-referrer" loading="lazy" />';
+      });
+      out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+      out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
+      out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+      return out;
+    }
+    function renderMd(md) {
+      const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+      const html = [];
+      let i = 0;
+      while (i < lines.length) {
+        const ln = lines[i];
+        if (/^```/.test(ln.trim())) {
+          const buf = [];
+          i++;
+          while (i < lines.length && !/^```/.test(lines[i].trim())) { buf.push(lines[i]); i++; }
+          i++;
+          html.push('<pre><code>' + esc(buf.join('\n')) + '</code></pre>');
+          continue;
+        }
+        if (/^\|.+\|$/.test(ln.trim()) && i + 1 < lines.length && /^\|[\s:-]+\|$/.test(lines[i + 1].trim())) {
+          const headCells = ln.trim().slice(1, -1).split('|').map(function (c) { return '<th>' + inlineMd(c.trim()) + '</th>'; }).join('');
+          i += 2;
+          const rows = [];
+          while (i < lines.length && /^\|.+\|$/.test(lines[i].trim())) {
+            const tds = lines[i].trim().slice(1, -1).split('|').map(function (c) { return '<td>' + inlineMd(c.trim()) + '</td>'; }).join('');
+            rows.push('<tr>' + tds + '</tr>');
+            i++;
+          }
+          html.push('<div class="sh-table-wrap"><table><thead><tr>' + headCells + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>');
+          continue;
+        }
+        const hm = ln.match(/^(#{1,3})\s+(.+)$/);
+        if (hm) {
+          const lvl = hm[1].length;
+          html.push('<h' + lvl + '>' + inlineMd(hm[2]) + '</h' + lvl + '>');
+          i++; continue;
+        }
+        if (/^>\s?/.test(ln)) {
+          const q = [];
+          while (i < lines.length && /^>\s?/.test(lines[i])) { q.push(inlineMd(lines[i].replace(/^>\s?/, ''))); i++; }
+          html.push('<blockquote>' + q.join('<br/>') + '</blockquote>');
+          continue;
+        }
+        if (/^\s*[-*]\s+/.test(ln)) {
+          const items = [];
+          while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) { items.push('<li>' + inlineMd(lines[i].replace(/^\s*[-*]\s+/, '')) + '</li>'); i++; }
+          html.push('<ul>' + items.join('') + '</ul>');
+          continue;
+        }
+        if (/^\s*\d+\.\s+/.test(ln)) {
+          const items = [];
+          while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) { items.push('<li>' + inlineMd(lines[i].replace(/^\s*\d+\.\s+/, '')) + '</li>'); i++; }
+          html.push('<ol>' + items.join('') + '</ol>');
+          continue;
+        }
+        if (!ln.trim()) { i++; continue; }
+        html.push('<p>' + inlineMd(ln) + '</p>');
+        i++;
+      }
+      return html.join('');
+    }
+
+    function b64uToBytes(str) {
+      const pad = '='.repeat((4 - (str.length % 4)) % 4);
+      const b64 = (str + pad).replace(/-/g, '+').replace(/_/g, '/');
+      const bin = atob(b64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr;
+    }
+
+    async function decryptPayload(ciphertextB64, ivB64, keyB64) {
+      const keyBytes = b64uToBytes(keyB64);
+      const ivBytes = b64uToBytes(ivB64);
+      const ctBytes = b64uToBytes(ciphertextB64);
+      const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['decrypt']);
+      const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ivBytes }, key, ctBytes);
+      return JSON.parse(new TextDecoder().decode(plainBuf));
+    }
+
+    async function boot() {
+      const paper = document.getElementById('paper');
+      const params = new URLSearchParams(location.search);
+      const id = window.__AYUNI_SHARE_ID__ || params.get('id') || '';
+      const hashParams = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+      const keyStr = hashParams.get('k') || '';
+
+      if (!id) {
+        paper.innerHTML = '<div class="sh-state">' + esc(SH_L.missingId) + '</div>';
+        return;
+      }
+
+      try {
+        const resp = await fetch('/api/share?id=' + encodeURIComponent(id));
+        const json = await resp.json();
+        if (!resp.ok || !json || !json.ok || !json.data) {
+          paper.innerHTML = '<div class="sh-state">' + esc((json && json.error) || SH_L.expired) + '</div>';
+          return;
+        }
+        let doc = json.data;
+        const isE2E = !!doc.encrypted;
+        if (isE2E) {
+          if (!keyStr) {
+            paper.innerHTML = '<div class="sh-state">' + esc(SH_L.noKey) + '</div>';
+            return;
+          }
+          doc = await decryptPayload(doc.ciphertext, doc.iv, keyStr);
+        }
+        if (doc.theme) setTheme(doc.theme);
+        document.title = (doc.title || SH_L.shared) + ' · Ayuni';
+        const dateStr = doc.createdAt ? new Date(doc.createdAt).toLocaleDateString() : '';
+        paper.innerHTML =
+          '<div class="sh-meta">' +
+            '<span class="sh-badge">' + (isE2E ? SH_L.e2ee : SH_L.shared) + '</span>' +
+            (dateStr ? '<span>' + esc(dateStr) + '</span>' : '') +
+          '</div>' +
+          '<h1 class="sh-title">' + esc(doc.title || SH_L.untitled) + '</h1>' +
+          '<div class="sh-body">' + renderMd(doc.markdown || '') + '</div>' +
+          (dateStr ? ('<footer class="sh-footer"><span>' + esc(dateStr) + '</span></footer>') : '');
+      } catch (err) {
+        paper.innerHTML = '<div class="sh-state">' + esc(SH_L.fail) + ' + esc(err && err.message ? err.message : String(err)) + '</div>';
+      }
+    }
+    boot();
+  })();
+  </script>
+  <div id="shareBottomAdWrap" class="sh-ad-wrap hidden" data-ayuni-ad-slot="shareBottom" aria-label="Advertisement">
+    <div class="sh-ad-label">Advertisement</div>
+    <ins class="adsbygoogle"
+         style="display:block"
+         data-ad-format="auto"
+         data-full-width-responsive="true"></ins>
+  </div>
+  <div class="sh-site-links">
+    <a href="/">Ayuni Web</a>
+    <span>·</span>
+    <a href="/guide.html">Guide</a>
+    <span>·</span>
+    <a href="/privacy.html">Privacy Policy</a>
+  </div>
+  <script src="/js/config/adsense-config.js?v=20261215_122608"></script>
+  <script defer src="/js/services/adsense.js?v=20261215_122608"></script>
+</body>
+</html>

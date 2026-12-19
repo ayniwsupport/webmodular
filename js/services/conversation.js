@@ -863,286 +863,6 @@
             try { if (typeof tts !== 'undefined' && tts && tts.cancel) tts.cancel(); } catch (e) {}
           }
 
-          // Immediately lock input & switch stage robot to thinking state
-          this.setState('thinking');
-
-          let route = { intent: 'chat' };
-          try {
-            route = (typeof IntentRouter !== 'undefined' && IntentRouter.classifyWithLLM)
-              ? await IntentRouter.classifyWithLLM(userText)
-              : ((typeof IntentRouter !== 'undefined' && IntentRouter.classify) ? IntentRouter.classify(userText) : { intent: 'chat' });
-          } catch (_) {
-            route = { intent: 'chat' };
-          }
-          if (route.intent === 'schedule_query' && typeof ScheduleStore !== 'undefined') {
-            const allScheds = ScheduleStore.getAll ? ScheduleStore.getAll() : [];
-            const activeScheds = allScheds.filter(function (s) { return s.status !== 'done' && !s.done; });
-            const mdBubble = IntentRouter.formatScheduleBubbleMd(activeScheds);
-            const nowTs = Date.now();
-            AppState.turns = (AppState.turns || []).concat([
-              { role: 'user', text: userText, at: nowTs },
-              { role: 'assistant', text: mdBubble, at: nowTs + 1 }
-            ]);
-            Store.saveTurns(AppState.turns);
-            AppState.lastTurnAt = nowTs + 1;
-            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
-            if (typeof UI !== 'undefined' && UI.setPersonaCaption) {
-              UI.setPersonaCaption(mdBubble, 0, { textReply: true });
-            }
-            this.setState('idle');
-            return;
-          }
-
-          if (route.intent === 'schedule_add' && route.payload) {
-            const savedSched = ScheduleStore.add(route.payload);
-            const timeLabel = IntentRouter.formatScheduleTime ? IntentRouter.formatScheduleTime(savedSched) : '';
-            const ack = t('schedSavedAck', {
-              title: savedSched.title,
-              time: timeLabel ? (' (' + timeLabel + ')') : ''
-            });
-            if (typeof TaskBrain !== 'undefined' && TaskBrain.recordDirectTask) {
-              TaskBrain.recordDirectTask({ category: 'schedule', title: savedSched.title, query: userText, result: ack });
-            }
-            const nowTs = Date.now();
-            AppState.turns = (AppState.turns || []).concat([
-              { role: 'user', text: userText, at: nowTs },
-              { role: 'assistant', text: ack, at: nowTs + 1 }
-            ]);
-            Store.saveTurns(AppState.turns);
-            AppState.lastTurnAt = nowTs + 1;
-            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
-            if (typeof UI !== 'undefined' && UI.renderScheduleTab) UI.renderScheduleTab();
-            if (typeof UI !== 'undefined' && UI.setPersonaCaption) UI.setPersonaCaption(ack, 0, { textReply: true });
-            this.setState('idle');
-            return;
-          }
-
-          if (route.intent === 'memo_add' && route.payload && typeof MemoStore !== 'undefined') {
-            const savedMemo = MemoStore.add(route.payload.content, route.payload.tag);
-            const ack = t('memoSavedAck', {
-              content: (savedMemo ? savedMemo.content : route.payload.content),
-              tag: (savedMemo && savedMemo.tag ? (' `#' + savedMemo.tag + '`') : '')
-            });
-            if (typeof TaskBrain !== 'undefined' && TaskBrain.recordDirectTask) {
-              TaskBrain.recordDirectTask({ category: 'memo', title: (savedMemo ? savedMemo.content : route.payload.content).slice(0, 28), query: userText, result: ack });
-            }
-            const nowTs = Date.now();
-            AppState.turns = (AppState.turns || []).concat([
-              { role: 'user', text: userText, at: nowTs },
-              { role: 'assistant', text: ack, at: nowTs + 1 }
-            ]);
-            Store.saveTurns(AppState.turns);
-            AppState.lastTurnAt = nowTs + 1;
-            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
-            if (typeof UI !== 'undefined' && UI.setPersonaCaption) UI.setPersonaCaption(ack, 0, { textReply: true });
-            this.setState('idle');
-            return;
-          }
-
-          if (route.intent === 'memo_query' && typeof MemoStore !== 'undefined') {
-            const matchedMemos = MemoStore.search ? MemoStore.search(route.keyword || '') : MemoStore.getAll();
-            const mdBubble = IntentRouter.formatMemoBubbleMd(matchedMemos, route.keyword || '');
-            const nowTs = Date.now();
-            AppState.turns = (AppState.turns || []).concat([
-              { role: 'user', text: userText, at: nowTs },
-              { role: 'assistant', text: mdBubble, at: nowTs + 1 }
-            ]);
-            Store.saveTurns(AppState.turns);
-            AppState.lastTurnAt = nowTs + 1;
-            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
-            if (typeof UI !== 'undefined' && UI.setPersonaCaption) UI.setPersonaCaption(mdBubble, 0, { textReply: true });
-            this.setState('idle');
-            return;
-          }
-
-          if (route.intent === 'memo_delete' && typeof MemoStore !== 'undefined') {
-            let deletedMemos = [];
-            let queryDesc = route.keyword || (route.index > 0 ? ('#' + route.index) : '');
-            if (route.index > 0 && MemoStore.removeByIndex) {
-              const removedOne = MemoStore.removeByIndex(route.index);
-              if (removedOne) deletedMemos = [removedOne];
-            } else if (route.keyword && MemoStore.removeByKeyword) {
-              deletedMemos = MemoStore.removeByKeyword(route.keyword);
-            }
-            const mdBubble = IntentRouter.formatMemoDeleteBubbleMd
-              ? IntentRouter.formatMemoDeleteBubbleMd(deletedMemos, queryDesc)
-              : (deletedMemos.length ? ('已删除 ' + deletedMemos.length + ' 条备忘录。') : '未找到匹配的备忘录。');
-            if (deletedMemos.length && typeof TaskBrain !== 'undefined' && TaskBrain.recordDirectTask) {
-              TaskBrain.recordDirectTask({ category: 'memo', title: t('taskTitleDeleteMemo'), query: userText, result: mdBubble });
-            }
-            const nowTs = Date.now();
-            AppState.turns = (AppState.turns || []).concat([
-              { role: 'user', text: userText, at: nowTs },
-              { role: 'assistant', text: mdBubble, at: nowTs + 1 }
-            ]);
-            Store.saveTurns(AppState.turns);
-            AppState.lastTurnAt = nowTs + 1;
-            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
-            if (typeof UI !== 'undefined' && UI.setPersonaCaption) UI.setPersonaCaption(mdBubble, 0, { textReply: true });
-            this.setState('idle');
-            return;
-          }
-
-          if (route.intent === 'memo_clear' && typeof MemoStore !== 'undefined') {
-            const clearedCount = MemoStore.clear ? MemoStore.clear() : 0;
-            const mdBubble = IntentRouter.formatMemoClearBubbleMd
-              ? IntentRouter.formatMemoClearBubbleMd(clearedCount)
-              : ('已清空 ' + clearedCount + ' 条备忘录。');
-            if (clearedCount > 0 && typeof TaskBrain !== 'undefined' && TaskBrain.recordDirectTask) {
-              TaskBrain.recordDirectTask({ category: 'memo', title: t('taskTitleClearMemos'), query: userText, result: mdBubble });
-            }
-            const nowTs = Date.now();
-            AppState.turns = (AppState.turns || []).concat([
-              { role: 'user', text: userText, at: nowTs },
-              { role: 'assistant', text: mdBubble, at: nowTs + 1 }
-            ]);
-            Store.saveTurns(AppState.turns);
-            AppState.lastTurnAt = nowTs + 1;
-            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
-            if (typeof UI !== 'undefined' && UI.setPersonaCaption) UI.setPersonaCaption(mdBubble, 0, { textReply: true });
-            this.setState('idle');
-            return;
-          }
-
-          if (route.intent === 'schedule_complete' && typeof ScheduleStore !== 'undefined') {
-            let completedItems = [];
-            let queryDesc = route.keyword || (route.index > 0 ? ('#' + route.index) : '');
-            if (route.all && ScheduleStore.completeAll) {
-              completedItems = ScheduleStore.completeAll();
-            } else if (route.index > 0 && ScheduleStore.completeByIndex) {
-              const doneOne = ScheduleStore.completeByIndex(route.index);
-              if (doneOne) completedItems = [doneOne];
-            } else if (route.keyword && ScheduleStore.completeByKeyword) {
-              completedItems = ScheduleStore.completeByKeyword(route.keyword);
-            }
-            const mdBubble = IntentRouter.formatScheduleCompleteBubbleMd
-              ? IntentRouter.formatScheduleCompleteBubbleMd(completedItems, queryDesc)
-              : (completedItems.length ? ('已完成 ' + completedItems.length + ' 项待办。') : '未找到匹配的待办事项。');
-            if (completedItems.length && typeof TaskBrain !== 'undefined' && TaskBrain.recordDirectTask) {
-              TaskBrain.recordDirectTask({ category: 'schedule', title: t('taskTitleCompleteTodo'), query: userText, result: mdBubble });
-            }
-            const nowTs = Date.now();
-            AppState.turns = (AppState.turns || []).concat([
-              { role: 'user', text: userText, at: nowTs },
-              { role: 'assistant', text: mdBubble, at: nowTs + 1 }
-            ]);
-            Store.saveTurns(AppState.turns);
-            AppState.lastTurnAt = nowTs + 1;
-            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
-            if (typeof UI !== 'undefined' && UI.renderScheduleTab) UI.renderScheduleTab();
-            if (typeof UI !== 'undefined' && UI.setPersonaCaption) UI.setPersonaCaption(mdBubble, 0, { textReply: true });
-            this.setState('idle');
-            return;
-          }
-
-          if (route.intent === 'schedule_delete' && typeof ScheduleStore !== 'undefined') {
-            let deletedScheds = [];
-            let queryDesc = route.keyword || (route.index > 0 ? ('#' + route.index) : '');
-            if (route.index > 0 && ScheduleStore.removeByIndex) {
-              const delOne = ScheduleStore.removeByIndex(route.index);
-              if (delOne) deletedScheds = [delOne];
-            } else if (route.keyword && ScheduleStore.removeByKeyword) {
-              deletedScheds = ScheduleStore.removeByKeyword(route.keyword);
-            }
-            const mdBubble = IntentRouter.formatScheduleDeleteBubbleMd
-              ? IntentRouter.formatScheduleDeleteBubbleMd(deletedScheds, queryDesc)
-              : (deletedScheds.length ? ('已删除 ' + deletedScheds.length + ' 项待办。') : '未找到匹配的待办事项。');
-            if (deletedScheds.length && typeof TaskBrain !== 'undefined' && TaskBrain.recordDirectTask) {
-              TaskBrain.recordDirectTask({ category: 'schedule', title: t('taskTitleDeleteTodo'), query: userText, result: mdBubble });
-            }
-            const nowTs = Date.now();
-            AppState.turns = (AppState.turns || []).concat([
-              { role: 'user', text: userText, at: nowTs },
-              { role: 'assistant', text: mdBubble, at: nowTs + 1 }
-            ]);
-            Store.saveTurns(AppState.turns);
-            AppState.lastTurnAt = nowTs + 1;
-            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
-            if (typeof UI !== 'undefined' && UI.renderScheduleTab) UI.renderScheduleTab();
-            if (typeof UI !== 'undefined' && UI.setPersonaCaption) UI.setPersonaCaption(mdBubble, 0, { textReply: true });
-            this.setState('idle');
-            return;
-          }
-
-          if (route.intent === 'bookmark_add' && typeof IntentRouter !== 'undefined') {
-            const addedBms = await IntentRouter.handleBookmarkCommand(userText);
-            if (addedBms && addedBms.length) {
-              const ack = 'Saved **' + addedBms.length + '** bookmark(s):\n' + addedBms.map(function (b) {
-                return '- [' + b.title + '](' + b.url + ') `#' + b.tag + '`';
-              }).join('\n');
-              const nowTs = Date.now();
-              AppState.turns = (AppState.turns || []).concat([
-                { role: 'user', text: userText, at: nowTs },
-                { role: 'assistant', text: ack, at: nowTs + 1 }
-              ]);
-              Store.saveTurns(AppState.turns);
-              AppState.lastTurnAt = nowTs + 1;
-              if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
-              if (typeof UI !== 'undefined' && UI.setPersonaCaption) UI.setPersonaCaption(ack, 0, { textReply: true });
-              this.setState('idle');
-              return;
-            }
-          }
-
-          if (route.intent === 'task' && typeof TaskBrain !== 'undefined') {
-            TaskBrain.enqueueOrAppend({
-              action: 'new',
-              category: route.category || 'general',
-              title: route.title || userText.slice(0, 24),
-              query: userText
-            });
-            const ack = 'Started task **' + (route.title || 'Request') + '** in the background. Track progress in the Activity Island.';
-            const nowTs = Date.now();
-            AppState.turns = (AppState.turns || []).concat([
-              { role: 'user', text: userText, at: nowTs },
-              { role: 'assistant', text: ack, at: nowTs + 1 }
-            ]);
-            Store.saveTurns(AppState.turns);
-            AppState.lastTurnAt = nowTs + 1;
-            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
-            if (typeof UI !== 'undefined' && UI.setPersonaCaption) UI.setPersonaCaption(ack, 0, { textReply: true });
-            this.setState('idle');
-            return;
-          }
-
-          // 支持 /技能名 或 /skill-id 直接触发轻量级 Skill 后台任务
-          const slashHit = (typeof SkillStore !== 'undefined') ? SkillStore.matchSlashCommand(userText) : null;
-          if (slashHit && slashHit.skill) {
-            const sk = slashHit.skill;
-            const reqBody = slashHit.rest || '请按该技能手册处理当前对话上下文、记忆资料库或当前打开的文档。';
-            const ack = '已启用技能「' + sk.name + '」并在后台开始处理，完成后会在右上角呈现。';
-            const nowTs = Date.now();
-            TaskBrain.enqueueOrAppend({
-              action: 'new',
-              title: sk.name,
-              query: 'Use skill "' + sk.id + '" (' + sk.name + '). First call load_skill({"id":"' + sk.id + '"}), then follow its SOP instructions strictly.\nUser request: ' + reqBody
-            });
-            AppState.turns = (AppState.turns || []).concat([
-              { role: 'user', text: userText, at: nowTs },
-              { role: 'assistant', text: ack, at: nowTs + 1 }
-            ]);
-            Store.saveTurns(AppState.turns);
-            AppState.lastTurnAt = nowTs + 1;
-            UI.updateIdleArchivePrompt();
-            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
-            if (isSilentText) {
-              if (typeof PersonaManager !== 'undefined' && PersonaManager.showBubble) {
-                PersonaManager.showBubble(ack, { isTextReply: true });
-              }
-              this.setState('idle');
-            } else {
-              this.setState('speaking');
-              tts.speakSentence(ack, {
-                voiceName: AppState.settings.voiceName,
-                rate: AppState.settings.rate,
-                lang: getLangCode()
-              }).then(function () {
-                if (AppState.convState === 'speaking') Conversation.setState('idle');
-              });
-            }
-            return;
-          }
-
           const myReqId = ++AppState.reqId;
           AppState.pendingUserText = userText;
           this.setState('thinking');
@@ -1165,6 +885,7 @@
             wake();
           };
           const loopP = this.runSpeakLoop(sess);
+
           let raw = '';
           let emitted = 0;
           let gotAny = false;
@@ -1181,39 +902,27 @@
             }
           };
           const shouldStop = function () { return sess.discard || (myReqId !== AppState.reqId && !sess.interrupted); };
+
           const isExplicitTaskTurn = (AppState.forcedNextInputIntent === 'task');
           if (AppState.forcedNextInputIntent) {
             AppState.forcedNextInputIntent = '';
           }
           const effectiveUserText = isExplicitTaskTurn
-            ? ('[用户已明确指定本条为任务]\n' + userText)
+            ? ('[User explicitly requested this as a background task — call dispatch_task]\n' + userText)
             : userText;
-          const chatOpts = {
-            providerId: active.providerId,
-            config: active.config,
-            personaId: AppState.settings.persona,
-            history: AppState.turns,
-            userText: effectiveUserText,
-            isSilentText: isSilentText
-          };
 
-          let reply = '';
-          let ok = true;
+          let turnRes = null;
           try {
-            try {
-              reply = await LLM.chat(Object.assign({}, chatOpts, { onDelta: onDelta, shouldStop: shouldStop }));
-            } catch (se) {
-              const em = String(se && se.message ? se.message : se);
-              if (gotAny) {
-                reply = raw;
-                Logger.warn('llm', '流式输出中途中断，使用已收到的内容', { error: em.slice(0, 80) });
-              } else if (/\s\d{3}:/.test(em)) {
-                throw se;
-              } else {
-                Logger.warn('llm', '流式请求失败，回退普通请求', { error: em.slice(0, 80) });
-                reply = await LLM.chat(chatOpts);
-              }
-            }
+            turnRes = await LLM.chatWithTools({
+              providerId: active.providerId,
+              config: active.config,
+              personaId: AppState.settings.persona,
+              history: AppState.turns,
+              userText: effectiveUserText,
+              isSilentText: isSilentText,
+              onDelta: onDelta,
+              shouldStop: shouldStop
+            });
             AppState.providerStatus = 'ok';
             UI.renderStatusPills();
           } catch (e) {
@@ -1235,195 +944,141 @@
           }
 
           clearTimeout(sess.fillerTimer);
-          const full = reply || raw;
-          const explicitEndIntent = /^(?:结束对话|停止对话|结束本次对话|先聊到这|聊到这吧|今天就聊到这|拜拜|再见|end session|stop conversation|goodbye)\s*[。.!！?？~～]*$/i.test(String(userText || '').trim());
-          const shouldEndSession = /\[\[END_SESSION\]\]/i.test(full) || explicitEndIntent;
-          const shouldHoldResult = /\[\[HOLD_RESULT\]\]/i.test(full);
-          const shouldResumeResult = /\[\[RESUME_RESULT\]\]/i.test(full);
-          let bookmarkPayload = null;
-          if (isSilentText) {
-            const bmMatch = full.match(/\[\[BOOKMARK:(\{[\s\S]*?\})\]\]/i);
-            if (bmMatch && bmMatch[1]) {
-              try {
-                bookmarkPayload = JSON.parse(bmMatch[1]);
-              } catch (e) {
-                Logger.warn('bookmark', '解析模型返回的 BOOKMARK 标签失败，尝试兜底提取', { raw: bmMatch[1].slice(0, 100) });
-              }
-            }
-            if (!bookmarkPayload && /(加入书签|存为书签|添加到书签|记到书签|加个书签|书签)/i.test(userText)) {
-              const urlHit = userText.match(/https?:\/\/[^\s，。；！？"'<>]+/i) || userText.match(/(?:www\.)?[a-z0-9-]+\.[a-z]{2,}(?:\/[^\s，。；！？"'<>]*)?/i);
-              if (urlHit && urlHit[0]) {
-                const nameHit = userText.match(/(?:名称(?:为|是)?|标题(?:为|是)?|叫|名为)[:：\s]*([^，,。；;！!？?\n]+)/i);
-                const tagHit = userText.match(/(?:标签(?:为|是)?|分类(?:为|是)?)[:：\s]*([^，,。；;！!？?\n]+)/i);
-                const rawTagStr = tagHit && tagHit[1] ? tagHit[1].trim() : '';
-                const isAutoTag = !rawTagStr || /自动整理|自动生成|自动分类|模型整理|由你定/.test(rawTagStr);
-                bookmarkPayload = {
-                  url: urlHit[0].trim(),
-                  title: nameHit && nameHit[1] ? nameHit[1].trim() : '',
-                  tag: isAutoTag ? '' : rawTagStr,
-                  note: '',
-                  _autoTag: isAutoTag
-                };
-              }
-            }
-          }
-          let nicknamePayload = null;
-          const nickMatch = full.match(/\[\[NICKNAME:(\{[\s\S]*?\})\]\]/i);
-          if (nickMatch && nickMatch[1]) {
-            try {
-              nicknamePayload = JSON.parse(nickMatch[1]);
-            } catch (e) {
-              Logger.warn('profile', '解析模型返回的 NICKNAME 标签失败，已忽略', { raw: nickMatch[1].slice(0, 80) });
-            }
-          }
-          let taskPayload = null;
-          const taskMatch = full.match(/\[\[?\s*TASK\s*:\s*(\{[\s\S]*?\})\s*(?:\]\]?|$)/i);
-          if (taskMatch && taskMatch[1]) {
-            const rawTaskJson = taskMatch[1].trim();
-            try {
-              taskPayload = JSON.parse(rawTaskJson);
-            } catch (e) {
-              // 容错修复：处理模型常见的换行未转义、尾逗号或引号未转义问题
-              try {
-                const repaired = rawTaskJson
-                  .replace(/\r?\n/g, ' ')
-                  .replace(/,\s*\}/g, '}');
-                taskPayload = JSON.parse(repaired);
-              } catch (e2) {
-                const actM = rawTaskJson.match(/"action"\s*:\s*"([^"]+)"/i);
-                const titM = rawTaskJson.match(/"title"\s*:\s*"([^"]+)"/i);
-                const qryM = rawTaskJson.match(/"query"\s*:\s*"([\s\S]+?)"\s*(?:,|\})/);
-                const noteM = rawTaskJson.match(/"note"\s*:\s*"([^"]+)"/i);
-                if (qryM || noteM) {
-                  taskPayload = {
-                    action: (actM && actM[1]) || 'new',
-                    title: (titM && titM[1]) || userText.slice(0, 18),
-                    query: (qryM && qryM[1]) || userText,
-                    note: (noteM && noteM[1]) || ''
-                  };
-                  Logger.info('task', '通过容错正则成功恢复畸形 TASK 标签', { title: taskPayload.title });
-                } else {
-                  Logger.warn('task', '解析模型返回的 TASK 标签失败，已忽略', { raw: rawTaskJson.slice(0, 120) });
-                }
-              }
-            }
-          }
-          let queryPayload = null;
-          const queryMatch = full.match(/\[\[QUERY:(\{[\s\S]*?\})\]\]/i);
-          if (queryMatch && queryMatch[1]) {
-            try {
-              queryPayload = JSON.parse(queryMatch[1]);
-            } catch (e) {
-              Logger.warn('data', '解析模型返回的 QUERY 标签失败，已忽略', { raw: queryMatch[1].slice(0, 120) });
-            }
-          }
-          let cleanReply = stripReplyTags(full).trim();
-          // 代码层硬兜底：若快脑口头承诺“已发送到后台/正在后台处理”却漏发了 [[TASK:...]] 标记，自动补发后台任务
-          if (!taskPayload && !queryPayload && cleanReply) {
-            const promisedTask = /((已|已经|正在|这就).{0,8}(发|派|提交|加入|启动|开始).{0,6}(后台|任务|队列))|(进度.{0,4}右上角)|(sent.{0,12}background)|(background task)|(dispatched.{0,12}task)/i.test(cleanReply);
-            if (promisedTask) {
-              const ctxTurns = AppState.turns.slice(-4).map(function (tr) {
-                return (tr.role === 'user' ? 'User: ' : 'Ayn: ') + String(tr.text || '').slice(0, 160);
-              }).join('\n');
-              const fallbackQuery = ctxTurns ? (ctxTurns + '\nUser: ' + userText) : userText;
-              const isRunningSame = !!(TaskBrain.state && TaskBrain.state.running);
-              taskPayload = {
-                action: 'new',
-                title: userText.replace(/[\r\n]+/g, ' ').trim().slice(0, 18) || t('taskDefaultTitle'),
-                query: fallbackQuery
-              };
-              Logger.warn('task', '检测到快脑口头承诺派发任务但漏发 TASK 标记，已触发代码层自动补发', {
-                title: taskPayload.title,
-                hadRunning: isRunningSame,
-                replySnippet: cleanReply.slice(0, 60)
-              });
-            }
-          }
-
           if (sess.discard) {
             sess.doneStream = true; sess.finished = true; wake();
             return;
           }
           if (myReqId !== AppState.reqId) {
-            // 已被新一轮取代：若是播报中被打断，任务标记仍要保留
-            if (sess.interrupted && taskPayload) TaskBrain.enqueueOrAppend(taskPayload);
+            // 若播报中被打断，仍保留已触发的后台任务派发
+            if (sess.interrupted && turnRes && Array.isArray(turnRes.toolCalls)) {
+              for (let ic = 0; ic < turnRes.toolCalls.length; ic++) {
+                if (turnRes.toolCalls[ic].name === 'dispatch_task' && typeof ToolProtocol !== 'undefined') {
+                  try { await ToolProtocol.executeToolCall(turnRes.toolCalls[ic], { userText: userText, isSilentText: isSilentText }); } catch (_) {}
+                }
+              }
+            }
             sess.doneStream = true; sess.finished = true; wake();
             return;
           }
-          AppState.pendingUserText = '';
 
-          if (queryPayload && typeof RealtimeDataService !== 'undefined') {
-            sess.discard = true;
-            sess.doneStream = true;
-            wake();
-            await loopP;
-            if (myReqId !== AppState.reqId) return;
+          // ── 通用工具协议调度循环（支持 direct / async / loopback 与单轮多工具并行） ──
+          let currentMessages = (turnRes.messages || []).slice();
+          let currentSystem = turnRes.system || '';
+          let activeTools = turnRes.tools || [];
+          let modelReply = stripReplyTags(turnRes.text || raw || '').trim();
+          let directBubbleParts = [];
+          let directSpokenParts = [];
+          let asyncAckParts = [];
+          let controlFlags = { holdResult: false, resumeResult: false, endSession: false };
 
-            const qRes = await RealtimeDataService.executeQuery(queryPayload);
-            if (myReqId !== AppState.reqId) return;
+          const MAX_LOOPBACK_ROUNDS = 2;
+          let roundIdx = 0;
+          let pendingCalls = Array.isArray(turnRes.toolCalls) ? turnRes.toolCalls : [];
+          let lastAssistantMsg = turnRes.assistantMessage || { role: 'assistant', content: turnRes.text || '', toolCalls: pendingCalls };
 
-            if (qRes.ok && qRes.contextLine) {
-              const broadcastSystem = [
-                'You are Ayn in a live voice conversation.',
-                getPersonaMeta(AppState.settings.persona).prompt,
-                'Broadcast the live query result naturally and concisely in ' + t('llmReplyLang') + '.',
-                'Keep it spoken-friendly (1-3 sentences), state key figures/conditions clearly without Markdown, emojis, or filler openings like "好的/根据查询结果".'
-              ].join('\n');
-              try {
-                const broadcastReply = await LLM.call({
-                  providerId: active.providerId,
-                  config: active.config,
-                  system: broadcastSystem,
-                  messages: [
-                    { role: 'user', content: userText },
-                    { role: 'assistant', content: qRes.contextLine + '\nPlease broadcast this concisely to the user.' }
-                  ],
-                  json: false,
-                  timeoutMs: 7000
-                });
-                cleanReply = stripReplyTags(broadcastReply).trim() || qRes.spokenText || qRes.contextLine;
-              } catch (bErr) {
-                Logger.warn('data', '实时结果口语润色失败，使用简明播报兜底', { error: bErr && bErr.message ? bErr.message : String(bErr) });
-                cleanReply = qRes.spokenText || qRes.contextLine;
-              }
-            } else {
-              cleanReply = qRes.spokenFallback || cleanReply || ((t('rt') && t('rt').errGeneric) || 'Live lookup failed.');
-            }
+          while (pendingCalls.length > 0 && typeof ToolProtocol !== 'undefined') {
+            const toolCtx = { userText: userText, isSilentText: isSilentText };
+            const execResults = await Promise.all(pendingCalls.map(function (call) {
+              return ToolProtocol.executeToolCall(call, toolCtx);
+            }));
 
-            if (myReqId !== AppState.reqId) return;
-            AppState.pendingUserText = '';
-            this.commitTurn(sess, cleanReply, false);
-            if (isSilentText) {
-              try { if (typeof tts !== 'undefined' && tts && tts.cancel) tts.cancel(); } catch (e) {}
-              sess.doneStream = true;
-              sess.finished = true;
-              AppState.currentSentence = '';
-              AppState.currentAnnounce = '';
-              AppState.lastTurnAt = Date.now();
-              this.setState('idle');
-              const qReplyText = String(cleanReply || '').trim();
-              if (qReplyText && typeof UI !== 'undefined' && UI.setPersonaCaption) {
-                UI.setPersonaCaption(qReplyText, 0, { textReply: true });
-              }
-              if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.isOpen && WorkModePdfReader.isOpen() && qReplyText) {
-                const rBox = document.getElementById('pdfSelectionResultBox');
-                if (rBox) rBox.textContent = qReplyText;
-                if (WorkModePdfReader.isFullscreen && typeof WorkModePdfReader.showFullscreenReplyBubble === 'function') {
-                  WorkModePdfReader.showFullscreenReplyBubble(qReplyText);
-                }
-              }
-              if (typeof UI !== 'undefined' && UI.updateIdleArchivePrompt) UI.updateIdleArchivePrompt();
-              if (typeof UI !== 'undefined' && UI.renderStateUI) UI.renderStateUI();
+            if (myReqId !== AppState.reqId || sess.discard) {
+              sess.doneStream = true; sess.finished = true; wake();
               return;
             }
-            await this.speakReply(cleanReply);
-            sess.finished = true;
-            return;
+
+            const loopbackBatch = [];
+            for (let ei = 0; ei < execResults.length; ei++) {
+              const r = execResults[ei];
+              if (!r) continue;
+              if (r.flags) {
+                if (r.flags.holdResult) controlFlags.holdResult = true;
+                if (r.flags.resumeResult) controlFlags.resumeResult = true;
+                if (r.flags.endSession) controlFlags.endSession = true;
+              }
+              if (r.mode === 'loopback') {
+                loopbackBatch.push({
+                  id: r.id,
+                  name: r.name,
+                  content: String(r.resultForModel || r.text || r.spokenFallback || '')
+                });
+              } else if (r.mode === 'async') {
+                if (r.text) asyncAckParts.push(r.text);
+              } else {
+                // direct local tool (schedule / memo / bookmark / session)
+                if (r.text && !r.silentDirect) directBubbleParts.push(r.text);
+                if (r.spoken && !r.silentDirect) directSpokenParts.push(r.spoken);
+                if (r.silentDirect && r.text && !modelReply) directBubbleParts.push(r.text);
+              }
+            }
+
+            // 存在 loopback 工具结果且未超过上限：将真实数据回传模型，流式生成最终回答
+            if (loopbackBatch.length > 0 && roundIdx < MAX_LOOPBACK_ROUNDS) {
+              roundIdx++;
+              currentMessages.push(lastAssistantMsg);
+              currentMessages.push({ role: 'tool_results', results: loopbackBatch });
+
+              // 重置流式增量状态，防止把前一轮零散草稿和最终回答拼串
+              raw = '';
+              emitted = 0;
+              firstChunkDone = false;
+              try {
+                const followRes = await LLM.callStreamWithTools(
+                  {
+                    providerId: active.providerId,
+                    config: active.config,
+                    system: currentSystem,
+                    messages: currentMessages,
+                    tools: activeTools,
+                    toolChoice: roundIdx < MAX_LOOPBACK_ROUNDS ? 'auto' : 'none',
+                    maxTokens: 900
+                  },
+                  onDelta,
+                  shouldStop
+                );
+                if (myReqId !== AppState.reqId || sess.discard) {
+                  sess.doneStream = true; sess.finished = true; wake();
+                  return;
+                }
+                modelReply = stripReplyTags(followRes.text || raw || '').trim();
+                pendingCalls = Array.isArray(followRes.toolCalls) ? followRes.toolCalls : [];
+                lastAssistantMsg = followRes.assistantMessage || { role: 'assistant', content: followRes.text || '', toolCalls: pendingCalls };
+              } catch (lbErr) {
+                Logger.warn('protocol', '工具回环生成回复失败，使用工具摘要兜底', { error: lbErr && lbErr.message ? lbErr.message : String(lbErr) });
+                modelReply = loopbackBatch.map(function (x) { return x.content; }).filter(Boolean).join('\n\n').slice(0, 600);
+                pendingCalls = [];
+              }
+            } else {
+              pendingCalls = [];
+            }
           }
 
-          if (!sess.committed) this.commitTurn(sess, cleanReply || full, false);
+          AppState.pendingUserText = '';
+
+          // 显式告别短句兜底（即使模型未主动调 control_session）
+          const explicitEndIntent = /^(?:结束对话|停止对话|结束本次对话|先聊到这|聊到这吧|今天就聊到这|拜拜|再见|end session|stop conversation|goodbye)\s*[。.!！?？~～]*$/i.test(String(userText || '').trim());
+          const shouldEndSession = controlFlags.endSession || explicitEndIntent;
+
+          // ── 防重复输出策略：本地结构化直出（日程/备忘/书签）优先于模型客套文本 ──
+          let finalReply = '';
+          if (directBubbleParts.length > 0) {
+            const combinedParts = directBubbleParts.slice();
+            if (asyncAckParts.length > 0) {
+              combinedParts.push(asyncAckParts.join('\n\n'));
+            } else if (modelReply && roundIdx > 0) {
+              combinedParts.push(modelReply);
+            }
+            finalReply = combinedParts.join('\n\n').trim();
+          } else if (modelReply) {
+            finalReply = modelReply;
+          } else if (asyncAckParts.length > 0) {
+            finalReply = asyncAckParts.join('\n\n').trim();
+          }
+
+          if (!sess.committed) this.commitTurn(sess, finalReply || '…', false);
+
           if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.isOpen()) {
-            const pdfReplyText = (cleanReply || full || '').trim();
+            const pdfReplyText = String(finalReply || '').trim();
             if (pdfReplyText) {
               const rBox = document.getElementById('pdfSelectionResultBox');
               if (rBox) rBox.textContent = pdfReplyText;
@@ -1432,8 +1087,8 @@
               }
             }
           }
-          if (taskPayload) TaskBrain.enqueueOrAppend(taskPayload);
 
+          let ok = true;
           if (isSilentText) {
             sess.doneStream = true;
             sess.finished = true;
@@ -1443,17 +1098,22 @@
             AppState.lastTurnAt = Date.now();
             this.setState('idle');
             UI.updateIdleArchivePrompt();
-            const fullText = (cleanReply || full || '').trim();
-            if (fullText && typeof UI !== 'undefined' && UI.setPersonaCaption) {
-              UI.setPersonaCaption(fullText, 0, { textReply: true });
+            if (finalReply && typeof UI !== 'undefined' && UI.setPersonaCaption) {
+              UI.setPersonaCaption(finalReply, 0, { textReply: true });
             }
             if (typeof UI !== 'undefined' && UI.renderStateUI) {
               UI.renderStateUI();
             }
           } else {
+            // 语音模式：若模型未出口语文本（如 direct 工具直出），则播报本地精简确认语
             if (!sess.interrupted) {
-              const rest = cleanReply.slice(emitted).trim();
-              if (rest) push(rest, false);
+              if (directBubbleParts.length > 0 && !emitted) {
+                const spokenDirect = (directSpokenParts.join(' ') || finalReply.replace(/[#*`_\[\]()]/g, '')).trim();
+                if (spokenDirect) push(spokenDirect, false);
+              } else {
+                const rest = (modelReply || finalReply).slice(emitted).trim();
+                if (rest) push(rest, false);
+              }
             }
             sess.doneStream = true;
             wake();
@@ -1462,44 +1122,12 @@
             if (ok) this.afterSpeakDone();
           }
 
-          if (nicknamePayload && nicknamePayload.nickname && typeof UserProfile !== 'undefined') {
-            UserProfile.applyExtraction({ identity: { nickname: String(nicknamePayload.nickname).trim() } }, true);
-            if (typeof UI !== 'undefined' && UI.renderProfileIfOpen) UI.renderProfileIfOpen();
-          }
-          if (isSilentText && bookmarkPayload && typeof BookmarkStore !== 'undefined') {
-            const normBmUrl = BookmarkStore.normalizeUrl(bookmarkPayload.url);
-            if (normBmUrl) {
-              let finalTag = String(bookmarkPayload.tag || '').trim();
-              if (!finalTag || bookmarkPayload._autoTag || /自动整理|自动生成|自动分类|auto/i.test(finalTag)) {
-                finalTag = await BookmarkStore.inferTagFromText({
-                  url: normBmUrl,
-                  title: bookmarkPayload.title,
-                  note: bookmarkPayload.note,
-                  rawText: userText
-                });
-              }
-              const savedBm = BookmarkStore.addFromChat({
-                url: normBmUrl,
-                title: bookmarkPayload.title,
-                tag: finalTag,
-                note: bookmarkPayload.note
-              });
-              if (savedBm) {
-                Logger.info('bookmark', '已通过文字聊天添加书签', { id: savedBm.id, title: savedBm.title, tag: savedBm.tag, url: savedBm.url });
-                if (typeof UI !== 'undefined') {
-                  if (UI.activeWorkspaceTab === 'bookmarks' && UI.renderBookmarksTab) UI.renderBookmarksTab();
-                  if (UI.toast) UI.toast('Bookmarked: "' + savedBm.title + '" [' + savedBm.tag + ']', 'success');
-                }
-              }
-            }
-          }
-          if (shouldHoldResult && typeof PersonaManager !== 'undefined') {
+          if (controlFlags.holdResult && typeof PersonaManager !== 'undefined') {
             PersonaManager.holdResult();
           }
-          if (shouldResumeResult && ok && typeof PersonaManager !== 'undefined') {
+          if (controlFlags.resumeResult && ok && typeof PersonaManager !== 'undefined') {
             PersonaManager.resumeResult();
           }
-
           if (shouldEndSession && ok) {
             Logger.info('conv', '模型识别到用户结束对话意图，自动停止语音并结束本次对话');
             await this.applyAlwaysListen(false, false);

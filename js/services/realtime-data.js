@@ -6,6 +6,7 @@
       const BUILTIN_QUERY_SERVICES = (window.AYN_SERVICES_CONFIG && Array.isArray(window.AYN_SERVICES_CONFIG.services))
         ? window.AYN_SERVICES_CONFIG.services
         : [
+            { id: 'web_search', nameKey: 'srvWebSearchName', descKey: 'srvWebSearchDesc', kind: 'web_search', enabled: true },
             { id: 'weather', nameKey: 'srvWeatherName', descKey: 'srvWeatherDesc', kind: 'weather', enabled: true },
             { id: 'fx', nameKey: 'srvFxName', descKey: 'srvFxDesc', kind: 'fx', enabled: true },
             { id: 'crypto', nameKey: 'srvCryptoName', descKey: 'srvCryptoDesc', kind: 'crypto', enabled: true },
@@ -106,6 +107,9 @@
         getAgentToolSpec: function () {
           const enabledIds = this.getEnabled().map(function (s) { return s.id; });
           const specs = [];
+          if (enabledIds.indexOf('web_search') >= 0) {
+            specs.push('- web_search: {"query":"search keywords","limit":6} — free live web search (DuckDuckGo / Bing RSS fallback) returning top titles, URLs, and snippets.');
+          }
           if (enabledIds.indexOf('weather') >= 0) {
             specs.push('- get_weather: {"city":"city name","days":1} — live weather via Open-Meteo.');
           }
@@ -127,7 +131,8 @@
           weather: 8 * 60 * 1000,   // 8 分钟
           fx: 20 * 60 * 1000,        // 20 分钟
           crypto: 45 * 1000,       // 45 秒（防 CoinGecko 公共接口 429）
-          stock: 60 * 1000         // 60 秒股票行情缓存
+          stock: 60 * 1000,        // 60 秒股票行情缓存
+          web_search: 5 * 60 * 1000 // 5 分钟免费联网搜索缓存
         },
         cache: new Map(),
         inflight: new Map(),
@@ -247,7 +252,7 @@
           throw lastErr;
         },
 
-        DEADLINE: { weather: 12000, fx: 9000, crypto: 9000, stock: 10000 },
+        DEADLINE: { weather: 12000, fx: 9000, crypto: 9000, stock: 10000, web_search: 15000 },
         STALE_MAX: { weather: 3 * 3600 * 1000, fx: 48 * 3600 * 1000, crypto: 10 * 60 * 1000, stock: 30 * 60 * 1000 },
         PERSIST_KEY: 'ayn_rt_cache_v1',
         GEO_KEY: 'ayn_geo_cache_v1',
@@ -503,6 +508,103 @@
           });
         },
 
+        queryWebSearch: async function (payload) {
+          const rawQ = String((payload && (payload.query || payload.q || payload.keyword)) || '').trim();
+          if (!rawQ) {
+            const me = new Error('MISSING_QUERY');
+            me.code = 'MISSING_QUERY';
+            throw me;
+          }
+          const limit = Math.min(8, Math.max(1, Number(payload && payload.limit) || 6));
+          const key = 'web_search:' + rawQ.toLowerCase() + ':' + limit;
+          const self = this;
+
+          return await this.getCachedOrFetch(key, this.TTL.web_search, async function () {
+            const endpoint = (window.AYN_SERVICES_CONFIG && window.AYN_SERVICES_CONFIG.endpoints && window.AYN_SERVICES_CONFIG.endpoints.webSearch)
+              ? window.AYN_SERVICES_CONFIG.endpoints.webSearch
+              : '/api/search';
+            const isHttpOrigin = (typeof window !== 'undefined' && window.location && /^https?:$/i.test(window.location.protocol));
+            const isAbsolute = /^https?:\/\//i.test(endpoint);
+
+            // 1) 主通道：配置的标准搜索端点（线上 Cloudflare Pages Function /api/search 或后期自建搜索服务）
+            if (isAbsolute || isHttpOrigin) {
+              try {
+                const sep = endpoint.indexOf('?') >= 0 ? '&' : '?';
+                const reqUrl = endpoint + sep + 'q=' + encodeURIComponent(rawQ) + '&limit=' + limit;
+                const data = await self.fetchJsonWithTimeout(reqUrl, 14000);
+                if (data && data.ok && Array.isArray(data.results) && data.results.length) {
+                  return {
+                    query: rawQ,
+                    provider: String(data.provider || 'edge_search'),
+                    results: data.results.slice(0, limit).map(function (it) {
+                      return {
+                        title: String(it.title || '').trim(),
+                        url: String(it.url || '').trim(),
+                        snippet: String(it.snippet || '').trim()
+                      };
+                    }).filter(function (it) { return it.url && it.title; })
+                  };
+                }
+              } catch (_) {
+                /* 本地静态调试无 /api/search 时，自动走下方公开文本兜底 */
+              }
+            }
+
+            // 2) 本地静态调试兜底：通过 WebFetcher 抓取 Bing RSS 或 DuckDuckGo HTML 精简页
+            if (typeof WebFetcher !== 'undefined' && WebFetcher.fetchReadableUrl) {
+              const fallbackUrls = [
+                'https://www.bing.com/search?q=' + encodeURIComponent(rawQ) + '&format=rss&count=' + limit,
+                'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(rawQ)
+              ];
+              for (let fi = 0; fi < fallbackUrls.length; fi++) {
+                try {
+                  const fetched = await WebFetcher.fetchReadableUrl(fallbackUrls[fi], { timeoutMs: 9000 });
+                  if (!fetched || !fetched.ok || !fetched.text) continue;
+                  const txt = String(fetched.text);
+                  const items = [];
+                  const seen = new Set();
+
+                  const itemRe = /<item>([\s\S]*?)<\/item>/gi;
+                  let m;
+                  while ((m = itemRe.exec(txt)) !== null && items.length < limit) {
+                    const blk = m[1];
+                    const tM = blk.match(/<title>([\s\S]*?)<\/title>/i);
+                    const lM = blk.match(/<link>([\s\S]*?)<\/link>/i);
+                    const dM = blk.match(/<description>([\s\S]*?)<\/description>/i);
+                    const u = String(lM ? lM[1] : '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').trim();
+                    const ti = String(tM ? tM[1] : '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+                    const sn = String(dM ? dM[1] : '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240);
+                    if (/^https?:\/\//i.test(u) && ti && !seen.has(u)) {
+                      seen.add(u);
+                      items.push({ title: ti, url: u, snippet: sn });
+                    }
+                  }
+
+                  if (!items.length) {
+                    const mdLinkRe = /\[([^\]]{4,140})\]\((https?:\/\/[^)\s]+)\)/g;
+                    while ((m = mdLinkRe.exec(txt)) !== null && items.length < limit) {
+                      const ti = String(m[1] || '').replace(/\s+/g, ' ').trim();
+                      const u = String(m[2] || '').trim();
+                      if (!seen.has(u) && !/duckduckgo\.com|bing\.com\/(?:ck|images|videos|maps|shop)/i.test(u)) {
+                        seen.add(u);
+                        items.push({ title: ti, url: u, snippet: '' });
+                      }
+                    }
+                  }
+
+                  if (items.length) {
+                    return { query: rawQ, provider: fi === 0 ? 'bing_rss_fallback' : 'ddg_fallback', results: items };
+                  }
+                } catch (_) {}
+              }
+            }
+
+            const err = new Error('WEB_SEARCH_EMPTY');
+            err.code = 'WEB_SEARCH_EMPTY';
+            throw err;
+          });
+        },
+
         formatSpokenError: function (serviceType, err) {
           const rt = t('rt') || I18N['zh-CN'].rt;
           const status = err && err.status;
@@ -544,6 +646,14 @@
               ' (rate 1 ' + v.from + ' = ' + Number(v.rate).toFixed(4) + ' ' + v.to +
               (v.date ? (', date ' + v.date) : '') + ').';
           }
+          if (serviceType === 'web_search') {
+            const list = Array.isArray(v.results) ? v.results : [];
+            if (!list.length) return 'Web search for "' + (v.query || '') + '" returned 0 results.';
+            const rows = list.map(function (it, idx) {
+              return (idx + 1) + '. ' + it.title + '\n   URL: ' + it.url + (it.snippet ? ('\n   Snippet: ' + it.snippet) : '');
+            }).join('\n');
+            return 'Live Web Search Results for "' + (v.query || '') + '" (via ' + (v.provider || 'search') + ')' + staleNote + ':\n' + rows;
+          }
           if (serviceType === 'stock') {
             const qs = Array.isArray(v.quotes) ? v.quotes : [];
             return '[LIVE STOCK' + staleNote + '] ' + qs.map(function (q) {
@@ -579,6 +689,11 @@
           if (serviceType === 'fx') {
             return fmt(rt.fxSpoken, { stale: stale, amount: v.amount, from: v.from, converted: Number(v.converted).toFixed(2), to: v.to });
           }
+          if (serviceType === 'web_search') {
+            const list = Array.isArray(v.results) ? v.results : [];
+            if (!list.length) return '';
+            return list.slice(0, 3).map(function (it) { return it.title; }).join('；');
+          }
           if (serviceType === 'stock') {
             const qs = Array.isArray(v.quotes) ? v.quotes : [];
             return stale + qs.map(function (q) {
@@ -610,6 +725,7 @@
             else if (kind === 'fx') resObj = await this.queryFx(querySpec);
             else if (kind === 'crypto') resObj = await this.queryCrypto(querySpec);
             else if (kind === 'stock') resObj = await this.queryStock(querySpec);
+            else if (kind === 'web_search') resObj = await this.queryWebSearch(querySpec);
             else return { ok: false, spokenFallback: '' };
 
             const rtMs = Date.now() - started;
@@ -623,7 +739,8 @@
             return {
               ok: true,
               contextLine: this.formatResultForModel(kind, resObj),
-              spokenText: this.formatSpoken(kind, resObj)
+              spokenText: this.formatSpoken(kind, resObj),
+              raw: resObj && resObj.value ? resObj.value : null
             };
           } catch (err) {
             Logger.warn('data', '实时数据查询失败', {

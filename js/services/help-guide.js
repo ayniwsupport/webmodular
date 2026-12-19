@@ -44,7 +44,7 @@
             '- **Reading & Work**: Hold for ~2 seconds to enter or exit focused document reading, upload PDF/DOCX/sheets/TXT, and ask about highlighted passages.',
             '',
             '## Step 3: Background Tasks & Memory Vault',
-            '- **Background Tasks**: Multi-step research, URL reading, and skills run in the background queue with status updates at the top right.',
+            '- **Background Tasks**: Multi-step research, web search, and URL reading run in the background queue with status updates at the top right.',
             '- **Memory Vault**: Archiving a session saves structured highlights and action items while consolidating topics cleanly over time.'
           ].join('\n')
         },
@@ -393,16 +393,16 @@
           };
           const ov = document.createElement('div');
           ov.id = 'aynIdbBlockedOverlay';
-          ov.className = 'ayn-idb-blocked-overlay';
+          ov.className = 'fixed inset-0 z-[99999] flex items-center justify-center p-6 bg-[var(--ayn-idb-bg)] backdrop-blur-[18px]';
           ov.setAttribute('role', 'alertdialog');
           ov.setAttribute('aria-modal', 'true');
           ov.innerHTML =
-            '<div class="glass-panel ayn-idb-blocked-card">' +
-              '<div class="ayn-idb-blocked-icon" aria-hidden="true">!</div>' +
-              '<h2 class="ayn-idb-blocked-title">' + esc(tr('idbBlockedTitle', '无法使用本地存储')) + '</h2>' +
-              '<p class="ayn-idb-blocked-desc">' + esc(tr('idbBlockedDesc', '当前浏览器处于无痕/隐私模式，或已禁用 IndexedDB 本地存储。Ayn 需要本地存储以安全保存你的文章、记忆与任务记录，当前环境无法继续使用。')) + '</p>' +
-              '<p class="ayn-idb-blocked-hint">' + esc(tr('idbBlockedHint', '请退出无痕模式或开启浏览器站点存储权限（建议使用普通模式下的 Chrome / Edge）后刷新页面。')) + '</p>' +
-              '<button type="button" id="aynIdbRetryBtn" class="btn-primary ayn-idb-retry-btn">' + esc(tr('idbBlockedRetry', '刷新重试')) + '</button>' +
+            '<div class="glass-panel w-full max-w-[440px] px-[26px] py-[28px] rounded-[20px] text-center flex flex-col items-center gap-3">' +
+              '<div class="w-11 h-11 rounded-full flex items-center justify-center text-[20px] font-bold text-[var(--text-amber,#f59e0b)] bg-amber-500/15 border border-amber-500/35" aria-hidden="true">!</div>' +
+              '<h2 class="m-0 text-[18px] font-bold text-[var(--text-primary)]">' + esc(tr('idbBlockedTitle', '无法使用本地存储')) + '</h2>' +
+              '<p class="m-0 text-[13.5px] leading-[1.65] text-[var(--text-secondary)]">' + esc(tr('idbBlockedDesc', '当前浏览器处于无痕/隐私模式，或已禁用 IndexedDB 本地存储。Ayn 需要本地存储以安全保存你的文章、记忆与任务记录，当前环境无法继续使用。')) + '</p>' +
+              '<p class="m-0 text-[12.5px] leading-[1.55] text-[var(--text-muted)]">' + esc(tr('idbBlockedHint', '请退出无痕模式或开启浏览器站点存储权限（建议使用普通模式下的 Chrome / Edge）后刷新页面。')) + '</p>' +
+              '<button type="button" id="aynIdbRetryBtn" class="btn-primary mt-1.5 min-w-[140px]">' + esc(tr('idbBlockedRetry', '刷新重试')) + '</button>' +
             '</div>';
           document.body.appendChild(ov);
           const btn = document.getElementById('aynIdbRetryBtn');

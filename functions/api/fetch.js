@@ -19,12 +19,99 @@ function isSafePublicUrl(rawUrl) {
   return u.href;
 }
 
-function htmlToReadableText(html) {
+function extractImagesFromHtml(html, baseUrl, maxCount = 10) {
+  const raw = String(html || '');
+  const found = [];
+  const seen = new Set();
+  let baseObj = null;
+  try { baseObj = new URL(String(baseUrl || '')); } catch (_) {}
+
+  const decodeEnt = (s) => String(s || '')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>');
+
+  const resolveAbs = (u) => {
+    const clean = decodeEnt(u).trim().replace(/^['"]|['"]$/g, '');
+    if (!clean || /^(?:data:|blob:|javascript:|about:|#)/i.test(clean)) return '';
+    if (/^https?:\/\//i.test(clean)) return clean;
+    if (clean.startsWith('//')) return 'https:' + clean;
+    if (baseObj) {
+      try { return new URL(clean, baseObj.href).href; } catch (_) { return ''; }
+    }
+    return '';
+  };
+
+  const pushImg = (rawUrl, altText) => {
+    if (found.length >= maxCount) return;
+    const abs = resolveAbs(rawUrl);
+    if (!abs || seen.has(abs)) return;
+    const low = abs.toLowerCase();
+    if (/\/(?:favicon|sprite|spacer|pixel|tracking|beacon|1x1|blank|analytics|doubleclick)\b/i.test(low)) return;
+    if (/\.ico(?:\?|$)/i.test(low)) return;
+    if (/\.svg(?:\?|$)/i.test(low) && /(?:icon|logo|badge|arrow|chevron|spinner|star|check)/i.test(low + ' ' + String(altText || ''))) return;
+    seen.add(abs);
+    const alt = decodeEnt(altText).replace(/[\[\]\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90) || 'Webpage image';
+    found.push({ url: abs, alt });
+  };
+
+  // 1) OpenGraph / Twitter Card cover images
+  const metaRe = /<meta\b[^>]*>/gi;
+  let mm;
+  while ((mm = metaRe.exec(raw)) !== null && found.length < maxCount) {
+    const tag = mm[0];
+    if (!/(?:property|name)\s*=\s*["'](?:og:image|og:image:secure_url|twitter:image|twitter:image:src)["']/i.test(tag)) continue;
+    const cM = tag.match(/\bcontent\s*=\s*(?:"([^"]+)"|'([^']+)')/i);
+    if (cM) pushImg(cM[1] || cM[2], 'Featured image');
+  }
+
+  // 2) Content <img> tags (strip nav/footer/header/aside first)
+  const contentHtml = raw
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, ' ')
+    .replace(/<(?:nav|footer|header|aside)[^>]*>[\s\S]*?<\/(?:nav|footer|header|aside)>/gi, ' ');
+
+  const imgRe = /<img\b[^>]*>/gi;
+  let im;
+  while ((im = imgRe.exec(contentHtml)) !== null && found.length < maxCount) {
+    const tag = im[0];
+    // Skip tiny 1px-32px icons declared via width/height
+    const wM = tag.match(/\bwidth\s*=\s*["']?(\d{1,3})\b/i);
+    const hM = tag.match(/\bheight\s*=\s*["']?(\d{1,3})\b/i);
+    if ((wM && parseInt(wM[1], 10) > 0 && parseInt(wM[1], 10) < 40) ||
+        (hM && parseInt(hM[1], 10) > 0 && parseInt(hM[1], 10) < 40)) {
+      continue;
+    }
+    const attrGet = (name) => {
+      const m = tag.match(new RegExp('\\b' + name + '\\s*=\\s*(?:"([^"]+)"|\'([^\']+)\')', 'i'));
+      return m ? (m[1] || m[2] || '') : '';
+    };
+    let src = attrGet('data-src') || attrGet('data-original') || attrGet('data-lazy-src') || attrGet('src');
+    if (!src || /^data:/i.test(src)) {
+      const srcset = attrGet('data-srcset') || attrGet('srcset');
+      if (srcset) {
+        const firstCand = srcset.split(',')[0].trim().split(/\s+/)[0];
+        if (firstCand) src = firstCand;
+      }
+    }
+    const alt = attrGet('alt') || attrGet('title') || '';
+    if (src) pushImg(src, alt);
+  }
+
+  return found;
+}
+
+function htmlToReadableText(html, baseUrl, withImages) {
   const raw = String(html || '');
   const titleMatch = raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   const title = titleMatch
     ? titleMatch[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
     : '';
+
+  const images = withImages ? extractImagesFromHtml(raw, baseUrl, 10) : [];
 
   let body = raw
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -47,7 +134,10 @@ function htmlToReadableText(html) {
     .filter((ln) => ln.length >= 2);
 
   const text = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-  return (title ? `# ${title}\n\n` : '') + text;
+  const imgBlock = images.length
+    ? ('\n\n## Images\n' + images.map((im) => `![${im.alt}](${im.url})`).join('\n'))
+    : '';
+  return (title ? `# ${title}\n\n` : '') + text + imgBlock;
 }
 
 async function fetchWithTimeout(url, init, timeoutMs) {
@@ -124,7 +214,7 @@ export async function onRequest(context) {
       const ctype = String(directResp.headers.get('content-type') || '').toLowerCase();
       const rawBody = await directResp.text();
       const extracted = (ctype.includes('text/html') || /<html[\s>]/i.test(rawBody))
-        ? htmlToReadableText(rawBody)
+        ? htmlToReadableText(rawBody, safeUrl, withImages)
         : rawBody.trim();
 
       // 确认抓到了实质正文（避免把反爬空壳页误当成功）

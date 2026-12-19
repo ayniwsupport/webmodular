@@ -1395,18 +1395,81 @@
        * 9.5 统一网页抓取助手：同域 Pages Function (/api/fetch) -> 浏览器直连 -> Jina 降级
        * ============================================================================ */
       const WebFetcher = {
-        extractReadableTextFromHtml: function (htmlStr) {
+        extractReadableTextFromHtml: function (htmlStr, baseUrl, withImages) {
           const raw = String(htmlStr || '');
           if (!raw.trim()) return '';
           if (typeof DOMParser !== 'undefined') {
             try {
               const doc = new DOMParser().parseFromString(raw, 'text/html');
               if (doc && doc.body) {
+                const imgLines = [];
+                if (withImages) {
+                  let baseObj = null;
+                  try { baseObj = baseUrl ? new URL(String(baseUrl)) : null; } catch (_) {}
+                  const seenImg = new Set();
+                  const addHtmlImg = function (rawSrc, altTxt) {
+                    if (imgLines.length >= 10) return;
+                    const s = String(rawSrc || '').trim();
+                    if (!s || /^(?:data:|blob:|javascript:|#)/i.test(s)) return;
+                    let abs = s;
+                    if (!/^https?:\/\//i.test(abs)) {
+                      if (abs.indexOf('//') === 0) abs = 'https:' + abs;
+                      else if (baseObj) {
+                        try { abs = new URL(abs, baseObj.href).href; } catch (_) { return; }
+                      } else return;
+                    }
+                    const low = abs.toLowerCase();
+                    if (seenImg.has(abs) || /\/(?:favicon|sprite|spacer|pixel|tracking|beacon|1x1|blank|analytics)\b|\.ico(?:\?|$)/i.test(low)) return;
+                    if (/\.svg(?:\?|$)/i.test(low) && /(?:icon|logo|badge|arrow|chevron)/i.test(low + ' ' + String(altTxt || ''))) return;
+                    seenImg.add(abs);
+                    const alt = String(altTxt || 'Webpage image').replace(/[\[\]\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90) || 'Webpage image';
+                    imgLines.push('![' + alt + '](' + abs + ')');
+                  };
+                  doc.querySelectorAll('meta[property="og:image"], meta[property="og:image:secure_url"], meta[name="twitter:image"], meta[name="twitter:image:src"]').forEach(function (mEl) {
+                    addHtmlImg(mEl.getAttribute('content'), 'Featured image');
+                  });
+                }
+
                 doc.querySelectorAll('script, style, noscript, iframe, svg, canvas, nav, footer, header, aside, form').forEach(function (el) {
                   el.remove();
                 });
                 const title = (doc.title || '').trim();
                 const mainEl = doc.querySelector('article, main, [role="main"], .post-content, .article-content, .entry-content, #content') || doc.body;
+                if (withImages) {
+                  let baseObj2 = null;
+                  try { baseObj2 = baseUrl ? new URL(String(baseUrl)) : null; } catch (_) {}
+                  const seenSet2 = new Set(imgLines);
+                  mainEl.querySelectorAll('img').forEach(function (imgEl) {
+                    if (imgLines.length >= 10) return;
+                    const wAttr = parseInt(imgEl.getAttribute('width') || '0', 10);
+                    const hAttr = parseInt(imgEl.getAttribute('height') || '0', 10);
+                    if ((wAttr > 0 && wAttr < 40) || (hAttr > 0 && hAttr < 40)) return;
+                    let src = imgEl.getAttribute('data-src') || imgEl.getAttribute('data-original') || imgEl.getAttribute('data-lazy-src') || imgEl.getAttribute('src') || '';
+                    if (!src || /^data:/i.test(src)) {
+                      const ss = imgEl.getAttribute('data-srcset') || imgEl.getAttribute('srcset') || '';
+                      if (ss) src = ss.split(',')[0].trim().split(/\s+/)[0] || '';
+                    }
+                    src = String(src || '').trim();
+                    if (!src || /^(?:data:|blob:|javascript:|#)/i.test(src)) return;
+                    let abs = src;
+                    if (!/^https?:\/\//i.test(abs)) {
+                      if (abs.indexOf('//') === 0) abs = 'https:' + abs;
+                      else if (baseObj2) {
+                        try { abs = new URL(abs, baseObj2.href).href; } catch (_) { return; }
+                      } else return;
+                    }
+                    const low = abs.toLowerCase();
+                    if (/\/(?:favicon|sprite|spacer|pixel|tracking|beacon|1x1|blank|analytics)\b|\.ico(?:\?|$)/i.test(low)) return;
+                    const alt = String(imgEl.getAttribute('alt') || imgEl.getAttribute('title') || 'Webpage image').replace(/[\[\]\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90) || 'Webpage image';
+                    if (/\.svg(?:\?|$)/i.test(low) && /(?:icon|logo|badge|arrow|chevron)/i.test(low + ' ' + alt)) return;
+                    const line = '![' + alt + '](' + abs + ')';
+                    if (!seenSet2.has(line) && imgLines.every(function (x) { return x.indexOf('(' + abs + ')') < 0; })) {
+                      seenSet2.add(line);
+                      imgLines.push(line);
+                    }
+                  });
+                }
+
                 const blocks = [];
                 if (title) blocks.push('# ' + title);
                 mainEl.querySelectorAll('h1, h2, h3, h4, p, li, pre, blockquote, tr').forEach(function (node) {
@@ -1419,10 +1482,11 @@
                   else if (tag === 'LI') blocks.push('- ' + txt);
                   else blocks.push(txt);
                 });
+                const imgSuffix = imgLines.length ? ('\n\n## Images\n' + imgLines.join('\n')) : '';
                 const combined = blocks.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-                if (combined.length >= 40) return combined;
+                if (combined.length >= 40) return combined + imgSuffix;
                 const fallbackTxt = String(mainEl.textContent || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
-                if (fallbackTxt.length >= 40) return (title ? ('# ' + title + '\n\n') : '') + fallbackTxt;
+                if (fallbackTxt.length >= 40) return (title ? ('# ' + title + '\n\n') : '') + fallbackTxt + imgSuffix;
               }
             } catch (_) {}
           }
@@ -1504,7 +1568,7 @@
               const ctype = String(directResp.headers.get('content-type') || '').toLowerCase();
               const rawBody = await directResp.text();
               const extracted = (ctype.indexOf('text/html') >= 0 || /<html[\s>]/i.test(rawBody))
-                ? this.extractReadableTextFromHtml(rawBody)
+                ? this.extractReadableTextFromHtml(rawBody, rawUrl, !!opts.withImages)
                 : String(rawBody || '').trim();
               if (extracted && extracted.length >= 35) {
                 return { ok: true, status: directResp.status, text: extracted, source: 'direct' };
@@ -1544,7 +1608,7 @@
             if (aoResp && aoResp.ok) {
               const aoRaw = await aoResp.text();
               const aoExtracted = /<html[\s>]|<body[\s>]|<article[\s>]/i.test(aoRaw)
-                ? this.extractReadableTextFromHtml(aoRaw)
+                ? this.extractReadableTextFromHtml(aoRaw, rawUrl, !!opts.withImages)
                 : String(aoRaw || '').trim();
               if (aoExtracted && aoExtracted.length >= 25) {
                 return { ok: true, status: aoResp.status, text: aoExtracted, source: 'allorigins' };
@@ -2111,11 +2175,17 @@
             if (name === 'fetch_url') {
               const rawUrl = String(a.url || '').trim();
               if (!/^https?:\/\//i.test(rawUrl)) return 'Invalid URL (must start with http:// or https://).';
-              const timer = null;
+              const fStart = Date.now();
               try {
                 const fetched = await WebFetcher.fetchReadableUrl(rawUrl, { timeoutMs: 12000, withImages: true });
                 if (!fetched || !fetched.ok) {
-                  return '[Fetch Notice: ' + rawUrl + ' | status=' + (fetched && fetched.status ? fetched.status : 0) + '] Unable to retrieve this specific URL directly right now. Do NOT guess or fabricate page contents; try another public source/URL or answer helpfully from verified context and local memory while clearly noting what was unverified.';
+                  Logger.warn('task', '抓取网页失败', {
+                    url: rawUrl,
+                    status: (fetched && fetched.status) ? fetched.status : 0,
+                    source: (fetched && fetched.source) || 'none',
+                    elapsedMs: Date.now() - fStart
+                  });
+                  return '[Fetch Notice: ' + rawUrl + ' | status=' + (fetched && fetched.status ? fetched.status : 0) + '] Unable to retrieve this specific URL directly right now. Do NOT guess or fabricate page contents; try another public source/URL or answer helpfully from verified context while clearly noting what was unverified.';
                 }
                 const rawTxt = fetched.text;
                 const pageImages = this.extractWebImageLinks(rawTxt, rawUrl, 8);
@@ -2135,44 +2205,54 @@
                 }
                 const txt = dedupedLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
                 if (!txt || txt.length < 30) {
+                  Logger.warn('task', '抓取网页正文过短', { url: rawUrl, source: fetched.source || '', chars: txt.length, elapsedMs: Date.now() - fStart });
                   return '[Webpage: ' + rawUrl + '] Minimal or empty text retrieved; do not guess missing details—check other relevant sources or provide a grounded response with clear scope boundaries.';
                 }
                 const titleLine = dedupedLines.find(function (ln) { return ln.length >= 4 && ln.length <= 100 && !/^https?:\/\//i.test(ln); });
                 const hostLabel = rawUrl.replace(/^https?:\/\//i, '').split('/')[0];
+                const cleanTitle = titleLine ? titleLine.replace(/^#+\s*/, '').slice(0, 80) : hostLabel;
                 if (Array.isArray(collectedSources)) {
-                  collectedSources.push({ title: titleLine ? (hostLabel + ' · ' + titleLine.slice(0, 48)) : hostLabel, url: rawUrl });
+                  collectedSources.push({ title: cleanTitle, url: rawUrl });
                 }
                 const imgSection = pageImages.length
-                  ? ('\n\n[Extracted Images from Webpage (' + pageImages.length + ')]:\n' + pageImages.map(function (im, idx) {
+                  ? ('\n\n[Extracted Images from Webpage (' + pageImages.length + ') — embed the most relevant 1-3 in your Markdown report via ![alt](url)]:\n' + pageImages.map(function (im, idx) {
                       return (idx + 1) + '. ![' + im.alt + '](' + im.url + ')';
                     }).join('\n'))
                   : '';
-                const bodyBudget = 28000;
-                const excerpt = txt.length > bodyBudget
-                  ? (txt.slice(0, bodyBudget) + '\n\n[... truncated after ' + bodyBudget + ' chars of ' + txt.length + ' total ...]')
-                  : txt;
-                return '[Webpage: ' + rawUrl + ' | Length: ' + txt.length + ' chars | Images: ' + pageImages.length + ']\n' + excerpt + imgSection;
-              } finally {
-                if (timer) clearTimeout(timer);
+                Logger.info('task', '抓取网页完成', {
+                  url: rawUrl,
+                  source: fetched.source || '',
+                  chars: txt.length,
+                  images: pageImages.length,
+                  elapsedMs: Date.now() - fStart
+                });
+                return '[Webpage: ' + rawUrl + ' | Title: ' + cleanTitle + ' | Source: ' + (fetched.source || 'web') + ' | Images: ' + pageImages.length + ']\n' + txt.slice(0, 5500) + imgSection;
+              } catch (fetchErr) {
+                Logger.warn('task', '抓取网页异常', { url: rawUrl, elapsedMs: Date.now() - fStart, error: fetchErr && fetchErr.message ? fetchErr.message : String(fetchErr) });
+                return '[Fetch Notice: ' + rawUrl + '] Request timed out or blocked. Try another source or note it as unverified.';
               }
             }
 
-            if (name === 'load_skill') {
-              const sid = String(a.id || a.name || '').trim();
-              const skill = (typeof SkillStore !== 'undefined') ? SkillStore.getById(sid) : null;
-              if (!skill || skill.enabled === false) {
-                return 'Skill not found or disabled: ' + sid;
+            if (name === 'web_search') {
+              const rawQ = String(a.query || a.q || a.keyword || '').trim();
+              if (!rawQ) return 'Missing search query for web_search.';
+              if (typeof RealtimeDataService === 'undefined' || !RealtimeDataService.executeQuery) {
+                return 'Web search service is unavailable.';
               }
-              Logger.info('task', '已按需加载 Skill 手册', { id: skill.id, name: skill.name, chars: skill.instructions.length });
-              return '[SKILL LOADED: ' + skill.name + ' (' + skill.id + ')]\nFollow these SOP instructions carefully:\n\n' + skill.instructions;
+              const limit = Math.min(8, Math.max(1, Number(a.limit) || 6));
+              const res = await RealtimeDataService.executeQuery({ service: 'web_search', query: rawQ, limit: limit });
+              // Note: Do NOT push unvisited search directory URLs into collectedSources.
+              // Only actually fetched pages (fetch_url) or links explicitly cited in the final report belong in Reference Links.
+              return res && res.ok
+                ? (res.contextLine + '\n[Tip: Use fetch_url on the most relevant official/article URL(s) above to read full verified details before writing your report.]')
+                : ('Web search for "' + rawQ + '" returned no live results (' + ((res && res.spokenFallback) || 'empty') + '). Try another query, fetch_url directly on official URLs, or answer from verified context and bookmarks.');
             }
 
             if (name === 'search_images') {
-              const rawQ = String(a.query || a.q || a.keyword || task.query || '').trim();
+              const fallbackTask = (taskId && this.findTaskSnapshotById) ? this.findTaskSnapshotById(taskId) : null;
+              const rawQ = String(a.query || a.q || a.keyword || (fallbackTask && fallbackTask.query) || '').trim();
               if (!rawQ) return 'Missing search query for search_images.';
               const limit = Math.min(4, Math.max(1, Number(a.limit) || 3));
-              const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-              const timer = controller ? setTimeout(function () { controller.abort(); }, 11000) : null;
               const found = [];
               const seen = new Set();
 
@@ -2181,8 +2261,9 @@
                 if (!/^https?:\/\//i.test(s)) return false;
                 if (typeof UI !== 'undefined' && UI.isSafeMediaUrl && !UI.isSafeMediaUrl(s, 'image')) return false;
                 const clean = s.split('#')[0].split('?')[0].toLowerCase();
-                if (/\.(png|jpe?g|gif|webp|avif|bmp)$/.test(clean)) return true;
-                return /(images\.unsplash\.com|images\.pexels\.com|upload\.wikimedia\.org|i\.imgur\.com|picsum\.photos)/i.test(s);
+                if (/\/(?:favicon|sprite|pixel|1x1|blank)\b|\.ico$/i.test(clean)) return false;
+                if (/\.(png|jpe?g|gif|webp|avif|bmp|svg)$/.test(clean)) return true;
+                return /(images\.unsplash\.com|images\.pexels\.com|upload\.wikimedia\.org|i\.imgur\.com|picsum\.photos|live\.staticflickr\.com)/i.test(s);
               };
 
               const addImg = function (url, alt, sourceUrl) {
@@ -2192,71 +2273,82 @@
                 seen.add(cleanU);
                 found.push({
                   url: cleanU,
-                  alt: String(alt || rawQ).replace(/\s+/g, ' ').trim().slice(0, 80) || rawQ,
+                  alt: String(alt || rawQ).replace(/[\[\]\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || rawQ,
                   sourceUrl: /^https?:\/\//i.test(String(sourceUrl || '')) ? String(sourceUrl).trim() : cleanU
                 });
               };
 
+              // Channel 1: Wikimedia Commons API (free, zero-key, CORS-enabled structured JSON)
               try {
-                const searchUrls = [
-                  'http://www.bing.com/images/search?q=' + encodeURIComponent(rawQ),
-                  'http://duckduckgo.com/?q=' + encodeURIComponent(rawQ + ' filetype:jpg OR filetype:png')
-                ];
-                for (let idx = 0; idx < searchUrls.length && found.length < limit; idx++) {
-                  try {
-                    const fetched = await WebFetcher.fetchReadableUrl(searchUrls[idx], {
-                      signal: controller ? controller.signal : undefined,
-                      timeoutMs: 10000
-                    });
-                    if (!fetched || !fetched.ok) continue;
-                    const txt = fetched.text;
-                    if (!txt) continue;
-
-                    // 1) Markdown 图片语法 ![alt](url)
-                    const mdImgRe = /!\[([^\]]{0,120})\]\((https?:\/\/[^)\s]+)\)/gi;
-                    let m;
-                    while ((m = mdImgRe.exec(txt)) !== null && found.length < limit) {
-                      addImg(m[2], m[1] || rawQ, m[2]);
-                    }
-
-                    // 2) [img: url alt] 标记
-                    const tagImgRe = /\[(?:image|img)\s*[:：]\s*([^\]\s]+)(?:\s+([^\]]+))?\]/gi;
-                    while ((m = tagImgRe.exec(txt)) !== null && found.length < limit) {
-                      addImg(m[1], m[2] || rawQ, m[1]);
-                    }
-
-                    // 3) 裸露图片直链
-                    const rawImgRe = /https?:\/\/[^\s<>)"'\]]+\.(?:png|jpe?g|gif|webp|avif)(?:\?[^\s<>)"'\]]*)?/gi;
-                    while ((m = rawImgRe.exec(txt)) !== null && found.length < limit) {
-                      addImg(m[0], rawQ, m[0]);
-                    }
-                  } catch (subErr) {
-                    Logger.debug('task.search_images', '公开图片检索通道尝试未命中', {
-                      channel: idx + 1,
-                      error: subErr && subErr.message ? subErr.message : String(subErr)
-                    });
+                const wmUrl = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=' + (limit * 3) +
+                  '&gsrsearch=' + encodeURIComponent(rawQ) + '&prop=imageinfo&iiprop=url|mime&iiurlwidth=1200&format=json&origin=*';
+                const wmResp = await WebFetcher.fetchWithTimeout(wmUrl, { headers: { 'Accept': 'application/json' } }, 5500);
+                if (wmResp && wmResp.ok) {
+                  const wmData = await wmResp.json();
+                  const pages = (wmData && wmData.query && wmData.query.pages) ? Object.values(wmData.query.pages) : [];
+                  for (let pi = 0; pi < pages.length && found.length < limit; pi++) {
+                    const pg = pages[pi];
+                    const info = (pg && Array.isArray(pg.imageinfo) && pg.imageinfo[0]) ? pg.imageinfo[0] : null;
+                    if (!info) continue;
+                    const mime = String(info.mime || '').toLowerCase();
+                    if (mime && !/^image\/(jpeg|png|webp|gif|svg\+xml)/.test(mime)) continue;
+                    const imgUrl = info.thumburl || info.url || '';
+                    const cleanTitle = String(pg.title || rawQ).replace(/^File:/i, '').replace(/\.[a-z0-9]+$/i, '');
+                    if (imgUrl) addImg(imgUrl, cleanTitle, info.descriptionurl || imgUrl);
                   }
                 }
-              } finally {
-                if (timer) clearTimeout(timer);
+              } catch (wmErr) {
+                Logger.debug('task.search_images', 'Wikimedia Commons 搜图未命中', { error: wmErr && wmErr.message ? wmErr.message : String(wmErr) });
               }
 
+              // Channel 2: Openverse API (free, zero-key, CORS-enabled public CC image search)
+              if (found.length < limit) {
+                try {
+                  const ovUrl = 'https://api.openverse.org/v1/images/?q=' + encodeURIComponent(rawQ) + '&page_size=' + (limit * 2);
+                  const ovResp = await WebFetcher.fetchWithTimeout(ovUrl, { headers: { 'Accept': 'application/json' } }, 5500);
+                  if (ovResp && ovResp.ok) {
+                    const ovData = await ovResp.json();
+                    const resList = (ovData && Array.isArray(ovData.results)) ? ovData.results : [];
+                    for (let oi = 0; oi < resList.length && found.length < limit; oi++) {
+                      const item = resList[oi];
+                      const u = (item && (item.url || item.thumbnail)) || '';
+                      if (u) addImg(u, (item && item.title) || rawQ, (item && item.foreign_landing_url) || u);
+                    }
+                  }
+                } catch (ovErr) {
+                  Logger.debug('task.search_images', 'Openverse 搜图未命中', { error: ovErr && ovErr.message ? ovErr.message : String(ovErr) });
+                }
+              }
+
+              // Channel 3: WebFetcher with withImages: true fallback
+              if (found.length < limit) {
+                try {
+                  const fetched = await WebFetcher.fetchReadableUrl('https://www.bing.com/images/search?q=' + encodeURIComponent(rawQ), {
+                    timeoutMs: 6500,
+                    withImages: true
+                  });
+                  if (fetched && fetched.ok && fetched.text) {
+                    const mdImgRe = /!\[([^\]]{0,120})\]\((https?:\/\/[^)\s]+)\)/gi;
+                    let m;
+                    while ((m = mdImgRe.exec(fetched.text)) !== null && found.length < limit) {
+                      addImg(m[2], m[1] || rawQ, m[2]);
+                    }
+                  }
+                } catch (_) {}
+              }
+
+              Logger.info('task', '图片检索完成', { query: rawQ, count: found.length });
               if (!found.length) {
-                return 'Image search for "' + rawQ + '" found 0 direct public image URLs via open web retrieval. Do NOT invent image URLs; state clearly that no direct public image link was found and suggest trying another keyword or using generate_image if an AI-generated image is needed.';
+                return 'Image search for "' + rawQ + '" found 0 verified public image URLs. Do NOT fabricate image links.';
               }
-
               if (Array.isArray(collectedSources)) {
-                found.forEach(function (item) {
-                  collectedSources.push({ title: item.alt || rawQ, url: item.sourceUrl || item.url });
+                found.forEach(function (it) {
+                  collectedSources.push({ title: 'Image: ' + it.alt, url: it.sourceUrl });
                 });
               }
-
-              return [
-                'Found ' + found.length + ' public candidate image(s) for "' + rawQ + '" (external links may be subject to host hotlink/CORS rules; include these exact URLs and note sources honestly):',
-                found.map(function (item, i) {
-                  return (i + 1) + '. ![' + item.alt + '](' + item.url + ') | Source: ' + item.sourceUrl;
-                }).join('\n')
-              ].join('\n');
+              return '[Verified Public Images for "' + rawQ + '" (' + found.length + ') — embed via ![alt](url)]:\n' + found.map(function (it, i) {
+                return (i + 1) + '. ![' + it.alt + '](' + it.url + ')';
+              }).join('\n');
             }
 
             if (name === 'generate_image') {
@@ -2272,6 +2364,15 @@
                 TransientImageStore.add(taskId, res.blob, { prompt: imgPrompt, provider: res.provider });
               }
               return 'Image generated successfully via ' + res.provider + ' and attached to the task card (transient in-memory preview only; not persisted). Prompt used: ' + imgPrompt;
+            }
+
+            if (name.indexOf('get_') === 0 && typeof RealtimeDataService !== 'undefined' && typeof ServiceRegistry !== 'undefined') {
+              const dynSrvId = name.slice(4);
+              const dynSrv = ServiceRegistry.getById ? ServiceRegistry.getById(dynSrvId) : null;
+              if (dynSrv) {
+                const dynRes = await RealtimeDataService.executeQuery(Object.assign({ service: dynSrvId }, a));
+                return dynRes.ok ? dynRes.contextLine : (dynSrvId + ' lookup failed: ' + (dynRes.spokenFallback || 'error'));
+              }
             }
 
             return 'Unknown tool: ' + name;
@@ -2346,252 +2447,744 @@
           return out;
         },
 
+        isTaskAborted: function (task, myToken) {
+          if (!task || task._cancelled) return true;
+          if (myToken !== undefined && task._token !== myToken) return true;
+          if (!this.state || !Array.isArray(this.state.runningList)) return true;
+          return !this.state.runningList.some(function (x) { return x && x.id === task.id; });
+        },
+
         executeWithCurrentModel: async function (task, myToken) {
           const active = Store.getActiveProviderConfig();
           const replyLang = t('llmReplyLang');
-          const maxSteps = TASK_MAX_RESEARCH_ROUNDS;
+          const maxSteps = Math.max(4, Number(TASK_MAX_RESEARCH_ROUNDS) || 6);
           const collectedSources = [];
           const observations = [];
           task.round = 0;
           task.maxRounds = maxSteps;
           task.agentSteps = [];
 
-          // 书签优先抓取（Priority First）：先抓已启用书签，保留原有抓取链路并在后续合并两者数据
-          if (typeof BookmarkStore !== 'undefined' && typeof fetch === 'function') {
-            const enabledBookmarks = BookmarkStore.getEnabled().slice(0, BookmarkStore.MAX_PRIORITY_FETCH || 5);
+          // 轻量书签目录（仅暴露标题、标签与 URL，由模型自主判断是否需要调用 fetch_url 抓取，不再盲抓无关网页）
+          let bookmarkCatalogText = '';
+          if (typeof BookmarkStore !== 'undefined' && BookmarkStore.getEnabled) {
+            const enabledBookmarks = BookmarkStore.getEnabled().slice(0, 12);
             if (enabledBookmarks.length > 0) {
-              task.stage = t('taskStageFetching', { round: 0 }) + ' [书签优先]';
-              this.persist();
-              this.renderUI();
-
-              const bmResults = await Promise.all(enabledBookmarks.map(async function (bm) {
-                if (myToken !== undefined && myToken !== TaskBrain.currentRunToken) return null;
-                const timer = null;
-                try {
-                  const fetched = await WebFetcher.fetchReadableUrl(bm.url, { timeoutMs: 10000, withImages: true });
-                  if (!fetched || !fetched.ok) {
-                    return '[Bookmark Priority | Tag: ' + bm.tag + ' | Title: ' + bm.title + ' | URL: ' + bm.url + ']\nFetch failed (HTTP ' + (fetched && fetched.status ? fetched.status : 0) + '). Do not fabricate contents.';
-                  }
-                  const rawTxt = fetched.text;
-                  const bmImages = TaskBrain.extractWebImageLinks(rawTxt, bm.url, 6);
-                  const cleanedLines = rawTxt
-                    .replace(/\r\n/g, '\n')
-                    .split('\n')
-                    .map(function (ln) { return ln.trim(); })
-                    .filter(function (ln) {
-                      if (!ln) return false;
-                      if (/^(cookie|privacy policy|terms of use|sign in|log in|subscribe|advertisement|skip to content)$/i.test(ln)) return false;
-                      return true;
-                    });
-                  const dedupedLines = [];
-                  for (let li = 0; li < cleanedLines.length; li++) {
-                    if (li > 0 && cleanedLines[li] === cleanedLines[li - 1]) continue;
-                    dedupedLines.push(cleanedLines[li]);
-                  }
-                  const txt = dedupedLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-                  if (!txt || txt.length < 25) {
-                    return '[Bookmark Priority | Tag: ' + bm.tag + ' | Title: ' + bm.title + ' | URL: ' + bm.url + ']\nRetrieved minimal or empty text content.';
-                  }
-                  collectedSources.push({ title: '[' + bm.tag + '] ' + bm.title, url: bm.url });
-                  const bmImgSection = bmImages.length
-                    ? ('\n\n[Extracted Images from Bookmark (' + bmImages.length + ')]:\n' + bmImages.map(function (im, idx) {
-                        return (idx + 1) + '. ![' + im.alt + '](' + im.url + ')';
-                      }).join('\n'))
-                    : '';
-                  const budget = 10000;
-                  const excerpt = txt.length > budget
-                    ? (txt.slice(0, budget) + '\n\n[... truncated after ' + budget + ' chars of ' + txt.length + ' total ...]')
-                    : txt;
-                  const notePart = bm.note ? (' | Note: ' + bm.note) : '';
-                  return '[Bookmark Priority | Tag: ' + bm.tag + ' | Title: ' + bm.title + notePart + ' | URL: ' + bm.url + ' | Images: ' + bmImages.length + ']\n' + excerpt + bmImgSection;
-                  return '[Bookmark Priority | Tag: ' + bm.tag + ' | Title: ' + bm.title + ' | URL: ' + bm.url + ']\nFetch error: ' + (bmErr && bmErr.message ? bmErr.message : String(bmErr));
-                } finally {
-                  if (timer) clearTimeout(timer);
-                }
-              }));
-
-              for (let bi = 0; bi < bmResults.length; bi++) {
-                if (bmResults[bi]) observations.push(bmResults[bi]);
-              }
-              Logger.info('task', '书签优先抓取完成', { id: task.id, count: enabledBookmarks.length, obsCount: observations.length });
+              bookmarkCatalogText = '[User Bookmarks Catalog — call fetch_url on any URL below ONLY if relevant to this task]:\n' +
+                enabledBookmarks.map(function (bm, idx) {
+                  return (idx + 1) + '. [' + (bm.tag || 'Web') + '] ' + (bm.title || bm.url) + ' — ' + bm.url + (bm.note ? (' (' + bm.note + ')') : '');
+                }).join('\n');
             }
           }
 
-          const toolsSpec = [
-            'Available local tools you may call when external/local info is genuinely needed:',
-            '- search_vault: {"query":"keywords"} — search user\'s local Memory Vault cards.',
-            '- get_profile: {} — read user\'s long-term profile & preferences.',
-            '- get_weather: {"city":"city name","days":1} — live weather via Open-Meteo.',
-            '- get_fx: {"from":"USD","to":"CNY","amount":1} — live exchange rate via Frankfurter.',
-            '- get_crypto: {"coin":"bitcoin","vs":"usd"} — live crypto price via CoinGecko.',
-            '- get_stock: {"symbols":["AAPL","NVDA"]} — live stock price quote.',
-            '- read_current_doc: {"query":"optional keyword"} — read excerpt from the currently open PDF/TXT document.',
-            '- fetch_url: {"url":"https://..."} — fetch clean text content of a specific public web URL.',
-            '- search_images: {"query":"search keywords","limit":3} — search public web for candidate image URLs (returns up to 3-4 verified URLs with sources; never fabricate image URLs).',
-            '- generate_image: {"prompt":"detailed visual prompt","aspect_ratio":"1:1|16:9|9:16"} — generate an image (ONLY supported when active provider is GPT/OpenAI or Gemini; images are kept in memory only).',
-            '- load_skill: {"id":"skill-id"} — load the full Markdown SOP instructions for an enabled user skill before executing it.',
-            (function () { return (typeof ServiceRegistry !== 'undefined') ? ServiceRegistry.getAgentToolSpec() : ''; })()
-          ].join('\n');
+          const self = this;
 
-          for (let step = 1; step <= maxSteps; step++) {
-            if (myToken !== undefined && myToken !== this.currentRunToken) {
-              return { answer: '', sources: [] };
+          // 检测模型是否误把内部工具标记（如 DeepSeek DSML）、未解析 XML 工具块或裸 JSON 片段当正文吐出
+          const isMalformedToolLeak = function (txt) {
+            const s = String(txt || '').trim();
+            if (!s) return true;
+            if (/<\s*[｜|]\s*DSML\s*[｜|]/i.test(s)) return true;
+            if (/<\s*\/?\s*(?:tool_calls?|function_calls?)\b/i.test(s)) return true;
+            if (s.length < 1500 && /<\s*invoke\s+name\s*=/i.test(s)) return true;
+            if ((s[0] === '{' && s[s.length - 1] === '}') || (s[0] === '[' && s[s.length - 1] === ']')) {
+              if (s.length < 600) return true;
+              try { JSON.parse(s); return true; } catch (_) {}
             }
+            return false;
+          };
 
-            task.round = step;
-            const isFinalStep = (step === maxSteps);
-            task.stage = isFinalStep
-              ? t('taskStageSummarizing')
-              : t('taskStageEvaluating', { round: step });
-            this.persist();
-            this.renderUI();
+          const getBackgroundTools = function () {
+            const enabledSrvIds = (typeof ServiceRegistry !== 'undefined' && ServiceRegistry.getEnabled)
+              ? ServiceRegistry.getEnabled().map(function (s) { return String(s.id || '').toLowerCase(); })
+              : ['web_search', 'weather', 'fx', 'crypto', 'stock'];
+            const tools = [
+              {
+                name: 'search_vault',
+                description: 'Search the user\'s local Memory Vault cards for past notes, preferences, or archived context.',
+                parameters: {
+                  type: 'object',
+                  properties: {
+                    query: { type: 'string', description: 'Search keywords (empty string returns recent memories).' }
+                  }
+                }
+              },
+              {
+                name: 'get_profile',
+                description: 'Read the user\'s long-term profile, focus topics, and preferences.',
+                parameters: { type: 'object', properties: {} }
+              },
+              {
+                name: 'read_current_doc',
+                description: 'Read an excerpt from the PDF or TXT document currently open in the reader.',
+                parameters: {
+                  type: 'object',
+                  properties: {
+                    query: { type: 'string', description: 'Optional keyword to locate relevant section.' }
+                  }
+                }
+              },
+              {
+                name: 'fetch_url',
+                description: 'Fetch clean readable full text AND extracted images from a specific public web URL (e.g. official pricing, privacy, docs, or review pages). Prefer calling fetch_url in parallel across multiple targets.',
+                parameters: {
+                  type: 'object',
+                  properties: {
+                    url: { type: 'string', description: 'Full http:// or https:// URL to fetch.' }
+                  },
+                  required: ['url']
+                }
+              },
+              {
+                name: 'search_images',
+                description: 'Search free public image libraries (Wikimedia Commons / Openverse) for verified candidate image URLs to illustrate your report.',
+                parameters: {
+                  type: 'object',
+                  properties: {
+                    query: { type: 'string', description: 'Concise English or topical image search keywords.' },
+                    limit: { type: 'number', description: 'Max images (1-4).' }
+                  },
+                  required: ['query']
+                }
+              }
+            ];
 
+            if (enabledSrvIds.indexOf('web_search') >= 0) {
+              tools.push({
+                name: 'web_search',
+                description: 'Free public web search returning top candidate titles, URLs, and snippets. Use to discover competitors, recent updates, or unknown URLs, then call fetch_url on the best URLs for verified details.',
+                parameters: {
+                  type: 'object',
+                  properties: {
+                    query: { type: 'string', description: 'Focused search query.' },
+                    limit: { type: 'number', description: 'Result count (1-8, default 6).' }
+                  },
+                  required: ['query']
+                }
+              });
+            }
+            if (enabledSrvIds.indexOf('weather') >= 0) {
+              tools.push({
+                name: 'get_weather',
+                description: 'Fetch live weather forecast via Open-Meteo.',
+                parameters: {
+                  type: 'object',
+                  properties: {
+                    city: { type: 'string', description: 'City name.' },
+                    days: { type: 'number', description: 'Forecast days (1-7).' }
+                  },
+                  required: ['city']
+                }
+              });
+            }
+            if (enabledSrvIds.indexOf('fx') >= 0) {
+              tools.push({
+                name: 'get_fx',
+                description: 'Fetch live currency exchange rate via Frankfurter.',
+                parameters: {
+                  type: 'object',
+                  properties: {
+                    from: { type: 'string', description: 'Source currency code (e.g. USD).' },
+                    to: { type: 'string', description: 'Target currency code (e.g. CNY).' },
+                    amount: { type: 'number', description: 'Amount to convert.' }
+                  },
+                  required: ['from', 'to']
+                }
+              });
+            }
+            if (enabledSrvIds.indexOf('crypto') >= 0) {
+              tools.push({
+                name: 'get_crypto',
+                description: 'Fetch live cryptocurrency price via CoinGecko.',
+                parameters: {
+                  type: 'object',
+                  properties: {
+                    coin: { type: 'string', description: 'Coin id or symbol (e.g. bitcoin, ETH).' },
+                    vs: { type: 'string', description: 'Quote currency (default usd).' }
+                  },
+                  required: ['coin']
+                }
+              });
+            }
+            if (enabledSrvIds.indexOf('stock') >= 0) {
+              tools.push({
+                name: 'get_stock',
+                description: 'Fetch live stock price quotes.',
+                parameters: {
+                  type: 'object',
+                  properties: {
+                    symbols: { type: 'array', items: { type: 'string' }, description: 'Ticker symbols (e.g. ["AAPL","NVDA"]).' }
+                  },
+                  required: ['symbols']
+                }
+              });
+            }
+            if (active.providerId === 'openai' || active.providerId === 'gemini') {
+              tools.push({
+                name: 'generate_image',
+                description: 'Generate an AI image and attach it to this task card (supported on OpenAI and Gemini).',
+                parameters: {
+                  type: 'object',
+                  properties: {
+                    prompt: { type: 'string', description: 'Detailed visual description prompt.' },
+                    aspect_ratio: { type: 'string', enum: ['1:1', '16:9', '9:16'], description: 'Image aspect ratio.' }
+                  },
+                  required: ['prompt']
+                }
+              });
+            }
+            return tools;
+          };
+
+          const buildFullInstruction = function () {
             const extras = []
               .concat(task.notes || [])
               .concat(task.extraQueries || [])
               .filter(Boolean);
-            const fullTaskInstruction = extras.length
-              ? (task.query + '\nAdditional instructions / supplements: ' + extras.join('; '))
+            return extras.length
+              ? (task.query + '\nAdditional user instructions / supplements: ' + extras.join('; '))
               : task.query;
+          };
+
+          const buildResearchSystemPrompt = function (stepNum, isFinalSynthesis) {
+            const maxToolRounds = Math.max(1, maxSteps - 1);
+            const remainingToolRounds = Math.max(0, maxToolRounds - (stepNum || 1));
+            const budgetLine = isFinalSynthesis
+              ? 'FINAL REPORT SYNTHESIS: All research rounds are complete. Write the complete, thorough, well-structured Markdown report directly now. Never output tool tags, DSML, or JSON wrappers.'
+              : ('Current Research Budget: Round ' + stepNum + ' of ' + maxSteps + ' (' + remainingToolRounds + ' tool-calling round(s) remaining after this one before mandatory final report synthesis). Plan your parallel tool calls so you cover ALL subjects/competitors in the user\'s request cleanly rather than spending every round on only one item.');
+            return [
+              'You are Ayn\'s autonomous background research & analysis agent.',
+              'Execute the user\'s task thoroughly, accurately, and factually in ' + replyLang + '.',
+              budgetLine,
+              'Capabilities & Evidence Guidelines:',
+              '- You can invoke up to 6 tools in parallel in a single turn. Batch independent lookups together (for example, fetching multiple official competitor pricing/privacy pages or running complementary queries simultaneously).',
+              '- Ground factual claims, numbers, dates, and comparisons in verified tool observations or local vault/doc context; cross-check across sources and explicitly note any items that could not be verified live instead of fabricating facts.',
+              '- If external fetches fail or return sparse data, never give up with an empty response—combine all verified observations, local memory/profile context, and clear analytical structure while noting unverified items transparently.',
+              '- If the user asks to generate/draw/create an image and generate_image is available, call generate_image first before concluding.',
+              'Output Formatting & Visual Guidelines:',
+              '- Write the final report directly in rich, well-structured Markdown (clear H2/H3 sections, comparison tables, concise bullets, key takeaways, and next steps). Never wrap the report in JSON or code fences.',
+              '- Visual Enrichment: Whenever fetched observations include [Extracted Images from Webpage ...] or [Verified Public Images ...], actively select and embed the most relevant 1–4 image links using standard Markdown `![alt](url)` inside the matching sections (never invent or guess image URLs).',
+              '- When summarizing news, headlines, or multi-item lists from fetched data, include ALL distinct items found (8–15+ items if present) rather than truncating to 3 unless requested.'
+            ].join('\n');
+          };
+
+          // 智能注水式均衡压缩：过滤空结果/重复抓取/失败噪音，把节省出的配额全部倾斜给真正包含价格与特性数据的官网正文，并完整保留图片链接
+          const buildBalancedObservationsDigest = function (totalBudget) {
+            if (!observations.length) return '';
+            const useful = [];
+            const failedNotes = [];
+            const seenKey = new Set();
+
+            for (let i = 0; i < observations.length; i++) {
+              const rawItem = String(observations[i] || '').trim();
+              if (!rawItem) continue;
+              // 过滤无信息量的本地空查询
+              if (/No matching records found in local Memory Vault\.|No PDF or TXT document is currently open|No user profile configured/i.test(rawItem)) {
+                continue;
+              }
+              // 抓取失败或空壳页浓缩为一行提示，不再霸占整页配额
+              if (/\[Fetch Notice:|Minimal or empty text retrieved|returned no live results|Already fetched in Step/i.test(rawItem)) {
+                const headLine = rawItem.split('\n')[0] || '';
+                const failLine = (rawItem.split('\n')[1] || '').slice(0, 140);
+                failedNotes.push(headLine + ' -> ' + failLine);
+                continue;
+              }
+              // 同一工具+同参数去重（优先保留较长版本）
+              const firstLine = rawItem.split('\n')[0] || '';
+              const keyMatch = firstLine.match(/Tool:\s*([^\s|]+)\s*\|\s*Args:\s*(.+?)\]/);
+              const dedupeKey = keyMatch ? (keyMatch[1] + '::' + keyMatch[2]).toLowerCase() : ('idx_' + i);
+              if (seenKey.has(dedupeKey)) continue;
+              seenKey.add(dedupeKey);
+
+              const imgMarkerIdx = rawItem.indexOf('\n\n[Extracted Images from Webpage');
+              const bodyPart = imgMarkerIdx >= 0 ? rawItem.slice(0, imgMarkerIdx) : rawItem;
+              const imgPart = imgMarkerIdx >= 0 ? rawItem.slice(imgMarkerIdx, imgMarkerIdx + 800) : '';
+              useful.push({ body: bodyPart, img: imgPart, len: bodyPart.length + imgPart.length });
+            }
+
+            if (!useful.length) {
+              return failedNotes.length ? ('Failed / Empty Lookups:\n' + failedNotes.join('\n')) : '';
+            }
+
+            // Water-filling 配额分配：短条目按实际长度占用，剩余配额全部均匀分给长网页（确保官网定价页都能拿到 3000-5500 字完整数据）
+            const sortedIdx = useful.map(function (_, idx) { return idx; }).sort(function (a, b) {
+              return useful[a].len - useful[b].len;
+            });
+            const alloc = new Array(useful.length);
+            let remainingBudget = totalBudget;
+            for (let k = 0; k < sortedIdx.length; k++) {
+              const idx = sortedIdx[k];
+              const leftCount = sortedIdx.length - k;
+              const fairShare = Math.max(800, Math.floor(remainingBudget / leftCount));
+              const give = Math.min(useful[idx].len, fairShare);
+              alloc[idx] = give;
+              remainingBudget = Math.max(0, remainingBudget - give);
+            }
+
+            const outParts = [];
+            for (let i = 0; i < useful.length; i++) {
+              const item = useful[i];
+              const budget = alloc[i] || 1000;
+              let b = item.body;
+              const bLimit = Math.max(500, budget - item.img.length);
+              if (b.length > bLimit) {
+                b = b.slice(0, bLimit) + '\n[... trimmed ...]';
+              }
+              outParts.push(b + item.img);
+            }
+            if (failedNotes.length) {
+              outParts.push('[Unavailable / Skipped Lookups Summary]\n' + failedNotes.slice(0, 10).join('\n'));
+            }
+            return outParts.join('\n---\n').slice(0, totalBudget + 3000);
+          };
+
+          // ── 干净单轮纯 Markdown 成稿引擎（放开推理模型输出上限 + 截断检测/自动续写 + 慢脑→快脑弹性容错） ──
+          const runFinalMarkdownSynthesis = async function (extraHint) {
+            if (self.isTaskAborted(task, myToken)) return '';
+            task.stage = t('taskStageSummarizing');
+            self.persist();
+            self.renderUI();
+
+            const synthMaxTokens = (active.providerId === 'anthropic') ? 8192 : 0; // 非 Anthropic 不人为限死 8192，避免思考型模型 reasoning_content 耗光正文配额
+
+            const buildSynthPrompt = function (budgetChars) {
+              const digest = buildBalancedObservationsDigest(budgetChars);
+              return [
+                buildFullInstruction(),
+                bookmarkCatalogText ? ('\n\n' + bookmarkCatalogText) : '',
+                digest
+                  ? ('\n\nVerified Tool Observations Collected (' + observations.length + ' raw calls, deduplicated & prioritized):\n' + digest)
+                  : '\n\n(No external tool observations were retrieved; answer thoughtfully using verified knowledge and clearly note any live figures that need verification.)',
+                extraHint ? ('\n\nNote: ' + extraHint) : ''
+              ].join('');
+            };
+
+            const attempts = [
+              { label: 'slow-stream-36k', tier: 'slow', stream: true,  budget: 36000, maxTokens: synthMaxTokens, timeoutMs: 95000 },
+              { label: 'fast-stream-32k', tier: 'fast', stream: true,  budget: 32000, maxTokens: synthMaxTokens, timeoutMs: 70000 },
+              { label: 'fast-stream-18k', tier: 'fast', stream: true,  budget: 18000, maxTokens: synthMaxTokens, timeoutMs: 60000 },
+              { label: 'fast-call-14k',   tier: 'fast', stream: false, budget: 14000, maxTokens: synthMaxTokens, timeoutMs: 45000 }
+            ];
+
+            let bestTruncated = '';
+
+            for (let ai = 0; ai < attempts.length; ai++) {
+              if (self.isTaskAborted(task, myToken)) return '';
+              const plan = attempts[ai];
+              const synthUser = buildSynthPrompt(plan.budget);
+              try {
+                let outTxt = '';
+                let finishReason = '';
+                let reasoningChars = 0;
+
+                if (plan.stream && typeof LLM !== 'undefined' && typeof LLM.callStreamWithTools === 'function') {
+                  const synthRes = await LLM.callStreamWithTools(
+                    {
+                      providerId: active.providerId,
+                      config: active.config,
+                      tier: plan.tier,
+                      system: buildResearchSystemPrompt(maxSteps, true),
+                      messages: [{ role: 'user', content: synthUser }],
+                      tools: [],
+                      maxTokens: plan.maxTokens,
+                      timeoutMs: plan.timeoutMs,
+                      _noToolFallback: true
+                    },
+                    null,
+                    function () { return self.isTaskAborted(task, myToken); }
+                  );
+                  outTxt = String((synthRes && synthRes.text) || '').trim();
+                  finishReason = String((synthRes && synthRes.finishReason) || '').toLowerCase();
+                  reasoningChars = (synthRes && synthRes.reasoningChars) || 0;
+                } else {
+                  const plainOut = await LLM.call({
+                    providerId: active.providerId,
+                    config: active.config,
+                    tier: plan.tier,
+                    system: buildResearchSystemPrompt(maxSteps, true),
+                    messages: [{ role: 'user', content: synthUser }],
+                    json: false,
+                    maxTokens: plan.maxTokens,
+                    timeoutMs: plan.timeoutMs
+                  });
+                  outTxt = String(plainOut || '').trim();
+                }
+
+                const metaInfo = { chars: outTxt.length, reasoningChars: reasoningChars, finishReason: finishReason || '-' };
+                const isLengthCut = (finishReason === 'length' || finishReason === 'max_tokens');
+
+                if (outTxt && !isMalformedToolLeak(outTxt)) {
+                  // 若因触碰输出上限在很短处被截断（常见于思考链吃光配额），绝不当作成功，立刻切下一档（如快脑非推理模型）
+                  if (isLengthCut && outTxt.length < 1500) {
+                    if (outTxt.length > bestTruncated.length) bestTruncated = outTxt;
+                    Logger.warn('task', '最终报告因输出上限在前半段被截断，切换下一级容错', Object.assign({
+                      id: task.id,
+                      plan: plan.label
+                    }, metaInfo));
+                    continue;
+                  }
+
+                  // 若已写出较长正文（>=1500字）但在末尾触碰上限，自动补发 1 次无缝续写把报告收尾完整
+                  if (isLengthCut && outTxt.length >= 1500) {
+                    Logger.info('task', '报告末尾触及输出上限，发起自动续写补齐', Object.assign({ id: task.id, plan: plan.label }, metaInfo));
+                    try {
+                      const contRes = await LLM.callStreamWithTools(
+                        {
+                          providerId: active.providerId,
+                          config: active.config,
+                          tier: 'fast',
+                          system: buildResearchSystemPrompt(maxSteps, true),
+                          messages: [
+                            { role: 'user', content: synthUser },
+                            { role: 'assistant', content: outTxt },
+                            { role: 'user', content: 'Continue seamlessly from the exact character where your report was cut off. Do NOT repeat earlier sections; complete all remaining tables, comparisons, and conclusions cleanly in Markdown.' }
+                          ],
+                          tools: [],
+                          maxTokens: synthMaxTokens,
+                          timeoutMs: 60000,
+                          _noToolFallback: true
+                        },
+                        null,
+                        function () { return self.isTaskAborted(task, myToken); }
+                      );
+                      const contTxt = String((contRes && contRes.text) || '').trim();
+                      if (contTxt && !isMalformedToolLeak(contTxt)) {
+                        outTxt = outTxt + '\n' + contTxt;
+                        metaInfo.continuedChars = contTxt.length;
+                        metaInfo.chars = outTxt.length;
+                      }
+                    } catch (_) {}
+                  }
+
+                  Logger.info('task', '最终报告合成成功', Object.assign({ id: task.id, plan: plan.label, sources: observations.length }, metaInfo));
+                  return outTxt;
+                }
+
+                Logger.warn('task', '最终报告合成返回空正文或畸形内容，切换下一级容错', Object.assign({
+                  id: task.id,
+                  plan: plan.label,
+                  snippet: outTxt.slice(0, 80)
+                }, metaInfo));
+              } catch (synthErr) {
+                Logger.warn('task', '最终报告合成异常，切换下一级容错', {
+                  id: task.id,
+                  plan: plan.label,
+                  error: synthErr && synthErr.message ? synthErr.message : String(synthErr)
+                });
+              }
+            }
+
+            if (bestTruncated) return bestTruncated;
+            const srcLines = collectedSources.slice(0, 12).map(function (s, idx) {
+              return (idx + 1) + '. [' + (s.title || s.url) + '](' + s.url + ')';
+            }).join('\n');
+            return '本次已完成外部资料采集（共采集 ' + observations.length + ' 份观测记录），但最终报告合成阶段因模型超时或响应异常未能生成完整正文，请点击右上角「重跑」重试，或在调试日志中查看「最终报告合成异常」详情。' +
+              (srcLines ? ('\n\n### 已采集参考来源\n' + srcLines) : '');
+          };
+
+          // ==================================================================
+          // 路径 A：原生并行 Tool Calling 循环（Rounds 1..maxSteps-1 自主取数，终轮干净纯 Markdown 成稿）
+          // ==================================================================
+          if (typeof LLM !== 'undefined' && typeof LLM.callStreamWithTools === 'function') {
+            const bgTools = getBackgroundTools();
+            const initialUserMsg = bookmarkCatalogText
+              ? (buildFullInstruction() + '\n\n' + bookmarkCatalogText)
+              : buildFullInstruction();
+            const convMessages = [{ role: 'user', content: initialUserMsg }];
+            const fetchedUrlStepMap = {};
+            let useLegacyFallback = false;
+            let lastNonEmptyText = '';
+            const maxToolSteps = Math.max(1, maxSteps - 1);
+
+            for (let step = 1; step <= maxToolSteps; step++) {
+              if (this.isTaskAborted(task, myToken)) {
+                return { answer: '', sources: [] };
+              }
+              task.round = step;
+              task.stage = t('taskStageEvaluating', { round: step });
+              this.persist();
+              this.renderUI();
+
+              // 若中途用户通过 action="append" 追补了新要求，同步提醒模型
+              if (step > 1 && task.merged) {
+                const latestInstr = buildFullInstruction();
+                if (convMessages[0] && convMessages[0].role === 'user' && convMessages[0].content.indexOf(latestInstr) < 0) {
+                  convMessages.push({ role: 'user', content: 'Updated task instruction with user supplement:\n' + latestInstr });
+                }
+              }
+
+              let stepRes = null;
+              let lastErr = null;
+              for (let attempt = 1; attempt <= 2; attempt++) {
+                if (this.isTaskAborted(task, myToken)) return { answer: '', sources: [] };
+                try {
+                  stepRes = await LLM.callStreamWithTools(
+                    {
+                      providerId: active.providerId,
+                      config: active.config,
+                      tier: 'slow',
+                      system: buildResearchSystemPrompt(step, false),
+                      messages: convMessages,
+                      tools: bgTools,
+                      toolChoice: 'auto',
+                      maxTokens: (active.providerId === 'anthropic') ? 8192 : 0,
+                      timeoutMs: 75000
+                    },
+                    null,
+                    function () { return self.isTaskAborted(task, myToken); }
+                  );
+                  lastErr = null;
+                  break;
+                } catch (callErr) {
+                  lastErr = callErr;
+                  Logger.warn('task', '原生工具研究步骤网络异常，准备重试', {
+                    id: task.id,
+                    step: step,
+                    attempt: attempt,
+                    error: callErr && callErr.message ? callErr.message : String(callErr)
+                  });
+                  if (attempt < 2) {
+                    task.stage = t('taskStageEvaluating', { round: step }) + ' (重试中…)';
+                    this.persist();
+                    this.renderUI();
+                    await new Promise(function (resolve) { setTimeout(resolve, 1200); });
+                  }
+                }
+              }
+
+              if (this.isTaskAborted(task, myToken)) return { answer: '', sources: [] };
+
+              if (lastErr) {
+                const synthOnErr = observations.length > 0 ? await runFinalMarkdownSynthesis('Some external steps failed; synthesize thoroughly from all available verified observations.') : '';
+                if (synthOnErr) {
+                  return { answer: synthOnErr, sources: this.normalizeSources(collectedSources, synthOnErr) };
+                }
+                if (observations.length > 0) {
+                  return {
+                    answer: '部分外部请求因网络环境受限未能全部完成，以下为已获取资料汇总：\n\n' + observations.join('\n\n---\n\n').slice(0, 12000),
+                    sources: this.normalizeSources(collectedSources, '')
+                  };
+                }
+                return {
+                  answer: '外部实时抓取或模型响应当前受限，暂未拿到最新联网核验结果。你可以先结合本地记忆库/已有上下文继续探讨，或稍后重试、补充具体网址/关键词。',
+                  sources: this.normalizeSources(collectedSources, '')
+                };
+              }
+
+              // 若当前模型不支持原生 tools（如老旧 Ollama 模型），自动回退到加固版兼容循环
+              if (step === 1 && stepRes && stepRes.fallbackPlainChat && !(stepRes.toolCalls && stepRes.toolCalls.length)) {
+                Logger.info('task', '慢脑模型不支持原生 Tool Calling，切换至兼容研究循环', { id: task.id });
+                useLegacyFallback = true;
+                break;
+              }
+
+              const stepText = String((stepRes && stepRes.text) || '').trim();
+              const stepCalls = (stepRes && Array.isArray(stepRes.toolCalls)) ? stepRes.toolCalls : [];
+              if (stepText && !isMalformedToolLeak(stepText) && stepCalls.length === 0) {
+                lastNonEmptyText = stepText;
+              }
+
+              task.agentSteps.push({
+                step: step,
+                thought: stepCalls.length
+                  ? ('Parallel tools: ' + stepCalls.map(function (c) { return c.name; }).join(', ')).slice(0, 120)
+                  : 'Synthesized final report',
+                tool: stepCalls.length ? stepCalls.map(function (c) { return c.name; }).join(',') : 'none'
+              });
+              Logger.info('task', '原生 Agent Loop 步骤完成', {
+                id: task.id,
+                step: step,
+                tools: stepCalls.map(function (c) { return c.name; }),
+                textLen: stepText.length
+              });
+
+              // 模型主动停止调工具：校验输出非泄漏标记且未被 length 截断成短残稿，否则自动走干净纯 Markdown 合成兜底
+              if (stepCalls.length === 0) {
+                const stepFin = String((stepRes && stepRes.finishReason) || '').toLowerCase();
+                const isShortLengthCut = (stepFin === 'length' || stepFin === 'max_tokens') && stepText.length < 1500;
+                if (stepText && !isMalformedToolLeak(stepText) && !isShortLengthCut) {
+                  return {
+                    answer: stepText,
+                    sources: this.normalizeSources(collectedSources, stepText)
+                  };
+                }
+                Logger.warn('task', '检测到空正文或原始工具标记泄漏，触发干净纯 Markdown 合成兜底', { id: task.id, step: step, snippet: stepText.slice(0, 100) });
+                const rescued = await runFinalMarkdownSynthesis();
+                const finalOut = rescued || lastNonEmptyText || '最终报告合成失败，请点击右上角重跑重试。';
+                return {
+                  answer: finalOut,
+                  sources: this.normalizeSources(collectedSources, finalOut)
+                };
+              }
+
+              // 并行执行本轮模型请求的全部工具（最多 6 个），同步裁剪 assistantMessage.toolCalls 防止 tool_call_id 数量错位
+              const batchCalls = stepCalls.slice(0, 6);
+              task.stage = t('taskStageFetching', { round: step }) + ' [' + batchCalls.map(function (c) { return c.name; }).join(', ') + ']';
+              this.persist();
+              this.renderUI();
+
+              const toolResults = await Promise.all(batchCalls.map(async function (tc) {
+                let obsText = '';
+                try {
+                  const normFetchUrl = (tc.name === 'fetch_url' && tc.args && tc.args.url)
+                    ? String(tc.args.url).trim().replace(/#.*$/, '').replace(/\/+$/, '').toLowerCase()
+                    : '';
+                  if (normFetchUrl && fetchedUrlStepMap[normFetchUrl]) {
+                    obsText = '[Notice: Already fetched in Step ' + fetchedUrlStepMap[normFetchUrl] + '. Reuse the previously fetched observation instead of re-fetching the same URL.]';
+                  } else {
+                    if (normFetchUrl) fetchedUrlStepMap[normFetchUrl] = step;
+                    obsText = await self.runAgentTool(tc.name, tc.args || {}, collectedSources, task.id);
+                  }
+                } catch (toolErr) {
+                  const tMsg = toolErr && toolErr.message ? toolErr.message : String(toolErr);
+                  Logger.warn('task', '并行工具执行异常，继续研究', { id: task.id, step: step, tool: tc.name, error: tMsg });
+                  obsText = '[Tool Error: ' + tMsg + ']';
+                }
+                const trimmedObs = String(obsText || '').slice(0, 8000);
+                const argSummary = JSON.stringify(tc.args || {}).slice(0, 200);
+                observations.push('[Step ' + step + ' Tool: ' + tc.name + ' | Args: ' + argSummary + ']\n' + trimmedObs);
+                return {
+                  id: tc.id,
+                  name: tc.name,
+                  content: trimmedObs
+                };
+              }));
+
+              if (this.isTaskAborted(task, myToken)) return { answer: '', sources: [] };
+
+              convMessages.push({
+                role: 'assistant',
+                content: isMalformedToolLeak(stepText) ? '' : stepText,
+                toolCalls: batchCalls
+              });
+              convMessages.push({ role: 'tool_results', results: toolResults });
+            }
+
+            // 终轮（Round maxSteps）：统一走干净单轮纯 Markdown 合成，彻底杜绝 DSML 泄漏与 tools:[] 400 报错
+            if (!useLegacyFallback) {
+              task.round = maxSteps;
+              const finalRescued = await runFinalMarkdownSynthesis();
+              const finalText = finalRescued || lastNonEmptyText || '最终报告合成失败，请点击右上角重跑重试。';
+              return {
+                answer: finalText,
+                sources: this.normalizeSources(collectedSources, finalText)
+              };
+            }
+          }
+
+          // ==================================================================
+          // 路径 B：兼容降级循环（仅用于不支持原生 Tool Calling 的旧模型）
+          // ==================================================================
+          const srvToolLines = (typeof ServiceRegistry !== 'undefined' && ServiceRegistry.getAgentToolSpec)
+            ? ServiceRegistry.getAgentToolSpec()
+            : [
+                '- web_search: {"query":"search keywords","limit":6} — free live web search.',
+                '- get_weather: {"city":"city name","days":1} — live weather via Open-Meteo.',
+                '- get_fx: {"from":"USD","to":"CNY","amount":1} — live exchange rate via Frankfurter.',
+                '- get_crypto: {"coin":"bitcoin","vs":"usd"} — live crypto price via CoinGecko.',
+                '- get_stock: {"symbols":["AAPL","NVDA"]} — live stock price quote.'
+              ].join('\n');
+          const toolsSpec = [
+            'Available local tools you may call when external/local info is genuinely needed:',
+            '- search_vault: {"query":"keywords"} — search user\'s local Memory Vault cards.',
+            '- get_profile: {} — read user\'s long-term profile & preferences.',
+            srvToolLines,
+            '- read_current_doc: {"query":"optional keyword"} — read excerpt from the currently open PDF/TXT document.',
+            '- fetch_url: {"url":"https://..."} — fetch clean text content of a specific public web URL.',
+            '- search_images: {"query":"search keywords","limit":3} — search public image libraries for verified image URLs.',
+            '- generate_image: {"prompt":"detailed visual prompt","aspect_ratio":"1:1|16:9|9:16"} — generate an image (OpenAI/Gemini only).'
+          ].filter(Boolean).join('\n');
+
+          for (let step = 1; step <= maxSteps; step++) {
+            if (this.isTaskAborted(task, myToken)) return { answer: '', sources: [] };
+            task.round = step;
+            const isFinalStep = (step === maxSteps);
+            task.stage = isFinalStep ? t('taskStageSummarizing') : t('taskStageEvaluating', { round: step });
+            this.persist();
+            this.renderUI();
+
+            if (isFinalStep) {
+              const synthFinal = await runFinalMarkdownSynthesis();
+              if (synthFinal) {
+                return { answer: synthFinal, sources: this.normalizeSources(collectedSources, synthFinal) };
+              }
+            }
 
             const system = [
               'You are Ayn\'s multi-step background Agent Loop executor (Step ' + step + '/' + maxSteps + ').',
               'Execute the user\'s task thoroughly, accurately, and factually in ' + replyLang + '.',
               toolsSpec,
-              (function () {
-                const idx = (typeof SkillStore !== 'undefined') ? SkillStore.getPromptIndex() : '';
-                if (!idx) return '';
-                return 'Enabled Skills Catalog (if the task matches a skill and you have NOT loaded it yet in Previous Tool Observations, call load_skill first):\n' + idx;
-              })(),
-              'Comprehensive Research Quality & Accuracy Rules:',
-              '- Break complex or multi-angle research into clear sub-questions (core conclusion, key evidence/comparison, risks or blind spots, and actionable next steps).',
-              '- Ground factual claims, numbers, dates, and comparisons in verified tool observations or local vault/doc context; cross-check across sources when possible and highlight any conflicts or uncertainties instead of smoothing them over.',
-              '- Priority Bookmark & Research Merging: When [Bookmark Priority ...] observations are present alongside subsequent tool observations, treat enabled bookmarks as priority reference sources, keep existing tool flows unchanged, and merge both sets of data clearly—preserving bookmark tags/titles, highlighting agreements or conflicts, and honestly noting any bookmark or URL that failed to fetch.',
-              '- Never fabricate URLs, statistics, or quotes, and never treat unverified/blocked pages or search result pages as confirmed facts.',
-              '- "Never Leave User Empty-Handed" Rule: If external web fetching/search fails, times out, is blocked, or returns sparse/partial results, NEVER give up with a dead-end error or invent fake facts. Instead: (1) use whatever valid observations, bookmarks, local Memory Vault (`search_vault`), user profile, or current document (`read_current_doc`) are available, (2) give practical analytical framing, key dimensions/angles to check, or actionable next steps for the user\'s question, and (3) clearly and concisely note which external items could not be verified live.',
-              '- Keep tone calm, clear, and focused—helping the user cut through noise and take steady next steps without fluff or alarmism.',
-              isFinalStep
-                ? 'THIS IS THE FINAL STEP. You MUST set "status":"done", "tool":"none", and synthesize the complete, well-structured final report now.'
-                : 'If the user asks to generate/draw/create an image and you have NOT yet called generate_image in Previous Tool Observations, you MUST set "status":"continue" and call "tool":"generate_image" with a detailed visual prompt first—NEVER claim an image was generated without calling generate_image. For multi-part or verifiable research tasks, gather sufficient evidence before concluding; once sufficient or no further tool adds value, set "status":"done" and provide a thorough "answer".',
-              'Report Structure & Formatting Rules for "answer":',
-              '- When summarizing news, headlines, international/world news, or multi-item lists from fetched pages/observations, include ALL distinct items found in the fetched data (such as 8-15+ items if present) rather than arbitrarily truncating or summarizing down to 3 items unless the user explicitly requested a top-3 summary.',
-              '- When summarizing news, headlines, international/world news, or multi-item lists from fetched pages/observations, include ALL distinct items found in the fetched data (such as 8-15+ items if present) rather than arbitrarily truncating or summarizing down to 3 items unless the user explicitly requested a top-3 summary.',
-              '- Every key claim should be specific and actionable, with exact source URLs listed in "sources".',
-              '- Preserving Webpage Images: When fetched observations contain [Extracted Images from Webpage ...] or [Extracted Images from Bookmark ...] or relevant Markdown image links (![alt](url)), actively retain and embed the relevant image links (![alt](url)) inside "answer" alongside the corresponding section/item instead of stripping or ignoring images (never invent image URLs).',
               'Output ONLY valid JSON with this exact schema:',
-              '{"status":"continue|done","thought":"brief 1-sentence reasoning","tool":"none|search_vault|get_profile|get_weather|get_fx|get_crypto|read_current_doc|fetch_url|search_images|generate_image|load_skill","args":{},"answer":"structured, accurate final report when status is done","sources":[{"title":"source title","url":"https://..."}]}'
+              '{"status":"continue|done","thought":"brief 1-sentence reasoning","tool":"none|search_vault|get_profile|web_search|get_weather|get_fx|get_crypto|get_stock|read_current_doc|fetch_url|search_images|generate_image","args":{},"answer":"structured, accurate final report when status is done","sources":[{"title":"source title","url":"https://..."}]}'
             ].join('\n');
 
-            const userContent = observations.length
-              ? (fullTaskInstruction + '\n\nPrevious Tool Observations:\n' + observations.join('\n---\n'))
-              : fullTaskInstruction;
+            const userContent = [
+              buildFullInstruction(),
+              bookmarkCatalogText ? ('\n\n' + bookmarkCatalogText) : '',
+              observations.length ? ('\n\nPrevious Tool Observations:\n' + observations.join('\n---\n')) : ''
+            ].join('');
 
             let rawOut = '';
-            let lastStepErr = null;
-            for (let attempt = 1; attempt <= 2; attempt++) {
-              if (myToken !== undefined && myToken !== this.currentRunToken) {
-                return { answer: '', sources: [] };
-              }
-              try {
-                rawOut = await LLM.call({
-                  providerId: active.providerId,
-                  config: active.config,
-                  tier: 'slow',
-                  system: system,
-                  messages: [{ role: 'user', content: userContent }],
-                  json: true,
-                  timeoutMs: 35000
-                });
-                lastStepErr = null;
-                break;
-              } catch (callErr) {
-                lastStepErr = callErr;
-                Logger.warn('task', 'Agent 步骤模型调用网络异常，准备重试', {
-                  id: task.id,
-                  step: step,
-                  attempt: attempt,
-                  error: callErr && callErr.message ? callErr.message : String(callErr)
-                });
-                if (attempt < 2) {
-                  task.stage = t('taskStageEvaluating', { round: step }) + ' (重试中…)';
-                  this.persist();
-                  this.renderUI();
-                  await new Promise(function (resolve) { setTimeout(resolve, 1200); });
-                }
-              }
-            }
-
-            if (lastStepErr) {
-              Logger.warn('task', '模型调用网络受阻，按降级策略继续完成任务而不中断', {
-                id: task.id,
-                step: step,
-                obsCount: observations.length,
-                error: lastStepErr && lastStepErr.message ? lastStepErr.message : String(lastStepErr)
+            try {
+              rawOut = await LLM.call({
+                providerId: active.providerId,
+                config: active.config,
+                tier: 'slow',
+                system: system,
+                messages: [{ role: 'user', content: userContent }],
+                json: true,
+                timeoutMs: 40000
               });
-              if (observations.length > 0) {
-                return {
-                  answer: '部分外部请求因网络环境受限未能全部完成，以下为已获取资料汇总：\n\n' + observations.join('\n\n---\n\n').slice(0, 12000),
-                  sources: this.normalizeSources(collectedSources, '')
-                };
-              }
+            } catch (callErr) {
+              const rescued = await runFinalMarkdownSynthesis();
               return {
-                answer: '外部实时抓取或模型响应当前受限，暂未拿到最新联网核验结果。你可以先结合本地记忆库/已有上下文继续探讨，或稍后重试、补充具体网址/关键词。',
-                sources: this.normalizeSources(collectedSources, '')
+                answer: rescued || observations.join('\n\n').slice(0, 8000) || '外部请求受限，请稍后重试。',
+                sources: this.normalizeSources(collectedSources, rescued || '')
               };
             }
 
-            if (myToken !== undefined && myToken !== this.currentRunToken) {
-              return { answer: '', sources: [] };
-            }
+            if (this.isTaskAborted(task, myToken)) return { answer: '', sources: [] };
 
             let parsed = null;
             try {
               parsed = LLM.extractJson(rawOut);
             } catch (e) {
-              return {
-                answer: String(rawOut || '').trim(),
-                sources: this.normalizeSources(collectedSources, rawOut)
-              };
+              if (!isMalformedToolLeak(rawOut) && String(rawOut || '').trim().length >= 40) {
+                return { answer: String(rawOut || '').trim(), sources: this.normalizeSources(collectedSources, rawOut) };
+              }
+              const rescued = await runFinalMarkdownSynthesis();
+              return { answer: rescued || String(rawOut || '').trim(), sources: this.normalizeSources(collectedSources, rescued || rawOut) };
             }
 
             const status = String((parsed && parsed.status) || 'done').toLowerCase();
             const toolName = String((parsed && parsed.tool) || 'none').toLowerCase();
-            const thought = String((parsed && parsed.thought) || '').trim();
             const ans = String((parsed && parsed.answer) || '').trim();
             const modelSources = Array.isArray(parsed && parsed.sources) ? parsed.sources : [];
 
-            task.agentSteps.push({
-              step: step,
-              thought: thought.slice(0, 120),
-              tool: toolName
-            });
-            Logger.info('task', 'Agent Loop 步骤完成', { id: task.id, step: step, status: status, tool: toolName });
-
             if (isFinalStep || status === 'done' || toolName === 'none' || !toolName) {
-              const allSources = this.normalizeSources(collectedSources.concat(modelSources), ans + '\n' + rawOut);
-              return { answer: ans || rawOut.trim(), sources: allSources };
+              if (ans && !isMalformedToolLeak(ans)) {
+                const allSources = this.normalizeSources(collectedSources.concat(modelSources), ans);
+                return { answer: ans, sources: allSources };
+              }
+              const rescued = await runFinalMarkdownSynthesis();
+              const finalAns = rescued || ans || observations.join('\n\n').slice(0, 8000);
+              return { answer: finalAns, sources: this.normalizeSources(collectedSources.concat(modelSources), finalAns) };
             }
 
-            // Execute requested local tool and feed observation into next loop iteration
             task.stage = t('taskStageFetching', { round: step }) + ' [' + toolName + ']';
             this.persist();
             this.renderUI();
-
             let obs = '';
             try {
               obs = await this.runAgentTool(toolName, parsed.args, collectedSources, task.id);
             } catch (toolErr) {
-              const tMsg = toolErr && toolErr.message ? toolErr.message : String(toolErr);
-              Logger.warn('task', '工具执行异常，继续下一轮循环', { id: task.id, step: step, tool: toolName, error: tMsg });
-              obs = '[Tool Error: ' + tMsg + ']';
+              obs = '[Tool Error: ' + (toolErr && toolErr.message ? toolErr.message : String(toolErr)) + ']';
             }
-            const argSummary = JSON.stringify(parsed.args || {}).slice(0, 220);
-            observations.push('[Step ' + step + ' Tool: ' + toolName + ' | Args: ' + argSummary + ']\n' + String(obs || '').slice(0, 26000));
+            observations.push('[Step ' + step + ' Tool: ' + toolName + ' | Args: ' + JSON.stringify(parsed.args || {}).slice(0, 200) + ']\n' + String(obs || '').slice(0, 12000));
           }
 
+          const finalFallback = await runFinalMarkdownSynthesis();
           return {
-            answer: observations.join('\n\n').slice(0, 2000),
-            sources: this.normalizeSources(collectedSources, '')
+            answer: finalFallback || observations.join('\n\n').slice(0, 8000),
+            sources: this.normalizeSources(collectedSources, finalFallback || '')
           };
         },
 
@@ -2662,7 +3255,7 @@
 
           try {
             const execRes = await this.executeWithCurrentModel(task, myToken);
-            if (task._cancelled || !this.state.runningList.some(function (x) { return x.id === task.id; })) return;
+            if (this.isTaskAborted(task, myToken)) return;
 
             const answerText = String(execRes.answer || '').trim();
             const speechCandidate = this.cleanTextForSpeech(answerText);
@@ -2684,12 +3277,12 @@
                 const sentences = tts.splitSentences(speechCandidate);
                 spokenText = this.trimToSentences(sentences.slice(0, 3).join(' ') || speechCandidate, TASK_SUMMARY_SOFT_MAX_CHARS);
               }
-              if (myToken !== this.currentRunToken) return;
+              if (this.isTaskAborted(task, myToken)) return;
             }
 
             task.status = 'completed';
             task.stage = t('taskStageDone');
-            if (task._cancelled || !this.state.runningList.some(function (x) { return x.id === task.id; })) return;
+            if (this.isTaskAborted(task, myToken)) return;
             task.result = answerText;
             task.sources = execRes.sources || [];
             task.spokenSummary = spokenText;
@@ -2730,9 +3323,8 @@
 
             /* Surfaced via TaskFeedPipeline unified Markdown bubble */
           } catch (err) {
-            if (myToken !== this.currentRunToken) return;
+            if (this.isTaskAborted(task, myToken)) return;
             const errMsg = err && err.message ? err.message : String(err);
-            if (task._cancelled) return;
             task.status = 'error';
             task.stage = t('taskStageError');
             task.result = t('taskStageError') + ': ' + errMsg;
@@ -3156,7 +3748,7 @@
                     : '';
                   return (
                     '<div class="task-anchored-card" data-media-anchor-id="' + esc(am.id) + '" data-media-url="' + safeSrc + '">' +
-                      '<img class="task-img-thumb" style="max-height:250px;" src="' + safeSrc + '" alt="' + safeAlt + '" data-win-lightbox-url="' + safeSrc + '" data-win-lightbox-cap="' + safeAlt + '" />' +
+                      '<img class="task-img-thumb" style="max-height:250px;" referrerpolicy="no-referrer" src="' + safeSrc + '" alt="' + safeAlt + '" data-win-lightbox-url="' + safeSrc + '" data-win-lightbox-cap="' + safeAlt + '" />' +
                       '<div class="task-anchored-meta">' +
                         '<span class="chat-media-cap" title="' + safeAlt + '">' + safeAlt + '</span>' +
                         '<span style="display:inline-flex;align-items:center;gap:6px;">' +
@@ -3198,7 +3790,7 @@
                 genImgs.map(function (im, idx) {
                   return (
                     '<div class="task-img-card">' +
-                      '<img class="task-img-thumb" style="max-height:260px;" src="' + esc(im.url) + '" data-win-lightbox-url="' + esc(im.url) + '" data-win-lightbox-cap="' + esc(hit.title || '') + '" alt="Generated image ' + (idx + 1) + '" />' +
+                      '<img class="task-img-thumb" style="max-height:260px;" referrerpolicy="no-referrer" src="' + esc(im.url) + '" data-win-lightbox-url="' + esc(im.url) + '" data-win-lightbox-cap="' + esc(hit.title || '') + '" alt="Generated image ' + (idx + 1) + '" />' +
                       '<div class="task-img-bar">' +
                         '<span>内存暂存</span>' +
                         '<a href="' + esc(im.url) + '" download="ayn-image-' + esc(hit.id) + '-' + (idx + 1) + '.png" class="btn-ghost" style="padding:2px 9px;font-size:11px;text-decoration:none;">下载原图</a>' +
@@ -3224,7 +3816,7 @@
                     const targetBlockId = 'reader-block-' + vi.blockIndex;
                     return (
                       '<button type="button" class="task-media-index-item" data-scroll-block="' + esc(targetBlockId) + '" data-lightbox-url="' + esc(vi.url) + '" data-lightbox-cap="' + esc(vi.alt || ('配图 #' + (i + 1))) + '">' +
-                        '<img class="task-media-index-thumb" src="' + esc(vi.url) + '" alt="' + esc(vi.alt || '配图') + '" />' +
+                        '<img class="task-media-index-thumb" referrerpolicy="no-referrer" src="' + esc(vi.url) + '" alt="' + esc(vi.alt || '配图') + '" />' +
                         '<span style="font-size:11.5px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(vi.alt || ('配图 #' + (i + 1))) + '</span>' +
                         '<span style="font-size:10.5px;color:var(--text-mint);">定位至第 ' + (vi.blockIndex + 1) + ' 段 ↵</span>' +
                       '</button>'

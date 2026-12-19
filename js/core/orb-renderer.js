@@ -1965,6 +1965,7 @@ const AynAppearanceStore = (function () {
       const pal = isDark ? paletteObj.dark : paletteObj.light;
 
       const dt = Math.min(0.05, Math.max(0.001, t - this.lastT)) || 0.016;
+      this._lastDt = dt;
       this.lastT = t;
       this.rawTime = t;
 
@@ -2284,6 +2285,53 @@ const AynAppearanceStore = (function () {
       }
     }
 
+    renderSparkles(ctx, u, dt, cfg) {
+      if (this.isMini || !Array.isArray(this.sparkles) || this.sparkles.length === 0) return;
+      const stepDt = (typeof dt === 'number' && dt > 0) ? dt : (this._lastDt || 0.016);
+      const scale = (typeof u === 'number' && u > 0) ? u : ((this.logicalSize || 248) / 248);
+      const size = this.logicalSize || 248;
+      const cx = size / 2;
+      const cy = size / 2;
+      const baseRadius = size * 0.28;
+      const isMono = cfg && cfg.theme === 'mono';
+      const nextSparkles = [];
+
+      for (let i = 0; i < this.sparkles.length; i++) {
+        const sp = this.sparkles[i];
+        if (!sp) continue;
+        sp.life += stepDt;
+        if (sp.life >= sp.maxLife) continue;
+        const p = sp.life / sp.maxLife;
+        const alpha = Math.sin(p * Math.PI);
+        const rad = baseRadius * (sp.dist + p * sp.speed);
+        const sx = cx + Math.cos(sp.ang) * rad;
+        const sy = cy + Math.sin(sp.ang) * rad;
+        const r = sp.size * scale * (0.65 + 0.5 * alpha);
+        ctx.save();
+        ctx.translate(sx, sy);
+        if (isMono) {
+          ctx.fillStyle = sp.warm
+            ? `rgba(24, 24, 27, ${(alpha * 0.85).toFixed(3)})`
+            : `rgba(82, 82, 91, ${(alpha * 0.78).toFixed(3)})`;
+        } else {
+          ctx.fillStyle = sp.warm
+            ? `rgba(251, 191, 36, ${(alpha * 0.92).toFixed(3)})`
+            : `rgba(52, 211, 153, ${(alpha * 0.88).toFixed(3)})`;
+        }
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.quadraticCurveTo(r * 0.16, -r * 0.16, r, 0);
+        ctx.quadraticCurveTo(r * 0.16, r * 0.16, 0, r);
+        ctx.quadraticCurveTo(-r * 0.16, r * 0.16, -r, 0);
+        ctx.quadraticCurveTo(-r * 0.16, -r * 0.16, 0, -r);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        nextSparkles.push(sp);
+      }
+      this.sparkles = nextSparkles;
+    }
+
     renderMinimalMark(ctx, size, t, dt, cfg, isDark, lv, liveAudio, blinkVal, flash) {
       const w = this.weights;
       const isMono = cfg.theme === 'mono';
@@ -2463,7 +2511,7 @@ const AynAppearanceStore = (function () {
 
       ctx.restore();
       if (!this.isMini && this.sparkles.length) {
-        this.renderSparkles(ctx, size / 248);
+        this.renderSparkles(ctx, size / 248, dt, cfg);
       }
     }
 
@@ -2589,7 +2637,7 @@ const AynAppearanceStore = (function () {
       }
 
       if (!this.isMini && this.sparkles.length) {
-        this.renderSparkles(ctx, size / 248);
+        this.renderSparkles(ctx, size / 248, dt, cfg);
       }
     }
 

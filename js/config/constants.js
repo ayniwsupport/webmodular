@@ -13,7 +13,6 @@
         LOCK: 'ayn_web_lock_v1',
         LOGS: 'ayn_web_logs_v5',
         TASKS: 'ayn_web_tasks_v5',
-        SKILLS: 'ayn_web_skills_v1',
         SERVICES: 'ayn_web_services_v1',
         BOOKMARKS: 'ayn_web_bookmarks_v1',
       };

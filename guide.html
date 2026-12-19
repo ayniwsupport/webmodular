@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="mono">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ayuni 使用指南与本地隐私架构详解 · User Guide &amp; Architecture</title>
+  <meta name="description" content="Ayuni (Ayn) 完整使用指南：本地优先 IndexedDB 隐私架构、BYOK 与 Ollama 配置、沉浸式 PDF/Markdown 读写工作室、长文分享与常见问题解答。" />
+  <link rel="canonical" href="https://www.ayniw.io/guide.html" />
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --bg: #f6f5f2;
+      --paper: #fcfbf9;
+      --text: #141413;
+      --text-2: #575652;
+      --text-3: #8c8a84;
+      --border: rgba(20, 20, 19, 0.09);
+      --accent: #0b7f58;
+      --accent-soft: rgba(11, 127, 88, 0.08);
+    }
+    [data-theme="dark"] {
+      --bg: #080d12;
+      --paper: #0e161e;
+      --text: #edf5f2;
+      --text-2: #9ab2aa;
+      --text-3: #647d75;
+      --border: rgba(255, 255, 255, 0.09);
+      --accent: #34d399;
+      --accent-soft: rgba(52, 211, 153, 0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.82;
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+    }
+    .topbar-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 750;
+      font-size: 16px;
+    }
+    .brand .g { color: var(--accent); }
+    .nav-links {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 13px;
+    }
+    .nav-links a {
+      color: var(--text-2);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-cta {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--text);
+      color: var(--bg) !important;
+      font-weight: 600 !important;
+    }
+    .page-wrap {
+      max-width: 820px;
+      margin: 28px auto 56px;
+      padding: 0 18px;
+    }
+    .paper {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 40px 42px;
+    }
+    @media (max-width: 640px) {
+      .paper { padding: 26px 20px; border-radius: 16px; }
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 650;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: clamp(24px, 3.6vw, 32px);
+      line-height: 1.28;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+    }
+    .lead {
+      font-size: 15.5px;
+      color: var(--text-2);
+      margin-bottom: 28px;
+    }
+    h2 {
+      font-size: 20px;
+      margin: 32px 0 12px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+    h3 {
+      font-size: 15.5px;
+      margin: 18px 0 6px;
+      color: var(--text);
+    }
+    p { margin: 0 0 14px; color: var(--text-2); font-size: 14.5px; }
+    ul, ol { margin: 8px 0 16px 22px; color: var(--text-2); font-size: 14.5px; }
+    li { margin-bottom: 6px; }
+    strong { color: var(--text); }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin: 16px 0 22px;
+    }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    .feature-card {
+      padding: 16px 18px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .feature-card h3 { margin-top: 0; font-size: 14.5px; }
+    .feature-card p { margin-bottom: 0; font-size: 13.5px; }
+    .ad-slot-wrap {
+      margin: 28px 0 8px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      text-align: center;
+      min-height: 110px;
+    }
+    .ad-slot-wrap.hidden { display: none; }
+    .ad-slot-label {
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin-bottom: 8px;
+    }
+    footer {
+      max-width: 820px;
+      margin: 24px auto 40px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-3);
+    }
+    footer a { color: var(--text-2); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <svg width="24" height="24" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+          <path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+          <ellipse cx="51" cy="71" rx="4.6" ry="8.2" transform="rotate(-14 51 71)" fill="currentColor"/>
+          <ellipse cx="77" cy="71" rx="4.6" ry="8.2" transform="rotate(14 77 71)" fill="currentColor"/>
+        </svg>
+        <span><span class="g">Ay</span>u<span class="g">n</span>i</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="/guide.html">使用指南 · Guide</a>
+        <a href="/privacy.html">隐私政策 · Privacy</a>
+        <a class="nav-cta" href="/">打开工作台 ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <article class="paper">
+      <span class="eyebrow">Private · Local-First AI</span>
+      <h1>Ayuni 使用指南与本地隐私架构详解</h1>
+      <p class="lead">
+        Ayuni（Ayn）是一款运行在浏览器与原生移动端的<strong>本地优先（Local-First）AI 助手与深度读写工作台</strong>。与传统云端 SaaS 不同，Ayuni 不强制注册账号，也不在云端托管你的聊天记录、阅读文档或写作草稿——所有个人数据默认仅保存在你的本机设备中。
+      </p>
+
+      <h2>一、核心设计理念与四大模块</h2>
+      <div class="grid-2">
+        <div class="feature-card">
+          <h3>1. 纯净对话与语音双模式</h3>
+          <p>支持自由切换实时语音交流与静音文字办公模式。对话停顿后可一键整理成结构化记忆卡片，存入本地资料库，告别无序刷屏。</p>
+        </div>
+        <div class="feature-card">
+          <h3>2. 沉浸式阅读与写作工作室</h3>
+          <p>支持直接导入 PDF、Word（.docx）、Excel（.xlsx/.csv）、Markdown 与 TXT 文档。划选任意词句即可实时提问、润色、加粗、引用或排版。</p>
+        </div>
+        <div class="feature-card">
+          <h3>3. 自带密钥（BYOK）与本地 Ollama</h3>
+          <p>原生支持 Gemini、OpenAI（GPT）、Claude（Anthropic）、DeepSeek、通义千问以及免 Key 的本地 Ollama 模型，请求由你的设备直连模型接口。</p>
+        </div>
+        <div class="feature-card">
+          <h3>4. 长图导出与端到端加密分享</h3>
+          <p>写作成果与深度研究报告可一键导出无水印高清长图或卡片组，也支持通过浏览器端 AES-GCM 加密生成阅后自毁的分享链接。</p>
+        </div>
+      </div>
+
+      <h2>二、两步快速上手（Web &amp; Mobile）</h2>
+      <ol>
+        <li><strong>选择视觉风格与语言：</strong>首次打开 Ayuni 时，可在「暖纸 Mono」、「浅色翡翠」与「暗黑翡翠」三套主题间直观预览切换，并支持简体中文、繁體中文、English、日本語、한국어 实时切换。</li>
+        <li><strong>连接大模型服务商：</strong>进入「工作台 → 模型与密钥」，选择你常用的大模型厂商（如 Gemini、DeepSeek、OpenAI 或 Claude），粘贴你的 API Key 并点击「保存并测试连通」。如需零成本完全离线运行，选择 Ollama 填入本地地址（默认 <code>http://localhost:11434</code>）即可。</li>
+      </ol>
+      <p>
+        如果你日常同时在电脑和手机上工作，网页端（<code>ayniw.io</code>）专注于桌面大屏深度阅读、长文写作与资料整理；移动端则可前往欢迎页扫码获取 <strong>Ayuni iOS / Android 原生客户端</strong>，享受更轻快的随身对话与本地隐私存储体验。
+      </p>
+
+      <h2>三、本地隐私与数据存储机制</h2>
+      <p>
+        Ayuni 网页端采用浏览器原生 <code>IndexedDB</code> 与 <code>localStorage</code> 作为主存储引擎：
+      </p>
+      <ul>
+        <li><strong>本地存储，零云端同步：</strong>你的对话记忆库、写作草稿、归档文章、日程待办与 API Key 均只保存在当前浏览器本地，Ayuni 开发者服务器无法读取或备份你的私有内容。</li>
+        <li><strong>随时全量备份与迁移：</strong>可在「工作台 → 备份与恢复」中随时导出标准 JSON 备份文件，换电脑或重装系统时一键导入恢复。</li>
+        <li><strong>本机密码锁屏保护：</strong>如需在公共或办公电脑临时离开，可在右上角菜单开启或触发锁屏，密码在本地通过加盐 SHA-256 哈希校验，保障屏幕隐私。</li>
+      </ul>
+
+      <h2>四、常见问题解答（FAQ）</h2>
+      <h3>Q1：Ayuni 收费吗？为什么需要我填自己的 API Key？</h3>
+      <p>
+        Ayuni 网页端基础功能完全免费开放使用。采用 BYOK（Bring Your Own Key）模式意味着你直接向自己选择的模型服务商按实际用量付费，没有中间商加价，也不受第三方订阅套餐限制；配合本地 Ollama 甚至可以实现完全零费用运行。
+      </p>
+
+      <h3>Q2：为什么推荐使用 Chrome / Edge 桌面浏览器？</h3>
+      <p>
+        现代 Chromium 内核浏览器对 Web Speech API、IndexedDB 大容量存储、Web Crypto API（端到端加密分享）以及 Canvas 高清长图导出拥有最佳兼容性，能够确保桌面阅读与写作体验流畅稳定。
+      </p>
+
+      <h3>Q3：分享链接功能安全吗？</h3>
+      <p>
+        当你使用「加密链接」分享文章时，正文会在浏览器本地先用随机密钥完成 <code>AES-256-GCM</code> 加密，解密密钥仅保存在 URL 的 <code>#k=...</code> 锚点片段中（不会发送给服务器），云端仅暂存密文并在到期后自动销毁。
+      </p>
+
+      <h2>About Ayuni (English Overview)</h2>
+      <p>
+        <strong>Ayuni</strong> is a private, local-first AI assistant and distraction-free reading &amp; writing studio designed for focused desktop work and mobile companionship. All conversations, Markdown drafts, PDF annotations, and API keys stay strictly on your own device via IndexedDB. Connect Gemini, OpenAI, Claude, DeepSeek, Qwen, or local Ollama models directly from your browser with zero account lock-in.
+      </p>
+      <p>
+        Need support or have feedback? Contact us anytime at <strong>ayniwsupport@gmail.com</strong>.
+      </p>
+
+      <!-- AdSense 展示位：审核期间保持隐藏，过审并在 adsense-config.js 填入 slotId 后自动展示 -->
+      <div id="guideBottomAdWrap" class="ad-slot-wrap hidden" data-ayuni-ad-slot="guideBottom" aria-label="Advertisement">
+        <div class="ad-slot-label">Advertisement</div>
+        <ins class="adsbygoogle"
+             style="display:block"
+             data-ad-format="auto"
+             data-full-width-responsive="true"></ins>
+      </div>
+    </article>
+  </main>
+
+  <footer>
+    <span>© Ayuni (ayniw.io) · Private · Local-First AI</span>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;">
+      <a href="/">返回首页</a>
+      <a href="/privacy.html">Privacy Policy &amp; Terms</a>
+      <a href="mailto:ayniwsupport@gmail.com">ayniwsupport@gmail.com</a>
+    </div>
+  </footer>
+
+  <script>
+    try {
+      var th = localStorage.getItem('ayn_preferred_theme_v1');
+      if (th === 'dark' || th === 'light' || th === 'mono') {
+        document.documentElement.setAttribute('data-theme', th);
+      }
+    } catch (_) {}
+  </script>
+  <script src="js/config/adsense-config.js?v=20261215_122608"></script>
+  <script src="js/services/adsense.js?v=20261215_122608"></script>
+</body>
+</html>

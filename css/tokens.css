@@ -1,0 +1,239 @@
+/* css/tokens.css — Ayn Unified Theme Tokens (Dark / Light / Mono) + Layer Order */
+
+@layer theme, base, components, utilities;
+
+[x-cloak] { display: none !important; }
+
+.hidden { display: none !important; }
+
+.selectable { user-select: text; }
+
+/* Dark Theme (Default) */
+
+:root,
+[data-theme="dark"] {
+  --ayn-bg: #0b1118;
+  --ayn-surface: rgba(16, 24, 34, 0.92);
+  --ayn-surface-solid: #101822;
+  --ayn-control: rgba(255, 255, 255, 0.06);
+  --ayn-control-hover: rgba(255, 255, 255, 0.13);
+  --ayn-ink: #ecfdf5;
+  --ayn-ink-muted: #94a3b8;
+  --ayn-border: rgba(255, 255, 255, 0.12);
+  --ayn-accent: #34d399;
+  --ayn-accent-ink: #062118;
+  --text-mint: #a7f3d0;
+  --text-sky: #7dd3fc;
+  --text-amber: #fde68a;
+  --text-rose: #fda4af;
+  --sky-border: rgba(56, 189, 248, 0.42);
+  --bg-deep: #070b11;
+  --bg-base: #090e15;
+  --bg-lift: #0f1622;
+  --glass-bg: rgba(15, 22, 33, 0.94);
+  --glass-soft: rgba(18, 27, 40, 0.76);
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --glass-border-strong: rgba(255, 255, 255, 0.2);
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent: #34d399;
+  --accent-soft: rgba(52, 211, 153, 0.16);
+  --accent-border: rgba(52, 211, 153, 0.42);
+  --amber: #fbbf24;
+  --amber-soft: rgba(251, 191, 36, 0.16);
+  --amber-border: rgba(251, 191, 36, 0.46);
+  --sky: #38bdf8;
+  --rose: #fb7185;
+  --font-sans: "Space Grotesk", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --surface-topbar: rgba(7, 11, 17, 0.48);
+  --surface-pill: rgba(15, 23, 35, 0.78);
+  --surface-pill-hover: rgba(255, 255, 255, 0.09);
+  --surface-card-sub: rgba(7, 11, 17, 0.44);
+  --surface-input: rgba(7, 11, 17, 0.78);
+  --surface-popover: rgba(13, 20, 31, 0.98);
+  --surface-drawer: rgba(12, 19, 29, 0.96);
+  --surface-log: rgba(6, 10, 16, 0.85);
+  --surface-overlay: rgba(4, 7, 12, 0.72);
+  --surface-overlay-top: rgba(5, 9, 15, 0.88);
+  --surface-lock: radial-gradient(circle at 50% 38%, rgba(28, 62, 50, 0.34) 0%, rgba(7, 11, 17, 0.96) 65%, #05080d 100%);
+  --surface-pdf-wrap: rgba(8, 13, 20, 0.85);
+  --surface-pdf-idle: rgba(14, 29, 44, 0.94);
+  --surface-pdf-bubble: rgba(12, 20, 32, 0.94);
+  --control-bg: rgba(255, 255, 255, 0.05);
+  --control-bg-hover: rgba(255, 255, 255, 0.1);
+  --control-border: rgba(255, 255, 255, 0.1);
+  --hairline: rgba(255, 255, 255, 0.08);
+  --accent-ink: #052016;
+  --accent-badge-text: #a7f3d0;
+  --fs-body: 15.5px;
+  --fs-reader: 16.5px;
+  --lh-reader: 1.78;
+  --ayn-footer-bg: var(--surface-topbar);
+  --ayn-footer-border: var(--hairline);
+  --ayn-footer-ink: var(--text-secondary);
+  --ayn-tab-bg: rgba(255, 255, 255, 0.06);
+  --ayn-tab-hover: rgba(255, 255, 255, 0.12);
+  --ayn-tab-border: rgba(255, 255, 255, 0.14);
+  --ayn-tab-ink: var(--text-secondary);
+  --ayn-tab-active-bg: rgba(52, 211, 153, 0.2);
+  --ayn-tab-active-border: rgba(52, 211, 153, 0.45);
+  --ayn-tab-active-ink: #a7f3d0;
+  --ayn-loading-bg: rgba(5, 9, 15, 0.78);
+  --ayn-spinner-track: rgba(52, 211, 153, 0.2);
+  --ayn-spinner-head: #34d399;
+  --ayn-lightbox-img-bg: rgba(4, 7, 12, 0.85);
+  --ayn-idb-bg: var(--bg-base, #0b1116);
+  --ayn-page-pill-bg: rgba(255, 255, 255, 0.05);
+  --ayn-page-pill-ink: var(--text-secondary);
+  --ayn-footer-divider: rgba(255, 255, 255, 0.08);
+}
+
+/* Light Jade Theme */
+
+[data-theme="light"] {
+  --ayn-bg: #f4f8f6;
+  --ayn-surface: rgba(255, 255, 255, 0.96);
+  --ayn-surface-solid: #ffffff;
+  --ayn-control: #eaf3ee;
+  --ayn-control-hover: #dcf2e7;
+  --ayn-ink: #10231b;
+  --ayn-ink-muted: #4b6358;
+  --ayn-border: #d4e2da;
+  --ayn-accent: #0b7f58;
+  --ayn-accent-ink: #ffffff;
+  color-scheme: light;
+  --bg-deep: #E5EFEA;
+  --bg-base: #F3F8F5;
+  --bg-lift: #FFFFFF;
+  --glass-bg: rgba(255, 255, 255, 0.96);
+  --glass-soft: #F5F9F7;
+  --glass-border: #D4E2DA;
+  --glass-border-strong: #B4CBC0;
+  --text-primary: #10231B;
+  --text-secondary: #435D52;
+  --text-muted: #657F74;
+  --text-mint: #0B6B4B;
+  --text-sky: #0369A1;
+  --text-amber: #9A5B08;
+  --text-rose: #BE123C;
+  --accent: #0B7F58;
+  --accent-soft: #DCF2E7;
+  --accent-border: #86C8AA;
+  --amber: #D97706;
+  --amber-soft: #FEF3C7;
+  --amber-border: #F59E0B;
+  --sky: #0284C7;
+  --sky-border: #7DD3FC;
+  --rose: #E11D48;
+  --surface-topbar: rgba(255, 255, 255, 0.84);
+  --surface-pill: #FFFFFF;
+  --surface-pill-hover: #EAF3EE;
+  --surface-card-sub: #F5F9F7;
+  --surface-input: #FFFFFF;
+  --surface-popover: rgba(255, 255, 255, 0.98);
+  --surface-drawer: rgba(255, 255, 255, 0.98);
+  --surface-log: #F5F9F7;
+  --surface-overlay: rgba(16, 35, 27, 0.24);
+  --surface-overlay-top: rgba(16, 35, 27, 0.34);
+  --surface-lock: radial-gradient(circle at 50% 40%, rgba(52, 211, 153, 0.18) 0%, transparent 48%), linear-gradient(180deg, #F4F9F6 0%, #E5EFEA 100%);
+  --surface-pdf-wrap: #EEF4F1;
+  --surface-pdf-idle: #E0F2FE;
+  --surface-pdf-bubble: rgba(255, 255, 255, 0.98);
+  --control-bg: #FFFFFF;
+  --control-bg-hover: #EAF3EE;
+  --control-border: #D4E2DA;
+  --hairline: #DDE8E2;
+  --accent-ink: #FFFFFF;
+  --accent-badge-text: #0B6B4B;
+  --ayn-footer-bg: rgba(255, 255, 255, 0.82);
+  --ayn-footer-border: #d4e2da;
+  --ayn-footer-ink: #587065;
+  --ayn-tab-bg: #f2f7f4;
+  --ayn-tab-hover: #e2efe8;
+  --ayn-tab-border: #c8ddd2;
+  --ayn-tab-ink: #2b4237;
+  --ayn-tab-active-bg: #0b7f58;
+  --ayn-tab-active-border: #0b7f58;
+  --ayn-tab-active-ink: #ffffff;
+  --ayn-loading-bg: rgba(243, 248, 245, 0.76);
+  --ayn-spinner-track: #d4e2da;
+  --ayn-spinner-head: #0b7f58;
+  --ayn-lightbox-img-bg: #eaf3ee;
+  --ayn-idb-bg: var(--bg-base, #f3f8f5);
+  --ayn-page-pill-bg: #eaf3ee;
+  --ayn-page-pill-ink: #3f5a4e;
+  --ayn-footer-divider: #dde8e2;
+}
+
+/* Ink Monochrome Theme */
+
+[data-theme="mono"] {
+  --ayn-bg: #ffffff;
+  --ayn-surface: #ffffff;
+  --ayn-surface-solid: #ffffff;
+  --ayn-control: #ffffff;
+  --ayn-control-hover: #f4f4f5;
+  --ayn-ink: #09090b;
+  --ayn-ink-muted: #52525b;
+  --ayn-border: rgba(0, 0, 0, 0.16);
+  --ayn-accent: #09090b;
+  --ayn-accent-ink: #ffffff;
+  color-scheme: light;
+  --bg-deep: #F4F4F4;
+  --bg-base: #FAFAFA;
+  --bg-lift: #FFFFFF;
+  --glass-bg: #FFFFFF;
+  --glass-soft: #FAFAFA;
+  --glass-border: rgba(0, 0, 0, 0.16);
+  --glass-border-strong: rgba(0, 0, 0, 0.36);
+  --text-primary: #0A0A0A;
+  --text-secondary: #333333;
+  --text-muted: #5C5C5C;
+  --text-mint: #0A0A0A;
+  --text-sky: #0A0A0A;
+  --text-amber: #0A0A0A;
+  --text-rose: #BE123C;
+  --accent: #0A0A0A;
+  --accent-soft: rgba(0, 0, 0, 0.06);
+  --accent-border: rgba(0, 0, 0, 0.28);
+  --surface-topbar: #FFFFFF;
+  --surface-pill: #FFFFFF;
+  --surface-pill-hover: #F2F2F2;
+  --surface-card-sub: #FAFAFA;
+  --surface-input: #FFFFFF;
+  --surface-popover: #FFFFFF;
+  --surface-drawer: #FFFFFF;
+  --surface-log: #FAFAFA;
+  --surface-overlay: rgba(0, 0, 0, 0.28);
+  --surface-overlay-top: rgba(0, 0, 0, 0.38);
+  --surface-lock: linear-gradient(180deg, #FFFFFF 0%, #F2F2F2 100%);
+  --surface-pdf-wrap: #FFFFFF;
+  --surface-pdf-idle: #F5F5F5;
+  --surface-pdf-bubble: #FFFFFF;
+  --control-bg: #FFFFFF;
+  --control-bg-hover: #F2F2F2;
+  --control-border: rgba(0, 0, 0, 0.16);
+  --hairline: rgba(0, 0, 0, 0.12);
+  --accent-ink: #FFFFFF;
+  --accent-badge-text: #0A0A0A;
+  --ayn-footer-bg: #ffffff;
+  --ayn-footer-border: rgba(0, 0, 0, 0.12);
+  --ayn-footer-ink: #444444;
+  --ayn-tab-bg: #f4f4f5;
+  --ayn-tab-hover: #e4e4e7;
+  --ayn-tab-border: #d4d4d8;
+  --ayn-tab-ink: #27272a;
+  --ayn-tab-active-bg: #0a0a0a;
+  --ayn-tab-active-border: #0a0a0a;
+  --ayn-tab-active-ink: #ffffff;
+  --ayn-loading-bg: rgba(250, 250, 250, 0.84);
+  --ayn-spinner-track: rgba(0, 0, 0, 0.14);
+  --ayn-spinner-head: #0a0a0a;
+  --ayn-lightbox-img-bg: #f4f4f5;
+  --ayn-idb-bg: #fafafa;
+  --ayn-page-pill-bg: #e4e4e7;
+  --ayn-page-pill-ink: #18181b;
+  --ayn-footer-divider: rgba(0, 0, 0, 0.12);
+}
