@@ -155,13 +155,27 @@
     });
   }
 
+  const WELCOME_CYBER_SVG = '<svg class="ayn-welcome-cyber-svg" width="104" height="104" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-ayn-cyber-arc="1"><defs><linearGradient id="aynCyberArcGrad" x1="12%" y1="48%" x2="88%" y2="42%"><stop offset="0%" stop-color="var(--cyber-arc-c1, #22d3ee)"/><stop offset="52%" stop-color="var(--cyber-arc-c2, #34d399)"/><stop offset="100%" stop-color="var(--cyber-arc-c3, #a855f7)"/></linearGradient><linearGradient id="aynCyberPulseGrad" x1="0%" y1="50%" x2="100%" y2="50%"><stop offset="0%" stop-color="#22d3ee" stop-opacity="0"/><stop offset="50%" stop-color="#ecfeff" stop-opacity="1"/><stop offset="100%" stop-color="#34d399" stop-opacity="0"/></linearGradient></defs><path class="ayn-cyber-hud-track" d="M 11.24 53.98 A 59.68 59.68 0 0 1 114.90 48.10" stroke="var(--cyber-hud-col, #22d3ee)" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="14 6 3 6"/><circle class="ayn-cyber-hud-node" cx="11.24" cy="53.98" r="2.1" fill="var(--cyber-hud-col, #22d3ee)"/><circle class="ayn-cyber-hud-node" cx="114.90" cy="48.10" r="2.1" fill="var(--cyber-hud-col2, #f43f5e)"/><path class="ayn-cyber-glitch-c" d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="#00f0ff" stroke-width="9.74" stroke-linecap="round"/><path class="ayn-cyber-glitch-m" d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="#ff2a85" stroke-width="9.74" stroke-linecap="round"/><path class="ayn-cyber-arc-main" d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="url(#aynCyberArcGrad)" stroke-width="9.74" stroke-linecap="round"/><path class="ayn-cyber-arc-pulse" d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="url(#aynCyberPulseGrad)" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="43.44" cy="86.72" rx="5.51" ry="10.03" transform="rotate(-13.5 43.44 86.72)" fill="currentColor"/><ellipse cx="77.77" cy="86.72" rx="5.51" ry="10.03" transform="rotate(13.5 77.77 86.72)" fill="currentColor"/></svg>';
+
+  function ensureWelcomeCyberArcLogo() {
+    const slot = document.getElementById('ayuniWelcomeLogoSlot');
+    if (!slot) return;
+    slot.classList.add('ayn-welcome-cyber-logo');
+    const existing = slot.querySelector('svg[data-ayn-cyber-arc="1"]');
+    if (!existing) {
+      slot.innerHTML = WELCOME_CYBER_SVG;
+    }
+  }
+
   function upgradeDomLogoMarks() {
     document.querySelectorAll('svg[viewBox="0 0 128 128"]').forEach(function (svg) {
+      if (svg.getAttribute('data-ayn-cyber-arc') === '1') return;
       const html = svg.innerHTML || '';
       if (html.indexOf('34.54') !== -1 || html.indexOf('45.11') !== -1) {
         svg.innerHTML = NEW_MARK_INNER;
       }
     });
+    ensureWelcomeCyberArcLogo();
   }
 
   globalScope.getAyuniPureLogoSvg = buildNewMarkSvg;

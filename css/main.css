@@ -6370,6 +6370,92 @@
     box-shadow: none !important;
   }
 
+
+  /* ==================== Welcome Page Cyber-Arc Logo Accent ==================== */
+  #ayuniWelcomeLogoSlot.ayn-welcome-cyber-logo {
+    position: relative;
+    overflow: visible !important;
+    --cyber-arc-c1: #22d3ee;
+    --cyber-arc-c2: #34d399;
+    --cyber-arc-c3: #f43f5e;
+    --cyber-hud-col: rgba(34, 211, 238, 0.72);
+    --cyber-hud-col2: rgba(244, 63, 94, 0.80);
+  }
+  [data-theme="light"] #ayuniWelcomeLogoSlot.ayn-welcome-cyber-logo {
+    --cyber-arc-c1: #0891b2;
+    --cyber-arc-c2: #0b7f58;
+    --cyber-arc-c3: #6366f1;
+    --cyber-hud-col: rgba(8, 145, 178, 0.56);
+    --cyber-hud-col2: rgba(99, 102, 241, 0.62);
+  }
+  [data-theme="mono"] #ayuniWelcomeLogoSlot.ayn-welcome-cyber-logo {
+    --cyber-arc-c1: #0891b2;
+    --cyber-arc-c2: #141413;
+    --cyber-arc-c3: #e11d48;
+    --cyber-hud-col: rgba(8, 145, 178, 0.50);
+    --cyber-hud-col2: rgba(225, 29, 72, 0.52);
+  }
+  .ayn-welcome-cyber-svg {
+    overflow: visible !important;
+    display: block;
+  }
+  .ayn-cyber-arc-main {
+    filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.55)) drop-shadow(0 0 14px rgba(52, 211, 153, 0.35));
+  }
+  [data-theme="light"] .ayn-cyber-arc-main {
+    filter: drop-shadow(0 0 5px rgba(8, 145, 178, 0.28));
+  }
+  [data-theme="mono"] .ayn-cyber-arc-main {
+    filter: drop-shadow(0 0 4px rgba(8, 145, 178, 0.20));
+  }
+  .ayn-cyber-hud-track {
+    opacity: 0.78;
+    animation: aynCyberHudBreath 4.2s ease-in-out infinite;
+  }
+  .ayn-cyber-hud-node {
+    opacity: 0.9;
+    animation: aynCyberHudBreath 4.2s ease-in-out infinite;
+  }
+  .ayn-cyber-glitch-c {
+    opacity: 0.28;
+    transform: translate(-1.6px, -0.8px);
+    animation: aynCyberGlitchC 5.6s steps(1, end) infinite;
+  }
+  .ayn-cyber-glitch-m {
+    opacity: 0.24;
+    transform: translate(1.6px, 0.8px);
+    animation: aynCyberGlitchM 5.6s steps(1, end) infinite;
+  }
+  [data-theme="light"] .ayn-cyber-glitch-c,
+  [data-theme="mono"] .ayn-cyber-glitch-c {
+    opacity: 0.22;
+  }
+  [data-theme="light"] .ayn-cyber-glitch-m,
+  [data-theme="mono"] .ayn-cyber-glitch-m {
+    opacity: 0.18;
+  }
+  .ayn-cyber-arc-pulse {
+    stroke-dasharray: 28 120;
+    stroke-dashoffset: 148;
+    opacity: 0.92;
+    filter: drop-shadow(0 0 5px rgba(236, 254, 255, 0.9));
+    animation: aynCyberArcSweep 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  [data-theme="light"] .ayn-cyber-arc-pulse,
+  [data-theme="mono"] .ayn-cyber-arc-pulse {
+    opacity: 0.72;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ayn-cyber-hud-track,
+    .ayn-cyber-hud-node,
+    .ayn-cyber-glitch-c,
+    .ayn-cyber-glitch-m,
+    .ayn-cyber-arc-pulse {
+      animation: none !important;
+    }
+    .ayn-cyber-arc-pulse { opacity: 0; }
+  }
+
 }
 
 /* Animations & Keyframes */
@@ -6460,4 +6546,29 @@
 
 @keyframes orbGallerySpin {
   to { transform: rotate(360deg); }
+}
+
+
+@keyframes aynCyberArcSweep {
+  0% { stroke-dashoffset: 148; opacity: 0; }
+  12% { opacity: 0.95; }
+  62% { stroke-dashoffset: -28; opacity: 0.95; }
+  74% { stroke-dashoffset: -28; opacity: 0; }
+  100% { stroke-dashoffset: -28; opacity: 0; }
+}
+@keyframes aynCyberHudBreath {
+  0%, 100% { opacity: 0.48; }
+  50% { opacity: 0.92; }
+}
+@keyframes aynCyberGlitchC {
+  0%, 91%, 100% { transform: translate(-1.4px, -0.6px); opacity: 0.26; }
+  92% { transform: translate(-3.2px, -1.2px); opacity: 0.58; }
+  94% { transform: translate(-0.8px, 0.4px); opacity: 0.22; }
+  96% { transform: translate(-2.6px, -0.9px); opacity: 0.48; }
+}
+@keyframes aynCyberGlitchM {
+  0%, 91%, 100% { transform: translate(1.4px, 0.6px); opacity: 0.22; }
+  92% { transform: translate(3.2px, 1.1px); opacity: 0.52; }
+  94% { transform: translate(0.9px, -0.4px); opacity: 0.20; }
+  96% { transform: translate(2.5px, 0.9px); opacity: 0.44; }
 }
