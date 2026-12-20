@@ -6319,6 +6319,57 @@
     z-index: 94 !important;
   }
 
+  /* ==================== Unreleased Mobile App Coming-Soon & Welcome Nav State ==================== */
+  .stage-gallery-link.is-soon-nav {
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    color: var(--text-secondary);
+    border-bottom: 1px dashed var(--glass-border-strong);
+  }
+  .stage-gallery-link.is-soon-nav:hover {
+    color: var(--text-primary);
+    border-bottom-color: var(--text-primary);
+  }
+  #topOpenWelcomeBtn {
+    gap: 8px;
+  }
+  .ayn-soon-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text-secondary);
+    background: var(--control-bg);
+    border: 1px solid var(--glass-border-strong);
+    white-space: nowrap;
+  }
+  .welcome-dl-btn.is-coming-soon,
+  .welcome-dl-btn.is-coming-soon:hover {
+    opacity: 0.56 !important;
+    cursor: default !important;
+    pointer-events: none;
+    transform: none !important;
+    border-style: dashed !important;
+    box-shadow: none !important;
+  }
+  .welcome-dl-btn.is-coming-soon small {
+    color: var(--text-muted) !important;
+  }
+  .mob-dl-btn.is-coming-soon,
+  .mob-dl-btn.is-coming-soon:hover {
+    opacity: 0.60 !important;
+    cursor: default !important;
+    pointer-events: none;
+    transform: none !important;
+    border: 1px dashed var(--glass-border-strong) !important;
+    background: var(--control-bg) !important;
+    color: var(--text-secondary) !important;
+    box-shadow: none !important;
+  }
+
 }
 
 /* Animations & Keyframes */

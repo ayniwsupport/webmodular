@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 96" width="360" height="96" role="img" aria-label="Ayuni">
+  <defs>
+    <linearGradient id="hBg" x1="18%" y1="4%" x2="82%" y2="96%">
+      <stop offset="0%" stop-color="#10A876"/>
+      <stop offset="50%" stop-color="#0B7F58"/>
+      <stop offset="100%" stop-color="#064E3B"/>
+    </linearGradient>
+    <radialGradient id="hAmb" cx="24%" cy="18%" r="62%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hArc" x1="18%" y1="20%" x2="82%" y2="38%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#ECFDF5"/>
+      <stop offset="100%" stop-color="#A7F3D0"/>
+    </linearGradient>
+    <filter id="hGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="3.2" result="b"/>
+      <feFlood flood-color="#A7F3D0" flood-opacity="0.72" result="c"/>
+      <feComposite in="c" in2="b" operator="in" result="g"/>
+      <feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g transform="translate(8, 8) scale(0.625)">
+    <rect width="128" height="128" rx="29" fill="url(#hBg)"/>
+    <rect width="128" height="128" rx="29" fill="url(#hAmb)"/>
+    <path d="M 27.01 62.82 A 40.35 40.35 0 0 1 100.30 58.66"
+          fill="none" stroke="url(#hArc)" stroke-width="7.99" stroke-linecap="round" filter="url(#hGlow)"/>
+    <g filter="url(#hGlow)">
+      <ellipse cx="47.13" cy="82.64" rx="4.52" ry="8.23"
+               transform="rotate(-13.5 47.13 82.64)" fill="#FFFFFF"/>
+      <ellipse cx="75.30" cy="82.64" rx="4.52" ry="8.23"
+               transform="rotate(13.5 75.30 82.64)" fill="#FFFFFF"/>
+    </g>
+  </g>
+  <text x="108" y="54" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif" font-size="40" font-weight="800" letter-spacing="1.2">
+    <tspan fill="#0B7F58">Ay</tspan><tspan fill="#0F1714">u</tspan><tspan fill="#0B7F58">n</tspan><tspan fill="#0F1714">i</tspan>
+  </text>
+  <text x="110" y="77" font-family="'Inter', -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="500" letter-spacing="0.6" fill="#64748B">Private · Local-First AI</text>
+</svg>

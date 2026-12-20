@@ -1,45 +1,60 @@
 /* ============================================================================
- * Ayuni iOS & Android 客户端下载引导配置（纯代码级控制）
- * - enabled: 总开关，设为 false 即隐藏欢迎页与移动端遮罩中的下载引导区
- * - status: 'available'（已上架/可下载）| 'testflight'（内测）| 'coming_soon'（即将上线）
- * - url: App Store / TestFlight / Google Play / APK 直链
+ * Ayuni 原生移动客户端（iOS / Android）下载配置（纯代码级开关）
+ *
+ * 上线说明：
+ * - status: 'coming_soon' -> 界面自动显示为只读「即将上线」预告态，不可点击，避免误点
+ * - status: 'available' 或 'testflight' -> 自动恢复可点击下载与扫码二维码
  * ============================================================================ */
 (function initAyuniAppDownloadConfig(globalScope) {
   'use strict';
 
-  const defaults = {
+  const userCfg = globalScope.AYN_APP_DOWNLOAD_CONFIG || {};
+  const cfg = Object.assign({
     enabled: true,
-    ios: {
+    ios: Object.assign({
       enabled: true,
-      status: 'available',
+      status: 'coming_soon', // 可选：'available' | 'testflight' | 'coming_soon'
       url: 'https://apps.apple.com/app/ayuni'
-    },
-    android: {
+    }, userCfg.ios || {}),
+    android: Object.assign({
       enabled: true,
-      status: 'available',
+      status: 'coming_soon', // 可选：'available' | 'coming_soon'
       url: 'https://www.ayniw.io/download/ayuni-android.apk'
-    }
-  };
+    }, userCfg.android || {})
+  }, userCfg);
 
-  const user = globalScope.AYN_APP_DOWNLOAD_CONFIG || {};
-  const cfg = {
-    enabled: user.enabled !== undefined ? !!user.enabled : defaults.enabled,
-    ios: Object.assign({}, defaults.ios, user.ios || {}),
-    android: Object.assign({}, defaults.android, user.android || {})
-  };
+  if (userCfg.ios) cfg.ios = Object.assign({}, cfg.ios, userCfg.ios);
+  if (userCfg.android) cfg.android = Object.assign({}, cfg.android, userCfg.android);
 
   globalScope.AYN_APP_DOWNLOAD_CONFIG = cfg;
 
-  globalScope.AyuniDownloadConfig = {
+  const AyuniDownloadConfig = {
     isEnabled: function () {
-      const c = globalScope.AYN_APP_DOWNLOAD_CONFIG;
-      return !!(c && c.enabled && ((c.ios && c.ios.enabled) || (c.android && c.android.enabled)));
+      return !!(globalScope.AYN_APP_DOWNLOAD_CONFIG && globalScope.AYN_APP_DOWNLOAD_CONFIG.enabled);
     },
-    getPlatform: function (id) {
-      const c = globalScope.AYN_APP_DOWNLOAD_CONFIG;
-      if (!c || !c.enabled) return null;
-      const p = c[id];
-      return (p && p.enabled) ? p : null;
+    getPlatform: function (pid) {
+      const c = globalScope.AYN_APP_DOWNLOAD_CONFIG || {};
+      return c[pid] || null;
+    },
+    isPlatformEnabled: function (pid) {
+      if (!this.isEnabled()) return false;
+      const p = this.getPlatform(pid);
+      return !!(p && p.enabled !== false);
+    },
+    isComingSoon: function (pid) {
+      const p = this.getPlatform(pid);
+      if (!p || p.enabled === false) return true;
+      return String(p.status || '').toLowerCase() === 'coming_soon';
+    },
+    areAllComingSoon: function () {
+      if (!this.isEnabled()) return true;
+      const iosLive = this.isPlatformEnabled('ios') && !this.isComingSoon('ios');
+      const andLive = this.isPlatformEnabled('android') && !this.isComingSoon('android');
+      return !iosLive && !andLive;
     }
   };
+
+  // 同时导出 ui-controller.js 读取的标准名 AyuniDownloadConfig 及兼容别名 AyuniAppDownloadConfig
+  globalScope.AyuniDownloadConfig = AyuniDownloadConfig;
+  globalScope.AyuniAppDownloadConfig = AyuniDownloadConfig;
 })(window);

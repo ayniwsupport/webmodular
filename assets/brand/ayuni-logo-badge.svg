@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Ayuni">
+  <defs>
+    <linearGradient id="ayuniBg" x1="18%" y1="4%" x2="82%" y2="96%">
+      <stop offset="0%" stop-color="#10A876"/>
+      <stop offset="50%" stop-color="#0B7F58"/>
+      <stop offset="100%" stop-color="#064E3B"/>
+    </linearGradient>
+    <radialGradient id="ayuniAmbient" cx="24%" cy="18%" r="62%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ayuniArc" x1="18%" y1="20%" x2="82%" y2="38%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#ECFDF5"/>
+      <stop offset="100%" stop-color="#A7F3D0"/>
+    </linearGradient>
+    <linearGradient id="ayuniEyes" x1="30%" y1="20%" x2="70%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E2FAF0"/>
+    </linearGradient>
+    <filter id="arcGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="3.4" result="blur1"/>
+      <feFlood flood-color="#A7F3D0" flood-opacity="0.58" result="col1"/>
+      <feComposite in="col1" in2="blur1" operator="in" result="glow1"/>
+      <feMerge>
+        <feMergeNode in="glow1"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="eyeGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="4.2" result="blur2"/>
+      <feFlood flood-color="#A7F3D0" flood-opacity="0.90" result="col2"/>
+      <feComposite in="col2" in2="blur2" operator="in" result="glow2"/>
+      <feMerge>
+        <feMergeNode in="glow2"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="128" height="128" rx="29" fill="url(#ayuniBg)"/>
+  <rect width="128" height="128" rx="29" fill="url(#ayuniAmbient)"/>
+  <path d="M 27.01 62.82 A 40.35 40.35 0 0 1 100.30 58.66"
+        fill="none" stroke="url(#ayuniArc)" stroke-width="7.99" stroke-linecap="round" filter="url(#arcGlow)"/>
+  <g filter="url(#eyeGlow)">
+    <ellipse cx="47.13" cy="82.64" rx="4.52" ry="8.23"
+             transform="rotate(-13.5 47.13 82.64)" fill="url(#ayuniEyes)"/>
+    <ellipse cx="75.30" cy="82.64" rx="4.52" ry="8.23"
+             transform="rotate(13.5 75.30 82.64)" fill="url(#ayuniEyes)"/>
+  </g>
+</svg>
