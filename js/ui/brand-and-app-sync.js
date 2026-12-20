@@ -450,16 +450,19 @@
       ctx.scale(baseScale * sx, baseScale * sy);
       ctx.translate(-64, -66);
 
-      // --- 1. Outer Concentric Cyber HUD Track + Terminal Nodes ---
+      const activeStateWeight = Math.max(w.listening || 0, w.thinking || 0, w.speaking || 0);
+      const isQuietState = !!this.muted || activeStateWeight <= 0.06;
+
+      // --- 1. Outer Concentric Cyber HUD Track + Terminal Nodes (steady when idle/silent) ---
       ctx.save();
       ctx.translate(ARC_CX, ARC_CY);
       ctx.rotate(arcTilt);
       ctx.translate(-ARC_CX, -ARC_CY);
 
       if (!isMini) {
-        const hudBreath = 0.52 + 0.40 * (0.5 + 0.5 * Math.sin(t * 1.5));
+        const hudAlpha = isQuietState ? 0.64 : (0.58 + 0.34 * (0.5 + 0.5 * Math.sin(t * 1.5)));
         ctx.save();
-        ctx.globalAlpha = hudBreath;
+        ctx.globalAlpha = hudAlpha;
         ctx.beginPath();
         ctx.arc(ARC_CX, ARC_CY, HUD_R, HUD_A1, HUD_A2, false);
         ctx.strokeStyle = pal.hud;
@@ -481,20 +484,22 @@
         ctx.restore();
       }
 
-      // --- 2. Subtle RGB Chromatic Aberration Glitch Echoes ---
+      // --- 2. Subtle RGB Chromatic Aberration Echoes (zero glitch flicker during idle/silent) ---
       if (!isMini) {
-        const gCycle = (t % 5.6) / 5.6;
-        let gOff = 1.4;
-        let gAlpha = pal.glitchAlpha;
-        if (gCycle > 0.915 && gCycle < 0.935) {
-          gOff = 3.1;
-          gAlpha = Math.min(0.60, pal.glitchAlpha * 2.1);
-        } else if (gCycle >= 0.95 && gCycle < 0.968) {
-          gOff = 2.4;
-          gAlpha = Math.min(0.50, pal.glitchAlpha * 1.75);
-        } else if ((flash || 0) > 0.15) {
-          gOff = 2.5;
-          gAlpha = Math.min(0.55, pal.glitchAlpha * 1.9);
+        let gOff = 1.3;
+        let gAlpha = pal.glitchAlpha * (isQuietState ? 0.82 : 1.0);
+        if (!isQuietState) {
+          const gCycle = (t % 5.6) / 5.6;
+          if (gCycle > 0.915 && gCycle < 0.935) {
+            gOff = 3.1;
+            gAlpha = Math.min(0.60, pal.glitchAlpha * 2.1);
+          } else if (gCycle >= 0.95 && gCycle < 0.968) {
+            gOff = 2.4;
+            gAlpha = Math.min(0.50, pal.glitchAlpha * 1.75);
+          } else if ((flash || 0) > 0.15) {
+            gOff = 2.5;
+            gAlpha = Math.min(0.55, pal.glitchAlpha * 1.9);
+          }
         }
 
         ctx.save();
@@ -534,8 +539,8 @@
       ctx.restore();
 
       // --- 4. Flowing Neon Signal Pulse along the Arc (Active Only: hidden during idle/silent/muted) ---
-      const activePulseWeight = Math.max(w.listening || 0, w.thinking || 0, w.speaking || 0);
-      if (!isMini && !this.muted && activePulseWeight > 0.06) {
+      const activePulseWeight = activeStateWeight;
+      if (!isMini && !isQuietState) {
         const speed = (w.thinking || 0) > 0.25 ? 1.85 : 2.8;
         const p = (t % speed) / speed;
         if (p < 0.72) {
