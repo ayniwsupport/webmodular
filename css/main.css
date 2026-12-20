@@ -6445,6 +6445,76 @@
   [data-theme="mono"] .ayn-cyber-arc-pulse {
     opacity: 0.72;
   }
+
+  /* ==================== Homepage Stage Cyber-Arc Vector Avatar (Exact Match to Welcome Logo) ==================== */
+  #orbButton.ayn-stage-cyber-mode {
+    color: #a7f3d0;
+    --cyber-arc-c1: #22d3ee;
+    --cyber-arc-c2: #34d399;
+    --cyber-arc-c3: #f43f5e;
+    --cyber-hud-col: rgba(34, 211, 238, 0.72);
+    --cyber-hud-col2: rgba(244, 63, 94, 0.80);
+  }
+  [data-theme="light"] #orbButton.ayn-stage-cyber-mode {
+    color: #0b7f58;
+    --cyber-arc-c1: #0891b2;
+    --cyber-arc-c2: #0b7f58;
+    --cyber-arc-c3: #6366f1;
+    --cyber-hud-col: rgba(8, 145, 178, 0.56);
+    --cyber-hud-col2: rgba(99, 102, 241, 0.62);
+  }
+  [data-theme="mono"] #orbButton.ayn-stage-cyber-mode {
+    color: #0a0a0a;
+    --cyber-arc-c1: #0891b2;
+    --cyber-arc-c2: #141413;
+    --cyber-arc-c3: #e11d48;
+    --cyber-hud-col: rgba(8, 145, 178, 0.50);
+    --cyber-hud-col2: rgba(225, 29, 72, 0.52);
+  }
+  #orbButton.ayn-stage-cyber-mode #mainOrbCanvas {
+    opacity: 0 !important;
+    pointer-events: none;
+  }
+  .ayn-stage-cyber-svg {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 72%;
+    height: 72%;
+    margin: 0;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    overflow: visible !important;
+    will-change: transform;
+  }
+  .ayn-stage-cyber-svg.hidden {
+    display: none !important;
+  }
+  .ayn-stage-cyber-svg.is-muted {
+    opacity: 0.62;
+    filter: saturate(0.35);
+  }
+  /* Idle & Silent: zero flicker, zero HUD breathing, zero arc pulse */
+  .ayn-stage-cyber-svg:not(.is-active) .ayn-cyber-arc-pulse {
+    opacity: 0 !important;
+    animation: none !important;
+  }
+  .ayn-stage-cyber-svg:not(.is-active) .ayn-cyber-hud-track,
+  .ayn-stage-cyber-svg:not(.is-active) .ayn-cyber-hud-node {
+    animation: none !important;
+    opacity: 0.64;
+  }
+  .ayn-stage-cyber-svg:not(.is-active) .ayn-cyber-glitch-c {
+    animation: none !important;
+    transform: translate(-1.3px, -0.55px);
+    opacity: 0.22;
+  }
+  .ayn-stage-cyber-svg:not(.is-active) .ayn-cyber-glitch-m {
+    animation: none !important;
+    transform: translate(1.3px, 0.55px);
+    opacity: 0.18;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .ayn-cyber-hud-track,
     .ayn-cyber-hud-node,

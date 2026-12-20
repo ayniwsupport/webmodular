@@ -366,10 +366,49 @@
   }
 
 
-  // -------------------- 4. Homepage Workspace Default Avatar (Cyber-Arc Ayuni) --------------------
+  // -------------------- 4. Homepage Workspace Default Avatar (Exact Vector Match to Welcome Cyber-Arc) --------------------
+  const STAGE_CYBER_SVG = '<svg id="mainStageCyberSvg" class="ayn-welcome-cyber-svg ayn-stage-cyber-svg" width="118" height="118" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-ayn-cyber-arc="1"><defs><linearGradient id="aynStageCyberArcGrad" x1="12%" y1="48%" x2="88%" y2="42%"><stop offset="0%" stop-color="var(--cyber-arc-c1, #22d3ee)"/><stop offset="52%" stop-color="var(--cyber-arc-c2, #34d399)"/><stop offset="100%" stop-color="var(--cyber-arc-c3, #a855f7)"/></linearGradient><linearGradient id="aynStageCyberPulseGrad" x1="0%" y1="50%" x2="100%" y2="50%"><stop offset="0%" stop-color="#22d3ee" stop-opacity="0"/><stop offset="50%" stop-color="#ecfeff" stop-opacity="1"/><stop offset="100%" stop-color="#34d399" stop-opacity="0"/></linearGradient></defs><g class="ayn-stage-arc-group"><path class="ayn-cyber-hud-track" d="M 11.24 53.98 A 59.68 59.68 0 0 1 114.90 48.10" stroke="var(--cyber-hud-col, #22d3ee)" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="14 6 3 6"/><circle class="ayn-cyber-hud-node" cx="11.24" cy="53.98" r="2.1" fill="var(--cyber-hud-col, #22d3ee)"/><circle class="ayn-cyber-hud-node" cx="114.90" cy="48.10" r="2.1" fill="var(--cyber-hud-col2, #f43f5e)"/><path class="ayn-cyber-glitch-c" d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="#00f0ff" stroke-width="9.74" stroke-linecap="round"/><path class="ayn-cyber-glitch-m" d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="#ff2a85" stroke-width="9.74" stroke-linecap="round"/><path class="ayn-cyber-arc-main" d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="url(#aynStageCyberArcGrad)" stroke-width="9.74" stroke-linecap="round"/><path class="ayn-cyber-arc-pulse" d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="url(#aynStageCyberPulseGrad)" stroke-width="3.6" stroke-linecap="round"/></g><g class="ayn-stage-eyes-group"><g transform="translate(43.44 86.72) rotate(-13.5)"><ellipse class="ayn-stage-eye-l" cx="0" cy="0" rx="5.51" ry="10.03" fill="currentColor"/></g><g transform="translate(77.77 86.72) rotate(13.5)"><ellipse class="ayn-stage-eye-r" cx="0" cy="0" rx="5.51" ry="10.03" fill="currentColor"/></g></g></svg>';
+
+  function ensureMainStageCyberSvg() {
+    const btn = document.getElementById('orbButton');
+    if (!btn) return null;
+    let svg = document.getElementById('mainStageCyberSvg');
+    if (!svg) {
+      const wrap = document.createElement('div');
+      wrap.innerHTML = STAGE_CYBER_SVG;
+      svg = wrap.firstElementChild;
+      if (svg) btn.appendChild(svg);
+    }
+    return svg;
+  }
+
+  function setStageCyberModeVisible(visible) {
+    const btn = document.getElementById('orbButton');
+    const svg = ensureMainStageCyberSvg();
+    if (btn) btn.classList.toggle('ayn-stage-cyber-mode', !!visible);
+    if (svg) svg.classList.toggle('hidden', !visible);
+    return svg;
+  }
+
   function patchDefaultStageOrbRenderer() {
     const Cls = globalScope.AynOrbRenderer;
     if (!Cls || !Cls.prototype || Cls.prototype.__ayuniCyberMinimalPatched) return false;
+
+    const origRender = Cls.prototype.render;
+    if (typeof origRender === 'function') {
+      Cls.prototype.render = function (t) {
+        if (this.canvas && this.canvas.id === 'mainOrbCanvas') {
+          const cfg = (typeof AynAppearanceStore !== 'undefined' && AynAppearanceStore.get)
+            ? AynAppearanceStore.get()
+            : { shape: 'minimal' };
+          const activeShape = (cfg && cfg.shape) || 'minimal';
+          if (activeShape !== 'minimal') {
+            setStageCyberModeVisible(false);
+          }
+        }
+        return origRender.apply(this, arguments);
+      };
+    }
 
     const DEG = Math.PI / 180;
     const ARC_CX = 64.74;
@@ -377,268 +416,102 @@
     const ARC_R = 49.18;
     const ARC_A1 = -158.69 * DEG;
     const ARC_A2 = -27.80 * DEG;
-    const ARC_SPAN = ARC_A2 - ARC_A1;
-
-    const HUD_R = 59.68;
-    const HUD_A1 = -153.69 * DEG;
-    const HUD_A2 = -32.80 * DEG;
-    const HUD_X1 = 11.24, HUD_Y1 = 53.98;
-    const HUD_X2 = 114.90, HUD_Y2 = 48.10;
-
-    function getThemeCyberPalette(theme, isDark, muted) {
-      if (muted) {
-        if (theme === 'mono') {
-          return {
-            c1: '#64748b', c2: '#52525b', c3: '#71717a',
-            hud: 'rgba(100, 116, 139, 0.36)', hud2: 'rgba(113, 113, 122, 0.42)',
-            glow: 'rgba(100, 116, 139, 0.16)', eye: '#71717a',
-            glitchAlpha: 0.08, pulseAlpha: 0.25
-          };
-        }
-        return {
-          c1: '#5b7a76', c2: '#4b6b66', c3: '#64748b',
-          hud: 'rgba(91, 122, 118, 0.36)', hud2: 'rgba(100, 116, 139, 0.40)',
-          glow: 'rgba(91, 122, 118, 0.18)', eye: '#5b7a76',
-          glitchAlpha: 0.08, pulseAlpha: 0.25
-        };
-      }
-      if (theme === 'mono') {
-        return {
-          c1: '#0891b2', c2: '#141413', c3: '#e11d48',
-          hud: 'rgba(8, 145, 178, 0.50)', hud2: 'rgba(225, 29, 72, 0.52)',
-          glow: 'rgba(8, 145, 178, 0.22)', eye: '#0a0a0a',
-          glitchAlpha: 0.20, pulseAlpha: 0.72
-        };
-      }
-      if (theme === 'light' || !isDark) {
-        return {
-          c1: '#0891b2', c2: '#0b7f58', c3: '#6366f1',
-          hud: 'rgba(8, 145, 178, 0.56)', hud2: 'rgba(99, 102, 241, 0.62)',
-          glow: 'rgba(8, 145, 178, 0.28)', eye: '#0b7f58',
-          glitchAlpha: 0.20, pulseAlpha: 0.76
-        };
-      }
-      return {
-        c1: '#22d3ee', c2: '#34d399', c3: '#f43f5e',
-        hud: 'rgba(34, 211, 238, 0.72)', hud2: 'rgba(244, 63, 94, 0.80)',
-        glow: 'rgba(34, 211, 238, 0.52)', eye: '#a7f3d0',
-        glitchAlpha: 0.26, pulseAlpha: 0.92
-      };
-    }
 
     Cls.prototype.renderMinimalMark = function (ctx, size, t, dt, cfg, isDark, lv, liveAudio, blinkVal, flash) {
       const w = this.weights || { idle: 1, listening: 0, thinking: 0, speaking: 0, mute: 0 };
-      const theme = (cfg && cfg.theme) || document.documentElement.getAttribute('data-theme') || 'mono';
-      const pal = getThemeCyberPalette(theme, isDark, !!this.muted);
-      const breathAmp = (cfg && typeof cfg.breathAmp === 'number') ? cfg.breathAmp : 1.0;
-
-      const isMini = !!this.isMini;
-      const floatY = isMini ? 0 : Math.sin(t * 1.55) * 3.4 * breathAmp * (1 - (w.mute || 0) * 0.55) * (size / 224);
-      const breathScale = isMini ? 1 : (1 + Math.sin(t * 1.65) * 0.018 * breathAmp * (1 - (w.mute || 0) * 0.55) + (liveAudio || 0) * 0.06 + (flash || 0) * 0.045);
-      const jelly = isMini ? 0 : (Number(this.jellyPos) || 0);
-      const sx = breathScale * (1 + jelly * 0.08);
-      const sy = breathScale * (1 - jelly * 0.08);
-
-      // Fit 128x128 mark comfortably inside the orb stage button (matching Gallery C proportion)
-      const baseScale = (size / 128) * (isMini ? 0.88 : 0.72);
-      const gx = isMini ? 0 : ((Number(this.gazeX) || 0) * 5.2);
-      const gy = isMini ? 0 : ((Number(this.gazeY) || 0) * 3.6);
-      const arcTilt = isMini ? 0 : (Math.sin(t * 0.95) * 0.018 + (w.thinking || 0) * Math.sin(t * 2.8) * 0.032);
-
-      ctx.save();
-      ctx.translate(size / 2, size / 2 + floatY);
-      ctx.scale(baseScale * sx, baseScale * sy);
-      ctx.translate(-64, -66);
-
       const activeStateWeight = Math.max(w.listening || 0, w.thinking || 0, w.speaking || 0);
       const isQuietState = !!this.muted || activeStateWeight <= 0.06;
 
-      // --- 1. Outer Concentric Cyber HUD Track + Terminal Nodes (steady when idle/silent) ---
-      ctx.save();
-      ctx.translate(ARC_CX, ARC_CY);
-      ctx.rotate(arcTilt);
-      ctx.translate(-ARC_CX, -ARC_CY);
+      // For homepage main stage (#mainOrbCanvas), drive the exact same crisp vector SVG as Welcome Page
+      if (!this.isMini && this.canvas && this.canvas.id === 'mainOrbCanvas') {
+        ctx.clearRect(0, 0, size, size);
+        const svg = setStageCyberModeVisible(true);
+        if (svg) {
+          const breathAmp = (cfg && typeof cfg.breathAmp === 'number') ? cfg.breathAmp : 1.0;
+          const floatY = Math.sin(t * 1.55) * 3.2 * breathAmp * (1 - (w.mute || 0) * 0.55);
+          const breathScale = 1 + Math.sin(t * 1.65) * 0.016 * breathAmp * (1 - (w.mute || 0) * 0.55) + (liveAudio || 0) * 0.055 + (flash || 0) * 0.04;
+          const jelly = Number(this.jellyPos) || 0;
+          const sx = breathScale * (1 + jelly * 0.08);
+          const sy = breathScale * (1 - jelly * 0.08);
 
-      if (!isMini) {
-        const hudAlpha = isQuietState ? 0.64 : (0.58 + 0.34 * (0.5 + 0.5 * Math.sin(t * 1.5)));
-        ctx.save();
-        ctx.globalAlpha = hudAlpha;
-        ctx.beginPath();
-        ctx.arc(ARC_CX, ARC_CY, HUD_R, HUD_A1, HUD_A2, false);
-        ctx.strokeStyle = pal.hud;
-        ctx.lineWidth = 1.6;
-        ctx.lineCap = 'round';
-        ctx.setLineDash([14, 6, 3, 6]);
-        ctx.stroke();
-        ctx.setLineDash([]);
+          svg.style.transform =
+            'translate(-50%, calc(-50% + ' + floatY.toFixed(2) + 'px)) scale(' + sx.toFixed(4) + ', ' + sy.toFixed(4) + ')';
+          svg.classList.toggle('is-active', !isQuietState);
+          svg.classList.toggle('is-muted', !!this.muted);
 
-        ctx.beginPath();
-        ctx.arc(HUD_X1, HUD_Y1, 2.1, 0, Math.PI * 2);
-        ctx.fillStyle = pal.hud;
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(HUD_X2, HUD_Y2, 2.1, 0, Math.PI * 2);
-        ctx.fillStyle = pal.hud2;
-        ctx.fill();
-        ctx.restore();
-      }
-
-      // --- 2. Subtle RGB Chromatic Aberration Echoes (zero glitch flicker during idle/silent) ---
-      if (!isMini) {
-        let gOff = 1.3;
-        let gAlpha = pal.glitchAlpha * (isQuietState ? 0.82 : 1.0);
-        if (!isQuietState) {
-          const gCycle = (t % 5.6) / 5.6;
-          if (gCycle > 0.915 && gCycle < 0.935) {
-            gOff = 3.1;
-            gAlpha = Math.min(0.60, pal.glitchAlpha * 2.1);
-          } else if (gCycle >= 0.95 && gCycle < 0.968) {
-            gOff = 2.4;
-            gAlpha = Math.min(0.50, pal.glitchAlpha * 1.75);
-          } else if ((flash || 0) > 0.15) {
-            gOff = 2.5;
-            gAlpha = Math.min(0.55, pal.glitchAlpha * 1.9);
+          // Live blink & gaze on the SVG eyes
+          const eyesGrp = svg._ayuniEyesGrp || (svg._ayuniEyesGrp = svg.querySelector('.ayn-stage-eyes-group'));
+          const eyeL = svg._ayuniEyeL || (svg._ayuniEyeL = svg.querySelector('.ayn-stage-eye-l'));
+          const eyeR = svg._ayuniEyeR || (svg._ayuniEyeR = svg.querySelector('.ayn-stage-eye-r'));
+          const gx = (Number(this.gazeX) || 0) * 5.0;
+          const gy = (Number(this.gazeY) || 0) * 3.4;
+          if (eyesGrp) {
+            eyesGrp.setAttribute('transform', 'translate(' + gx.toFixed(2) + ' ' + gy.toFixed(2) + ')');
           }
+          const blink = Math.max(0, Math.min(1, Number(blinkVal) || 0));
+          const eyeRy = (10.03 * Math.max(0.10, 1 - blink * 0.90) * (1 + (liveAudio || 0) * 0.07)).toFixed(2);
+          if (eyeL) eyeL.setAttribute('ry', eyeRy);
+          if (eyeR) eyeR.setAttribute('ry', eyeRy);
         }
-
-        ctx.save();
-        ctx.lineWidth = 9.74;
-        ctx.lineCap = 'round';
-        ctx.globalAlpha = gAlpha;
-        ctx.strokeStyle = '#00f0ff';
-        ctx.beginPath();
-        ctx.arc(ARC_CX - gOff, ARC_CY - gOff * 0.45, ARC_R, ARC_A1, ARC_A2, false);
-        ctx.stroke();
-
-        ctx.globalAlpha = gAlpha * 0.86;
-        ctx.strokeStyle = '#ff2a85';
-        ctx.beginPath();
-        ctx.arc(ARC_CX + gOff, ARC_CY + gOff * 0.45, ARC_R, ARC_A1, ARC_A2, false);
-        ctx.stroke();
-        ctx.restore();
+        return;
       }
 
-      // --- 3. Main Cyber Neon Gradient Arc ---
-      const arcGrad = ctx.createLinearGradient(18, 62, 109, 56);
-      arcGrad.addColorStop(0, pal.c1);
-      arcGrad.addColorStop(0.52, pal.c2);
-      arcGrad.addColorStop(1, pal.c3);
-
+      // Fallback clean rounded vector drawing for mini / secondary canvases (e.g. PDF reader mini orb)
+      const theme = (cfg && cfg.theme) || document.documentElement.getAttribute('data-theme') || 'mono';
+      const ink = this.muted
+        ? (theme === 'mono' ? '#71717a' : '#5b7a76')
+        : (theme === 'mono' ? '#0a0a0a' : (isDark ? '#a7f3d0' : '#0b7f58'));
+      const baseScale = (size / 128) * (this.isMini ? 0.88 : 0.72);
       ctx.save();
-      if (!isMini) {
-        ctx.shadowColor = pal.glow;
-        ctx.shadowBlur = 10 + (liveAudio || 0) * 8 + (flash || 0) * 6;
-      }
+      ctx.translate(size / 2, size / 2);
+      ctx.scale(baseScale, baseScale);
+      ctx.translate(-64, -66);
+
       ctx.beginPath();
       ctx.arc(ARC_CX, ARC_CY, ARC_R, ARC_A1, ARC_A2, false);
-      ctx.strokeStyle = arcGrad;
+      ctx.strokeStyle = ink;
       ctx.lineWidth = 9.74;
       ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       ctx.stroke();
-      ctx.restore();
 
-      // --- 4. Flowing Neon Signal Pulse along the Arc (Active Only: hidden during idle/silent/muted) ---
-      const activePulseWeight = activeStateWeight;
-      if (!isMini && !isQuietState) {
-        const speed = (w.thinking || 0) > 0.25 ? 1.85 : 2.8;
-        const p = (t % speed) / speed;
-        if (p < 0.72) {
-          const norm = p / 0.72;
-          const ease = norm < 0.5 ? 2 * norm * norm : 1 - Math.pow(-2 * norm + 2, 2) / 2;
-          const segFrac = 0.22;
-          const headA = ARC_A1 + ease * (ARC_SPAN + ARC_SPAN * segFrac);
-          const tailA = headA - ARC_SPAN * segFrac;
-          const clampedA1 = Math.max(ARC_A1, tailA);
-          const clampedA2 = Math.min(ARC_A2, headA);
-          if (clampedA2 > clampedA1 + 0.02) {
-            const fade = norm < 0.14 ? (norm / 0.14) : (norm > 0.84 ? (1 - norm) / 0.16 : 1);
-            const stateGain = Math.min(1, activePulseWeight);
-            ctx.save();
-            ctx.globalAlpha = Math.max(0, Math.min(1, fade)) * pal.pulseAlpha * stateGain;
-            ctx.shadowColor = '#ecfeff';
-            ctx.shadowBlur = 7;
-            ctx.beginPath();
-            ctx.arc(ARC_CX, ARC_CY, ARC_R, clampedA1, clampedA2, false);
-            ctx.strokeStyle = '#ecfeff';
-            ctx.lineWidth = 3.4;
-            ctx.lineCap = 'round';
-            ctx.stroke();
-            ctx.restore();
-          }
-        }
-      }
-      ctx.restore();
-
-      // --- 5. Iconic Expressive Eyes (Pure Clean Ink, Blink + Gaze) ---
       const blink = Math.max(0, Math.min(1, Number(blinkVal) || 0));
-      const eyeOpen = Math.max(0.10, 1 - blink * 0.90);
-      const eyeScaleY = eyeOpen * (1 + (liveAudio || 0) * 0.08);
-      const eyeRx = 5.51;
-      const eyeRy = 10.03 * eyeScaleY;
-
+      const eyeRy = 10.03 * Math.max(0.10, 1 - blink * 0.90);
+      ctx.fillStyle = ink;
       ctx.save();
-      ctx.fillStyle = pal.eye;
-
-      // Left eye
-      ctx.save();
-      ctx.translate(43.44 + gx, 86.72 + gy);
+      ctx.translate(43.44, 86.72);
       ctx.rotate(-13.5 * DEG);
       ctx.beginPath();
-      ctx.ellipse(0, 0, eyeRx, eyeRy, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 5.51, eyeRy, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      // Right eye
       ctx.save();
-      ctx.translate(77.77 + gx, 86.72 + gy);
+      ctx.translate(77.77, 86.72);
       ctx.rotate(13.5 * DEG);
       ctx.beginPath();
-      ctx.ellipse(0, 0, eyeRx, eyeRy, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 5.51, eyeRy, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
       ctx.restore();
-
-      // --- 6. Subtle Speaking Audio Wave (only while speaking) ---
-      if (!isMini && (w.speaking || 0) > 0.08) {
-        ctx.save();
-        ctx.beginPath();
-        const sw = 16, wy0 = 107;
-        for (let dx = -sw; dx <= sw; dx += 1.5) {
-          const norm = dx / sw;
-          const env = Math.cos(norm * Math.PI * 0.5);
-          const wy = wy0 + Math.sin(norm * 6.5 + t * 9.5) * 3.6 * env * w.speaking;
-          if (dx === -sw) ctx.moveTo(60.6 + dx + gx, wy + gy);
-          else ctx.lineTo(60.6 + dx + gx, wy + gy);
-        }
-        ctx.strokeStyle = pal.c1;
-        ctx.globalAlpha = 0.88;
-        ctx.lineWidth = 2.4;
-        ctx.lineCap = 'round';
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      ctx.restore();
-
-      // --- 7. Celebration Sparkles (if triggered) ---
-      if (!isMini && this.sparkles && this.sparkles.length && typeof this.renderSparkles === 'function') {
-        this.renderSparkles(ctx, size / 248);
-      }
     };
 
     Cls.prototype.__ayuniCyberMinimalPatched = true;
     return true;
   }
 
-  // Apply immediately (orb-renderer.js is loaded before this script) and retry once on DOMContentLoaded
   patchDefaultStageOrbRenderer();
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { patchDefaultStageOrbRenderer(); startObservers(); }, { once: true });
+    document.addEventListener('DOMContentLoaded', function () {
+      patchDefaultStageOrbRenderer();
+      ensureMainStageCyberSvg();
+      startObservers();
+    }, { once: true });
   } else {
     patchDefaultStageOrbRenderer();
+    ensureMainStageCyberSvg();
     startObservers();
   }
 })(window);
