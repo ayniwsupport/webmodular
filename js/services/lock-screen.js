@@ -1,6 +1,210 @@
 'use strict';
 
 /* ============================================================================
+ * SessionDocStore — 会话级多文档缓存（确保当前对话内任意上传文档均可随时提问引用）
+ * ============================================================================ */
+const SessionDocStore = (function () {
+  const STORAGE_KEY = 'ayn_session_docs_v1';
+  const MAX_DOCS = 20;
+  let _docs = [];
+  let _loaded = false;
+
+  function _readStorage() {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        const v = window.localStorage.getItem(STORAGE_KEY);
+        if (v) return v;
+      }
+    } catch (_) {}
+    try {
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        return window.sessionStorage.getItem(STORAGE_KEY) || '';
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  function _writeStorage(str) {
+    let ok = false;
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(STORAGE_KEY, str);
+        ok = true;
+      }
+    } catch (_) {}
+    try {
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        window.sessionStorage.setItem(STORAGE_KEY, str);
+        ok = true;
+      }
+    } catch (_) {}
+    return ok;
+  }
+
+  function _load() {
+    if (_loaded) return _docs;
+    _loaded = true;
+    try {
+      const raw = _readStorage();
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          _docs = parsed.filter(function (d) { return d && d.id && typeof d.text === 'string' && d.text.trim(); });
+        }
+      }
+    } catch (_) {
+      _docs = [];
+    }
+    return _docs;
+  }
+
+  function _save() {
+    const slim = _docs.map(function (d) {
+      return {
+        id: String(d.id || ''),
+        fileName: String(d.fileName || 'document'),
+        text: String(d.text || '').slice(0, 160000),
+        kind: String(d.kind || 'text'),
+        html: '',
+        addedAt: Number(d.addedAt) || Date.now()
+      };
+    });
+    if (!_writeStorage(JSON.stringify(slim))) {
+      const lite = _docs.map(function (d) {
+        return {
+          id: String(d.id || ''),
+          fileName: String(d.fileName || 'document'),
+          text: String(d.text || '').slice(0, 50000),
+          kind: String(d.kind || 'text'),
+          addedAt: Number(d.addedAt) || Date.now()
+        };
+      });
+      _writeStorage(JSON.stringify(lite));
+    }
+  }
+
+  return {
+    add: function (entry) {
+      if (!entry || !entry.id || !String(entry.text || '').trim()) return null;
+      _load();
+      const fName = String(entry.fileName || entry.name || 'document');
+      const isPdf = !!(entry.isPdf || (entry.file && (/\.pdf$/i.test(entry.file.name || '') || entry.file.type === 'application/pdf')) || /\.pdf$/i.test(fName));
+      const kind = String(entry.kind || (isPdf ? 'pdf' : ((entry.info && entry.info.isMd) ? 'md' : ((entry.info && (entry.info.isDocx || entry.info.isSheet)) ? 'html' : 'text'))));
+      const norm = {
+        id: String(entry.id),
+        fileName: fName,
+        text: String(entry.text || '').trim(),
+        kind: kind,
+        isPdf: isPdf,
+        html: String(entry.html || (entry.info && (entry.info.mdHtml || entry.info.html)) || ''),
+        file: entry.file || null,
+        info: entry.info || {},
+        addedAt: Number(entry.addedAt) || Date.now()
+      };
+      const existIdx = _docs.findIndex(function (d) { return d.id === norm.id; });
+      if (existIdx >= 0) _docs[existIdx] = norm;
+      else _docs.push(norm);
+      if (_docs.length > MAX_DOCS) _docs = _docs.slice(_docs.length - MAX_DOCS);
+      _save();
+      if (typeof AppState !== 'undefined') {
+        AppState.stageDocs = _docs.slice();
+        AppState.stageActiveDoc = norm;
+      }
+      return norm;
+    },
+    getAll: function () {
+      _load();
+      return _docs.slice();
+    },
+    getById: function (id) {
+      _load();
+      return _docs.find(function (d) { return d.id === id; }) || null;
+    },
+    clear: function () {
+      _docs = [];
+      _loaded = true;
+      try { if (typeof window !== 'undefined' && window.localStorage) window.localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      try { if (typeof window !== 'undefined' && window.sessionStorage) window.sessionStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      if (typeof AppState !== 'undefined') {
+        AppState.stageDocs = [];
+        AppState.stageActiveDoc = null;
+      }
+    },
+    buildPromptContext: function (queryText, providerId) {
+      const docs = this.getAll();
+      if (!docs.length) return '';
+      const TOTAL_BUDGET = (providerId === 'ollama') ? 28000 : 80000;
+      const qStr = String(queryText || '').toLowerCase();
+      const qTokens = qStr
+        .replace(/[^\u4e00-\u9fa5a-z0-9._-]+/gi, ' ')
+        .split(/\s+/)
+        .filter(function (w) { return w.length >= 2; });
+
+      const indexLines = docs.map(function (d, i) {
+        return '  [' + (i + 1) + '] ' + d.fileName + ' (' + d.text.length + ' chars)';
+      });
+      const totalLen = docs.reduce(function (sum, d) { return sum + d.text.length; }, 0);
+
+      if (totalLen <= TOTAL_BUDGET) {
+        const fullBlocks = docs.map(function (d, i) {
+          return '=== Document [' + (i + 1) + ']: ' + d.fileName + ' ===\n' + d.text;
+        }).join('\n\n');
+        return (
+          'SESSION UPLOADED DOCUMENTS (' + docs.length + ' total — all cached for this conversation; answer questions about ANY of them accurately):\n' +
+          indexLines.join('\n') + '\n\n' + fullBlocks
+        );
+      }
+
+      const scored = docs.map(function (d, i) {
+        const nameLow = d.fileName.toLowerCase();
+        const textLow = d.text.toLowerCase();
+        let score = 1;
+        let bestMatchPos = -1;
+        if (qStr && (qStr.indexOf(nameLow) !== -1 || qStr.indexOf(nameLow.replace(/\.[^.]+$/, '')) !== -1)) {
+          score += 12;
+        }
+        for (let ti = 0; ti < qTokens.length; ti++) {
+          const tok = qTokens[ti];
+          if (nameLow.indexOf(tok) !== -1) score += 6;
+          const pos = textLow.indexOf(tok);
+          if (pos !== -1) {
+            score += 2;
+            if (bestMatchPos === -1) bestMatchPos = pos;
+          }
+        }
+        if (i === docs.length - 1) score += 1;
+        return { doc: d, idx: i, score: score, bestMatchPos: bestMatchPos };
+      });
+
+      const sumScore = scored.reduce(function (s, x) { return s + x.score; }, 0) || 1;
+      const minPerDoc = Math.min(4000, Math.floor(TOTAL_BUDGET / Math.max(1, docs.length)));
+      const allocBlocks = scored.map(function (item) {
+        const d = item.doc;
+        const share = Math.max(minPerDoc, Math.floor((TOTAL_BUDGET * item.score) / sumScore));
+        if (d.text.length <= share) {
+          return '=== Document [' + (item.idx + 1) + ']: ' + d.fileName + ' (full) ===\n' + d.text;
+        }
+        if (item.bestMatchPos > 600) {
+          const headLen = Math.floor(share * 0.45);
+          const winLen = share - headLen;
+          const start = Math.max(headLen, item.bestMatchPos - Math.floor(winLen * 0.35));
+          const excerpt = d.text.slice(0, headLen) + '\n... [relevant excerpt] ...\n' + d.text.slice(start, start + winLen);
+          return '=== Document [' + (item.idx + 1) + ']: ' + d.fileName + ' (excerpt of ' + d.text.length + ' chars) ===\n' + excerpt;
+        }
+        return '=== Document [' + (item.idx + 1) + ']: ' + d.fileName + ' (excerpt of ' + d.text.length + ' chars) ===\n' + d.text.slice(0, share);
+      }).join('\n\n');
+
+      return (
+        'SESSION UPLOADED DOCUMENTS (' + docs.length + ' total — all cached for this conversation; answer questions about ANY of them accurately):\n' +
+        indexLines.join('\n') + '\n\n' + allocBlocks
+      );
+    }
+  };
+})();
+if (typeof window !== 'undefined') window.SessionDocStore = SessionDocStore;
+
+
+/* ============================================================================
        * 9.9 强制密码锁屏系统（引导必设密码、加盐 SHA-256 存储、锁屏保留 PersonaManager 后台调度）
        * ============================================================================ */
       const LockScreen = {
@@ -463,9 +667,9 @@
           const taskContextLine = runningTask
             ? ('Current background task running: title="' + runningTask.title + '", instruction="' + runningTask.query + '"' + (runningTask.notes && runningTask.notes.length ? (', notes="' + runningTask.notes.join('; ') + '"') : '') + '.')
             : 'Current background task: none.';
-          const memItems = ((typeof AppState !== 'undefined' && AppState.memories) ? AppState.memories : []).slice(0, 3).map(function (m) {
-            return String(m.title || '') + ': ' + (Array.isArray(m.points) ? m.points.slice(0, 2).join('; ') : '');
-          }).join(' | ').slice(0, 500);
+          const memItems = ((typeof AppState !== 'undefined' && AppState.memories) ? AppState.memories : []).slice(0, 6).map(function (m) {
+            return String(m.title || '') + ': ' + (Array.isArray(m.points) ? m.points.slice(0, 3).join('; ') : '');
+          }).join(' | ').slice(0, 1200);
           const memoryLine = memItems ? ('Earlier conversations you remember (use naturally and only if relevant, never recite them): ' + memItems) : '';
           const profileCtx = (typeof UserProfile !== 'undefined') ? UserProfile.getPromptContext() : '';
           const hasHeldTaskResult = (typeof PersonaManager !== 'undefined') && (!!PersonaManager.heldText || PersonaManager.holdUntil > Date.now());
@@ -528,7 +732,7 @@
 
           const PROACTIVE_STALE_MS = 10 * 60 * 1000;
           const nowMs = Date.now();
-          const rawSlice = (opts.history || []).slice(-14);
+          const rawSlice = (opts.history || []).slice(-80);
           // 过滤超时未接茬的末尾主动气泡，避免旧搭话污染新话题
           const filteredSlice = rawSlice.filter(function (turn, idx) {
             if (!turn || !String(turn.text || '').trim()) return false;
@@ -705,10 +909,22 @@
         _toolFallbackNotified: {},
 
         // 将历史对话与本轮输入归一化为严格交替且以 user 开头的消息序列（兼容 Claude / Gemini / OpenAI / Ollama）
-        normalizeHistoryMessages: function (history, userText) {
+        normalizeHistoryMessages: function (history, userText, providerId) {
           const PROACTIVE_STALE_MS = 10 * 60 * 1000;
           const nowMs = Date.now();
-          const rawSlice = (Array.isArray(history) ? history : []).slice(-14);
+          const maxMsgs = (providerId === 'ollama') ? 40 : 120;
+          const maxChars = (providerId === 'ollama') ? 32000 : 80000;
+          const allHist = Array.isArray(history) ? history : [];
+          const cappedHist = allHist.slice(-maxMsgs);
+          const rawSlice = [];
+          let accChars = 0;
+          for (let hi = cappedHist.length - 1; hi >= 0; hi--) {
+            const hItem = cappedHist[hi];
+            const hLen = String((hItem && hItem.text) || '').length;
+            if (rawSlice.length >= 6 && accChars + hLen > maxChars) break;
+            rawSlice.unshift(hItem);
+            accChars += hLen;
+          }
           const filteredSlice = rawSlice.filter(function (turn, idx) {
             if (!turn || !String(turn.text || '').trim()) return false;
             const isTrailingUnansweredProactive = !!(turn.proactive && turn.role !== 'user' && idx === rawSlice.length - 1);
@@ -759,9 +975,9 @@
           const taskContextLine = runningTask
             ? ('Current background task running: title="' + runningTask.title + '", instruction="' + runningTask.query + '"' + (runningTask.notes && runningTask.notes.length ? (', notes="' + runningTask.notes.join('; ') + '"') : '') + '.')
             : 'Current background task: none.';
-          const memItems = ((typeof AppState !== 'undefined' && AppState.memories) ? AppState.memories : []).slice(0, 3).map(function (m) {
-            return String(m.title || '') + ': ' + (Array.isArray(m.points) ? m.points.slice(0, 2).join('; ') : '');
-          }).join(' | ').slice(0, 500);
+          const memItems = ((typeof AppState !== 'undefined' && AppState.memories) ? AppState.memories : []).slice(0, 6).map(function (m) {
+            return String(m.title || '') + ': ' + (Array.isArray(m.points) ? m.points.slice(0, 3).join('; ') : '');
+          }).join(' | ').slice(0, 1200);
           const memoryLine = memItems ? ('Earlier conversations you remember (use naturally and only if relevant, never recite them): ' + memItems) : '';
           const profileCtx = (typeof UserProfile !== 'undefined') ? UserProfile.getPromptContext() : '';
           const hasHeldTaskResult = (typeof PersonaManager !== 'undefined') && (!!PersonaManager.heldText || PersonaManager.holdUntil > Date.now());
@@ -772,17 +988,20 @@
           const workModeLine = isWorkMode
             ? 'WORK MODE ACTIVE: Be crisp, focused, structured, and concise. Minimize casual banter; lead with clear conclusions, key points, or concrete steps.'
             : '';
-          const pdfReaderCtxLine = (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.isOpen() && WorkModePdfReader.currentDoc)
+          const _recentQueryStr = String((opts && opts.userText) || '') + ' ' + (Array.isArray(opts && opts.history) ? opts.history.slice(-10).map(function (h) { return h && h.role === 'user' ? String(h.text || '') : ''; }).join(' ') : '');
+          const _sessionDocsCtx = (typeof SessionDocStore !== 'undefined' && SessionDocStore.buildPromptContext) ? SessionDocStore.buildPromptContext(_recentQueryStr, opts && opts.providerId) : '';
+          const _activeReaderCtx = (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.isOpen() && WorkModePdfReader.currentDoc)
             ? (WorkModePdfReader.selectedText
-                ? ('ACTIVE PDF READER SELECTION: The user is reading "' + WorkModePdfReader.currentDoc.fileName + '" and has currently highlighted this passage: "' + WorkModePdfReader.selectedText.slice(0, 2500) + '".')
-                : ('ACTIVE PDF READER DOCUMENT: The user is reading "' + WorkModePdfReader.currentDoc.fileName + '". Excerpt: "' + String(WorkModePdfReader.currentDoc.text || '').slice(0, 2500) + '".'))
+                ? ('ACTIVE READER SELECTION: The user is reading "' + WorkModePdfReader.currentDoc.fileName + '" and highlighted: "' + WorkModePdfReader.selectedText.slice(0, 2500) + '".')
+                : ('ACTIVE READER DOCUMENT: The user is currently viewing "' + WorkModePdfReader.currentDoc.fileName + '".'))
             : '';
+          const pdfReaderCtxLine = [_activeReaderCtx, _sessionDocsCtx].filter(Boolean).join('\n\n');
           const nowDate = new Date();
           const pad = function (n) { return String(n).padStart(2, '0'); };
           const localIso = nowDate.getFullYear() + '-' + pad(nowDate.getMonth() + 1) + '-' + pad(nowDate.getDate()) + 'T' + pad(nowDate.getHours()) + ':' + pad(nowDate.getMinutes()) + ':' + pad(nowDate.getSeconds());
           const localTimeLine = 'Current local device time: ' + localIso + ' (' + nowDate.toLocaleString(getLangCode(), { weekday: 'long' }) + '). Use this as the reference when computing relative reminder times (dueIso) or answering time/date questions.';
 
-          const norm = this.normalizeHistoryMessages(opts.history, opts.userText);
+          const norm = this.normalizeHistoryMessages(opts.history, opts.userText, opts && opts.providerId);
 
           // 稳定前缀（高 Prompt Caching 命中率）
           const staticPart = [

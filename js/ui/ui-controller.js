@@ -1140,7 +1140,10 @@
           const subEl = document.getElementById('globalLoadingSub');
           if (titleEl && title !== undefined) titleEl.textContent = title;
           if (subEl && sub !== undefined) subEl.textContent = sub;
-          if (el) el.classList.remove('hidden');
+          if (el) {
+            el.style.zIndex = '9999';
+            el.classList.remove('hidden');
+          }
         },
 
         hideLoading: function () {
@@ -1479,7 +1482,8 @@
             TaskBrain.renderUI();
           }
 
-          document.getElementById('topPersonaTag').textContent = getPersonaMeta().label;
+          const _topPersonaTagEl = document.getElementById('topPersonaTag');
+          if (_topPersonaTagEl) _topPersonaTagEl.textContent = getPersonaMeta().label;
         },
 
 
@@ -1653,7 +1657,7 @@
           const voiceMainBtnEl = document.getElementById('voiceSessionMainBtn');
           const isVoiceModeNow = !!(AppState.sessionInputMode === 'voice');
           if (stageUploadBtn) {
-            stageUploadBtn.classList.toggle('hidden', !active);
+            stageUploadBtn.classList.toggle('hidden', !(isTextModeNow || isVoiceModeNow || active));
             stageUploadBtn.style.position = '';
             stageUploadBtn.style.left = '';
             stageUploadBtn.style.top = '';
@@ -1726,6 +1730,7 @@
             textStack.classList.toggle('hidden', !isTextLocked);
           }
           if (uploadBtnEl) {
+            uploadBtnEl.classList.toggle('hidden', !(isTextLocked || isVoiceLocked || AppState.workMode));
             uploadBtnEl.style.position = '';
             uploadBtnEl.style.left = '';
             uploadBtnEl.style.top = '';
@@ -1858,7 +1863,10 @@ if (!hasKey) {
           label.textContent = info.text;
           this.setSubHint(info.hint);
           const upBtn = document.getElementById('stageUploadDocBtn');
-          if (upBtn) upBtn.classList.toggle('hidden', !AppState.workMode);
+          if (upBtn) {
+            const _showUp = !!(AppState.textMode || AppState.sessionInputMode === 'text' || AppState.sessionInputMode === 'voice' || AppState.workMode);
+            upBtn.classList.toggle('hidden', !_showUp);
+          }
         },
 
         updateIdleArchivePrompt: function () {
@@ -2898,7 +2906,10 @@ if (!hasKey) {
             '<h3 style="font-size:17px;font-weight:700;color:var(--text-primary);">' + this.escapeHtml(card.title) + '</h3>' +
             '<div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">' + this.escapeHtml(card.topic || t('defaultTopic')) + ' · ' + fullTime + '</div>' +
             '</div>' +
+            '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
+            '<button type="button" id="vaultExportCardDocBtn" class="btn-ghost" style="border-color:var(--sky-border);color:var(--text-sky);">' + this.escapeHtml(/^zh/i.test(String(getLangCode() || '')) ? '导出 MD' : 'Export MD') + '</button>' +
             '<button type="button" id="vaultDeleteCardBtn" class="btn-ghost btn-danger-outline">' + this.escapeHtml(t('vaultDeleteBtn')) + '</button>' +
+            '</div>' +
             '</div>' +
             '<div style="display:flex;flex-direction:column;gap:8px;">' +
             '<div style="font-size:12px;font-weight:600;color:var(--text-mint);">' + this.escapeHtml(t('vaultCorePoints')) + '</div>' +
@@ -2937,6 +2948,23 @@ if (!hasKey) {
           });
 
           if (self.bindBubbleMediaEvents) self.bindBubbleMediaEvents(detailEl);
+          const expCardBtn = document.getElementById('vaultExportCardDocBtn');
+          if (expCardBtn) {
+            expCardBtn.addEventListener('click', function () {
+              const cardTurns = (Array.isArray(card.transcript) && card.transcript.length)
+                ? card.transcript
+                : (Array.isArray(card.points) && card.points.length
+                    ? card.points.map(function (pt) { return { role: 'user', text: String(pt || '') }; })
+                    : [{ role: 'user', text: String(card.title || '') }]);
+              if (window.WorkModePdfExporter && typeof window.WorkModePdfExporter.exportNow === 'function') {
+                window.WorkModePdfExporter.exportNow(cardTurns, {
+                  fallbackTitle: card.title || '',
+                  createdAt: card.createdAt || Date.now(),
+                  triggerBtn: expCardBtn
+                });
+              }
+            });
+          }
           const delBtn = document.getElementById('vaultDeleteCardBtn');
           if (delBtn) {
             delBtn.addEventListener('click', async function () {
@@ -3234,12 +3262,14 @@ if (!hasKey) {
             const isUser = turn.role === 'user';
             const timeStr = new Date(turn.at).toLocaleTimeString(langLocale, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             if (turn.type === 'pdf_upload' && turn.pdfDocId) {
-              const labelName = turn.pdfFileName || turn.text || 'document.pdf';
+              const labelName = turn.pdfFileName || turn.text || 'document';
+              const extMatch = String(labelName).match(/\.([a-z0-9]+)$/i);
+              const badgeExt = extMatch ? extMatch[1].toUpperCase().slice(0, 5) : 'DOC';
               const charsTag = turn.pdfChars ? (' · ' + ayuniTr('summaryCharsUnit', { n: turn.pdfChars })) : '';
               return (
                 '<div class="msg-row is-user">' +
                 '<button type="button" class="summary-pdf-tag" data-summary-open-pdf="' + self.escapeHtml(turn.pdfDocId) + '">' +
-                '<span class="summary-pdf-pill">PDF</span>' +
+                '<span class="summary-pdf-pill">' + self.escapeHtml(badgeExt) + '</span>' +
                 '<span>' + self.escapeHtml(labelName + charsTag) + '</span>' +
                 '<span style="font-size:11px;color:var(--text-sky);">' + self.escapeHtml(ayuniTr('summaryReopenReader')) + '</span>' +
                 '</button>' +
@@ -3266,7 +3296,13 @@ if (!hasKey) {
             btn.addEventListener('click', function () {
               const targetDocId = btn.dataset.summaryOpenPdf;
               self.closeSessionSummaryModal();
-              WorkModePdfReader.openById(targetDocId);
+              if (typeof UnifiedStudio !== 'undefined' && typeof UnifiedStudio.openDocById === 'function') {
+                UnifiedStudio.openDocById(targetDocId);
+              } else if (typeof UnifiedStudio !== 'undefined' && typeof UnifiedStudio.open === 'function') {
+                UnifiedStudio.open('read');
+              } else if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.openById) {
+                WorkModePdfReader.openById(targetDocId);
+              }
             });
           });
 
@@ -3280,8 +3316,10 @@ if (!hasKey) {
 
           const exportPdfBtn = document.getElementById('summaryExportPdfBtn');
           if (exportPdfBtn) {
-            exportPdfBtn.textContent = t('summaryExportPdfBtn');
-            exportPdfBtn.classList.toggle('hidden', !(AppState.workMode || allowExportPdf));
+            const _isZh = /^zh/i.test(String(getLangCode() || ''));
+            exportPdfBtn.textContent = _isZh ? '导出 MD' : 'Export MD';
+            const _hasAnyTurns = Array.isArray(AppState.turns) && AppState.turns.length > 0;
+            exportPdfBtn.classList.toggle('hidden', !_hasAnyTurns);
           }
           document.getElementById('sessionSummaryModal').classList.remove('hidden');
           listEl.scrollTop = listEl.scrollHeight;
@@ -3454,14 +3492,16 @@ if (!hasKey) {
 
           const closeTaskBtn = document.getElementById('closeTaskDrawerBtn');
           WorkModePdfReader.bindEvents();
-          const pdfInput = document.getElementById('workPdfFileInput');
-          if (pdfInput) {
-            pdfInput.addEventListener('change', async function (ev) {
-              const file = ev.target && ev.target.files && ev.target.files[0];
-              ev.target.value = '';
+          self.renderStageDocChip = function () {
+            const oldBar = document.getElementById('stageDocChipBar');
+            if (oldBar) oldBar.remove();
+          };
+
+          const handleStageDocFile = async function (file) {
               if (!file) return;
-              if (!AppState.workMode) {
-                UI.toast(t('workModeNeedKeyToast'), 'warn');
+              if (!Store.hasActiveApiKey()) {
+                UI.toast(t('toastNeedKeyListen'), 'warn');
+                self.openWorkspace('model');
                 return;
               }
               const fName = String(file.name || '');
@@ -3494,13 +3534,13 @@ if (!hasKey) {
                   extracted = truncated ? cleanTxt.slice(0, 200000) : cleanTxt;
                   let mdRenderedHtml = '';
                   if (isMd && extracted) {
-                    if (typeof window !== 'undefined' && window.marked && typeof window.marked.parse === 'function') {
+                    if (typeof UI !== 'undefined' && typeof UI.renderMarkdown === 'function') {
+                      mdRenderedHtml = UI.renderMarkdown(extracted);
+                    } else if (typeof window !== 'undefined' && window.marked && typeof window.marked.parse === 'function') {
                       const rawMdHtml = window.marked.parse(extracted, { gfm: true, breaks: true });
                       mdRenderedHtml = (typeof window.DOMPurify !== 'undefined' && typeof window.DOMPurify.sanitize === 'function')
                         ? window.DOMPurify.sanitize(rawMdHtml)
                         : rawMdHtml;
-                    } else if (typeof UI !== 'undefined' && typeof UI.renderMarkdown === 'function') {
-                      mdRenderedHtml = UI.renderMarkdown(extracted);
                     }
                   }
                   info = { isTxt: true, isMd: isMd, mdHtml: mdRenderedHtml, truncated: truncated, elapsedMs: Date.now() - t0 };
@@ -3617,7 +3657,19 @@ if (!hasKey) {
                   return;
                 }
                 const _tdEl = document.getElementById('taskDrawerBackdrop'); if (_tdEl) _tdEl.classList.add('hidden');
-                const docEntry = await WorkModePdfReader.open(file, extracted.trim(), info);
+                const docEntry = WorkModePdfReader.registerDoc(file, extracted.trim(), info);
+                WorkModePdfReader.currentDoc = docEntry;
+                if (typeof SessionDocStore !== 'undefined' && SessionDocStore.add) {
+                  SessionDocStore.add(docEntry);
+                } else {
+                  AppState.stageActiveDoc = docEntry;
+                }
+                if (typeof UnifiedStudio !== 'undefined' && typeof UnifiedStudio.syncSessionDocs === 'function') {
+                  UnifiedStudio.syncSessionDocs();
+                }
+                if (AppState.sessionInputMode !== 'text' && AppState.sessionInputMode !== 'voice' && typeof self.enterTextSessionMode === 'function') {
+                  self.enterTextSessionMode();
+                }
                 const nowTs = Date.now();
                 const kindLabel = isMd ? ayuniTr('docKindMd') : (isTxt ? ayuniTr('docKindTxt') : (isDocx ? ayuniTr('docKindWord') : (isSheet ? ayuniTr('docKindSheet') : ayuniTr('docKindPdf'))));
                 AppState.turns = (AppState.turns || []).concat([{
@@ -3633,12 +3685,25 @@ if (!hasKey) {
                 AppState.lastTurnAt = nowTs;
                 UI.updateIdleArchivePrompt();
                 if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
+                const _isZhDoc = /^zh/i.test(String(getLangCode() || ''));
+                const _docCnt = (typeof SessionDocStore !== 'undefined' && SessionDocStore.getAll) ? SessionDocStore.getAll().length : 1;
+                UI.toast(_isZhDoc ? ('已载入「' + docEntry.fileName + '」（当前会话共 ' + _docCnt + ' 份文档），可直接提问或在对话记录中点击阅读') : ('Loaded "' + docEntry.fileName + '" (' + _docCnt + ' doc(s) in session). Ask anytime or open from chat history.'), 'success');
+                const _inpFocus = document.getElementById('textSessionInput');
+                if (_inpFocus) { try { _inpFocus.focus(); } catch (_) {} }
               } catch (err) {
                 const msg = err && err.message ? err.message : String(err);
-                if (statusEl) statusEl.textContent = msg;
                 Logger.error('pdf', 'PDF 解析异常', { file: file.name, error: msg });
                 UI.toast(msg, 'error');
               }
+          };
+
+          const pdfInput = document.getElementById('workPdfFileInput');
+          if (pdfInput) {
+            pdfInput.addEventListener('change', async function (ev) {
+              const file = ev.target && ev.target.files && ev.target.files[0];
+              ev.target.value = '';
+              if (!file) return;
+              await handleStageDocFile(file);
             });
           }
 
@@ -3859,6 +3924,23 @@ const moreBtn = document.getElementById('topMoreBtn');
             bottomBar.appendChild(rightGrp);
             textSessCapsule.appendChild(textSessInput);
             textSessCapsule.appendChild(bottomBar);
+            textSessCapsule.addEventListener('dragover', function (ev) {
+              ev.preventDefault();
+              textSessCapsule.classList.add('is-drag-over');
+            });
+            textSessCapsule.addEventListener('dragleave', function (ev) {
+              if (!textSessCapsule.contains(ev.relatedTarget)) {
+                textSessCapsule.classList.remove('is-drag-over');
+              }
+            });
+            textSessCapsule.addEventListener('drop', function (ev) {
+              ev.preventDefault();
+              textSessCapsule.classList.remove('is-drag-over');
+              const files = ev.dataTransfer && ev.dataTransfer.files;
+              if (files && files.length && typeof handleStageDocFile === 'function') {
+                handleStageDocFile(files[0]);
+              }
+            });
           }
           const textModeMenu = document.getElementById('textCapsuleModeMenu');
           const textModeIconEl = document.getElementById('textCapsuleModeIcon');
@@ -4070,8 +4152,9 @@ const moreBtn = document.getElementById('topMoreBtn');
           const stageUploadBtn = document.getElementById('stageUploadDocBtn');
           if (stageUploadBtn) {
             stageUploadBtn.addEventListener('click', function () {
-              if (!AppState.workMode) {
-                UI.toast(t('workModeNeedKeyToast'), 'warn');
+              if (!Store.hasActiveApiKey()) {
+                UI.toast(t('toastNeedKeyListen'), 'warn');
+                self.openWorkspace('model');
                 return;
               }
               const inp = document.getElementById('workPdfFileInput');
@@ -4579,27 +4662,24 @@ const moreBtn = document.getElementById('topMoreBtn');
                 return tr && tr.type !== 'pdf_upload' && String(tr.text || '').trim();
               });
               const userTurns = cleanTurns.filter(function (tr) { return tr.role === 'user'; });
-              const userFocusDigest = userTurns.map(function (tr, idx) {
-                return '[用户诉求 ' + (idx + 1) + '] ' + String(tr.text || '').trim().slice(0, 1200);
-              }).join('\n\n').slice(0, 9000);
-              const dialogueDigest = cleanTurns.map(function (tr, idx) {
-                const who = tr.role === 'user' ? '用户' : 'Ayuni';
-                return '[' + (idx + 1) + '] ' + who + ': ' + String(tr.text || '').trim().slice(0, 1200);
-              }).join('\n\n').slice(0, 14000);
+              const materialDigest = cleanTurns.map(function (tr, idx) {
+                const tag = tr.role === 'user' ? '核心观点/问题' : '补充论据/分析';
+                return '[' + (idx + 1) + ' · ' + tag + '] ' + String(tr.text || '').trim().slice(0, 3000);
+              }).join('\n\n').slice(0, 60000);
 
               const fallbackMd = function () {
-                const firstTopic = userTurns.length ? String(userTurns[0].text || '').trim().slice(0, 40) : '本次交流';
+                const firstTopic = userTurns.length ? String(userTurns[0].text || '').trim().slice(0, 36) : '专题梳理';
                 const parts = [
-                  '# ' + firstTopic + ' · 用户观点与问题梳理',
+                  '# ' + firstTopic,
                   '',
-                  '## 用户核心诉求与观点'
+                  '## 核心要点'
                 ];
                 if (userTurns.length) {
                   for (let i = 0; i < userTurns.length && i < 8; i++) {
                     parts.push('- ' + String(userTurns[i].text || '').trim().slice(0, 280));
                   }
                 } else {
-                  parts.push('- 围绕当前议题进行了交流与梳理。');
+                  parts.push('- 围绕核心议题整理的关键信息。');
                 }
                 return parts.join('\n').trim();
               };
@@ -4614,24 +4694,25 @@ const moreBtn = document.getElementById('topMoreBtn');
 
               const active = Store.getActiveProviderConfig();
               const systemPrompt = [
-                'You are an editorial writer distilling a conversation into a clean, cohesive, readable Markdown article centered on the USER\'s ideas, questions, goals, and viewpoints.',
+                'You are a seasoned human editor transforming raw notes into a crisp, publication-grade Markdown article.',
                 'Write in ' + t('llmReplyLang') + '.',
-                'Strict rules:',
-                '- Prioritize the USER\'s intent, questions, observations, and decisions as the backbone and main narrative of the article; do NOT turn the article into a recap or expansion of the assistant\'s replies.',
-                '- Use assistant replies ONLY as supporting facts, clarifications, or structured aids where they directly answer or sharpen what the user brought up; strip away assistant filler, tone/persona fluff, and generic AI advice.',
-                '- Do NOT output a raw dialogue transcript, Q&A log, turn-by-turn dump, or full conversation appendix.',
-                '- Synthesize into a fluent standalone article using clear Markdown headings (# / ##), concise paragraphs, and bullet points where helpful.',
-                '- Do not fabricate facts not supported by the conversation.'
+                'Required structure:',
+                '1. Exactly ONE `# Title` at the very top (never repeat the same title again as a subtitle or section heading).',
+                '2. A concise 2-3 sentence opening abstract in a blockquote (`> ...`) directly stating the core thesis and conclusion.',
+                '3. Clear `##` sections with distinct, specific headings presenting substantive arguments backed by concrete reasoning, facts, or examples from the source material.',
+                '4. A brief, natural closing paragraph or `## 结语` / `## Conclusion`.',
+                'Anti-AI-voice & editorial discipline (CRITICAL):',
+                '- Write DIRECTLY about the subject matter as an independent human-authored article.',
+                '- STRICTLY FORBIDDEN to mention or refer to "用户", "提问者", "助手", "AI", "本次对话", "在对话中", "上述讨论", "聊到", "交流中", "user", "assistant", or "in this conversation". Never write "用户认为…", "用户提出…", "本文总结了对话…".',
+                '- Avoid hollow AI clichés ("值得注意的是", "综上所述", "总而言之", "不可否认"). Let concrete logic and evidence speak.',
+                '- Do NOT include any todo list, task checklist, action items, or raw Q&A transcript.',
+                '- Do not invent facts or data not grounded in the source material.'
               ].join('\n');
 
               const userPromptText = [
-                '请以【用户提出的内容、问题、观点与诉求】为主线，提炼撰写一篇完整、连贯、易读的 Markdown 文章（不要附带完整对话记录，也不要过度偏向机器人的回答）：',
+                '请基于以下素材，直接撰写一篇自然、克制、像人类作者亲笔写出的正式 Markdown 文章。要求：仅有文首一个 `# 标题`（正文不得重复标题）、开头用引用块给简短摘要、正文分节展开论点与论据、结尾自然收束；严禁出现“用户认为/用户提出/本次对话/助手”等元描述，不要待办清单：',
                 '',
-                '### 用户提出的核心内容（主线依据）',
-                userFocusDigest || '（无显式用户发言）',
-                '',
-                '### 完整对话参考（仅在必要时用助手补充信息佐证用户议题）',
-                dialogueDigest
+                materialDigest
               ].join('\n');
 
               try {
@@ -4642,7 +4723,7 @@ const moreBtn = document.getElementById('topMoreBtn');
                   system: systemPrompt,
                   messages: [{ role: 'user', content: userPromptText }],
                   json: false,
-                  timeoutMs: 28000
+                  timeoutMs: 45000
                 });
                 const cleanedMd = String(rawMd || '')
                   .replace(/^```(?:markdown|md)?\s*\n?/i, '')
@@ -5291,8 +5372,30 @@ const moreBtn = document.getElementById('topMoreBtn');
                 }
               }
 
+              // Deduplicate consecutive identical headings at the very top of md
+              const mdLines = md ? md.split('\n') : [];
+              const normHeading = function (s) { return String(s || '').replace(/^#+\s*/, '').replace(/[*_`~\s]+/g, '').toLowerCase(); };
+              if (mdLines.length >= 2) {
+                let firstIdx = -1;
+                let secondIdx = -1;
+                for (let li = 0; li < mdLines.length; li++) {
+                  const tln = mdLines[li].trim();
+                  if (!tln) continue;
+                  if (firstIdx === -1) { firstIdx = li; continue; }
+                  secondIdx = li;
+                  break;
+                }
+                if (firstIdx !== -1 && secondIdx !== -1 && /^#{1,3}\s+/.test(mdLines[firstIdx].trim()) && /^#{1,3}\s+/.test(mdLines[secondIdx].trim())) {
+                  if (normHeading(mdLines[firstIdx]) === normHeading(mdLines[secondIdx])) {
+                    mdLines.splice(secondIdx, 1);
+                    md = mdLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+                  }
+                }
+              }
+
+              const hasLeadingH1 = /^#\s+/.test(md);
               const parts = [];
-              if (title) parts.push('# ' + title);
+              if (title && !hasLeadingH1) parts.push('# ' + title);
               if (md) parts.push(md);
               if (Array.isArray(extraBullets) && extraBullets.length) {
                 parts.push('## ' + t('taskSourcesTitle') + '\n' + extraBullets.join('\n'));
@@ -5436,9 +5539,11 @@ const moreBtn = document.getElementById('topMoreBtn');
               }
             },
 
-            exportNow: async function () {
-              const btn = document.getElementById('summaryExportPdfBtn');
+            exportNow: async function (customTurns, customOpts) {
+              const opts = customOpts || {};
+              const btn = opts.triggerBtn || document.getElementById('summaryExportPdfBtn');
               if (btn) btn.disabled = true;
+              const sourceTurns = Array.isArray(customTurns) ? customTurns : (AppState.turns || []);
               const prevArchiving = !!AppState.archiving;
               AppState.archiving = true;
               if (typeof UI !== 'undefined' && UI.showLoading) {
@@ -5446,23 +5551,38 @@ const moreBtn = document.getElementById('topMoreBtn');
               }
               try {
                 const exporter = window.WorkModePdfExporter || this;
-                const distilledMd = await exporter.distillArticleMarkdown(AppState.turns || []);
-                const finalMd = exporter.formatMarkdownForExport(distilledMd, t('pdfReportTitle')) + '\n';
-                const blob = new Blob([finalMd], { type: 'text/markdown;charset=utf-8' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-                a.href = url;
-                a.download = 'Ayn-article-' + stamp + '.md';
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-                Logger.info('pdf', '已由对话提炼生成可读文章 PDF', { turnsCount: (AppState.turns || []).length });
-                UI.toast(t('summaryExportPdfDone'), 'success');
+                const distilledMd = await exporter.distillArticleMarkdown(sourceTurns);
+                const h1Match = String(distilledMd || '').match(/^#\s+(.+)$/m);
+                const docTitle = (h1Match && h1Match[1] ? h1Match[1].trim() : '') || String(opts.fallbackTitle || t('pdfReportTitle') || 'Ayuni Document').trim();
+                const finalMd = exporter.formatMarkdownForExport(distilledMd, docTitle);
+                if (typeof UI !== 'undefined' && UI.closeSessionSummaryModal) {
+                  UI.closeSessionSummaryModal();
+                }
+                if (typeof TaskBrain !== 'undefined' && typeof TaskBrain.openDocumentWindow === 'function') {
+                  const _isZhBadge = /^zh/i.test(String(getLangCode() || ''));
+                  TaskBrain.openDocumentWindow({
+                    title: docTitle,
+                    markdown: finalMd,
+                    badge: _isZhBadge ? '对话成稿' : 'Document',
+                    createdAt: opts.createdAt || Date.now(),
+                    filePrefix: 'Ayuni-doc'
+                  });
+                } else {
+                  const blob = new Blob([finalMd.trim() + '\n'], { type: 'text/markdown;charset=utf-8' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+                  a.href = url;
+                  a.download = 'Ayuni-doc-' + stamp + '.md';
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+                }
+                Logger.info('pdf', '已由对话提炼生成独立阅读文档', { turnsCount: sourceTurns.length, title: docTitle });
               } catch (err) {
                 const msg = err && err.message ? err.message : String(err);
-                Logger.error('pdf', '导出 PDF 失败', { error: msg });
+                Logger.error('pdf', '导出文档失败', { error: msg });
                 UI.toast(t('summaryExportPdfFail', { err: msg }), 'error');
               } finally {
                 AppState.archiving = prevArchiving;
@@ -5489,8 +5609,9 @@ const moreBtn = document.getElementById('topMoreBtn');
               ev.preventDefault();
               ev.stopPropagation();
               const curId = (typeof TaskBrain !== 'undefined' && TaskBrain.activeResultWindowTaskId) ? TaskBrain.activeResultWindowTaskId : '';
+              const customDoc = (curId === '__custom_doc__' && typeof TaskBrain !== 'undefined' && TaskBrain.activeCustomDoc) ? TaskBrain.activeCustomDoc : null;
               const cList = (typeof TaskBrain !== 'undefined' && TaskBrain.state && Array.isArray(TaskBrain.state.completed)) ? TaskBrain.state.completed : [];
-              const tObj = cList.find(function (x) { return x.id === curId; }) || cList[0] || {
+              const tObj = customDoc || cList.find(function (x) { return x.id === curId; }) || cList[0] || {
                 title: (document.getElementById('taskResultWinTitle') && document.getElementById('taskResultWinTitle').textContent) || ayuniTr('shareTaskDefaultTitle'),
                 result: (document.getElementById('taskResultWinBody') && document.getElementById('taskResultWinBody').innerText) || ''
               };
@@ -5506,10 +5627,11 @@ const moreBtn = document.getElementById('topMoreBtn');
             const currentTaskId = (typeof TaskBrain !== 'undefined' && TaskBrain.activeResultWindowTaskId)
               ? TaskBrain.activeResultWindowTaskId
               : '';
+            const customDoc = (currentTaskId === '__custom_doc__' && typeof TaskBrain !== 'undefined' && TaskBrain.activeCustomDoc) ? TaskBrain.activeCustomDoc : null;
             const list = (typeof TaskBrain !== 'undefined' && TaskBrain.state && Array.isArray(TaskBrain.state.completed))
               ? TaskBrain.state.completed
               : [];
-            const taskObj = list.find(function (x) { return x.id === currentTaskId; }) || list[0] || {
+            const taskObj = customDoc || list.find(function (x) { return x.id === currentTaskId; }) || list[0] || {
               id: currentTaskId || 'task-reader',
               title: (document.getElementById('taskResultWinTitle') && document.getElementById('taskResultWinTitle').textContent) || t('taskDefaultTitle'),
               result: (document.getElementById('taskResultWinBody') && document.getElementById('taskResultWinBody').innerText) || ''
@@ -5554,6 +5676,7 @@ const moreBtn = document.getElementById('topMoreBtn');
                 AppState.turns = [];
                 AppState.lastTurnAt = 0;
                 Store.saveTurns([]);
+                if (typeof SessionDocStore !== 'undefined' && SessionDocStore.clear) SessionDocStore.clear();
               }
               // 统一完全结束所有会话状态（含工作/阅读模式、PDF阅读器、麦克风/语音与模式锁定），回到首页
               if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.isOpen && WorkModePdfReader.isOpen()) {

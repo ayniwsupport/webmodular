@@ -1163,6 +1163,7 @@
           AppState.turns = [];
           AppState.lastTurnAt = 0;
           Store.saveTurns([]);
+          if (typeof SessionDocStore !== 'undefined' && SessionDocStore.clear) SessionDocStore.clear();
           const keepListening = !!(opts && opts.keepListening);
           if (!keepListening && AppState.settings && AppState.settings.alwaysListen) {
             AppState.settings = Store.saveSettings({ alwaysListen: false });
@@ -1198,6 +1199,7 @@
           AppState.turns = [];
           AppState.lastTurnAt = 0;
           Store.saveTurns([]);
+          if (typeof SessionDocStore !== 'undefined' && SessionDocStore.clear) SessionDocStore.clear();
           UI.updateIdleArchivePrompt();
 
           try {

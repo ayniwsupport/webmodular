@@ -151,6 +151,17 @@
     ul, ol { margin: 8px 0 16px 22px; color: var(--text-2); font-size: 14.5px; }
     li { margin-bottom: 6px; }
     strong { color: var(--text); }
+    pre {
+      background: #14181f;
+      color: #e6edf3;
+      padding: 12px 14px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.55;
+      margin: 8px 0 12px;
+    }
+    pre code { background: none; padding: 0; color: inherit; }
     code {
       font-family: var(--font-mono);
       font-size: 0.9em;
@@ -255,6 +266,25 @@
         <li><strong>Choose Your Theme &amp; Language:</strong> Pick between Warm Paper (Mono), Light Jade, and Dark Jade themes right from the welcome screen. Ayuni supports English, Simplified Chinese, Traditional Chinese, Japanese, and Korean out of the box.</li>
         <li><strong>Connect an AI Provider:</strong> Open <strong>Workspace &rarr; Model &amp; Keys</strong>, select your preferred provider (Gemini, OpenAI, Claude, DeepSeek, or Qwen), paste your own API key, and click <strong>Save &amp; Test Connection</strong>. For zero-cost offline inference, select <strong>Ollama</strong> and point it to your local host (default <code>http://localhost:11434</code>).</li>
       </ol>
+      <h3>Configuring Ollama Allowed Origins (<code>OLLAMA_ORIGINS</code>)</h3>
+      <p>
+        Because browsers block cross-origin requests from <code>https://www.ayniw.io</code> to <code>http://localhost:11434</code> by default, you must allow Ayuni&rsquo;s origin in Ollama and then fully restart Ollama:
+      </p>
+      <ul>
+        <li><strong>macOS (Desktop App):</strong> Run the command below in Terminal, then quit Ollama completely from the menu bar and reopen it:
+          <pre><code>launchctl setenv OLLAMA_ORIGINS "https://www.ayniw.io,https://ayniw.io"</code></pre>
+        </li>
+        <li><strong>Windows (PowerShell):</strong> Set the user environment variable, then quit Ollama from the system tray and restart it:
+          <pre><code>[System.Environment]::SetEnvironmentVariable("OLLAMA_ORIGINS", "https://www.ayniw.io,https://ayniw.io", "User")</code></pre>
+        </li>
+        <li><strong>Linux (systemd):</strong> Run <code>sudo systemctl edit ollama.service</code>, add the lines below, then reload and restart with <code>sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart ollama</code>:
+          <pre><code>[Service]
+Environment="OLLAMA_ORIGINS=https://www.ayniw.io,https://ayniw.io"</code></pre>
+        </li>
+      </ul>
+      <p>
+        <em>Browser tip:</em> Use <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong> when connecting <code>https://www.ayniw.io</code> to local <code>http://localhost:11434</code> (Safari blocks HTTPS-to-HTTP localhost mixed content even when CORS is enabled).
+      </p>
       <p>
         Use the web workspace at <code>ayniw.io</code> for large-screen document reading, research, and Markdown writing. When you are away from your desk, open the welcome screen to scan and install the native <strong>Ayuni iOS &amp; Android apps</strong> for lightweight mobile companionship.
       </p>

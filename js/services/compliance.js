@@ -9,10 +9,17 @@
 
   var DOCS = {
     pricing: [
-      '<h3>Ayn Lifetime License — One-Time Purchase (' + PRICE_USD + ')</h3>',
-      '<p><strong>Price &amp; License Type:</strong> Full access to Ayn at <strong>' + PRICE_USD + '</strong> is a <strong>one-time purchase</strong> license. There are <strong>no recurring subscription charges</strong>, and Ayn <strong>does not sell AI model tokens or metered API credits</strong>.</p>',
-      '<p><strong>Bring Your Own API Key (BYOK) &amp; Local Storage:</strong> Users supply their own API keys from supported third-party LLM providers (such as Google Gemini, Anthropic, OpenAI, Qwen, or DeepSeek). Configuration data, conversation transcripts, memory vault cards, and user profile summaries are stored locally in the user\u2019s browser/device, and requests are sent directly from the user\u2019s session to their selected provider.</p>',
-      '<p><strong>Support &amp; Billing Inquiries:</strong> For licensing, purchase, or technical assistance, contact <span>' + SUPPORT_EMAIL + '</span>.</p>'
+      '<h3>Pricing &amp; Terms of Service (' + PRICE_USD + ')</h3>',
+      '<p><strong>Effective Date:</strong> December 2, 2026 \u00b7 <strong>Support Contact:</strong> <span>' + SUPPORT_EMAIL + '</span></p>',
+      '<p><strong>Price &amp; License Type:</strong> Full access to Ayuni at <strong>' + PRICE_USD + '</strong> is a <strong>one-time / free local-first</strong> license. There are <strong>no recurring subscription charges</strong>, and Ayuni <strong>does not sell AI model tokens or metered API credits</strong>.</p>',
+      '<p><strong>Bring Your Own API Key (BYOK) &amp; Local Storage:</strong> Users supply their own API keys from supported third-party LLM providers (such as Google Gemini, Anthropic, OpenAI, Qwen, DeepSeek, or local Ollama). Configuration data, conversation transcripts, memory vault cards, and user profile summaries are stored locally in the user\u2019s browser/device, and requests are sent directly from the user\u2019s session to their selected provider.</p>',
+      '<h3>Terms of Service</h3>',
+      '<ul>',
+      '<li><strong>License Grant:</strong> Using Ayuni (' + PRICE_USD + ') grants a non-exclusive license to use the software in compliance with these Terms and our Acceptable Use Policy. This does not include third-party AI model usage quotas or tokens.</li>',
+      '<li><strong>Third-Party API Responsibility:</strong> You are solely responsible for your own third-party LLM API keys, compliance with your chosen provider\u2019s terms, and any usage charges billed directly by that provider.</li>',
+      '<li><strong>Disclaimer &amp; Limitation of Liability:</strong> Ayuni is provided "as is" and "as available". To the maximum extent permitted by applicable law, Ayuni and its developer are not liable for indirect, incidental, special, or consequential damages, or for interruptions caused by third-party APIs, browsers, or networks.</li>',
+      '<li><strong>Support &amp; Changes:</strong> Support is available at <span>' + SUPPORT_EMAIL + '</span>. Terms may be updated on https://www.ayniw.io/.</li>',
+      '</ul>'
     ].join(''),
     privacy: [
       '<h3>Privacy Policy</h3>',
@@ -58,7 +65,8 @@
         return DOCS[this.doc] || DOCS.pricing;
       },
       open: function (docKey) {
-        this.doc = DOCS[docKey] ? docKey : 'pricing';
+        var normKey = (docKey === 'terms') ? 'pricing' : docKey;
+        this.doc = DOCS[normKey] ? normKey : 'pricing';
         this.isOpen = true;
       },
       close: function () {

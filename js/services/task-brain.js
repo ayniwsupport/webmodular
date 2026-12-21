@@ -2158,18 +2158,31 @@
             }
 
             if (name === 'read_current_doc') {
-              const doc = (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.currentDoc) ? WorkModePdfReader.currentDoc : null;
-              if (!doc || !doc.text) return 'No PDF or TXT document is currently open in the reader.';
-              const kw = String(a.query || a.keyword || '').trim().toLowerCase();
-              const full = String(doc.text || '');
-              if (kw) {
-                const idx = full.toLowerCase().indexOf(kw);
-                if (idx !== -1) {
-                  return '[Doc: ' + doc.fileName + '] Excerpt around "' + kw + '":\n' +
-                    full.slice(Math.max(0, idx - 400), Math.min(full.length, idx + 1800));
-                }
+              const allDocs = (typeof SessionDocStore !== 'undefined' && SessionDocStore.getAll) ? SessionDocStore.getAll() : [];
+              const curDoc = (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.currentDoc) ? WorkModePdfReader.currentDoc : null;
+              if (curDoc && curDoc.text && !allDocs.some(function (d) { return d.id === curDoc.id; })) {
+                allDocs.push(curDoc);
               }
-              return '[Doc: ' + doc.fileName + ' (' + full.length + ' chars)] Opening excerpt:\n' + full.slice(0, 2200);
+              if (!allDocs.length) return 'No uploaded document is currently cached in this conversation.';
+              const kw = String(a.query || a.keyword || '').trim().toLowerCase();
+              if (kw) {
+                const matched = [];
+                for (let di = 0; di < allDocs.length; di++) {
+                  const d = allDocs[di];
+                  const full = String(d.text || '');
+                  const idx = full.toLowerCase().indexOf(kw);
+                  if (idx !== -1 || String(d.fileName || '').toLowerCase().indexOf(kw) !== -1) {
+                    const startPos = idx !== -1 ? Math.max(0, idx - 400) : 0;
+                    matched.push('[Doc: ' + d.fileName + '] Excerpt:\n' + full.slice(startPos, Math.min(full.length, startPos + 2000)));
+                  }
+                }
+                if (matched.length) return matched.join('\n\n');
+              }
+              return allDocs.map(function (d, i) {
+                const full = String(d.text || '');
+                const sliceLen = Math.max(1200, Math.floor(6000 / allDocs.length));
+                return '[Doc ' + (i + 1) + ': ' + d.fileName + ' (' + full.length + ' chars)]\n' + full.slice(0, sliceLen);
+              }).join('\n\n');
             }
 
             if (name === 'fetch_url') {
@@ -3623,10 +3636,15 @@
           });
         },
 
+        activeCustomDoc: null,
+
         openResultWindow: function (taskId) {
           const hit = (this.state.completed || []).find(function (x) { return x.id === taskId; });
           if (!hit) return;
+          this.activeCustomDoc = null;
           this.activeResultWindowTaskId = hit.id;
+          const badgeEl = document.getElementById('taskResBadge');
+          if (badgeEl) badgeEl.textContent = (typeof t === 'function' && t('taskResultBadge') !== 'taskResultBadge') ? t('taskResultBadge') : '任务结果';
           const modal = document.getElementById('taskResultWindowModal');
           const titleEl = document.getElementById('taskResultWinTitle');
           const metaEl = document.getElementById('taskResultWinMeta');
@@ -3927,25 +3945,31 @@
           const self = this;
           const impDocBtn = document.getElementById('taskResultWinImportDocBtn');
           if (impDocBtn) {
-            const lbl = t('taskQuoteToDocsBtn');
-            impDocBtn.innerHTML =
-              '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>' +
-              '<span>' + esc(lbl) + '</span>';
-            impDocBtn.title = lbl;
-            impDocBtn.setAttribute('aria-label', lbl);
-            impDocBtn.onclick = function () {
-              if (typeof UnifiedStudio !== 'undefined' && UnifiedStudio.importTaskAsDoc) {
-                UnifiedStudio.importTaskAsDoc(hit, false);
-                UI.toast(t('taskQuotedToDocsToast', { title: hit.title || t('taskDefaultTitle') }), 'success');
-              }
-            };
+            const _writingEnabled = !!(typeof window !== 'undefined' && window.AYN_ENABLE_WRITING_STUDIO === true);
+            impDocBtn.classList.toggle('hidden', !_writingEnabled);
+            if (_writingEnabled) {
+              const lbl = t('taskQuoteToDocsBtn');
+              impDocBtn.innerHTML =
+                '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>' +
+                '<span>' + esc(lbl) + '</span>';
+              impDocBtn.title = lbl;
+              impDocBtn.setAttribute('aria-label', lbl);
+              impDocBtn.onclick = function () {
+                if (typeof UnifiedStudio !== 'undefined' && UnifiedStudio.importTaskAsDoc) {
+                  UnifiedStudio.importTaskAsDoc(hit, false);
+                  UI.toast(t('taskQuotedToDocsToast', { title: hit.title || t('taskDefaultTitle') }), 'success');
+                }
+              };
+            }
           }
           if (vaultBtn) {
+            vaultBtn.classList.remove('hidden');
             vaultBtn.setAttribute('title', t('taskBtnVault'));
             vaultBtn.setAttribute('aria-label', t('taskBtnVault'));
             vaultBtn.onclick = function () { self.saveToVault(hit.id); };
           }
           if (rerunBtn) {
+            rerunBtn.classList.remove('hidden');
             rerunBtn.setAttribute('title', t('taskBtnRerun'));
             rerunBtn.setAttribute('aria-label', t('taskBtnRerun'));
             rerunBtn.onclick = function () {
@@ -3955,6 +3979,7 @@
             };
           }
           if (delBtn) {
+            delBtn.classList.remove('hidden');
             delBtn.setAttribute('title', t('taskBtnDelete'));
             delBtn.setAttribute('aria-label', t('taskBtnDelete'));
             delBtn.onclick = function () {
@@ -3964,6 +3989,103 @@
               self.deleteCompleted(hit.id);
             };
           }
+          if (closeBtn) {
+            closeBtn.setAttribute('title', t('summaryCloseBtn'));
+            closeBtn.setAttribute('aria-label', t('summaryCloseBtn'));
+            closeBtn.onclick = function () {
+              setFullscreen(false);
+              modal.classList.add('hidden');
+            };
+          }
+          modal.onclick = function (ev) {
+            if (ev.target === modal) {
+              setFullscreen(false);
+              modal.classList.add('hidden');
+            }
+          };
+
+          modal.classList.remove('hidden');
+        },
+
+        openDocumentWindow: function (docOpts) {
+          const opts = docOpts || {};
+          const titleStr = String(opts.title || t('pdfReportTitle') || 'Ayuni Document').trim();
+          const mdText = String(opts.markdown || '').trim();
+          const badgeText = String(opts.badge || '对话成稿').trim();
+          const createdTs = Number(opts.createdAt) || Date.now();
+          this.activeResultWindowTaskId = '__custom_doc__';
+          this.activeCustomDoc = {
+            id: '__custom_doc__',
+            title: titleStr,
+            result: mdText,
+            sources: Array.isArray(opts.sources) ? opts.sources : [],
+            filePrefix: String(opts.filePrefix || 'Ayuni-doc')
+          };
+
+          const modal = document.getElementById('taskResultWindowModal');
+          const badgeEl = document.getElementById('taskResBadge');
+          const titleEl = document.getElementById('taskResultWinTitle');
+          const metaEl = document.getElementById('taskResultWinMeta');
+          const bodyEl = document.getElementById('taskResultWinBody');
+          const fsBtn = document.getElementById('taskResultWinFullscreenBtn');
+          const impDocBtn = document.getElementById('taskResultWinImportDocBtn');
+          const vaultBtn = document.getElementById('taskResultWinVaultBtn');
+          const rerunBtn = document.getElementById('taskResultWinRerunBtn');
+          const delBtn = document.getElementById('taskResultWinDelBtn');
+          const closeBtn = document.getElementById('closeTaskResultWinBtn');
+          const winExportPdfBtn = document.getElementById('taskResultWinExportPdfBtn');
+          if (!modal || !bodyEl) return;
+
+          const dtStr = new Date(createdTs).toLocaleString(getLangConfig().locale);
+          if (badgeEl) badgeEl.textContent = badgeText;
+          if (titleEl) titleEl.textContent = titleStr;
+          if (metaEl) metaEl.textContent = dtStr;
+
+          let displayMd = mdText;
+          const leadingH1 = displayMd.match(/^#\s+(.+?)(?:\n+|$)/);
+          if (leadingH1) {
+            const normH1 = leadingH1[1].replace(/[*_`~#\s]+/g, '').toLowerCase();
+            const normTitle = titleStr.replace(/[*_`~#\s]+/g, '').toLowerCase();
+            if (normH1 && normTitle && (normH1 === normTitle || normTitle.indexOf(normH1) === 0 || normH1.indexOf(normTitle) === 0)) {
+              displayMd = displayMd.slice(leadingH1[0].length).trim();
+            }
+          }
+          const renderedHtml = (typeof UI !== 'undefined' && UI.renderMarkdown)
+            ? UI.renderMarkdown(displayMd)
+            : UI.escapeHtml(displayMd).replace(/\n/g, '<br>');
+          bodyEl.innerHTML =
+            '<div class="task-reader-stream">' +
+              '<div class="task-reader-block">' +
+                '<div class="task-reader-prose md-content">' + renderedHtml + '</div>' +
+              '</div>' +
+            '</div>';
+          if (typeof UI !== 'undefined' && UI.bindBubbleMediaEvents) UI.bindBubbleMediaEvents(bodyEl);
+
+          const setFullscreen = function (active) {
+            const on = !!active;
+            const fsTip = on ? t('pdfFullscreenExit') : t('pdfFullscreenEnter');
+            modal.classList.toggle('is-fullscreen', on);
+            if (fsBtn) {
+              fsBtn.classList.toggle('is-active', on);
+              fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+              fsBtn.setAttribute('title', fsTip);
+              fsBtn.setAttribute('aria-label', fsTip);
+            }
+          };
+          setFullscreen(false);
+          if (fsBtn) {
+            fsBtn.onclick = function () {
+              setFullscreen(!modal.classList.contains('is-fullscreen'));
+            };
+          }
+          if (winExportPdfBtn) {
+            winExportPdfBtn.setAttribute('title', t('summaryExportPdfBtn'));
+            winExportPdfBtn.setAttribute('aria-label', t('summaryExportPdfBtn'));
+          }
+          if (impDocBtn) impDocBtn.classList.add('hidden');
+          if (vaultBtn) vaultBtn.classList.add('hidden');
+          if (rerunBtn) rerunBtn.classList.add('hidden');
+          if (delBtn) delBtn.classList.add('hidden');
           if (closeBtn) {
             closeBtn.setAttribute('title', t('summaryCloseBtn'));
             closeBtn.setAttribute('aria-label', t('summaryCloseBtn'));

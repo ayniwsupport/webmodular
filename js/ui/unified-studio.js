@@ -12,6 +12,10 @@
  *   so it stays pinned to the selected text and never drifts with the viewport
  * ============================================================================ */
 (function initUnifiedStudio(globalScope) {
+  function isWritingStudioEnabled() {
+    return !!(typeof window !== 'undefined' && window.AYN_ENABLE_WRITING_STUDIO === true);
+  }
+
   function tr(key, fallback, vars) {
     try {
       if (typeof t === 'function') {
@@ -533,35 +537,80 @@
       return !!(el && !el.classList.contains('hidden'));
     },
 
+    syncSessionDocs: function () {
+      const self = this;
+      const pushEntry = function (cd) {
+        if (!cd || !cd.id) return;
+        const existingDoc = self.docs.find(function (d) { return d.id === cd.id; });
+        if (existingDoc) {
+          if (!existingDoc.text && cd.text) existingDoc.text = cd.text;
+          if (!existingDoc.html && (cd.html || (cd.info && (cd.info.mdHtml || cd.info.html)))) {
+            existingDoc.html = cd.html || (cd.info && (cd.info.mdHtml || cd.info.html)) || '';
+          }
+          return;
+        }
+        const fName = cd.fileName || cd.name || 'Imported Document';
+        const isPdf = !!(cd.isPdf || (cd.file && (/\.pdf$/i.test(cd.file.name || '') || cd.file.type === 'application/pdf')));
+        const kind = cd.kind || (isPdf ? 'pdf' : ((cd.info && cd.info.isMd) ? 'md' : ((cd.info && (cd.info.isDocx || cd.info.isSheet)) ? 'html' : 'text')));
+        let htmlContent = cd.html || (cd.info && (cd.info.mdHtml || cd.info.html)) || '';
+        if (!htmlContent && kind === 'md' && cd.text && typeof UI !== 'undefined' && UI.renderMarkdown) {
+          htmlContent = UI.renderMarkdown(cd.text);
+        }
+        self.docs.unshift({
+          id: cd.id,
+          type: 'read',
+          name: fName,
+          file: isPdf ? (cd.file || null) : null,
+          isPdf: !!(isPdf && cd.file),
+          text: cd.text || '',
+          html: htmlContent,
+          kind: (isPdf && !cd.file) ? 'text' : kind,
+          scrollTop: 0
+        });
+      };
+      if (typeof SessionDocStore !== 'undefined' && SessionDocStore.getAll) {
+        SessionDocStore.getAll().forEach(pushEntry);
+      }
+      if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.docsById) {
+        Object.keys(WorkModePdfReader.docsById).forEach(function (k) { pushEntry(WorkModePdfReader.docsById[k]); });
+      }
+      if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.currentDoc) {
+        pushEntry(WorkModePdfReader.currentDoc);
+      }
+    },
+
+    openDocById: function (docId) {
+      this.mount();
+      this.syncSessionDocs();
+      const target = this.docs.find(function (d) { return d.id === docId; });
+      if (target) {
+        this.activeItemType = 'read';
+        this.activeItemId = target.id;
+      } else if (this.docs.length) {
+        this.activeItemType = 'read';
+        this.activeItemId = this.docs[0].id;
+      }
+      this.open('read');
+    },
+
     open: function (modeHint) {
       this.mount();
       this.drafts = loadDrafts();
-      if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.currentDoc) {
-        const cd = WorkModePdfReader.currentDoc;
-        if (!this.docs.some(function (d) { return d.id === cd.id; })) {
-          const isPdf = !!(cd.file && (/\.pdf$/i.test(cd.file.name || '') || cd.file.type === 'application/pdf'));
-          this.docs.unshift({
-            id: cd.id,
-            type: 'read',
-            name: cd.fileName || 'Imported Document',
-            file: isPdf ? cd.file : null,
-            isPdf: isPdf,
-            text: cd.text || '',
-            html: (cd.info && (cd.info.mdHtml || cd.info.html)) || '',
-            kind: isPdf ? 'pdf' : ((cd.info && cd.info.isMd) ? 'md' : ((cd.info && (cd.info.isDocx || cd.info.isSheet)) ? 'html' : 'text')),
-            scrollTop: 0
-          });
-        }
-      }
+      this.syncSessionDocs();
 
+      const _writingOn = isWritingStudioEnabled();
+      if (!_writingOn && this.activeItemType === 'write') {
+        this.activeItemType = 'read';
+        this.activeItemId = this.docs.length ? this.docs[0].id : '';
+      }
       if (!this.activeItemId) {
-        if (modeHint === 'write' && this.drafts.length) {
+        if (_writingOn && modeHint === 'write' && this.drafts.length) {
           this.activeItemType = 'write';
           this.activeItemId = this.drafts[0].id;
         } else if (this.docs.length) {
           this.activeItemType = 'read';
           this.activeItemId = this.docs[0].id;
-        } else if (this.drafts.length) {
+        } else if (_writingOn && this.drafts.length) {
           this.activeItemType = 'write';
           this.activeItemId = this.drafts[0].id;
         } else {
@@ -661,6 +710,7 @@
     },
 
     createNewWriteDoc: function () {
+      if (!isWritingStudioEnabled()) return;
       this.saveScrollState();
       const now = Date.now();
       const draft = {
@@ -750,16 +800,41 @@
             id: 'rwdoc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
             type: 'read',
             name: fName,
+            fileName: fName,
             file: isPdf ? file : null,
             isPdf: isPdf,
             text: text,
             html: html,
             kind: kind,
+            info: { isMd: isMd, isTxt: isTxt, isDocx: isDocx, isSheet: isSheet, mdHtml: isMd ? html : '', html: !isMd ? html : '' },
             scrollTop: 0
           };
           this.docs.unshift(docObj);
           this.activeItemType = 'read';
           this.activeItemId = docObj.id;
+          if (typeof SessionDocStore !== 'undefined' && SessionDocStore.add && text) {
+            SessionDocStore.add(docObj);
+          }
+          if (typeof WorkModePdfReader !== 'undefined') {
+            if (WorkModePdfReader.docsById) WorkModePdfReader.docsById[docObj.id] = docObj;
+            WorkModePdfReader.currentDoc = docObj;
+          }
+          if (typeof AppState !== 'undefined' && typeof Store !== 'undefined' && text) {
+            const nowTs = Date.now();
+            const kindLbl = isMd ? 'Markdown' : (isPdf ? 'PDF' : (isDocx ? 'Word' : (isSheet ? 'Sheet' : 'Text')));
+            AppState.turns = (AppState.turns || []).concat([{
+              role: 'user',
+              type: 'pdf_upload',
+              pdfDocId: docObj.id,
+              pdfFileName: fName,
+              pdfChars: text.length,
+              text: kindLbl + ': ' + fName + ' (' + text.length + ' chars)',
+              at: nowTs
+            }]);
+            Store.saveTurns(AppState.turns);
+            AppState.lastTurnAt = nowTs;
+            if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
+          }
         } catch (err) {
           UI.toast('Failed to import ' + fName + ': ' + (err && err.message ? err.message : String(err)), 'error');
         }
@@ -944,7 +1019,7 @@
       if (!docObj || !docObj.text) return '';
       const full = String(docObj.text || '').trim();
       if (!full) return '';
-      const MAX_FULL_CHARS = 24000;
+      const MAX_FULL_CHARS = 60000;
       if (full.length <= MAX_FULL_CHARS) {
         return '[Full Document: ' + docObj.name + ']\n' + full;
       }
@@ -1033,7 +1108,7 @@
         if (existing) existing.remove();
         return;
       }
-      const rootEl = document.getElementById('usLiveEditor') || document.getElementById('usArchivedBody');
+      const rootEl = document.getElementById('usLiveEditor') || document.getElementById('usArchivedBody') || document.getElementById('rwReadContentArea');
       const headings = rootEl ? Array.from(rootEl.querySelectorAll('h1, h2, h3')) : [];
       if (headings.length < 2) {
         if (existing) existing.remove();
@@ -1713,16 +1788,17 @@
           (this.archiveCollapsed ? '' : archivedListHtml))
         : '';
 
+      const _writingOn = isWritingStudioEnabled();
       sidebarEl.innerHTML =
         briefingCardHtml +
         '<div class="us-sidebar-cta-stack">' +
           '<button type="button" id="rwSidebarAddDocBtn" class="btn-primary" style="width:100%;">' + esc(tr('usAddDoc', '+ Add Document')) + '</button>' +
-          '<button type="button" id="usSidebarNewDocBtn" class="btn-ghost" style="width:100%;">' + esc(tr('usNewDoc', '+ New Document')) + '</button>' +
+          (_writingOn ? ('<button type="button" id="usSidebarNewDocBtn" class="btn-ghost" style="width:100%;">' + esc(tr('usNewDoc', '+ New Document')) + '</button>') : '') +
         '</div>' +
         '<div class="rw-read-doc-list">' +
-          (draftListHtml ? ('<div class="us-sidebar-sec-label">' + esc(tr('usSectionDrafts', 'Drafts')) + '</div>' + draftListHtml) : '') +
+          (_writingOn && draftListHtml ? ('<div class="us-sidebar-sec-label">' + esc(tr('usSectionDrafts', 'Drafts')) + '</div>' + draftListHtml) : '') +
           (readListHtml ? ('<div class="us-sidebar-sec-label">' + esc(tr('usSectionDocs', 'Documents')) + '</div>' + readListHtml) : '') +
-          archivedSectionHtml +
+          (_writingOn ? archivedSectionHtml : '') +
         '</div>';
 
       const sideAdd = document.getElementById('rwSidebarAddDocBtn');
@@ -1771,8 +1847,9 @@
           const id = btn.dataset.usDelRead;
           self.docs = self.docs.filter(function (d) { return d.id !== id; });
           if (self.activeItemId === id) {
-            self.activeItemId = self.docs[0] ? self.docs[0].id : (self.drafts[0] ? self.drafts[0].id : '');
-            self.activeItemType = self.docs[0] ? 'read' : 'write';
+            const _wOn = isWritingStudioEnabled();
+            self.activeItemId = self.docs[0] ? self.docs[0].id : (_wOn && self.drafts[0] ? self.drafts[0].id : '');
+            self.activeItemType = self.docs[0] ? 'read' : (_wOn && self.drafts[0] ? 'write' : 'read');
           }
           self.render();
         });
@@ -2022,11 +2099,23 @@
         this.applyReadZoom();
         this.restoreScrollState();
       } else if (activeRead) {
+        const _isMdDoc = activeRead.kind === 'md' || /\.(md|markdown)$/i.test(String(activeRead.name || ''));
+        if (_isMdDoc) {
+          activeRead.kind = 'md';
+          if (activeRead.text && (!activeRead.html || !String(activeRead.html).trim())) {
+            if (typeof UI !== 'undefined' && typeof UI.renderMarkdown === 'function') {
+              activeRead.html = UI.renderMarkdown(activeRead.text);
+            } else if (typeof window !== 'undefined' && window.marked && typeof window.marked.parse === 'function') {
+              const _rawH = window.marked.parse(activeRead.text, { gfm: true, breaks: true });
+              activeRead.html = (window.DOMPurify && window.DOMPurify.sanitize) ? window.DOMPurify.sanitize(_rawH) : _rawH;
+            }
+          }
+        }
         const renderedBody = activeRead.isPdf
           ? '<div id="rwPdfPagesContainer" class="rw-pdf-pages-stack"></div>'
-          : ((activeRead.kind === 'md' || activeRead.kind === 'html') && activeRead.html
-            ? '<div id="rwReadContentArea" class="rw-read-content ' + (activeRead.kind === 'md' ? 'md-content' : 'doc-rich-block') + '">' + activeRead.html + '</div>'
-            : '<div id="rwReadContentArea" class="rw-read-content">' + esc(activeRead.text) + '</div>');
+          : ((activeRead.kind === 'md' || activeRead.kind === 'html') && activeRead.html && String(activeRead.html).trim()
+            ? '<div id="rwReadContentArea" class="rw-read-content selectable ' + (activeRead.kind === 'md' ? 'md-content' : 'doc-rich-block') + '">' + activeRead.html + '</div>'
+            : '<div id="rwReadContentArea" class="rw-read-content selectable">' + esc(activeRead.text || '') + '</div>');
 
         host.innerHTML =
           '<div class="rw-read-scroll us-scroll-anchor" id="usMainScroll">' +
@@ -2039,9 +2128,14 @@
         if (activeRead.isPdf) {
           this.renderPdfPagesInto(document.getElementById('rwPdfPagesContainer'), activeRead);
         } else {
+          const _readArea = document.getElementById('rwReadContentArea');
+          if (_readArea && typeof UI !== 'undefined' && UI.bindBubbleMediaEvents) {
+            UI.bindBubbleMediaEvents(_readArea);
+          }
           this.applyReadZoom();
           this.restoreScrollState();
         }
+        this.syncOutlineRailDom();
 
         const scroller = document.getElementById('usMainScroll');
         if (scroller) {
@@ -2075,14 +2169,15 @@
           });
         }
       } else {
+        const _wEmptyOn = isWritingStudioEnabled();
         host.innerHTML =
           '<div class="rw-read-scroll us-scroll-anchor" id="usMainScroll">' +
             '<div class="rw-read-prose-wrap" style="align-items:center;text-align:center;padding:72px 16px;">' +
-              '<h3 style="font-size:20px;font-weight:700;color:var(--text-primary);">Minimalist Reading & Writing Studio</h3>' +
+              '<h3 style="font-size:20px;font-weight:700;color:var(--text-primary);">' + (_wEmptyOn ? 'Minimalist Reading & Writing Studio' : 'Minimalist Reading Studio') + '</h3>' +
               '<p style="font-size:14.5px;color:var(--text-secondary);max-width:46ch;">Distraction-free canvas. Press <strong>Cmd/Ctrl + /</strong> anytime to talk with Ayuni.</p>' +
               '<div style="display:flex;gap:10px;margin-top:10px;">' +
                 '<button type="button" id="usEmptyAddDocBtn" class="btn-primary">+ Add Document</button>' +
-                '<button type="button" id="usEmptyNewDocBtn" class="btn-ghost">+ New Document</button>' +
+                (_wEmptyOn ? '<button type="button" id="usEmptyNewDocBtn" class="btn-ghost">+ New Document</button>' : '') +
               '</div>' +
             '</div>' +
           '</div>';
