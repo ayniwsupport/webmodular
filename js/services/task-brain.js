@@ -2036,7 +2036,7 @@ function _tbTr(map) {
                 : (/\/images\/generations$/i.test(b) ? b : (b + '/images/generations'));
             }
             const size = aspectRatio === '16:9' ? '1536x1024' : (aspectRatio === '9:16' ? '1024x1536' : '1024x1024');
-            const tryModels = ['gpt-image-1', 'dall-e-3'];
+            const tryModels = (typeof AyuniModelsConfig !== 'undefined' && typeof AyuniModelsConfig.getImageModels === 'function') ? AyuniModelsConfig.getImageModels('openai') : ['gpt-image-1', 'dall-e-3'];
             let lastErr = '';
             for (let i = 0; i < tryModels.length; i++) {
               const m = tryModels[i];
@@ -2075,7 +2075,7 @@ function _tbTr(map) {
             const base = (cfg.baseUrl && cfg.baseUrl.trim())
               ? cfg.baseUrl.trim().replace(/\/+$/, '')
               : 'https://generativelanguage.googleapis.com/v1beta';
-            const imgModel = 'gemini-2.5-flash-image';
+            const imgModel = (typeof AyuniModelsConfig !== 'undefined' && typeof AyuniModelsConfig.getImageModels === 'function') ? AyuniModelsConfig.getImageModels('gemini') : 'gemini-2.5-flash-image';
             const endpoint = base + '/models/' + encodeURIComponent(imgModel) + ':generateContent';
             const resp = await fetch(endpoint, {
               method: 'POST',
