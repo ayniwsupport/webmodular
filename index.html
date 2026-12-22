@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B7F58" />
-  <meta name="ayn-build" content="20261221_122933" />
+  <meta name="ayn-build" content="20261222_201952" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -77,9 +77,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="css/tokens.css?v=20261221_122933" />
-  <link rel="stylesheet" href="css/main.css?v=20261221_122933" />
-  <script src="js/vendor/tailwindcss-browser.js?v=20261221_122933"></script>
+  <link rel="stylesheet" href="css/tokens.css?v=20261222_201952" />
+  <link rel="stylesheet" href="css/main.css?v=20261222_201952" />
+  <script src="js/vendor/tailwindcss-browser.js?v=20261222_201952"></script>
   <style type="text/tailwindcss">
     @theme {
       --color-bg: var(--ayn-bg);
@@ -104,17 +104,8 @@
         var ap = apRaw ? JSON.parse(apRaw) : null;
         var stRaw = window.localStorage.getItem('ayn_web_settings_v5');
         var st = stRaw ? JSON.parse(stRaw) : null;
-        if (pref === 'light' || pref === 'dark' || pref === 'mono') {
-          theme = pref;
-        } else if (ap && (ap.theme === 'light' || ap.theme === 'dark' || ap.theme === 'mono')) {
-          theme = ap.theme;
-        } else if (st && (st.theme === 'light' || st.theme === 'dark' || st.theme === 'mono')) {
-          theme = st.theme;
-        } else if (st && (st.themeSkin === 'light' || st.themeSkin === 'dark' || st.themeSkin === 'mono')) {
-          theme = st.themeSkin;
-        } else if (st && (st.themeSkin === 'auto' || st.theme === 'auto')) {
-          theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
-        }
+        var rawTheme = pref || (ap && ap.theme) || (st && (st.theme || st.themeSkin)) || 'mono';
+        theme = (rawTheme === 'dark') ? 'dark' : 'mono';
       } catch (e) { /* ignore storage errors */ }
       document.documentElement.setAttribute('data-theme', theme);
       document.documentElement.classList.add('ayn-booting');
@@ -153,87 +144,33 @@
       align-items: center;
       justify-content: center;
       gap: 14px;
-      background-color: #091016;
+      background-color: #0B0F14;
       background-image:
-        radial-gradient(ellipse 72% 65% at 50% 45%, rgba(218, 232, 228, 0.24) 0%, rgba(62, 88, 92, 0.08) 50%, transparent 85%),
-        linear-gradient(180deg, #0b1319 0%, #060a0f 100%);
-      color: #EDF6F4;
-      font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+        radial-gradient(ellipse 72% 58% at 50% 34%, rgba(52, 211, 153, 0.10) 0%, transparent 72%),
+        linear-gradient(180deg, #0B0F14 0%, #070A0E 100%);
+      color: #F1F5F9;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
       transition: opacity 0.24s ease, visibility 0.24s ease;
     }
-    html[data-theme="light"] .ayn-boot-splash {
-      background-color: #F5F9F8;
-      background-image:
-        radial-gradient(circle at 50% 42%, rgba(20, 156, 140, 0.10) 0%, transparent 54%),
-        linear-gradient(180deg, #F5F9F8 0%, #E7F0EE 100%);
-      color: #102420;
-    }
     html[data-theme="mono"] .ayn-boot-splash {
-      background-color: #F9F9F9;
+      background-color: #F7F6F2;
       background-image: none;
-      color: #0A0A0A;
+      color: #141413;
     }
     .ayn-boot-splash.is-done {
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
     }
-    .ayn-boot-spinner {
-      width: 34px;
-      height: 34px;
-      border-radius: 999px;
-      border: 2.5px solid rgba(45, 212, 191, 0.22);
-      border-top-color: #2DD4BF;
-      animation: aynBootSpin 0.85s linear infinite;
-    }
-    html[data-theme="light"] .ayn-boot-spinner {
-      border-color: rgba(12, 110, 92, 0.18);
-      border-top-color: #0C6E5C;
-    }
-    html[data-theme="mono"] .ayn-boot-spinner {
-      border-color: rgba(10, 10, 10, 0.14);
-      border-top-color: #0A0A0A;
-    }
     .ayn-boot-brand {
       font-size: 15px;
       font-weight: 700;
       letter-spacing: 0.22em;
-      color: #2DD4BF;
+      color: #34D399;
     }
-    html[data-theme="light"] .ayn-boot-brand {
-      color: #0C6E5C;
-    }
-    html[data-theme="mono"] .ayn-boot-brand {
-      color: #0A0A0A;
-    }
-    .ayn-boot-spinner {
-      width: 34px;
-      height: 34px;
-      border-radius: 999px;
-      border: 2.5px solid rgba(45, 212, 191, 0.22);
-      border-top-color: #2DD4BF;
-      animation: aynBootSpin 0.85s linear infinite;
-    }
-    html[data-theme="light"] .ayn-boot-spinner {
-      border-color: rgba(12, 110, 92, 0.18);
-      border-top-color: #0C6E5C;
-    }
-    .ayn-boot-brand {
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: 0.22em;
-      color: #2DD4BF;
-    }
-    html[data-theme="light"] .ayn-boot-brand {
-      color: #0C6E5C;
-    }
-    .ayn-boot-sub {
-      font-size: 12px;
-      opacity: 0.65;
-    }
-    @keyframes aynBootSpin {
-      to { transform: rotate(360deg); }
-    }
+    html[data-theme="mono"] .ayn-boot-brand { color: #141413; }
+    .ayn-boot-sub { font-size: 12px; opacity: 0.65; }
+    @keyframes aynBootSpin { to { transform: rotate(360deg); } }
   </style>
   <!-- ==================== External CDN Dependencies (PDF.js Official Mozilla Releases / npm pdfjs-dist) ==================== -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf_viewer.min.css" crossorigin="anonymous" media="print" onload="this.media='all'" />
@@ -249,6 +186,50 @@
   <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous"></script>
   <script async src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js" crossorigin="anonymous"></script>
   <script async src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" crossorigin="anonymous"></script>
+  <script id="aynImeGuardScript">
+    (function () {
+      if (typeof window === 'undefined' || window.AynImeGuard) return;
+      var composing = false;
+      var lastEndAt = 0;
+      var lastEndTarget = null;
+      var WINDOW_MS = 100;
+
+      document.addEventListener('compositionstart', function () {
+        composing = true;
+      }, true);
+      document.addEventListener('compositionupdate', function () {
+        composing = true;
+      }, true);
+      document.addEventListener('compositionend', function (ev) {
+        composing = false;
+        lastEndAt = Date.now();
+        lastEndTarget = (ev && ev.target) ? ev.target : null;
+      }, true);
+      document.addEventListener('focusout', function () {
+        composing = false;
+      }, true);
+
+      window.AynImeGuard = {
+        isRecentComposition: function (target, ms) {
+          if (composing) return true;
+          if (!lastEndAt) return false;
+          var win = (typeof ms === 'number') ? ms : WINDOW_MS;
+          if ((Date.now() - lastEndAt) >= win) return false;
+          return !lastEndTarget || !target || target === lastEndTarget;
+        },
+        isComposingEvent: function (ev) {
+          if (!ev) return false;
+          if (ev.isComposing === true) return true;
+          if (composing) return true;
+          var kc = (typeof ev.keyCode === 'number') ? ev.keyCode : 0;
+          var wh = (typeof ev.which === 'number') ? ev.which : 0;
+          if (kc === 229 || wh === 229) return true;
+          if (ev.key === 'Process') return true;
+          return this.isRecentComposition(ev.target, WINDOW_MS);
+        }
+      };
+    })();
+  </script>
 </head>
 
 <body>
@@ -298,23 +279,61 @@
     <header class="top-bar">
       <div class="top-brand">
         <button id="topBrandHomeBtn" type="button" class="top-brand-trigger" title="返回欢迎页 / 获取手机客户端" aria-label="Ayuni Welcome">
-          <div id="mainHeaderLogo" class="brand-logo-slot ayn-pure-mark" style="width:32px;height:32px;"><svg width="32" height="32" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="currentColor" stroke-width="9.74" stroke-linecap="round"/><ellipse cx="43.44" cy="86.72" rx="5.51" ry="10.03" transform="rotate(-13.5 43.44 86.72)" fill="currentColor"/><ellipse cx="77.77" cy="86.72" rx="5.51" ry="10.03" transform="rotate(13.5 77.77 86.72)" fill="currentColor"/></svg></div>
+          <div id="mainHeaderLogo" class="brand-logo-slot ayn-pure-mark" style="width:30px;height:30px;"><svg width="30" height="30" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="currentColor" stroke-width="9.74" stroke-linecap="round"/><ellipse cx="43.44" cy="86.72" rx="5.51" ry="10.03" transform="rotate(-13.5 43.44 86.72)" fill="currentColor"/><ellipse cx="77.77" cy="86.72" rx="5.51" ry="10.03" transform="rotate(13.5 77.77 86.72)" fill="currentColor"/></svg></div>
           <span class="brand-name"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span>
         </button>
       </div>
       <div class="top-center-island">
-        <button id="providerTaskPill" type="button" class="task-pill-btn ayn-task-island" title="Activity Monitor">
-          <span id="providerDot" class="dot dot-amber"></span>
-          <span id="providerLogoSlot" class="provider-logo-icon"></span>
-          <span id="providerTaskText">Gemini · Activity</span>
-          <span id="taskPillBadge" class="task-unread-badge hidden">0</span>
-        </button>
+        <nav class="os-nav-pill" aria-label="Primary Spaces">
+          <button id="osNavAssistant" type="button" class="os-nav-btn is-active" data-os-nav="assistant" data-tip="助手" aria-label="助手">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-4.97 0-9 3.58-9 8 0 2.02.84 3.87 2.24 5.27L4 21l4.88-1.46c.98.3 2.03.46 3.12.46 4.97 0 9-3.58 9-8s-4.03-9-9-9z"/></svg>
+          </button>
+          <button id="osNavReader" type="button" class="os-nav-btn" data-os-nav="reader" data-tip="阅读" aria-label="阅读">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          </button>
+          <button id="osNavMemory" type="button" class="os-nav-btn" data-os-nav="memory" data-tip="记忆" aria-label="记忆">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          </button>
+          <button id="providerTaskPill" type="button" class="os-nav-btn task-pill-btn" data-os-nav="tasks" data-tip="任务" aria-label="任务">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <span class="os-nav-running-dot" aria-hidden="true"></span>
+            <span id="providerDot" class="dot dot-amber os-sr-slot"></span>
+            <span id="providerLogoSlot" class="provider-logo-icon os-sr-slot"></span>
+            <span id="providerTaskText" class="os-sr-slot">Gemini · Activity</span>
+            <span id="taskPillBadge" class="task-unread-badge hidden">0</span>
+          </button>
+        </nav>
       </div>
       <div class="top-actions">
         <div class="top-menu-wrap">
-          <button id="topMoreBtn" type="button" class="btn-ghost" aria-expanded="false">More</button>
+          <button id="topMoreBtn" type="button" class="btn-ghost" data-ayn-more-icon="true" data-tip="更多" data-tip-align="right" aria-label="More" aria-expanded="false">
+            <svg data-ayn-icon="more" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+          </button>
           <div id="topMorePopover" class="top-menu-popover hidden" role="menu">
-            <button id="openWorkspaceBtn" type="button" class="btn-ghost" style="width:100%;justify-content:center;"><span class="btn-tab-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></span><span id="openWorkspaceBtnLabel">Workspace</span></button>
+            <div class="top-menu-row" style="padding:2px 4px;">
+              <span id="topMenuSkinLabel">外观</span>
+              <div class="os-theme-seg" role="group" aria-label="Theme">
+                <button type="button" class="os-theme-btn" data-os-theme="mono" data-tip="暖纸" aria-label="Warm Paper">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                </button>
+                <button type="button" class="os-theme-btn" data-os-theme="dark" data-tip="暗黑" aria-label="Dark">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="top-menu-row" style="padding:2px 4px;">
+              <span id="topMenuLangLabel">语言</span>
+              <select id="topLangSelect" class="lang-pill-select" aria-label="Language"></select>
+            </div>
+            <div class="top-menu-divider"></div>
+            <button id="openWorkspaceBtn" type="button" class="btn-ghost os-dd-item">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span id="openWorkspaceBtnLabel">设置</span>
+            </button>
+            <button id="topOpenAppearanceBtn" type="button" class="btn-ghost os-dd-item">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              <span id="topOpenAppearanceLabel">形象定制</span>
+            </button>
             <div class="mobile-menu-only">
               <button id="mobileProviderTaskBtn" type="button" class="task-pill-btn" title="查看后台任务列表">
                 <span id="mobileProviderDot" class="dot dot-amber"></span>
@@ -324,26 +343,30 @@
               </button>
               <div class="top-menu-divider"></div>
             </div>
-            <button id="topLockNowBtn" type="button" class="btn-ghost"
-              style="width:100%;justify-content:center;border-color:var(--amber-border);color:var(--text-amber);">锁定</button>
-            <div class="top-menu-row">
-              <span id="topMenuLangLabel">语言</span>
-              <select id="topLangSelect" class="lang-pill-select" aria-label="Language"></select>
-            </div>
-
+            <button id="topOpenHelpBtn" type="button" class="btn-ghost os-dd-item">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span id="topOpenHelpLabel">使用指南 · Help</span>
+            </button>
+            <button id="topOpenWelcomeBtn" type="button" class="btn-ghost os-dd-item">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+              <span id="topOpenWelcomeLabel">获取 iOS / Android 客户端</span>
+            </button>
+            <button id="topCheckConnBtn" type="button" class="btn-ghost os-dd-item">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              <span id="topCheckConnLabel">测试当前模型连通</span>
+            </button>
             <div class="top-menu-divider"></div>
-            <div id="netStatusPill" class="top-menu-row">
+            <div id="netStatusPill" class="top-menu-row" style="padding:2px 6px;">
               <span id="topMenuNetLabel">网络状态</span>
               <span class="status-pill" style="padding:3px 9px;font-size:11px;">
                 <span id="netDot" class="dot dot-mint"></span>
                 <span id="netText">网络已连接</span>
               </span>
             </div>
-            <button id="topOpenWelcomeBtn" type="button" class="btn-ghost" style="width:100%;justify-content:center;">获取 iOS / Android 客户端</button>
-            <button id="topOpenHelpBtn" type="button" class="btn-ghost"
-              style="width:100%;justify-content:center;border-color:var(--accent-border);color:var(--text-mint);">使用指南 · Help</button>
-            <button id="topCheckConnBtn" type="button" class="btn-ghost"
-              style="width:100%;justify-content:center;">测试当前模型连通</button>
+            <button id="topLockNowBtn" type="button" class="btn-ghost os-dd-item is-warn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span id="topLockNowLabel">锁定</span>
+            </button>
           </div>
         </div>
       </div>
@@ -431,6 +454,10 @@
           </button>
           <span id="autoArchiveCountdown" class="countdown-text"></span>
         </div>
+        <button id="stageCurrentDialogBtn" type="button" class="stage-dialog-shortcut hidden" aria-label="当前对话">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span id="stageCurrentDialogText">当前对话</span>
+        </button>
       </div>
 
       <div id="stageGalleryFooter" class="stage-gallery-footer" aria-label="Ayuni Info">
@@ -439,6 +466,114 @@
         <span id="stageFooterLocalNote">数据仅存本地浏览器</span>
       </div>
     </main>
+
+    <!-- ==================== 整页空间：记忆时间线 & 本机书签 ==================== -->
+    <section id="space-memory" class="os-page-space hidden" aria-label="记忆与知识库">
+      <div class="os-page-container">
+        <div class="os-page-header">
+          <div>
+            <h2 id="osMemHeading">记忆与知识库</h2>
+            <p id="osMemSub">归档对话、任务报告与自动收录的本机书签均静默沉淀于此。</p>
+          </div>
+          <div class="os-theme-seg" role="tablist" aria-label="Memory Views">
+            <button type="button" id="osMemTabTimeline" class="os-sub-tab-btn is-active" data-os-mem-sub="timeline" data-tip="记忆时间轴" aria-label="记忆时间轴">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5Z"/><path d="M2 12l10 5 10-5"/><path d="M2 17l10 5 10-5"/></svg>
+            </button>
+            <button type="button" id="osMemTabBookmarks" class="os-sub-tab-btn" data-os-mem-sub="bookmarks" data-tip="本机书签" aria-label="本机书签">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+              <span id="osMemBmCount" class="os-sub-count">0</span>
+            </button>
+            <button type="button" id="osMemTabDocs" class="os-sub-tab-btn" data-os-mem-sub="docs" data-tip="文档归档" aria-label="文档归档">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+              <span id="osMemDocsCount" class="os-sub-count">0</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="osMemTimelineView">
+          <div class="os-filter-bar">
+            <input id="osMemSearchInput" type="search" class="field-input os-search-input" placeholder="搜索记忆标题、要点或主题…" />
+            <div id="osMemTopicChips" class="os-chip-row">
+              <button type="button" class="os-chip is-active" data-os-mem-cat="all">全部</button>
+            </div>
+          </div>
+          <div id="osMemTimelineList" class="os-timeline-stack"></div>
+        </div>
+
+        <div id="osMemBookmarksView" class="hidden">
+          <div class="os-info-strip">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span id="osMemBmHint">书签由助手自动收录：在首页对话中直接发送网页链接，Ayuni 会自动提取标题、归类标签并保存至此。</span>
+          </div>
+          <div class="os-filter-bar">
+            <input id="osBmSearchInput" type="search" class="field-input os-search-input" placeholder="搜索书签名称、备注或链接…" />
+            <div id="osBmTagChips" class="os-chip-row">
+              <button type="button" class="os-chip is-active" data-os-bm-tag="all">全部</button>
+            </div>
+          </div>
+          <div id="osBookmarksGrid" class="os-bookmarks-grid"></div>
+        </div>
+
+        <div id="osMemDocsView" class="hidden">
+          <div class="os-info-strip">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+            <span id="osMemDocsHint">已结束会话或从阅读中移除的文档会沉淀于此。归档文档须先「引用到当前会话」后才能阅读；删除后将彻底抹除，不再对系统任何位置可见。</span>
+          </div>
+          <div class="os-filter-bar">
+            <input id="osArchDocSearchInput" type="search" class="field-input os-search-input" placeholder="搜索归档文档文件名或类型…" />
+          </div>
+          <div id="osArchivedDocsList" class="os-timeline-stack"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 整页空间：后台任务与交付 ==================== -->
+    <section id="space-tasks" class="os-page-space hidden" aria-label="后台任务与交付">
+      <div class="os-page-container">
+        <div class="os-page-header">
+          <div>
+            <h2 id="osTasksHeading">后台任务与交付</h2>
+            <p id="osTasksSub">复杂调研在后台静默运行；点击已完成任务弹出独立结果窗口阅读，可按需分享、存记忆或引入阅读列表。</p>
+          </div>
+          <div class="os-theme-seg" role="tablist" aria-label="Task Views">
+            <button type="button" id="osTaskSubQueueBtn" class="os-sub-tab-btn is-active" data-os-task-sub="tasks" data-tip="任务队列" aria-label="任务队列">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
+            </button>
+            <button type="button" id="osTaskSubLogsBtn" class="os-sub-tab-btn" data-os-task-sub="logs" data-tip="运行日志" aria-label="运行日志">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="osTaskQueueView">
+          <form id="osCustomTaskForm" class="os-task-create-form">
+            <input id="osCustomTaskInput" type="text" class="field-input" placeholder="输入后台调研或分析主题（例如：对比 2026 本地大模型部署方案）…" />
+            <button type="submit" id="osCustomTaskSubmitBtn" class="btn-primary os-task-send-btn" data-tip="立即委派" aria-label="立即委派">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </form>
+
+          <div id="osRunningTasksWrap" class="hidden" style="margin-bottom:24px;">
+            <div class="os-section-kicker" id="osTaskRunningKicker">进行中</div>
+            <div id="osRunningTasksList" class="os-timeline-stack"></div>
+          </div>
+
+          <div id="osQueuedTasksWrap" class="hidden" style="margin-bottom:24px;">
+            <div class="os-section-kicker" id="osTaskQueuedKicker">排队中</div>
+            <div id="osQueuedTasksList" class="os-timeline-stack"></div>
+          </div>
+
+          <div>
+            <div class="os-section-kicker" id="osTaskDeliveredKicker">已交付成果</div>
+            <div id="osDeliveredTasksList" class="os-timeline-stack"></div>
+          </div>
+        </div>
+
+        <div id="osTaskLogsView" class="hidden">
+          <div id="osTaskLogsList" class="os-log-stack"></div>
+        </div>
+      </div>
+    </section>
     <footer id="complianceFooterBar" x-data class="relative shrink-0 z-[45] flex items-center justify-between flex-wrap gap-2.5 max-sm:gap-1.5 px-[18px] py-1.5 max-sm:px-3 border-t border-[var(--ayn-footer-border)] bg-[var(--ayn-footer-bg)] backdrop-blur-md text-[11px] max-sm:text-[10.5px] text-[var(--ayn-footer-ink)]" style="padding-left:calc(18px + env(safe-area-inset-left, 0px));padding-right:calc(18px + env(safe-area-inset-right, 0px));padding-bottom:calc(6px + env(safe-area-inset-bottom, 0px));" aria-label="Support & Legal">
       <div class="flex items-center gap-2.5 flex-wrap">
         <span id="complianceSupportText">Support: <span>ayniwsupport@gmail.com</span></span>
@@ -478,11 +613,11 @@
             <span class="brand-name" style="font-size:15px;">AYN</span>
           </div>
           <nav class="ws-tabs" role="tablist">
-            <button type="button" data-tab="vault" id="wsTabVault" class="ws-tab is-active">
+            <button type="button" data-tab="vault" id="wsTabVault" class="ws-tab hidden">
               <span class="ws-tab-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
               <span class="ws-tab-label">记忆资料库</span>
             </button>
-            <button type="button" data-tab="bookmarks" id="wsTabBookmarks" class="ws-tab">
+            <button type="button" data-tab="bookmarks" id="wsTabBookmarks" class="ws-tab hidden">
               <span class="ws-tab-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
               <span class="ws-tab-label">书签</span>
             </button>
@@ -494,7 +629,7 @@
               <span class="ws-tab-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg></span>
               <span class="ws-tab-label">声音与个性</span>
             </button>
-            <button type="button" data-tab="model" id="wsTabModel" class="ws-tab">
+            <button type="button" data-tab="model" id="wsTabModel" class="ws-tab is-active">
               <span class="ws-tab-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></span>
               <span class="ws-tab-label">模型与密钥</span>
             </button>
@@ -726,22 +861,30 @@
             <div id="summaryMetaText" style="font-size:11.5px;color:var(--text-secondary);"></div>
           </div>
         </div>
-        <button id="summaryCloseBtn" type="button" class="btn-ghost">关闭</button>
+        <button id="summaryCloseBtn" type="button" class="os-icon-btn" data-tip="关闭" data-tip-align="right" aria-label="关闭"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
 
       <div id="summaryMsgList" class="msg-list selectable"></div>
 
-      <div
-        style="padding:14px 18px;border-top:1px solid var(--hairline);display:flex;flex-direction:column;gap:12px;">
-        <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-primary);cursor:pointer;">
-          <input id="summaryArchiveCheckbox" type="checkbox"
-            style="width:16px;height:16px;accent-color:var(--accent);" />
-          <span id="summaryArchiveLabel">将本次对话整理为记忆卡片并存入 Ayuni 记忆资料库（默认关闭）</span>
-        </label>
-        <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
-          <button id="summaryExportPdfBtn" type="button" class="btn-ghost hidden" style="border-color:var(--sky-border);color:var(--text-sky);">导出 MD</button>
-          <button id="summaryDiscardBtn" type="button" class="btn-ghost">保留记录稍后再聊</button>
-          <button id="summaryConfirmBtn" type="button" class="btn-primary">结束对话</button>
+      <div class="os-summary-footer">
+        <div id="summaryDocArchiveHint" class="os-summary-doc-hint hidden"></div>
+        <div class="os-summary-footer-row">
+          <label class="os-summary-check-label">
+            <input id="summaryArchiveCheckbox" type="checkbox"
+              style="width:16px;height:16px;accent-color:var(--accent);flex-shrink:0;" />
+            <span id="summaryArchiveLabel">将本次对话整理为记忆卡片并存入 Ayuni 记忆资料库（默认关闭）</span>
+          </label>
+          <div class="os-summary-actions">
+            <button id="summaryGenDocEndBtn" type="button" class="os-icon-btn os-summary-icon-btn is-doc" data-tip="生成文档并结束" data-tip-pos="top" aria-label="生成文档并结束">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </button>
+            <button id="summaryDiscardBtn" type="button" class="os-icon-btn os-summary-icon-btn" data-tip="稍后再聊" data-tip-pos="top" aria-label="稍后再聊">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </button>
+            <button id="summaryConfirmBtn" type="button" class="os-icon-btn os-summary-icon-btn is-primary" data-tip="结束对话" data-tip-pos="top" data-tip-align="right" aria-label="结束对话">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -758,9 +901,12 @@
       </div>
       <div class="welcome-top-right">
         <div id="welcomeSkinSwitcher" class="welcome-skin-seg" role="group" aria-label="Theme">
-          <button type="button" class="welcome-skin-btn" data-wel-theme="mono">Mono</button>
-          <button type="button" class="welcome-skin-btn" data-wel-theme="light">Light</button>
-          <button type="button" class="welcome-skin-btn" data-wel-theme="dark">Dark</button>
+          <button type="button" class="welcome-skin-btn" data-wel-theme="mono" data-tip="暖纸" aria-label="Warm Paper">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          </button>
+          <button type="button" class="welcome-skin-btn" data-wel-theme="dark" data-tip="暗黑" aria-label="Dark">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
         </div>
         <select id="welcomeLangSelect" class="lang-pill-select" aria-label="Language"></select>
       </div>
@@ -870,8 +1016,12 @@
       <div class="px-3.5 py-2.5 border-b border-[var(--hairline)] flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2 min-w-0">
           <div class="inline-flex items-center gap-[3px] p-0.5 rounded-full bg-[var(--control-bg)] border border-[var(--control-border)]" role="tablist">
-            <button type="button" id="taskTabTasksBtn" class="task-pop-tab is-active" data-task-pop-tab="tasks" role="tab" aria-selected="true">Tasks</button>
-            <button type="button" id="taskTabLogBtn" class="task-pop-tab" data-task-pop-tab="log" role="tab" aria-selected="false">Log</button>
+            <button type="button" id="taskTabTasksBtn" class="task-pop-tab is-active" data-task-pop-tab="tasks" role="tab" aria-selected="true" data-tip="任务队列" aria-label="Tasks" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:26px;padding:0;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            </button>
+            <button type="button" id="taskTabLogBtn" class="task-pop-tab" data-task-pop-tab="log" role="tab" aria-selected="false" data-tip="运行日志" aria-label="Log" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:26px;padding:0;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            </button>
           </div>
           <span id="taskDrawerModeBadge" class="persona-badge">Idle</span>
         </div>
@@ -891,10 +1041,10 @@
   </div>
 
   <!-- ==================== 强制密码锁屏遮罩（静谧时钟画廊风） ==================== -->
-  <div id="lockScreenModal" class="lock-screen-overlay fixed inset-0 z-[90] flex flex-col items-center justify-between p-5 hidden" role="dialog" aria-modal="true" aria-labelledby="lockScreenTitle">
+  <div id="lockScreenModal" class="lock-screen-overlay os-lock-overlay fixed inset-0 z-[90] flex flex-col items-center justify-between p-6 hidden" role="dialog" aria-modal="true" aria-labelledby="lockScreenTitle">
     <div class="lock-top-status">
       <span class="lock-shield-pill">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
           <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
         </svg>
@@ -902,38 +1052,26 @@
       </span>
     </div>
 
-    <div class="lock-stage-center modal-enter">
-      <div class="lock-clock-block" aria-live="off">
-        <div id="lockClockDate" class="lock-clock-date"></div>
+    <div class="os-lock-center modal-enter">
+      <div id="lockClockTime" class="os-lock-clock" aria-live="off">00:00</div>
+      <div id="lockClockDate" class="os-lock-date"></div>
+
+      <div class="os-lock-logo-wrap">
+        <div id="ayuniLockLogoSlot" class="ayn-pure-mark" style="width:84px;height:84px;margin:0 auto;">
+          <svg width="84" height="84" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="currentColor" stroke-width="9.74" stroke-linecap="round"/><ellipse cx="43.44" cy="86.72" rx="5.51" ry="10.03" transform="rotate(-13.5 43.44 86.72)" fill="currentColor"/><ellipse cx="77.77" cy="86.72" rx="5.51" ry="10.03" transform="rotate(13.5 77.77 86.72)" fill="currentColor"/></svg>
+        </div>
       </div>
 
-      <div class="lock-card glass-panel">
-        <div class="lock-orb-halo">
-          <span class="lock-halo-ring lock-halo-ring-1" aria-hidden="true"></span>
-          <span class="lock-halo-ring lock-halo-ring-2" aria-hidden="true"></span>
-          <div id="ayuniLockLogoSlot" class="ayn-pure-mark" style="width:88px;height:88px;margin:0 auto;">
-            <svg width="88" height="88" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="currentColor" stroke-width="9.74" stroke-linecap="round"/><ellipse cx="43.44" cy="86.72" rx="5.51" ry="10.03" transform="rotate(-13.5 43.44 86.72)" fill="currentColor"/><ellipse cx="77.77" cy="86.72" rx="5.51" ry="10.03" transform="rotate(13.5 77.77 86.72)" fill="currentColor"/></svg>
-          </div>
-        </div>
+      <h2 id="lockScreenTitle" class="os-lock-title"><span class="ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span> 工作区已锁定</h2>
+      <p id="lockScreenSub" class="os-lock-sub">深呼吸，慢下来</p>
 
-        <div class="lock-copy-block">
-          <h2 id="lockScreenTitle" class="lock-screen-title"><span class="ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span> 已锁定</h2>
-          <p id="lockScreenSub" class="lock-screen-sub">深呼吸，慢下来</p>
+      <form id="lockUnlockForm" autocomplete="off" class="os-lock-form">
+        <div class="os-lock-capsule">
+          <input id="lockUnlockInput" type="text" class="masked-pwd-input os-lock-input" placeholder="输入本机密码解锁…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" />
+          <button id="lockUnlockBtn" type="submit" class="btn-primary os-lock-submit">解锁</button>
         </div>
-
-        <form id="lockUnlockForm" autocomplete="off" class="lock-unlock-form">
-          <div class="lock-input-capsule">
-            <span class="lock-input-icon" aria-hidden="true">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
-              </svg>
-            </span>
-            <input id="lockUnlockInput" type="text" class="lock-pwd-field masked-pwd-input" placeholder="输入锁屏密码…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" />
-            <button id="lockUnlockBtn" type="submit" class="btn-primary lock-unlock-btn">解锁</button>
-          </div>
-          <div id="lockUnlockError" class="lock-unlock-err"></div>
-        </form>
-      </div>
+      </form>
+      <div id="lockUnlockError" class="lock-unlock-err"></div>
     </div>
 
     <div class="lock-bottom-footer">
@@ -1124,29 +1262,29 @@
           <span id="taskResBadge" class="persona-badge" style="font-size:11px;">任务结果</span>
           <span id="taskResultWinTitle" style="font-size:15px;font-weight:700;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
           <span id="taskResultWinMeta" style="font-size:11.5px;color:var(--text-secondary);white-space:nowrap;"></span>
-          <button id="taskResultWinImportDocBtn" type="button" class="btn-ghost" style="display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:3px 10px;font-size:12px;flex-shrink:0;" title="引用到文档">引用到文档</button>
+          <button id="taskResultWinImportDocBtn" type="button" class="icon-action-btn" data-tip="引入阅读" aria-label="引入阅读"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></button>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0;">
-          <button id="taskResultWinShareBtn" type="button" class="btn-ghost" style="display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:3px 10px;font-size:12px;" title="分享到社交媒体">分享</button>
-          <button id="taskResultWinExportPdfBtn" type="button" class="icon-action-btn" aria-label="导出 MD">
+          <button id="taskResultWinShareBtn" type="button" class="icon-action-btn" data-tip="分享" aria-label="分享"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
+          <button id="taskResultWinExportPdfBtn" data-tip="导出 MD" type="button" class="icon-action-btn" aria-label="导出 MD">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
               <polyline points="7 10 12 15 17 10"></polyline>
               <line x1="12" y1="15" x2="12" y2="3"></line>
             </svg>
           </button>
-          <button id="taskResultWinVaultBtn" type="button" class="icon-action-btn" aria-label="Save to Vault">
+          <button id="taskResultWinVaultBtn" data-tip="存入记忆库" type="button" class="icon-action-btn" aria-label="Save to Vault">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
             </svg>
           </button>
-          <button id="taskResultWinRerunBtn" type="button" class="icon-action-btn" aria-label="重新研究">
+          <button id="taskResultWinRerunBtn" data-tip="重新研究" type="button" class="icon-action-btn" aria-label="重新研究">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="23 4 23 10 17 10"></polyline>
               <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
             </svg>
           </button>
-          <button id="taskResultWinFullscreenBtn" type="button" class="icon-action-btn pdf-fs-btn" aria-label="全屏阅读" aria-pressed="false">
+          <button id="taskResultWinFullscreenBtn" data-tip="全屏阅读" type="button" class="icon-action-btn pdf-fs-btn" aria-label="全屏阅读" aria-pressed="false">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="15 3 21 3 21 9"></polyline>
               <polyline points="9 21 3 21 3 15"></polyline>
@@ -1154,7 +1292,7 @@
               <line x1="3" y1="21" x2="10" y2="14"></line>
             </svg>
           </button>
-          <button id="taskResultWinDelBtn" type="button" class="icon-action-btn is-danger" aria-label="删除">
+          <button id="taskResultWinDelBtn" data-tip="删除" type="button" class="icon-action-btn is-danger" aria-label="删除">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="3 6 5 6 21 6"></polyline>
               <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
@@ -1162,7 +1300,7 @@
               <path d="M14 11v6"></path>
             </svg>
           </button>
-          <button id="closeTaskResultWinBtn" type="button" class="icon-action-btn is-primary" aria-label="关闭">
+          <button id="closeTaskResultWinBtn" data-tip="关闭" type="button" class="icon-action-btn is-primary" aria-label="关闭">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -1177,38 +1315,39 @@
   <!-- ==================== Toast 提示容器 ==================== -->
   <div id="toastStack" class="fixed left-1/2 -translate-x-1/2 z-[95] pointer-events-none flex flex-col items-center gap-1.5 w-[min(440px,calc(100vw-32px))]" style="top:calc(64px + env(safe-area-inset-top, 0px));" aria-live="polite"></div>
 
-  <script src="js/config/app-config.js?v=20261221_122933"></script>
-  <script src="js/config/share-config.js?v=20261221_122933"></script>
-  <script src="js/config/app-download-config.js?v=20261221_122933"></script>
-  <script src="js/config/adsense-config.js?v=20261221_122933"></script>
-  <script defer src="js/services/adsense.js?v=20261221_122933"></script>
-  <script src="js/config/services.js?v=20261221_122933"></script>
-  <script src="js/config/i18n.js?v=20261221_122933"></script>
-  <script src="js/config/i18n-patch.js?v=20261221_122933"></script>
-  <script src="js/core/storage.js?v=20261221_122933"></script>
-  <script src="js/core/idb-store.js?v=20261221_122933"></script>
-  <script src="js/core/brand.js?v=20261221_122933"></script>
-  <script src="js/config/constants.js?v=20261221_122933"></script>
-  <script src="js/core/store-and-state.js?v=20261221_122933"></script>
-  <script src="js/core/orb-renderer.js?v=20261221_122933"></script>
-  <script src="js/audio/voice-io.js?v=20261221_122933"></script>
-  <script src="js/services/llm.js?v=20261221_122933"></script>
-  <script src="js/services/realtime-data.js?v=20261221_122933"></script>
-  <script src="js/services/profile.js?v=20261221_122933"></script>
-  <script src="js/services/lock-screen.js?v=20261221_122933"></script>
-  <script src="js/services/task-brain.js?v=20261221_122933"></script>
-  <script src="js/services/intent-router.js?v=20261221_122933"></script>
-  <script src="js/services/tool-protocol.js?v=20261221_122933"></script>
-  <script src="js/services/conversation.js?v=20261221_122933"></script>
-  <script src="js/services/social-share.js?v=20261221_122933"></script>
-  <script src="js/ui/unified-studio.js?v=20261221_122933"></script>
-  <script src="js/ui/ui-controller.js?v=20261221_122933"></script>
-  <script src="js/ui/onboarding-loop-guard.js?v=20261221_122933"></script>
-  <script src="js/ui/brand-and-app-sync.js?v=20261221_122933"></script>
-  <script src="js/ui/ollama-origins-helper.js?v=20261221_122933"></script>
-  <script src="js/ui/bootstrap.js?v=20261221_122933"></script>
-  <script src="js/services/help-guide.js?v=20261221_122933"></script>
-  <script src="js/services/compliance.js?v=20261221_122933"></script>
+  <script src="js/config/app-config.js?v=20261222_201952"></script>
+  <script src="js/config/share-config.js?v=20261222_201952"></script>
+  <script src="js/config/voice-config.js?v=20261222_201952"></script>
+  <script src="js/config/app-download-config.js?v=20261222_201952"></script>
+  <script src="js/config/adsense-config.js?v=20261222_201952"></script>
+  <script defer src="js/services/adsense.js?v=20261222_201952"></script>
+  <script src="js/config/services.js?v=20261222_201952"></script>
+  <script src="js/config/i18n.js?v=20261222_201952"></script>
+  <script src="js/config/i18n-patch.js?v=20261222_201952"></script>
+  <script src="js/core/storage.js?v=20261222_201952"></script>
+  <script src="js/core/idb-store.js?v=20261222_201952"></script>
+  <script src="js/core/brand.js?v=20261222_201952"></script>
+  <script src="js/config/constants.js?v=20261222_201952"></script>
+  <script src="js/core/store-and-state.js?v=20261222_201952"></script>
+  <script src="js/core/orb-renderer.js?v=20261222_201952"></script>
+  <script src="js/audio/voice-io.js?v=20261222_201952"></script>
+  <script src="js/services/llm.js?v=20261222_201952"></script>
+  <script src="js/services/realtime-data.js?v=20261222_201952"></script>
+  <script src="js/services/profile.js?v=20261222_201952"></script>
+  <script src="js/services/lock-screen.js?v=20261222_201952"></script>
+  <script src="js/services/task-brain.js?v=20261222_201952"></script>
+  <script src="js/services/intent-router.js?v=20261222_201952"></script>
+  <script src="js/services/tool-protocol.js?v=20261222_201952"></script>
+  <script src="js/services/conversation.js?v=20261222_201952"></script>
+  <script src="js/services/social-share.js?v=20261222_201952"></script>
+  <script src="js/ui/unified-studio.js?v=20261222_201952"></script>
+  <script src="js/ui/ui-controller.js?v=20261222_201952"></script>
+  <script src="js/ui/onboarding-loop-guard.js?v=20261222_201952"></script>
+  <script src="js/ui/brand-and-app-sync.js?v=20261222_201952"></script>
+  <script src="js/ui/ollama-origins-helper.js?v=20261222_201952"></script>
+  <script src="js/ui/bootstrap.js?v=20261222_201952"></script>
+  <script src="js/services/help-guide.js?v=20261222_201952"></script>
+  <script src="js/services/compliance.js?v=20261222_201952"></script>
   <script>
     (function () {
       function revealApp() {
@@ -1262,8 +1401,8 @@
     </main>
   </noscript>
   <!-- AYN-SEO-NOSCRIPT-END -->
-  <script src="js/core/alpine-store.js?v=20261221_122933"></script>
-  <script defer src="js/vendor/alpine.min.js?v=20261221_122933"></script>
+  <script src="js/core/alpine-store.js?v=20261222_201952"></script>
+  <script defer src="js/vendor/alpine.min.js?v=20261222_201952"></script>
 </body>
 
 </html>

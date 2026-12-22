@@ -450,6 +450,7 @@
               '<span class="us-brand-mark ayn-pure-mark" aria-hidden="true" title="Ayuni">' +
                 '<svg width="22" height="22" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/><ellipse cx="51.0" cy="71.0" rx="4.5" ry="8.0" transform="rotate(-14.0 51.0 71.0)" fill="currentColor"/><ellipse cx="77.0" cy="71.0" rx="4.5" ry="8.0" transform="rotate(14.0 77.0 71.0)" fill="currentColor"/></svg>' +
               '</span>' +
+              '<div id="usReaderTabsBar" class="us-reader-tabs"></div>' +
               '<span id="usActiveDocLabel" class="us-active-doc-label">' + tr('usStudioTitle', 'Reading & Writing') + '</span>' +
               '<span id="rwStudioWordCount" class="us-word-count"></span>' +
             '</div>' +
@@ -466,7 +467,9 @@
                 '<span>⌘/</span>' +
                 '<span id="usCmdQuoteBadge" class="us-cmd-quote-badge hidden">0</span>' +
               '</button>' +
-              '<button type="button" id="rwStudioCloseBtn" class="btn-ghost us-exit-btn">' + tr('usExit', 'Exit') + '</button>' +
+              '<button type="button" id="rwStudioCloseBtn" class="os-icon-btn us-exit-btn" data-tip="' + (/^zh/i.test(String((typeof getLangCode === 'function' ? getLangCode() : '') || 'zh')) ? '返回对话' : 'Back to Chat') + '" data-tip-align="right" aria-label="Back to Chat">' +
+                '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+              '</button>' +
             '</div>' +
           '</header>' +
           '<div id="rwStudioBody" class="rw-studio-body us-body">' +
@@ -524,6 +527,8 @@
           return;
         }
         if (e.key === 'Escape') {
+          const ovFs = document.getElementById('rwStudioOverlay');
+          if (ovFs && ovFs.classList.contains('is-reader-fullscreen')) { ovFs.classList.remove('is-reader-fullscreen'); self.updateHeaderMeta(); return; }
           if (self.closeImageLightbox && self.closeImageLightbox()) return;
           if (self.cmdBarOpen) { self.closeCommandBar(); return; }
           const taskPop = document.getElementById('taskDrawerBackdrop');
@@ -541,6 +546,7 @@
       const self = this;
       const pushEntry = function (cd) {
         if (!cd || !cd.id) return;
+        if (typeof ArchivedDocStore !== 'undefined' && ArchivedDocStore.isPurged && ArchivedDocStore.isPurged(String(cd.id))) return;
         const existingDoc = self.docs.find(function (d) { return d.id === cd.id; });
         if (existingDoc) {
           if (!existingDoc.text && cd.text) existingDoc.text = cd.text;
@@ -556,12 +562,17 @@
         if (!htmlContent && kind === 'md' && cd.text && typeof UI !== 'undefined' && UI.renderMarkdown) {
           htmlContent = UI.renderMarkdown(cd.text);
         }
+        const isUploadedFlag = typeof cd.isUploaded === 'boolean'
+          ? cd.isUploaded
+          : !(/^(memdoc_|task_|briefing_)/.test(String(cd.id || '')) || cd.source === 'memory' || cd.source === 'task' || cd.source === 'briefing');
         self.docs.unshift({
           id: cd.id,
           type: 'read',
           name: fName,
           file: isPdf ? (cd.file || null) : null,
           isPdf: !!(isPdf && cd.file),
+          isUploaded: isUploadedFlag,
+          source: String(cd.source || (isUploadedFlag ? 'upload' : 'internal')),
           text: cd.text || '',
           html: htmlContent,
           kind: (isPdf && !cd.file) ? 'text' : kind,
@@ -580,6 +591,12 @@
     },
 
     openDocById: function (docId) {
+      if (typeof ArchivedDocStore !== 'undefined' && ArchivedDocStore.isPurged && ArchivedDocStore.isPurged(String(docId || ''))) {
+        if (typeof UI !== 'undefined' && UI.toast) {
+          UI.toast(/^zh/i.test(String((typeof getLangCode === 'function' ? getLangCode() : '') || 'zh')) ? '该文档已被彻底删除' : 'This document was permanently deleted', 'warn');
+        }
+        return;
+      }
       this.mount();
       this.syncSessionDocs();
       const target = this.docs.find(function (d) { return d.id === docId; });
@@ -623,14 +640,25 @@
       if (el) el.classList.remove('hidden');
       this.syncTaskIsland();
       this.render();
+      if (typeof UI !== 'undefined' && typeof UI.syncOsNavActive === 'function') {
+        UI.syncOsNavActive('reader');
+      }
     },
 
     close: function () {
       this.saveScrollState();
       this.closeCommandBar();
+      if (typeof this.closeReaderAskPopover === 'function') this.closeReaderAskPopover();
       this.clearPersistentSelectionHighlight();
       const el = document.getElementById('rwStudioOverlay');
-      if (el) el.classList.add('hidden');
+      if (el) { el.classList.remove('is-reader-fullscreen'); el.classList.add('hidden'); }
+      const stageMainEl = document.querySelector('main.main-stage');
+      if (stageMainEl) stageMainEl.classList.remove('hidden');
+      const footerBarEl = document.getElementById('complianceFooterBar');
+      if (footerBarEl) footerBarEl.classList.remove('hidden');
+      if (typeof UI !== 'undefined' && typeof UI.syncOsNavActive === 'function') {
+        UI.syncOsNavActive('assistant');
+      }
       this.selectedPassage = '';
       this.selectionRect = null;
       this.savedSelectionRange = null;
@@ -806,6 +834,8 @@
             text: text,
             html: html,
             kind: kind,
+            source: 'upload',
+            isUploaded: true,
             info: { isMd: isMd, isTxt: isTxt, isDocx: isDocx, isSheet: isSheet, mdHtml: isMd ? html : '', html: !isMd ? html : '' },
             scrollTop: 0
           };
@@ -833,6 +863,11 @@
             }]);
             Store.saveTurns(AppState.turns);
             AppState.lastTurnAt = nowTs;
+            if (AppState.sessionInputMode !== 'text' && AppState.sessionInputMode !== 'voice' && Store.hasActiveApiKey && Store.hasActiveApiKey()) {
+              AppState.sessionInputMode = 'text';
+              AppState.textMode = true;
+              if (typeof UI !== 'undefined' && UI.renderStateUI) UI.renderStateUI();
+            }
             if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
           }
         } catch (err) {
@@ -916,7 +951,28 @@
       }
     },
 
+    getReadWidthMode: function () {
+      if (this.readWidthMode) return this.readWidthMode;
+      let saved = 'default';
+      try {
+        const v = window.localStorage.getItem('ayn_reader_width_v2');
+        if (v === 'default' || v === 'wide' || v === 'full' || v === 'narrow') saved = v;
+      } catch (_) {}
+      this.readWidthMode = saved;
+      return saved;
+    },
+
+    applyReadWidth: function () {
+      const mode = this.getReadWidthMode();
+      const ov = document.getElementById('rwStudioOverlay');
+      if (ov) ov.setAttribute('data-read-width', mode);
+      const map = { default: '74ch', narrow: '60ch', wide: '1080px', full: '100%' };
+      const wrap = document.querySelector('#rwStudioOverlay .rw-read-prose-wrap');
+      if (wrap) wrap.style.maxWidth = map[mode] || '74ch';
+    },
+
     applyReadZoom: function () {
+      this.applyReadWidth();
       const pct = Math.max(60, Math.min(200, this.scalePercent || 100));
       const factor = pct / 100;
       const pctLabel = document.getElementById('rwZoomPctLabel');
@@ -1139,85 +1195,17 @@
 
     // Unified Spotlight Command Bar (Cmd/Ctrl + /) — Purely for conversation -> bubble reply
     openCommandBar: function () {
-      const self = this;
-      const body = document.getElementById('rwStudioBody');
-      if (!body) return;
+      const legacy = document.getElementById('usInlineCmdBar');
+      if (legacy) legacy.remove();
       this.cmdBarOpen = true;
-      const esc = UI.escapeHtml.bind(UI);
-
-      let bar = document.getElementById('usInlineCmdBar');
-      if (!bar) {
-        bar = document.createElement('div');
-        bar.id = 'usInlineCmdBar';
-        bar.className = 'us-spotlight-cmd glass-panel';
-        body.appendChild(bar);
-      }
-
-      const chips = []
-        .concat(this.selectedPassage ? ['<span class="us-ctx-chip">' + esc(tr('usSelChip', 'Selection ({n} chars)', { n: this.selectedPassage.length })) + '<button type="button" data-cmd-rm-sel="1">×</button></span>'] : [])
-        .concat(this.quotedContexts.map(function (qc) {
-          return '<span class="us-ctx-chip is-quote">' + esc(tr('usQuoteChip', 'Quote: {name}', { name: qc.sourceName.slice(0, 14) })) + '<button type="button" data-cmd-rm-quote="' + esc(qc.id) + '">×</button></span>';
-        }))
-        .join('');
-
-      bar.innerHTML =
-        (chips ? ('<div class="us-ctx-chips-row" style="margin-bottom:6px;">' + chips + '</div>') : '') +
-        '<div class="us-spotlight-row">' +
-          '<span class="us-inline-slash">⌘/</span>' +
-          '<input id="usInlineCmdInput" type="text" class="us-inline-cmd-input" placeholder="' + esc(tr('usCmdPlaceholder', 'Ask Ayn about this document, selection, or quotes…')) + '" autocomplete="off" />' +
-          '<button type="button" id="usInlineCmdRunBtn" class="ayn-send-btn" style="height:28px;min-height:28px;padding:0 14px;font-size:12px;">' + esc(tr('usSend', 'Send')) + '</button>' +
-          '<button type="button" id="usInlineCmdCloseBtn" class="us-seg-btn" title="' + esc(tr('usCloseEsc', 'Close (Esc)')) + '">×</button>' +
-        '</div>';
-
-      const rmSelBtn = bar.querySelector('[data-cmd-rm-sel]');
-      if (rmSelBtn) {
-        rmSelBtn.addEventListener('click', function () {
-          self.selectedPassage = '';
-          self.selectionRect = null;
-          self.syncSelectionPopoverDom();
-          self.openCommandBar();
-        });
-      }
-
-      bar.querySelectorAll('[data-cmd-rm-quote]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          const qid = btn.dataset.cmdRmQuote;
-          self.quotedContexts = self.quotedContexts.filter(function (c) { return c.id !== qid; });
-          self.syncQuoteBadge();
-          self.openCommandBar();
-        });
-      });
-
-      const inp = document.getElementById('usInlineCmdInput');
-      const runBtn = document.getElementById('usInlineCmdRunBtn');
-      const closeBtn = document.getElementById('usInlineCmdCloseBtn');
-
-      const submit = function () {
-        const prompt = String(inp ? inp.value : '').trim();
-        if (!prompt && !self.selectedPassage && !self.quotedContexts.length) {
-          self.closeCommandBar();
-          return;
-        }
-        self.closeCommandBar();
-        self.sendFloatingQuestion(prompt, 'chat');
-      };
-
-      if (closeBtn) closeBtn.addEventListener('click', function () { self.closeCommandBar(); });
-      if (runBtn) runBtn.addEventListener('click', submit);
-      if (inp) {
-        inp.focus();
-        inp.addEventListener('keydown', function (e) {
-          if (e.isComposing) return;
-          if (e.key === 'Enter') { e.preventDefault(); submit(); }
-          if (e.key === 'Escape') { e.preventDefault(); self.closeCommandBar(); }
-        });
-      }
+      this.openReaderAskPopover(this.selectionRect || null, true);
     },
 
     closeCommandBar: function () {
       this.cmdBarOpen = false;
-      const bar = document.getElementById('usInlineCmdBar');
-      if (bar) bar.remove();
+      const legacy = document.getElementById('usInlineCmdBar');
+      if (legacy) legacy.remove();
+      this.closeReaderAskPopover();
     },
 
     // Format selected plain text into clean Markdown -> outputs ONLY in floating bubble (never overwrites doc)
@@ -1272,10 +1260,17 @@
             '<button type="button" id="usSelFormatBtn" class="rw-mini-sel-btn is-secondary" title="' + tr('usSelFormatTitle', 'Format into readable Markdown in bubble') + '"><span>' + tr('usSelFormat', 'Format') + '</span></button>' +
           '</div>';
       } else {
+        const isZhSel = /^zh/i.test(String((typeof getLangCode === 'function' ? getLangCode() : '') || 'zh'));
+        const expTip = isZhSel ? '解读' : tr('usSelExplain', 'Explain');
+        const askTip = isZhSel ? '交流' : 'Discuss';
         popEl.innerHTML =
           '<div class="us-sel-pill-group">' +
-            '<button type="button" id="rwPopExplainBtn" class="rw-mini-sel-btn" title="' + tr('usSelExplainTitle', 'Explain selection') + '"><span>' + tr('usSelExplain', 'Explain') + '</span></button>' +
-            '<button type="button" id="rwPopQuoteBtn" class="rw-mini-sel-btn is-secondary" title="' + tr('usSelQuoteTitle', 'Quote and ask') + '"><span>' + tr('usSelQuote', 'Quote') + '</span></button>' +
+            '<button type="button" id="rwPopExplainBtn" class="rw-mini-sel-btn is-icon-only" data-tip="' + expTip + '" data-tip-pos="top" aria-label="' + expTip + '">' +
+              '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>' +
+            '</button>' +
+            '<button type="button" id="rwPopAskBtn" class="rw-mini-sel-btn is-secondary is-icon-only" data-tip="' + askTip + '" data-tip-pos="top" aria-label="' + askTip + '">' +
+              '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' +
+            '</button>' +
           '</div>';
       }
 
@@ -1390,21 +1385,170 @@
         quoteBtn.addEventListener('pointerdown', function (ev) { ev.preventDefault(); });
         quoteBtn.addEventListener('click', function (ev) {
           ev.stopPropagation();
-          const passage = self.selectedPassage;
-          if (!passage) return;
-          const activeDoc = self.getActiveReadDoc();
-          const activeAr = self.getActiveWriteDoc();
-          self.quotedContexts.push({
+          self.addCurrentSelectionToAnchoredAsk(false);
+        });
+      }
+
+      const popAskBtn = document.getElementById('rwPopAskBtn');
+      if (popAskBtn) {
+        popAskBtn.addEventListener('pointerdown', function (ev) { ev.preventDefault(); });
+        popAskBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          self.addCurrentSelectionToAnchoredAsk(true);
+        });
+      }
+    },
+
+    addCurrentSelectionToAnchoredAsk: function (focusInput) {
+      const passage = String(this.selectedPassage || '').trim();
+      const anchorRect = this.selectionRect ? Object.assign({}, this.selectionRect) : null;
+      if (passage) {
+        const activeDoc = this.getActiveReadDoc();
+        const activeAr = this.getActiveWriteDoc();
+        const normKey = passage.replace(/\s+/g, ' ').trim();
+        const exists = (this.quotedContexts || []).some(function (q) {
+          return String(q.text || '').replace(/\s+/g, ' ').trim() === normKey;
+        });
+        if (!exists) {
+          this.quotedContexts.push({
             id: 'qt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
             sourceName: (activeDoc && activeDoc.name) || (activeAr && activeAr.title) || tr('usDocMeta', 'Doc'),
             text: passage
           });
-          self.selectedPassage = '';
-          self.selectionRect = null;
-          self.syncSelectionPopoverDom();
+        }
+      }
+      this.selectedPassage = '';
+      this.selectionRect = null;
+      this.syncSelectionPopoverDom();
+      this.syncQuoteBadge();
+      this.openReaderAskPopover(anchorRect, focusInput !== false);
+    },
+
+    closeReaderAskPopover: function () {
+      this.cmdBarOpen = false;
+      const pop = document.getElementById('rwReaderAskPopover');
+      if (pop) pop.remove();
+      this._askAnchorRect = null;
+    },
+
+    openReaderAskPopover: function (anchorRect, focusInput) {
+      const self = this;
+      if (anchorRect) this._askAnchorRect = anchorRect;
+      const host = document.getElementById('rwStudioOverlay');
+      if (!host) return;
+      let pop = document.getElementById('rwReaderAskPopover');
+      const prevDraft = pop && pop.querySelector('#rwReaderAskInput') ? pop.querySelector('#rwReaderAskInput').value : '';
+      if (!pop) {
+        pop = document.createElement('div');
+        pop.id = 'rwReaderAskPopover';
+        pop.className = 'reader-ask-popover';
+        host.appendChild(pop);
+      }
+      const esc = UI.escapeHtml.bind(UI);
+      const isZh = /^zh/i.test(String((typeof getLangCode === 'function' ? getLangCode() : '') || 'zh'));
+      const quotes = Array.isArray(this.quotedContexts) ? this.quotedContexts : [];
+      const titleTxt = isZh ? '引用追问' : 'Quoted Ask';
+      const clearTip = isZh ? '清空引用' : 'Clear quotes';
+      const closeTip = isZh ? '关闭' : 'Close';
+      const sendTip = isZh ? '发送' : 'Send';
+      const phTxt = quotes.length > 1
+        ? (isZh ? '围绕已选 ' + quotes.length + ' 段引用提问…' : 'Ask about these ' + quotes.length + ' quotes…')
+        : (isZh ? '针对所选段落提问，可继续划选叠加多段…' : 'Ask about this excerpt (select more to stack)…');
+
+      const quotesHtml = quotes.map(function (q, idx) {
+        return (
+          '<div class="reader-ask-quote-item">' +
+            '<span class="reader-ask-qnum">' + (idx + 1) + '</span>' +
+            '<span class="reader-ask-qtext">' + esc(q.text) + '</span>' +
+            '<button type="button" class="reader-ask-qrm" data-ask-rm-q="' + esc(q.id) + '" aria-label="Remove">' +
+              '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+            '</button>' +
+          '</div>'
+        );
+      }).join('');
+
+      pop.innerHTML =
+        '<div class="reader-ask-head">' +
+          '<span class="reader-ask-title">' +
+            '<span>' + esc(titleTxt) + '</span>' +
+            '<span class="reader-ask-count">' + quotes.length + '</span>' +
+          '</span>' +
+          '<div style="display:inline-flex;align-items:center;gap:4px;">' +
+            (quotes.length ? '<button type="button" id="rwReaderAskClearBtn" class="os-icon-btn" style="width:24px;height:24px;min-width:24px;" data-tip="' + esc(clearTip) + '" aria-label="' + esc(clearTip) + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>' : '') +
+            '<button type="button" id="rwReaderAskCloseBtn" class="os-icon-btn" style="width:24px;height:24px;min-width:24px;" data-tip="' + esc(closeTip) + '" data-tip-align="right" aria-label="' + esc(closeTip) + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' +
+          '</div>' +
+        '</div>' +
+        (quotes.length ? ('<div class="reader-ask-quotes">' + quotesHtml + '</div>') : '') +
+        '<div class="reader-ask-input-row">' +
+          '<input id="rwReaderAskInput" type="text" class="reader-ask-input" placeholder="' + esc(phTxt) + '" value="' + esc(prevDraft) + '" />' +
+          '<button type="button" id="rwReaderAskSendBtn" class="reader-ask-send" data-tip="' + esc(sendTip) + '" data-tip-pos="top" aria-label="' + esc(sendTip) + '">' +
+            '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>' +
+          '</button>' +
+        '</div>';
+
+      const r = this._askAnchorRect || { left: window.innerWidth * 0.5 - 120, right: window.innerWidth * 0.5 + 120, top: 180, bottom: 210 };
+      const popW = Math.min(412, window.innerWidth - 24);
+      const popH = Math.min(340, pop.offsetHeight || 200);
+      const cx = ((r.left || 0) + (r.right || r.left || 0)) * 0.5;
+      const left = Math.max(12, Math.min(window.innerWidth - popW - 12, Math.round(cx - popW * 0.5)));
+      let top = Math.round((r.bottom || 180) + 12);
+      if (top + popH > window.innerHeight - 16) {
+        top = Math.max(66, Math.round((r.top || 220) - popH - 12));
+      }
+      pop.style.left = left + 'px';
+      pop.style.top = top + 'px';
+
+      pop.querySelectorAll('[data-ask-rm-q]').forEach(function (rmBtn) {
+        rmBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          const id = rmBtn.getAttribute('data-ask-rm-q');
+          self.quotedContexts = (self.quotedContexts || []).filter(function (q) { return q.id !== id; });
           self.syncQuoteBadge();
-          self.openCommandBar();
+          if (!self.quotedContexts.length) {
+            self.closeReaderAskPopover();
+          } else {
+            self.openReaderAskPopover(null, false);
+          }
         });
+      });
+
+      const clearBtn = pop.querySelector('#rwReaderAskClearBtn');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          self.quotedContexts = [];
+          self.syncQuoteBadge();
+          self.closeReaderAskPopover();
+        });
+      }
+      const closeBtn = pop.querySelector('#rwReaderAskCloseBtn');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          self.closeReaderAskPopover();
+        });
+      }
+      const inp = pop.querySelector('#rwReaderAskInput');
+      const sendBtn = pop.querySelector('#rwReaderAskSendBtn');
+      const doSend = function () {
+        const qVal = inp ? String(inp.value || '').trim() : '';
+        const finalQ = qVal || (isZh ? '请结合以上引用段落做清晰解读并梳理关键联系。' : 'Please explain and connect the quoted excerpts clearly.');
+        self.closeReaderAskPopover();
+        self.sendFloatingQuestion(finalQ, 'chat');
+      };
+      if (sendBtn) sendBtn.addEventListener('click', function (ev) { ev.stopPropagation(); doSend(); });
+      if (inp) {
+        inp.addEventListener('keydown', function (ev) {
+          if ((window.AynImeGuard ? window.AynImeGuard.isComposingEvent(ev) : (ev.isComposing || ev.keyCode === 229 || ev.which === 229 || ev.key === 'Process'))) return;
+          if (ev.key === 'Enter' && !ev.shiftKey) {
+            ev.preventDefault();
+            doSend();
+          } else if (ev.key === 'Escape') {
+            ev.stopPropagation();
+            self.closeReaderAskPopover();
+          }
+        });
+        if (focusInput) setTimeout(function () { try { inp.focus(); } catch (_) {} }, 20);
       }
     },
 
@@ -1424,13 +1568,24 @@
         body.appendChild(bubbleEl);
       }
       const esc = UI.escapeHtml.bind(UI);
-      const isReady = this.floatingReply && this.floatingReply !== 'Thinking…';
+      const isTyping = this.floatingReply === 'Thinking…' || this.floatingReply === '__TYPING__';
+      const isReady = !!(this.floatingReply && !isTyping);
+      bubbleEl.classList.toggle('is-typing', isTyping);
+      if (isTyping) {
+        bubbleEl.innerHTML =
+          '<div class="rw-floating-bubble-body" aria-label="Thinking">' +
+            '<span class="ios-typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>' +
+          '</div>';
+        return;
+      }
+      const copyTip = tr('usCopy', '复制');
+      const closeTip = tr('usClose', '关闭');
       bubbleEl.innerHTML =
         '<div class="rw-floating-bubble-head">' +
           '<span style="font-size:13px;font-weight:700;color:var(--text-primary);">' + esc(this.floatingTitle || 'Ayuni') + '</span>' +
-          '<div style="display:inline-flex;align-items:center;gap:6px;">' +
-            (isReady ? '<button type="button" id="usCopyBubbleBtn" class="us-seg-btn" title="' + tr('usCopyTitle', 'Copy to clipboard') + '">' + tr('usCopy', 'Copy') + '</button>' : '') +
-            '<button type="button" id="rwCloseFloatingBubbleBtn" style="color:var(--text-muted);font-size:15px;">×</button>' +
+          '<div style="display:inline-flex;align-items:center;gap:4px;">' +
+            (isReady ? '<button type="button" id="usCopyBubbleBtn" class="os-icon-btn" style="width:26px;height:26px;min-width:26px;" data-tip="' + esc(copyTip) + '" aria-label="' + esc(copyTip) + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>' : '') +
+            '<button type="button" id="rwCloseFloatingBubbleBtn" class="os-icon-btn" style="width:26px;height:26px;min-width:26px;" data-tip="' + esc(closeTip) + '" data-tip-align="right" aria-label="' + esc(closeTip) + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' +
           '</div>' +
         '</div>' +
         '<div class="rw-floating-bubble-body md-content selectable">' +
@@ -1443,8 +1598,14 @@
           const textToCopy = self.floatingReply || '';
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(textToCopy).then(function () {
-              copyBtn.textContent = tr('usCopied', 'Copied');
-              setTimeout(function () { if (copyBtn) copyBtn.textContent = tr('usCopy', 'Copy'); }, 1400);
+              copyBtn.setAttribute('data-tip', tr('usCopied', '已复制'));
+              copyBtn.classList.add('is-active');
+              setTimeout(function () {
+                if (copyBtn) {
+                  copyBtn.setAttribute('data-tip', copyTip);
+                  copyBtn.classList.remove('is-active');
+                }
+              }, 1400);
             }).catch(function () {});
           }
         });
@@ -1613,29 +1774,140 @@
       if (ctxActions) {
         if (activeRead || activeWrite) {
           const isArchived = !!(activeWrite && activeWrite.status === 'archived');
+          const isZhR = /^zh/i.test(String((typeof getLangCode === 'function' ? getLangCode() : '') || 'zh'));
+          const wMode = this.getReadWidthMode();
+          const wrapElW = document.getElementById('rwStudioOverlay');
+          if (wrapElW) wrapElW.setAttribute('data-read-width', wMode);
+          const wLabels = isZhR
+            ? { default: '默认', wide: '宽屏', full: '铺满', narrow: '窄栏' }
+            : { default: 'Default', wide: 'Wide', full: 'Full', narrow: 'Narrow' };
+          const wTip = (isZhR ? '页面宽度：' : 'Page Width: ') + (wLabels[wMode] || wLabels.default);
+          const isFsR = !!(wrapElW && wrapElW.classList.contains('is-reader-fullscreen'));
+          const fsTip = isFsR ? (isZhR ? '退出全屏 (Esc)' : 'Exit Fullscreen (Esc)') : (isZhR ? '全屏专注阅读' : 'Fullscreen Reading');
+          const expTip = isZhR ? '导出 Markdown' : 'Export Markdown';
+          const shTip = isZhR ? '分享文档（长图 / 公开或加密链接）' : 'Share Document';
+          const archTip = isZhR ? '归档至记忆时间轴' : 'Archive to Memory';
+
           const zoomHtml =
             '<div class="rw-zoom-cluster">' +
-              '<button type="button" id="rwZoomOutBtn" class="rw-zoom-btn" title="' + tr('usZoomOut', 'Zoom Out') + '">−</button>' +
-              '<button type="button" id="rwZoomPctLabel" class="rw-zoom-pct" title="' + tr('usZoomReset', 'Click to reset to 100%') + '">' + this.scalePercent + '%</button>' +
-              '<button type="button" id="rwZoomInBtn" class="rw-zoom-btn" title="' + tr('usZoomIn', 'Zoom In') + '">+</button>' +
-            '</div>';
-          const shareBtnHtml = '<button type="button" id="usShareSocialBtn" class="btn-ghost" title="' + tr('shareBtnLabel', 'Share') + '">' + tr('shareBtnLabel', 'Share') + '</button>';
-          const writeBtns = activeWrite
-            ? (isArchived
-                ? ('<button type="button" id="usUnarchiveBtn" class="btn-ghost" title="' + tr('usUnarchiveTitle', 'Restore to editable draft') + '">' + tr('usUnarchiveBtn', 'Restore Draft') + '</button>' +
-                   shareBtnHtml +
-                   '<button type="button" id="usExportMdBtn" class="btn-ghost">' + tr('usExportMd', 'Export MD') + '</button>')
-                : ('<button type="button" id="usInsertImgBtn" class="btn-ghost" title="' + tr('usInsertImgTitle', 'Insert Image (or Cmd/Ctrl+V)') + '">' + tr('usInsertImgBtn', '+ Image') + '</button>' +
-                   '<button type="button" id="usArchiveBtn" class="btn-ghost" title="' + tr('usArchiveTitle', 'Archive this draft as read-only') + '">' + tr('usArchiveBtn', 'Archive') + '</button>' +
-                   shareBtnHtml +
-                   '<button type="button" id="usExportMdBtn" class="btn-ghost">' + tr('usExportMd', 'Export MD') + '</button>'))
-            : '';
-          ctxActions.innerHTML = zoomHtml + writeBtns;
+              '<button type="button" id="rwZoomOutBtn" class="rw-zoom-btn" data-tip="' + (isZhR ? '缩小字号' : 'Zoom Out') + '" aria-label="Zoom Out">−</button>' +
+              '<button type="button" id="rwZoomPctLabel" class="rw-zoom-pct" data-tip="' + (isZhR ? '重置 100%' : 'Reset 100%') + '">' + this.scalePercent + '%</button>' +
+              '<button type="button" id="rwZoomInBtn" class="rw-zoom-btn" data-tip="' + (isZhR ? '放大字号' : 'Zoom In') + '" aria-label="Zoom In">+</button>' +
+            '</div>' +
+            '<button type="button" id="rwWidthToggleBtn" class="os-icon-btn' + (wMode !== 'default' ? ' is-active' : '') + '" data-tip="' + wTip + '" aria-label="' + wTip + '">' +
+              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 8 21 12 17 16"/><polyline points="7 8 3 12 7 16"/><line x1="3" y1="12" x2="21" y2="12"/></svg>' +
+            '</button>';
 
-          document.getElementById('rwZoomOutBtn').addEventListener('click', function () { self.scalePercent = Math.max(60, self.scalePercent - 15); self.applyReadZoom(); });
-          document.getElementById('rwZoomInBtn').addEventListener('click', function () { self.scalePercent = Math.min(200, self.scalePercent + 15); self.applyReadZoom(); });
+          const isUploadedActiveDoc = !!(activeRead && activeRead.isUploaded !== false);
+          const allowUploadShare = (typeof AyuniShareConfig !== 'undefined' && typeof AyuniShareConfig.canShareUploadedDocs === 'function')
+            ? AyuniShareConfig.canShareUploadedDocs()
+            : false;
+          const canShareActiveDoc = !isUploadedActiveDoc || allowUploadShare;
+          const readActionIcons =
+            '<button type="button" id="usReadExportMdBtn" class="os-icon-btn" data-tip="' + expTip + '" aria-label="' + expTip + '">' +
+              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>' +
+            '</button>' +
+            (canShareActiveDoc
+              ? ('<button type="button" id="usReadShareBtn" class="os-icon-btn" data-tip="' + shTip + '" aria-label="' + shTip + '">' +
+                  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>' +
+                '</button>')
+              : '') +
+            '<button type="button" id="usReadArchiveMemBtn" class="os-icon-btn" data-tip="' + archTip + '" aria-label="' + archTip + '">' +
+              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5Z"/><path d="M2 12l10 5 10-5"/><path d="M2 17l10 5 10-5"/></svg>' +
+            '</button>' +
+            '<button type="button" id="rwFullscreenToggleBtn" class="os-icon-btn' + (isFsR ? ' is-active' : '') + '" data-tip="' + fsTip + '" data-tip-align="right" aria-label="' + fsTip + '">' +
+              (isFsR
+                ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>'
+                : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>') +
+            '</button>';
+
+          ctxActions.innerHTML = zoomHtml + readActionIcons;
+
+          document.getElementById('rwZoomOutBtn').addEventListener('click', function () { self.scalePercent = Math.max(60, (self.scalePercent || 100) - 10); self.applyReadZoom(); });
+          document.getElementById('rwZoomInBtn').addEventListener('click', function () { self.scalePercent = Math.min(200, (self.scalePercent || 100) + 10); self.applyReadZoom(); });
           const zReset = document.getElementById('rwZoomPctLabel');
           if (zReset) zReset.addEventListener('click', function () { self.scalePercent = 100; self.applyReadZoom(); });
+          const widthBtn = document.getElementById('rwWidthToggleBtn');
+          if (widthBtn) {
+            widthBtn.addEventListener('click', function () {
+              const order = ['default', 'wide', 'full', 'narrow'];
+              const cur = self.getReadWidthMode();
+              const next = order[(order.indexOf(cur) + 1) % order.length];
+              self.readWidthMode = next;
+              try { window.localStorage.setItem('ayn_reader_width_v2', next); } catch (_) {}
+              self.applyReadWidth();
+              self.updateHeaderMeta();
+              if (typeof UI !== 'undefined' && UI.toast) {
+                const isZhToast = /^zh/i.test(String((typeof getLangCode === 'function' ? getLangCode() : '') || 'zh'));
+                const lbls = isZhToast ? { default: '默认', wide: '宽屏', full: '铺满', narrow: '窄栏' } : { default: 'Default', wide: 'Wide', full: 'Full', narrow: 'Narrow' };
+                UI.toast((isZhToast ? '阅读宽度：' : 'Page Width: ') + lbls[next], 'info');
+              }
+            });
+          }
+          const fsToggleBtn = document.getElementById('rwFullscreenToggleBtn');
+          if (fsToggleBtn) {
+            fsToggleBtn.addEventListener('click', function () {
+              const ov = document.getElementById('rwStudioOverlay');
+              if (!ov) return;
+              ov.classList.toggle('is-reader-fullscreen');
+              self.updateHeaderMeta();
+            });
+          }
+          const readExpBtn = document.getElementById('usReadExportMdBtn');
+          if (readExpBtn) {
+            readExpBtn.addEventListener('click', function () {
+              const doc = activeWrite || activeRead;
+              if (!doc) return;
+              const title = activeWrite ? (activeWrite.title || tr('usUntitledDoc', 'Untitled Document')) : (activeRead.name || 'document');
+              const content = activeWrite ? (activeWrite.content || '') : (activeRead.text || '');
+              const md = '# ' + title + '\n\n' + content + '\n';
+              const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(blob);
+              a.download = title.replace(/\.(md|markdown|txt|pdf|docx)$/i, '').replace(/[\\/:*?"<>|]+/g, '_') + '.md';
+              a.click();
+              setTimeout(function () { try { URL.revokeObjectURL(a.href); } catch (_) {} }, 1200);
+              if (typeof UI !== 'undefined' && UI.toast) UI.toast(tr('usExportedMdToast', '已导出 Markdown'), 'success');
+            });
+          }
+          const readShareBtn = document.getElementById('usReadShareBtn');
+          if (readShareBtn) {
+            readShareBtn.addEventListener('click', function () {
+              const doc = activeWrite || activeRead;
+              if (!doc) return;
+              const title = activeWrite ? (activeWrite.title || tr('usUntitledDoc', 'Untitled Document')) : (activeRead.name || 'document');
+              const content = activeWrite ? (activeWrite.content || '') : (activeRead.text || '');
+              if (typeof AyuniSocialShare !== 'undefined' && AyuniSocialShare.open) {
+                AyuniSocialShare.open({ title: title, markdown: content });
+              }
+            });
+          }
+          const readArchBtn = document.getElementById('usReadArchiveMemBtn');
+          if (readArchBtn) {
+            readArchBtn.addEventListener('click', function () {
+              const doc = activeWrite || activeRead;
+              if (!doc || typeof AppState === 'undefined' || typeof Store === 'undefined') return;
+              const title = activeWrite ? (activeWrite.title || tr('usUntitledDoc', 'Untitled Document')) : (activeRead.name || 'document');
+              const content = activeWrite ? (activeWrite.content || '') : (activeRead.text || '');
+              const pts = String(content || '').split(/\n+/).map(function (s) { return s.replace(/^[-*•#\d.\s]+/, '').trim(); }).filter(Boolean).slice(0, 5);
+              const isZhA = /^zh/i.test(String((typeof getLangCode === 'function' ? getLangCode() : '') || 'zh'));
+              const card = {
+                id: 'mem_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                createdAt: Date.now(),
+                title: title.replace(/\.(md|markdown|txt|pdf|docx)$/i, ''),
+                topic: isZhA ? '阅读归档' : 'Reading Archive',
+                points: pts.length ? pts : [isZhA ? '由阅读空间归档至记忆时间轴。' : 'Archived from Reading Space.'],
+                todos: [],
+                transcript: [{ role: 'assistant', text: content.slice(0, 12000), at: Date.now() }],
+                archivedTasks: []
+              };
+              AppState.memories = Store.saveMemories([card].concat(AppState.memories || []));
+              if (typeof UI !== 'undefined') {
+                if (UI.renderVaultTab) UI.renderVaultTab();
+                if (UI.toast) UI.toast(isZhA ? '已归档至记忆时间轴' : 'Archived to Memory Timeline', 'success');
+              }
+            });
+          }
 
           const shareBtn = document.getElementById('usShareSocialBtn');
           if (shareBtn && activeWrite) {
@@ -1746,7 +2018,7 @@
               '<div class="rw-doc-item-name">' + esc(doc.name) + '</div>' +
               '<div class="rw-doc-item-meta">' + esc(doc.isPdf ? 'PDF' : tr('usDocMeta', 'Doc')) + '</div>' +
             '</div>' +
-            '<button type="button" class="rw-doc-del-btn" data-us-del-read="' + esc(doc.id) + '" title="' + esc(tr('usRemoveDoc', 'Remove')) + '">×</button>' +
+            '<button type="button" class="rw-doc-del-btn" data-us-del-read="' + esc(doc.id) + '" data-tip="' + esc(tr('usRemoveDoc', 'Remove')) + '" data-tip-align="right" aria-label="' + esc(tr('usRemoveDoc', 'Remove')) + '"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' +
           '</div>'
         );
       }).join('');
@@ -1762,7 +2034,7 @@
               '<div class="rw-doc-item-name">✎ ' + esc(dr.title || tr('usUntitledDoc', 'Untitled Document')) + '</div>' +
               '<div class="rw-doc-item-meta">' + esc(tr('usCharsCount', '{n} chars', { n: dr.content ? dr.content.length : 0 })) + '</div>' +
             '</div>' +
-            '<button type="button" class="rw-doc-del-btn" data-us-del-write="' + esc(dr.id) + '" title="' + esc(tr('usDeleteDraft', 'Delete article')) + '">×</button>' +
+            '<button type="button" class="rw-doc-del-btn" data-us-del-write="' + esc(dr.id) + '" data-tip="' + esc(tr('usDeleteDraft', 'Delete article')) + '" data-tip-align="right" aria-label="' + esc(tr('usDeleteDraft', 'Delete article')) + '"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' +
           '</div>'
         );
       }).join('');
@@ -1775,7 +2047,7 @@
               '<div class="rw-doc-item-name">✓ ' + esc(dr.title || tr('usUntitledDoc', 'Untitled Document')) + '</div>' +
               '<div class="rw-doc-item-meta">' + esc(tr('usCharsCount', '{n} chars', { n: dr.content ? dr.content.length : 0 })) + '</div>' +
             '</div>' +
-            '<button type="button" class="rw-doc-del-btn" data-us-del-write="' + esc(dr.id) + '" title="' + esc(tr('usDeleteDraft', 'Delete article')) + '">×</button>' +
+            '<button type="button" class="rw-doc-del-btn" data-us-del-write="' + esc(dr.id) + '" data-tip="' + esc(tr('usDeleteDraft', 'Delete article')) + '" data-tip-align="right" aria-label="' + esc(tr('usDeleteDraft', 'Delete article')) + '"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' +
           '</div>'
         );
       }).join('');
@@ -1837,6 +2109,7 @@
           sidebarEl.querySelectorAll('.rw-doc-item.is-active').forEach(function (n) { n.classList.remove('is-active'); });
           el.classList.add('is-active');
           self.updateHeaderMeta();
+          if (self.renderReaderTabsDom) self.renderReaderTabsDom();
           self.renderMainPaneDom();
           self.syncSelectionPopoverDom();
         });
@@ -1844,14 +2117,7 @@
       sidebarEl.querySelectorAll('[data-us-del-read]').forEach(function (btn) {
         btn.addEventListener('click', function (ev) {
           ev.stopPropagation();
-          const id = btn.dataset.usDelRead;
-          self.docs = self.docs.filter(function (d) { return d.id !== id; });
-          if (self.activeItemId === id) {
-            const _wOn = isWritingStudioEnabled();
-            self.activeItemId = self.docs[0] ? self.docs[0].id : (_wOn && self.drafts[0] ? self.drafts[0].id : '');
-            self.activeItemType = self.docs[0] ? 'read' : (_wOn && self.drafts[0] ? 'write' : 'read');
-          }
-          self.render();
+          self.removeReadDoc(btn.dataset.usDelRead);
         });
       });
 
@@ -1867,6 +2133,7 @@
           sidebarEl.querySelectorAll('.rw-doc-item.is-active').forEach(function (n) { n.classList.remove('is-active'); });
           el.classList.add('is-active');
           self.updateHeaderMeta();
+          if (self.renderReaderTabsDom) self.renderReaderTabsDom();
           self.renderMainPaneDom();
           self.syncSelectionPopoverDom();
         });
@@ -1977,6 +2244,7 @@
             }
 
             if (ev.key === 'Enter' && !ev.shiftKey) {
+              if ((window.AynImeGuard ? window.AynImeGuard.isComposingEvent(ev) : (ev.isComposing || ev.keyCode === 229 || ev.which === 229 || ev.key === 'Process'))) return;
               if (ev.metaKey || ev.ctrlKey) {
                 ev.preventDefault();
                 exitBlockquoteToNewParagraph(bq, null);
@@ -2140,7 +2408,7 @@
         const scroller = document.getElementById('usMainScroll');
         if (scroller) {
           scroller.addEventListener('mouseup', function (ev) {
-            if (ev.target && ev.target.closest && ev.target.closest('#rwSelectionPopover, #rwFloatingAnswerBubble')) return;
+            if (ev.target && ev.target.closest && ev.target.closest('#rwSelectionPopover, #rwFloatingAnswerBubble, #rwReaderAskPopover')) return;
             setTimeout(function () {
               const selObj = window.getSelection ? window.getSelection() : null;
               const sel = selObj ? String(selObj.toString() || '').trim() : '';
@@ -2188,9 +2456,110 @@
       }
     },
 
+    renderReaderTabsDom: function () {
+      const self = this;
+      const bar = document.getElementById('usReaderTabsBar');
+      if (!bar) return;
+      const esc = UI.escapeHtml.bind(UI);
+      const items = (this.docs || []).slice(0, 8);
+      if (!items.length) {
+        bar.innerHTML = '<span style="font-size:12.5px;font-weight:600;color:var(--text-secondary);">' + esc(tr('usStudioTitle', '阅读空间')) + '</span>';
+        return;
+      }
+      bar.innerHTML = items.map(function (doc) {
+        const isAct = self.activeItemType === 'read' && self.activeItemId === doc.id;
+        return (
+          '<div class="us-reader-tab' + (isAct ? ' is-active' : '') + '" data-us-tab-read="' + esc(doc.id) + '">' +
+            '<span class="us-reader-tab-title">' + esc(doc.name) + '</span>' +
+            (items.length > 1 ? '<button type="button" class="us-reader-tab-close" data-us-tab-close="' + esc(doc.id) + '" aria-label="Close"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' : '') +
+          '</div>'
+        );
+      }).join('');
+      bar.querySelectorAll('[data-us-tab-read]').forEach(function (tab) {
+        tab.addEventListener('click', function (ev) {
+          if (ev.target && ev.target.closest && ev.target.closest('[data-us-tab-close]')) return;
+          const id = tab.getAttribute('data-us-tab-read');
+          if (!id || (self.activeItemType === 'read' && self.activeItemId === id)) return;
+          self.saveScrollState();
+          self.activeItemType = 'read';
+          self.activeItemId = id;
+          self.selectedPassage = '';
+          self.selectionRect = null;
+          self.render();
+        });
+      });
+      bar.querySelectorAll('[data-us-tab-close]').forEach(function (btn) {
+        btn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          self.removeReadDoc(btn.getAttribute('data-us-tab-close'));
+        });
+      });
+    },
+
+    removeReadDoc: async function (id) {
+      if (!id) return;
+      const targetDoc = (this.docs || []).find(function (d) { return d && d.id === id; });
+      const docName = (targetDoc && targetDoc.name) ? targetDoc.name : 'document';
+      const isZhRm = /^zh/i.test(String((typeof getLangCode === 'function' ? getLangCode() : '') || 'zh'));
+      const confirmTitle = isZhRm ? '移除文档' : 'Remove Document';
+      const confirmMsg = isZhRm
+        ? ('移除《' + docName + '》将删除当前会话对该文档的引用，并移入「记忆 → 文档归档」（如需彻底删除请前往归档列表操作）。确定继续吗？')
+        : ('Removing "' + docName + '" removes its reference from the current session and moves it to Memory → Archived Docs. Continue?');
+      let ok = true;
+      if (typeof UI !== 'undefined' && typeof UI.confirm === 'function') {
+        const cm = document.getElementById('confirmModal');
+        if (cm) cm.style.zIndex = '2147483640';
+        ok = await UI.confirm(confirmTitle, confirmMsg);
+      } else if (typeof window !== 'undefined' && typeof window.confirm === 'function') {
+        ok = window.confirm(confirmMsg);
+      }
+      if (!ok) return;
+      // Archive doc first so leftover files remain accessible via Memory -> Archived Docs
+      if (targetDoc && typeof ArchivedDocStore !== 'undefined' && ArchivedDocStore.archive) {
+        ArchivedDocStore.archive(targetDoc);
+      }
+      this.docs = (this.docs || []).filter(function (d) { return d && d.id !== id; });
+      if (typeof SessionDocStore !== 'undefined' && typeof SessionDocStore.remove === 'function') {
+        SessionDocStore.remove(id);
+      }
+      if (typeof WorkModePdfReader !== 'undefined') {
+        if (WorkModePdfReader.docsById && WorkModePdfReader.docsById[id]) {
+          delete WorkModePdfReader.docsById[id];
+        }
+        if (WorkModePdfReader.currentDoc && WorkModePdfReader.currentDoc.id === id) {
+          const remainIds = WorkModePdfReader.docsById ? Object.keys(WorkModePdfReader.docsById) : [];
+          WorkModePdfReader.currentDoc = remainIds.length ? WorkModePdfReader.docsById[remainIds[remainIds.length - 1]] : null;
+        }
+      }
+      if (typeof AppState !== 'undefined') {
+        if (Array.isArray(AppState.stageDocs)) {
+          AppState.stageDocs = AppState.stageDocs.filter(function (d) { return d && d.id !== id; });
+        }
+        if (AppState.stageActiveDoc && AppState.stageActiveDoc.id === id) {
+          AppState.stageActiveDoc = (AppState.stageDocs && AppState.stageDocs.length) ? AppState.stageDocs[AppState.stageDocs.length - 1] : null;
+        }
+      }
+      if (typeof UI !== 'undefined' && typeof UI.renderStageDocChip === 'function') {
+        UI.renderStageDocChip();
+      }
+      if (this.activeItemId === id) {
+        const _wOn = isWritingStudioEnabled();
+        this.activeItemId = this.docs[0] ? this.docs[0].id : (_wOn && this.drafts[0] ? this.drafts[0].id : '');
+        this.activeItemType = this.docs[0] ? 'read' : (_wOn && this.drafts[0] ? 'write' : 'read');
+      }
+      this.render();
+      if (typeof UI !== 'undefined') {
+        if (UI.activeOsSpace === 'memory' && typeof UI.renderOsMemorySpace === 'function') UI.renderOsMemorySpace();
+        if (typeof UI.toast === 'function') {
+          UI.toast(isZhRm ? '已移除会话引用并放入「记忆 → 文档归档」' : 'Removed from session & moved to Archived Docs', 'info');
+        }
+      }
+    },
+
     render: function () {
       this.syncTaskIsland();
       this.updateHeaderMeta();
+      this.renderReaderTabsDom();
       this.renderSidebarDom();
       this.renderMainPaneDom();
       this.syncSelectionPopoverDom();

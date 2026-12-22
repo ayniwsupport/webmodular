@@ -173,6 +173,7 @@
         if (errEl) errEl.textContent = '';
       });
       pEl.addEventListener('keydown', function (e) {
+        if ((window.AynImeGuard ? window.AynImeGuard.isComposingEvent(e) : (e.isComposing || e.keyCode === 229 || e.which === 229 || e.key === 'Process'))) return;
         if (e.key === 'Enter') {
           e.preventDefault();
           if (cEl) cEl.focus();
@@ -186,6 +187,7 @@
         if (errEl) errEl.textContent = '';
       });
       cEl.addEventListener('keydown', function (e) {
+        if ((window.AynImeGuard ? window.AynImeGuard.isComposingEvent(e) : (e.isComposing || e.keyCode === 229 || e.which === 229 || e.key === 'Process'))) return;
         if (e.key === 'Enter') {
           e.preventDefault();
           const nb = document.getElementById('obNextBtn');

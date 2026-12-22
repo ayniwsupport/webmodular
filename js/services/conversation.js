@@ -136,13 +136,24 @@
 
       const Conversation = {
         setState: function (next) {
-          if (AppState.convState !== next) {
-            Logger.debug('conv', '状态切换', { from: AppState.convState, to: next });
+          const prev = AppState.convState;
+          if (prev !== next) {
+            Logger.debug('conv', '状态切换', { from: prev, to: next });
           }
           AppState.convState = next;
           if (orb) orb.setState(next);
           if (pdfReaderOrb) pdfReaderOrb.setState(next);
-          UI.renderStateUI();
+          if (typeof UI !== 'undefined') {
+            if (next === 'thinking' && typeof UI.showPersonaTyping === 'function') {
+              UI.showPersonaTyping();
+            } else if (prev === 'thinking' && next !== 'thinking' && typeof UI.clearPersonaTypingIfStillTyping === 'function') {
+              UI.clearPersonaTypingIfStillTyping();
+            }
+            if (typeof UI.syncSummaryModalTyping === 'function') {
+              UI.syncSummaryModalTyping();
+            }
+            UI.renderStateUI();
+          }
         },
 
         normalizeShort: function (text) {
@@ -1163,7 +1174,8 @@
           AppState.turns = [];
           AppState.lastTurnAt = 0;
           Store.saveTurns([]);
-          if (typeof SessionDocStore !== 'undefined' && SessionDocStore.clear) SessionDocStore.clear();
+          if (typeof ArchivedDocStore !== 'undefined' && ArchivedDocStore.archiveAndClearCurrentSession) ArchivedDocStore.archiveAndClearCurrentSession();
+          else if (typeof SessionDocStore !== 'undefined' && SessionDocStore.clear) SessionDocStore.clear();
           const keepListening = !!(opts && opts.keepListening);
           if (!keepListening && AppState.settings && AppState.settings.alwaysListen) {
             AppState.settings = Store.saveSettings({ alwaysListen: false });
@@ -1199,7 +1211,8 @@
           AppState.turns = [];
           AppState.lastTurnAt = 0;
           Store.saveTurns([]);
-          if (typeof SessionDocStore !== 'undefined' && SessionDocStore.clear) SessionDocStore.clear();
+          if (typeof ArchivedDocStore !== 'undefined' && ArchivedDocStore.archiveAndClearCurrentSession) ArchivedDocStore.archiveAndClearCurrentSession();
+          else if (typeof SessionDocStore !== 'undefined' && SessionDocStore.clear) SessionDocStore.clear();
           UI.updateIdleArchivePrompt();
 
           try {

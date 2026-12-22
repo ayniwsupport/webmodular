@@ -297,14 +297,14 @@
     }
 
     [data-theme="dark"] {
-      --ayn-bg-0: #091016;
-      --ayn-bg-1: #060A0F;
+      --ayn-bg-0: #0B0F14;
+      --ayn-bg-1: #070A0E;
       --ayn-bg-halo: rgba(218, 232, 228, 0.44);
       --ayn-bg-halo-mid: rgba(140, 168, 165, 0.255);
       --ayn-bg-halo-outer: rgba(62, 88, 92, 0.123);
       --ayn-topbar-bg: rgba(9, 16, 21, 0.78);
-      --ayn-panel-bg: rgba(14, 23, 30, 0.96);
-      --ayn-panel-soft: rgba(21, 34, 43, 0.88);
+      --ayn-panel-bg: #171F2A;
+      --ayn-panel-soft: #121820;
       --ayn-border: rgba(255, 255, 255, 0.11);
       --ayn-border-strong: rgba(56, 204, 184, 0.45);
       --ayn-text-primary: #EDF6F4;
@@ -351,8 +351,7 @@
       box-shadow: none !important;
     }
 
-    /* Light Skin overrides across main screen, welcome screen & footer */
-    html[data-theme="light"] {
+    /* Light Skin overrides across main screen {
       color-scheme: light;
       --bg: #F5F9F8;
       --bg-0: #F5F9F8;
@@ -368,165 +367,14 @@
       --accent: #0C6E5C;
     }
 
-    html[data-theme="light"],
-    html[data-theme="light"] body {
-      background-color: var(--ayn-bg-0) !important;
-      background-image:
-        radial-gradient(circle at 50% 40%, var(--ayn-bg-halo) 0%, transparent 54%),
-        linear-gradient(180deg, var(--ayn-bg-0) 0%, var(--ayn-bg-1) 100%) !important;
-      color: var(--ayn-text-primary) !important;
-    }
-
-    html[data-theme="light"] .top-bar,
-    html[data-theme="light"] .topbar,
-    html[data-theme="light"] header {
-      background-color: var(--ayn-topbar-bg) !important;
-      border-color: var(--ayn-border) !important;
-      color: var(--ayn-text-primary) !important;
-    }
-
-    html[data-theme="light"] .welcome-screen,
-    html[data-theme="light"] .welcome-overlay,
-    html[data-theme="light"] .onboarding-screen,
-    html[data-theme="light"] #welcome-screen,
-    html[data-theme="light"] #welcomeScreen,
-    html[data-theme="light"] [data-ayn-welcome-root="true"] {
-      background-color: rgba(245, 249, 248, 0.98) !important;
-      background-image:
-        radial-gradient(circle at 50% 35%, rgba(20, 156, 140, 0.12) 0%, transparent 55%),
-        linear-gradient(180deg, #F5F9F8 0%, #E7F0EE 100%) !important;
-      color: var(--ayn-text-primary) !important;
-    }
-
-    html[data-theme="light"] .welcome-card,
-    html[data-theme="light"] .welcome-content,
-    html[data-theme="light"] .onboarding-card {
-      background: transparent !important;
-      background-color: transparent !important;
-      border-color: transparent !important;
-      box-shadow: none !important;
-      color: var(--ayn-text-primary) !important;
-      max-width: min(780px, 94vw) !important;
-      overflow: visible !important;
-    }
-
-    html[data-theme="light"] .modal-card,
-    html[data-theme="light"] .dialog-card {
-      background-color: var(--ayn-panel-bg) !important;
-      border-color: var(--ayn-border) !important;
-      color: var(--ayn-text-primary) !important;
-    }
-
-    /* Light Mode Workbench Tabs: unmistakable hover & active contrast */
-    html[data-theme="light"] [role="tab"],
-    html[data-theme="light"] [data-tab],
-    html[data-theme="light"] [data-wb-tab],
-    html[data-theme="light"] .workbench-tab,
-    html[data-theme="light"] .workspace-tab,
-    html[data-theme="light"] .wb-tab,
-    html[data-theme="light"] .panel-tab,
-    html[data-theme="light"] .tab-btn,
-    html[data-theme="light"] .tab-item,
-    html[data-theme="light"] .tabs > button,
-    html[data-theme="light"] .wb-tabs > button,
-    html[data-theme="light"] .workbench-tabs > button,
-    html[data-theme="light"] .tab-bar > button,
-    html[data-theme="light"] .tab-nav > button,
-    html[data-theme="light"] .tab-list > button {
-      color: #415B56 !important;
-      background-color: transparent !important;
-      border-color: transparent !important;
-      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
-    }
-
-    html[data-theme="light"] [role="tab"]:hover,
-    html[data-theme="light"] [data-tab]:hover,
-    html[data-theme="light"] [data-wb-tab]:hover,
-    html[data-theme="light"] .workbench-tab:hover,
-    html[data-theme="light"] .workspace-tab:hover,
-    html[data-theme="light"] .wb-tab:hover,
-    html[data-theme="light"] .panel-tab:hover,
-    html[data-theme="light"] .tab-btn:hover,
-    html[data-theme="light"] .tab-item:hover,
-    html[data-theme="light"] .tabs > button:hover,
-    html[data-theme="light"] .wb-tabs > button:hover,
-    html[data-theme="light"] .workbench-tabs > button:hover,
-    html[data-theme="light"] .tab-bar > button:hover,
-    html[data-theme="light"] .tab-nav > button:hover,
-    html[data-theme="light"] .tab-list > button:hover {
-      background-color: #D2EDE5 !important;
-      color: #074438 !important;
-      border-color: #7AC2B6 !important;
-    }
-
-    html[data-theme="light"] [role="tab"][aria-selected="true"],
-    html[data-theme="light"] [role="tab"].active,
-    html[data-theme="light"] [role="tab"].is-active,
-    html[data-theme="light"] [data-tab].active,
-    html[data-theme="light"] [data-tab].is-active,
-    html[data-theme="light"] [data-tab][aria-selected="true"],
-    html[data-theme="light"] [data-wb-tab].active,
-    html[data-theme="light"] [data-wb-tab].is-active,
-    html[data-theme="light"] [data-wb-tab][aria-selected="true"],
-    html[data-theme="light"] .workbench-tab.active,
-    html[data-theme="light"] .workbench-tab.is-active,
-    html[data-theme="light"] .workspace-tab.active,
-    html[data-theme="light"] .workspace-tab.is-active,
-    html[data-theme="light"] .wb-tab.active,
-    html[data-theme="light"] .wb-tab.is-active,
-    html[data-theme="light"] .panel-tab.active,
-    html[data-theme="light"] .panel-tab.is-active,
-    html[data-theme="light"] .tab-btn.active,
-    html[data-theme="light"] .tab-btn.is-active,
-    html[data-theme="light"] .tab-item.active,
-    html[data-theme="light"] .tab-item.is-active,
-    html[data-theme="light"] .tabs > button.active,
-    html[data-theme="light"] .tabs > button.is-active,
-    html[data-theme="light"] .wb-tabs > button.active,
-    html[data-theme="light"] .wb-tabs > button.is-active,
-    html[data-theme="light"] .workbench-tabs > button.active,
-    html[data-theme="light"] .workbench-tabs > button.is-active,
-    html[data-theme="light"] .tab-bar > button.active,
-    html[data-theme="light"] .tab-bar > button.is-active,
-    html[data-theme="light"] .tab-nav > button.active,
-    html[data-theme="light"] .tab-nav > button.is-active,
-    html[data-theme="light"] .tab-list > button.active,
-    html[data-theme="light"] .tab-list > button.is-active {
-      background-color: #0C6E5C !important;
-      color: #FFFFFF !important;
-      border-color: #0C6E5C !important;
-      font-weight: 600 !important;
-      box-shadow: 0 2px 10px rgba(12, 110, 92, 0.24) !important;
-    }
-
-    html[data-theme="light"] [role="tab"][aria-selected="true"] *,
-    html[data-theme="light"] [data-tab].active *,
-    html[data-theme="light"] [data-tab].is-active *,
-    html[data-theme="light"] [data-wb-tab].active *,
-    html[data-theme="light"] [data-wb-tab].is-active *,
-    html[data-theme="light"] .workbench-tab.active *,
-    html[data-theme="light"] .workbench-tab.is-active *,
-    html[data-theme="light"] .workspace-tab.active *,
-    html[data-theme="light"] .workspace-tab.is-active *,
-    html[data-theme="light"] .wb-tab.active *,
-    html[data-theme="light"] .wb-tab.is-active *,
-    html[data-theme="light"] .wb-tabs > button.active *,
-    html[data-theme="light"] .workbench-tabs > button.active *,
-    html[data-theme="light"] .tab-btn.active *,
-    html[data-theme="light"] .tab-btn.is-active *,
-    html[data-theme="light"] .tab-item.active *,
-    html[data-theme="light"] .tab-item.is-active * {
-      color: #FFFFFF !important;
-    }
-
     /* Dark Skin overrides with Ultra Expansive center spotlight */
     html[data-theme="dark"] {
       color-scheme: dark;
-      --bg: #091016;
-      --bg-0: #091016;
-      --bg-1: #060A0F;
+      --bg: #0B0F14;
+      --bg-0: #0B0F14;
+      --bg-1: #070A0E;
       --surface: rgba(14, 23, 30, 0.92);
-      --panel: rgba(14, 23, 30, 0.96);
+      --panel: #171F2A;
       --topbar: rgba(9, 16, 21, 0.78);
       --border: rgba(255, 255, 255, 0.11);
       --text: #EDF6F4;
@@ -560,7 +408,7 @@
     html[data-theme="dark"] #welcome-screen,
     html[data-theme="dark"] #welcomeScreen,
     html[data-theme="dark"] [data-ayn-welcome-root="true"] {
-      background-color: #091016 !important;
+      background-color: #0B0F14 !important;
       background-image:
         radial-gradient(ellipse 88% 79% at 50% 42%, rgba(218, 232, 228, 0.42) 0%, rgba(140, 168, 165, 0.24) 26%, rgba(62, 88, 92, 0.115) 50%, transparent 98%),
         radial-gradient(circle at 50% 42%, rgba(167, 243, 208, 0.14) 0%, transparent 38%),
@@ -633,12 +481,6 @@
       color: #EDF6F4 !important;
     }
 
-    html[data-theme="light"] [data-ayn-welcome-lang="true"] {
-      background-color: #FFFFFF !important;
-      border-color: var(--ayn-border) !important;
-      color: var(--ayn-text-primary) !important;
-    }
-
     /* Unified Bottom Legal / Support Footer Styling (Full-Width Closed Top Border) */
     [data-ayn-footer="true"] {
       background: transparent !important;
@@ -678,19 +520,6 @@
       cursor: pointer !important;
       position: relative;
       z-index: 2;
-    }
-
-    html[data-theme="light"] [data-ayn-footer="true"] {
-      border-top-color: var(--ayn-border) !important;
-      color: var(--ayn-text-muted) !important;
-    }
-
-    html[data-theme="light"] [data-ayn-footer="true"] a {
-      color: var(--ayn-text-secondary) !important;
-    }
-
-    html[data-theme="light"] [data-ayn-footer="true"] a:hover {
-      color: var(--ayn-accent) !important;
     }
 
     html[data-theme="dark"] [data-ayn-footer="true"] {
@@ -741,11 +570,6 @@
       border: 1px solid rgba(255, 255, 255, 0.11) !important;
     }
 
-    html[data-theme="light"] .ayn-topbar-island {
-      background: #EEF4F2 !important;
-      border: 1px solid #D5E2DF !important;
-    }
-
     .ayn-topbar-island-divider {
       width: 1px !important;
       height: 18px !important;
@@ -756,10 +580,6 @@
 
     html[data-theme="dark"] .ayn-topbar-island-divider {
       background: rgba(255, 255, 255, 0.12) !important;
-    }
-
-    html[data-theme="light"] .ayn-topbar-island-divider {
-      background: #CBDAD6 !important;
     }
 
     .ayn-topbar-island > button:not(.ayn-cust-btn):not([data-ayn-more-icon="true"]),
@@ -779,13 +599,6 @@
       color: #FFFFFF !important;
     }
 
-    html[data-theme="light"] .ayn-topbar-island > button:not(.ayn-cust-btn):not([data-ayn-more-icon="true"]):hover,
-    html[data-theme="light"] .ayn-topbar-island > * > button:not(.ayn-cust-btn):not([data-ayn-more-icon="true"]):not([role="menuitem"]):hover {
-      background: #FFFFFF !important;
-      color: #0C6E5C !important;
-      box-shadow: 0 1px 4px rgba(16, 36, 32, 0.08) !important;
-    }
-
     .ayn-topbar-island [data-ayn-more-icon="true"] {
       border: 1px solid transparent !important;
       background: transparent !important;
@@ -795,12 +608,6 @@
     html[data-theme="dark"] .ayn-topbar-island [data-ayn-more-icon="true"]:hover {
       background: rgba(255, 255, 255, 0.095) !important;
       color: #FFFFFF !important;
-    }
-
-    html[data-theme="light"] .ayn-topbar-island [data-ayn-more-icon="true"]:hover {
-      background: #FFFFFF !important;
-      color: #0C6E5C !important;
-      box-shadow: 0 1px 4px rgba(16, 36, 32, 0.08) !important;
     }
 
     .ayn-topbar-island .ayn-cust-btn {
@@ -834,17 +641,6 @@
       background: rgba(45, 212, 191, 0.22) !important;
     }
 
-    html[data-theme="light"] .ayn-topbar-island .ayn-cust-btn {
-      background: #FFFFFF !important;
-      border-color: #9ED3C7 !important;
-      color: #0C6E5C !important;
-      box-shadow: 0 2px 6px rgba(12, 110, 92, 0.10) !important;
-    }
-
-    html[data-theme="light"] .ayn-topbar-island .ayn-cust-btn:hover {
-      background: #DCF2ED !important;
-    }
-
     /* Unified Icon Close buttons */
     [data-ayn-close-icon="true"] {
       width: 30px !important;
@@ -857,11 +653,6 @@
       justify-content: center !important;
       line-height: 1 !important;
       transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease !important;
-    }
-
-    html[data-theme="light"] [data-ayn-close-icon="true"]:hover {
-      background-color: #E2EFEA !important;
-      color: #0C6E5C !important;
     }
 
     html[data-theme="dark"] [data-ayn-close-icon="true"]:hover {
@@ -1470,13 +1261,13 @@ const AynAppearanceStore = (function () {
       const htmlAttr = document.documentElement.getAttribute('data-theme');
       const bodyAttr = document.body && document.body.getAttribute('data-theme');
       const v = htmlAttr || bodyAttr;
-      if (v === 'mono' || v === 'dark' || v === 'light') return v;
+      if (v === 'mono' || v === 'dark') return v;
       return 'mono';
     }
 
     function applyThemeToDom(theme) {
       if (typeof document === 'undefined') return;
-      const next = (theme === 'light' || theme === 'dark' || theme === 'mono') ? theme : 'mono';
+      const next = (theme === 'dark') ? 'dark' : 'mono';
       if (document.documentElement.getAttribute('data-theme') !== next) {
         document.documentElement.setAttribute('data-theme', next);
       }
@@ -1519,13 +1310,13 @@ const AynAppearanceStore = (function () {
         const pref = globalScope.localStorage && globalScope.localStorage.getItem('ayn_preferred_theme_v1');
         const raw = globalScope.localStorage && globalScope.localStorage.getItem(STORAGE_KEY);
         if (raw) saved = JSON.parse(raw) || {};
-        if (pref === 'light' || pref === 'dark' || pref === 'mono') {
+        if (pref === 'dark' || pref === 'mono') {
           saved.theme = pref;
         } else if (!saved.theme && globalScope.localStorage) {
           const stRaw = globalScope.localStorage.getItem('ayn_web_settings_v5');
           const stObj = stRaw ? JSON.parse(stRaw) : null;
           const stTh = stObj && (stObj.theme || stObj.themeSkin);
-          if (stTh === 'light' || stTh === 'dark' || stTh === 'mono') {
+          if (stTh === 'dark' || stTh === 'mono') {
             saved.theme = stTh;
           }
         }
@@ -1533,7 +1324,7 @@ const AynAppearanceStore = (function () {
         // Ignore storage restrictions
       }
       const merged = Object.assign({}, AYN_DEFAULT_APPEARANCE, saved);
-   if (merged.theme !== 'light' && merged.theme !== 'dark' && merged.theme !== 'mono') merged.theme = AYN_DEFAULT_APPEARANCE.theme;
+   if (merged.theme !== 'dark' && merged.theme !== 'mono') merged.theme = AYN_DEFAULT_APPEARANCE.theme;
       if (!AYN_PRESETS[merged.preset]) merged.preset = AYN_DEFAULT_APPEARANCE.preset;
       if (!SHAPE_LABELS[merged.shape]) merged.shape = AYN_DEFAULT_APPEARANCE.shape;
       applyThemeToDom(merged.theme);
@@ -1570,7 +1361,7 @@ const AynAppearanceStore = (function () {
     if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
       const observer = new MutationObserver(() => {
         const rawHtmlTheme = document.documentElement.getAttribute('data-theme');
-        if (rawHtmlTheme !== 'light' && rawHtmlTheme !== 'dark' && rawHtmlTheme !== 'mono') return;
+        if (rawHtmlTheme !== 'dark' && rawHtmlTheme !== 'mono') return;
         if (rawHtmlTheme !== state.theme) {
        if (globalScope.__aynThemeBootGuardUntil && Date.now() < globalScope.__aynThemeBootGuardUntil) {
          applyThemeToDom(state.theme);
@@ -1607,7 +1398,7 @@ const AynAppearanceStore = (function () {
         if (!AYN_PRESETS[state.preset]) state.preset = AYN_DEFAULT_APPEARANCE.preset;
         if (!SHAPE_LABELS[state.shape]) state.shape = AYN_DEFAULT_APPEARANCE.shape;
         if (typeof patch.theme === 'string') {
-          state.theme = (patch.theme === 'light' || patch.theme === 'dark' || patch.theme === 'mono') ? patch.theme : 'mono';          applyThemeToDom(state.theme);
+          state.theme = (patch.theme === 'dark') ? 'dark' : 'mono';          applyThemeToDom(state.theme);
           if (typeof globalScope.syncAyuniFaviconAndSlots === 'function') {
             try { globalScope.syncAyuniFaviconAndSlots(); } catch (_) {}
           }
@@ -1841,7 +1632,7 @@ const AynAppearanceStore = (function () {
     }
 
     setTheme(theme) {
-      if (theme === 'light' || theme === 'dark' || theme === 'mono') {
+      if (theme === 'dark' || theme === 'mono') {
         AynAppearanceStore.update({ theme });
       }
     }
@@ -3260,6 +3051,8 @@ const AynAppearanceStore = (function () {
       }
 
       function attachTopBarButton() {
+        dedupeAynTriggerButtons();
+        return;
         if (!document.body) return;
         dedupeAynTriggerButtons();
 
@@ -3432,6 +3225,7 @@ const AynAppearanceStore = (function () {
       }
 
       function convertCloseButtonsToIcons() {
+        return;
         if (!document.body) return;
         const buttons = document.querySelectorAll('button');
         buttons.forEach(b => {
@@ -3660,6 +3454,7 @@ const AynAppearanceStore = (function () {
       }
 
       function updateWelcomeScreen() {
+        return;
         if (!document.body) return;
         document.querySelectorAll('.ayn-welcome-skin-bar').forEach(el => el.remove());
 
@@ -3824,10 +3619,9 @@ const AynAppearanceStore = (function () {
         <div class="ayn-cust-body">
           <section class="ayn-cust-sec">
             <div class="ayn-cust-sec-title"><span data-cust-i18n="custSkinTheme">${ct('custSkinTheme', 'Skin Theme')}</span><span class="ayn-cust-badge" data-role="themeTag">${ct('custThemeTagDark', 'Dark')}</span></div>
-            <div class="ayn-cust-theme-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
-              <button type="button" class="ayn-cust-pill" data-theme-opt="light" data-cust-i18n="custThemeLight">${ct('custThemeLight', '☀ Light')}</button>
-              <button type="button" class="ayn-cust-pill" data-theme-opt="dark" data-cust-i18n="custThemeDark">${ct('custThemeDark', '☾ Dark')}</button>
-              <button type="button" class="ayn-cust-pill" data-theme-opt="mono" data-cust-i18n="custThemeMono">${ct('custThemeMono', '◐ Mono')}</button>
+            <div class="ayn-cust-theme-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));">
+              <button type="button" class="ayn-cust-pill" data-theme-opt="mono" data-cust-i18n="custThemeMono">${ct('custThemeMono', '暖纸')}</button>
+              <button type="button" class="ayn-cust-pill" data-theme-opt="dark" data-cust-i18n="custThemeDark">${ct('custThemeDark', '暗黑')}</button>
             </div>
           </section>
           <section class="ayn-cust-sec">
@@ -4021,7 +3815,7 @@ const AynAppearanceStore = (function () {
       globalScope.addEventListener('keydown', onKeyDown);
 
       function syncUI(cfg) {
-        const activeTheme = (cfg.theme === 'light' || cfg.theme === 'dark' || cfg.theme === 'mono') ? cfg.theme : 'mono';        const isClassic = cfg.shape === 'classic';
+        const activeTheme = (cfg.theme === 'dark') ? 'dark' : 'mono';        const isClassic = cfg.shape === 'classic';
         drawer.querySelector('[data-role="themeTag"]').textContent = activeTheme === 'dark'
           ? ct('custThemeTagDark', 'Dark')
           : (activeTheme === 'mono' ? ct('custThemeTagMono', 'Ink Mono') : ct('custThemeTagLight', 'Light'));
@@ -4241,8 +4035,21 @@ const AynAppearanceStore = (function () {
 
       this._activeInstance = instance;
       return instance;
+    },
+
+    open: function () {
+      if (!this._activeInstance) {
+        const stageOrb = (typeof globalScope !== 'undefined' && globalScope.orb) ? globalScope.orb : null;
+        this.mount({ orb: stageOrb });
+      }
+      if (this._activeInstance && typeof this._activeInstance.open === 'function') {
+        this._activeInstance.open();
+      }
     }
   };
+  if (typeof globalScope !== 'undefined') {
+    globalScope.openAynAppearanceCustomizer = function () { AynCustomizer.open(); };
+  }
 
 
   if (typeof document !== 'undefined') {
