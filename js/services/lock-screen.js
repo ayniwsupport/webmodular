@@ -65,6 +65,8 @@ const SessionDocStore = (function () {
         fileName: String(d.fileName || 'document'),
         text: String(d.text || '').slice(0, 160000),
         kind: String(d.kind || 'text'),
+        source: String(d.source || 'upload'),
+        isUploaded: d.isUploaded !== false,
         html: '',
         addedAt: Number(d.addedAt) || Date.now()
       };
@@ -76,6 +78,8 @@ const SessionDocStore = (function () {
           fileName: String(d.fileName || 'document'),
           text: String(d.text || '').slice(0, 50000),
           kind: String(d.kind || 'text'),
+          source: String(d.source || 'upload'),
+          isUploaded: d.isUploaded !== false,
           addedAt: Number(d.addedAt) || Date.now()
         };
       });
@@ -86,6 +90,9 @@ const SessionDocStore = (function () {
   return {
     add: function (entry) {
       if (!entry || !entry.id || !String(entry.text || '').trim()) return null;
+      if (typeof ArchivedDocStore !== 'undefined' && ArchivedDocStore.isPurged && ArchivedDocStore.isPurged(String(entry.id))) {
+        return null;
+      }
       _load();
       const fName = String(entry.fileName || entry.name || 'document');
       const isPdf = !!(entry.isPdf || (entry.file && (/\.pdf$/i.test(entry.file.name || '') || entry.file.type === 'application/pdf')) || /\.pdf$/i.test(fName));
@@ -95,6 +102,8 @@ const SessionDocStore = (function () {
         fileName: fName,
         text: String(entry.text || '').trim(),
         kind: kind,
+        source: String(entry.source || (/^(memdoc_|task_|briefing_)/.test(String(entry.id || '')) ? 'internal' : 'upload')),
+        isUploaded: typeof entry.isUploaded === 'boolean' ? entry.isUploaded : !(/^(memdoc_|task_|briefing_)/.test(String(entry.id || '')) || entry.source === 'memory' || entry.source === 'task' || entry.source === 'briefing'),
         isPdf: isPdf,
         html: String(entry.html || (entry.info && (entry.info.mdHtml || entry.info.html)) || ''),
         file: entry.file || null,
@@ -114,11 +123,28 @@ const SessionDocStore = (function () {
     },
     getAll: function () {
       _load();
+      if (typeof ArchivedDocStore !== 'undefined' && ArchivedDocStore.isPurged) {
+        return _docs.filter(function (d) { return d && !ArchivedDocStore.isPurged(d.id); });
+      }
       return _docs.slice();
     },
     getById: function (id) {
       _load();
       return _docs.find(function (d) { return d.id === id; }) || null;
+    },
+    remove: function (id) {
+      if (!id) return false;
+      _load();
+      const before = _docs.length;
+      _docs = _docs.filter(function (d) { return d && d.id !== id; });
+      _save();
+      if (typeof AppState !== 'undefined') {
+        AppState.stageDocs = _docs.slice();
+        if (AppState.stageActiveDoc && AppState.stageActiveDoc.id === id) {
+          AppState.stageActiveDoc = _docs.length ? _docs[_docs.length - 1] : null;
+        }
+      }
+      return _docs.length !== before;
     },
     clear: function () {
       _docs = [];
@@ -201,7 +227,431 @@ const SessionDocStore = (function () {
     }
   };
 })();
+
 if (typeof window !== 'undefined') window.SessionDocStore = SessionDocStore;
+
+/* ============================================================================
+ * ArchivedDocStore — 归档文档库（持久化保存结束会话/主动移除的遗留文档 + 彻底删除黑名单）
+ * 规则：
+ * - 归档文档必须先「引用到当前会话」后方可进入阅读空间阅读。
+ * - 执行「彻底删除」后写入持久黑名单，并从会话/阅读器/对话历史引用中抹除，系统完全不可见。
+ * ============================================================================ */
+const ArchivedDocStore = (function () {
+  const ARCHIVE_KEY = 'ayn_archived_docs_v1';
+  const PURGED_KEY = 'ayn_purged_doc_ids_v1';
+  const MAX_ARCHIVED = 40;
+  const MAX_PURGED = 300;
+  let _items = [];
+  let _purgedSet = new Set();
+  let _loaded = false;
+
+  function _readKey(key) {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        const v = window.localStorage.getItem(key);
+        if (v) return v;
+      }
+    } catch (_) {}
+    try {
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        return window.sessionStorage.getItem(key) || '';
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  function _writeKey(key, str) {
+    let ok = false;
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(key, str);
+        ok = true;
+      }
+    } catch (_) {}
+    if (!ok) {
+      try {
+        if (typeof window !== 'undefined' && window.sessionStorage) {
+          window.sessionStorage.setItem(key, str);
+          ok = true;
+        }
+      } catch (_) {}
+    }
+    return ok;
+  }
+
+  function _load() {
+    if (_loaded) return;
+    _loaded = true;
+    try {
+      const pRaw = _readKey(PURGED_KEY);
+      if (pRaw) {
+        const pArr = JSON.parse(pRaw);
+        if (Array.isArray(pArr)) {
+          _purgedSet = new Set(pArr.filter(Boolean).map(String));
+        }
+      }
+    } catch (_) {
+      _purgedSet = new Set();
+    }
+    try {
+      const raw = _readKey(ARCHIVE_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) {
+          _items = arr.filter(function (d) {
+            return d && d.id && typeof d.text === 'string' && d.text.trim() && !_purgedSet.has(String(d.id));
+          });
+        }
+      }
+    } catch (_) {
+      _items = [];
+    }
+  }
+
+  function _savePurged() {
+    const arr = Array.from(_purgedSet).slice(-MAX_PURGED);
+    _writeKey(PURGED_KEY, JSON.stringify(arr));
+  }
+
+  function _save() {
+    const sorted = _items
+      .filter(function (d) { return d && d.id && !_purgedSet.has(String(d.id)); })
+      .sort(function (a, b) { return (Number(b.archivedAt) || 0) - (Number(a.archivedAt) || 0); })
+      .slice(0, MAX_ARCHIVED);
+    _items = sorted;
+
+    const full = sorted.map(function (d) {
+      return {
+        id: String(d.id),
+        fileName: String(d.fileName || 'document'),
+        text: String(d.text || '').slice(0, 160000),
+        html: String(d.html || '').slice(0, 160000),
+        kind: String(d.kind || 'text'),
+        source: String(d.source || 'upload'),
+        isUploaded: d.isUploaded !== false,
+        charCount: Number(d.charCount) || String(d.text || '').length,
+        originalAddedAt: Number(d.originalAddedAt) || Date.now(),
+        archivedAt: Number(d.archivedAt) || Date.now()
+      };
+    });
+    if (_writeKey(ARCHIVE_KEY, JSON.stringify(full))) return true;
+
+    // Quota fallback 1: drop pre-rendered HTML and cap text at 40k
+    const slim = sorted.map(function (d) {
+      return {
+        id: String(d.id),
+        fileName: String(d.fileName || 'document'),
+        text: String(d.text || '').slice(0, 40000),
+        html: '',
+        kind: String(d.kind || 'text'),
+        source: String(d.source || 'upload'),
+        isUploaded: d.isUploaded !== false,
+        charCount: Number(d.charCount) || String(d.text || '').length,
+        originalAddedAt: Number(d.originalAddedAt) || Date.now(),
+        archivedAt: Number(d.archivedAt) || Date.now()
+      };
+    });
+    if (_writeKey(ARCHIVE_KEY, JSON.stringify(slim))) return true;
+
+    // Quota fallback 2: keep 15 newest docs
+    return _writeKey(ARCHIVE_KEY, JSON.stringify(slim.slice(0, 15)));
+  }
+
+  function _normalize(entry) {
+    if (!entry || !entry.id) return null;
+    const id = String(entry.id);
+    if (_purgedSet.has(id)) return null;
+    const text = String(entry.text || '').trim();
+    if (!text) return null;
+    const fName = String(entry.fileName || entry.name || 'document').trim() || 'document';
+    const isInternal = /^(memdoc_|taskdoc_|task_|briefing_)/.test(id) || entry.source === 'memory' || entry.source === 'task' || entry.source === 'briefing';
+    const isUploaded = typeof entry.isUploaded === 'boolean' ? entry.isUploaded : !isInternal;
+    const rawKind = String(entry.kind || '');
+    const inferredKind = rawKind && rawKind !== 'pdf'
+      ? rawKind
+      : ((/\.(md|markdown)$/i.test(fName) || (entry.info && entry.info.isMd)) ? 'md'
+        : ((/\.pdf$/i.test(fName) || entry.isPdf) ? 'pdf'
+        : ((/\.(docx|xlsx|xls|csv)$/i.test(fName) || (entry.info && (entry.info.isDocx || entry.info.isSheet))) ? 'html' : 'text')));
+    const htmlStr = (inferredKind === 'md' || inferredKind === 'html')
+      ? String(entry.html || (entry.info && (entry.info.mdHtml || entry.info.html)) || '')
+      : '';
+    return {
+      id: id,
+      fileName: fName,
+      text: text,
+      html: htmlStr,
+      kind: inferredKind,
+      source: String(entry.source || (isUploaded ? 'upload' : 'internal')),
+      isUploaded: isUploaded,
+      charCount: text.length,
+      originalAddedAt: Number(entry.addedAt || entry.originalAddedAt) || Date.now(),
+      archivedAt: Date.now()
+    };
+  }
+
+  function _upsert(norm) {
+    if (!norm) return null;
+    const headSig = norm.text.slice(0, 120);
+    const idx = _items.findIndex(function (d) {
+      if (!d) return false;
+      if (d.id === norm.id) return true;
+      return d.fileName === norm.fileName && (Number(d.charCount) || (d.text || '').length) === norm.charCount && String(d.text || '').slice(0, 120) === headSig;
+    });
+    if (idx >= 0) {
+      const prev = _items[idx];
+      _items[idx] = {
+        id: prev.id,
+        fileName: norm.fileName || prev.fileName,
+        text: norm.text.length >= String(prev.text || '').length ? norm.text : prev.text,
+        html: norm.html || prev.html || '',
+        kind: norm.kind || prev.kind || 'text',
+        source: norm.source || prev.source || 'upload',
+        isUploaded: typeof norm.isUploaded === 'boolean' ? norm.isUploaded : (prev.isUploaded !== false),
+        charCount: Math.max(norm.charCount, Number(prev.charCount) || 0),
+        originalAddedAt: prev.originalAddedAt || norm.originalAddedAt,
+        archivedAt: Date.now()
+      };
+      return _items[idx];
+    }
+    _items.unshift(norm);
+    return norm;
+  }
+
+  function _collectActiveSessionDocs() {
+    const map = {};
+    const order = [];
+    const push = function (d) {
+      if (!d || !d.id) return;
+      const id = String(d.id);
+      if (_purgedSet.has(id)) return;
+      if (!map[id]) {
+        map[id] = d;
+        order.push(id);
+      } else {
+        const cur = map[id];
+        if (!String(cur.text || '').trim() && String(d.text || '').trim()) {
+          map[id] = Object.assign({}, cur, d);
+        }
+      }
+    };
+    if (typeof SessionDocStore !== 'undefined' && SessionDocStore.getAll) {
+      SessionDocStore.getAll().forEach(push);
+    }
+    if (typeof UnifiedStudio !== 'undefined' && Array.isArray(UnifiedStudio.docs)) {
+      UnifiedStudio.docs.forEach(push);
+    }
+    if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.docsById) {
+      Object.keys(WorkModePdfReader.docsById).forEach(function (k) {
+        push(WorkModePdfReader.docsById[k]);
+      });
+    }
+    if (typeof AppState !== 'undefined' && Array.isArray(AppState.stageDocs)) {
+      AppState.stageDocs.forEach(push);
+    }
+    return order.map(function (id) { return map[id]; });
+  }
+
+  return {
+    isPurged: function (id) {
+      if (!id) return false;
+      _load();
+      return _purgedSet.has(String(id));
+    },
+
+    getAll: function () {
+      _load();
+      return _items
+        .filter(function (d) { return d && d.id && !_purgedSet.has(String(d.id)); })
+        .slice()
+        .sort(function (a, b) { return (Number(b.archivedAt) || 0) - (Number(a.archivedAt) || 0); });
+    },
+
+    getById: function (id) {
+      if (!id) return null;
+      _load();
+      const s = String(id);
+      if (_purgedSet.has(s)) return null;
+      return _items.find(function (d) { return d && d.id === s; }) || null;
+    },
+
+    archive: function (entry) {
+      _load();
+      const norm = _normalize(entry);
+      if (!norm) return null;
+      const saved = _upsert(norm);
+      _save();
+      return saved;
+    },
+
+    archiveMany: function (entries) {
+      _load();
+      const list = Array.isArray(entries) ? entries : [];
+      let count = 0;
+      for (let i = 0; i < list.length; i++) {
+        const norm = _normalize(list[i]);
+        if (norm && _upsert(norm)) count++;
+      }
+      if (count > 0) _save();
+      return count;
+    },
+
+    collectActiveDocs: function () {
+      _load();
+      return _collectActiveSessionDocs();
+    },
+
+    archiveAndClearCurrentSession: function () {
+      _load();
+      const activeDocs = _collectActiveSessionDocs();
+      const archivedCount = activeDocs.length ? this.archiveMany(activeDocs) : 0;
+
+      if (typeof SessionDocStore !== 'undefined' && SessionDocStore.clear) {
+        SessionDocStore.clear();
+      }
+      if (typeof UnifiedStudio !== 'undefined') {
+        UnifiedStudio.docs = [];
+        UnifiedStudio.activeItemId = '';
+        UnifiedStudio.activeItemType = 'read';
+        UnifiedStudio.quotedContexts = [];
+        UnifiedStudio.selectedPassage = '';
+        UnifiedStudio.selectionRect = null;
+        UnifiedStudio.savedSelectionRange = null;
+        UnifiedStudio.floatingReply = '';
+        if (typeof UnifiedStudio.syncQuoteBadge === 'function') UnifiedStudio.syncQuoteBadge();
+        if (typeof UnifiedStudio.isOpen === 'function' && UnifiedStudio.isOpen() && typeof UnifiedStudio.close === 'function') {
+          UnifiedStudio.close();
+        }
+      }
+      if (typeof WorkModePdfReader !== 'undefined') {
+        if (WorkModePdfReader.docsById) WorkModePdfReader.docsById = {};
+        WorkModePdfReader.currentDoc = null;
+      }
+      if (typeof AppState !== 'undefined') {
+        AppState.stageDocs = [];
+        AppState.stageActiveDoc = null;
+      }
+      if (typeof UI !== 'undefined') {
+        if (typeof UI.renderStageDocChip === 'function') UI.renderStageDocChip();
+        if (UI.activeOsSpace === 'memory' && typeof UI.renderOsMemorySpace === 'function') {
+          UI.renderOsMemorySpace();
+        }
+      }
+      return archivedCount;
+    },
+
+    referenceToSession: function (id) {
+      _load();
+      const hit = this.getById(id);
+      if (!hit) return null;
+      const restoreKind = hit.kind === 'pdf' ? (hit.html ? 'html' : 'text') : (hit.kind || 'text');
+      const docEntry = {
+        id: hit.id,
+        fileName: hit.fileName,
+        name: hit.fileName,
+        text: hit.text,
+        html: hit.html || ((restoreKind === 'md' && typeof UI !== 'undefined' && UI.renderMarkdown) ? UI.renderMarkdown(hit.text) : ''),
+        kind: restoreKind,
+        source: hit.source || (hit.isUploaded ? 'upload' : 'internal'),
+        isUploaded: hit.isUploaded !== false,
+        isPdf: false,
+        file: null,
+        addedAt: Date.now()
+      };
+      if (typeof SessionDocStore !== 'undefined' && SessionDocStore.add) {
+        SessionDocStore.add(docEntry);
+      }
+      if (typeof WorkModePdfReader !== 'undefined') {
+        if (!WorkModePdfReader.docsById) WorkModePdfReader.docsById = {};
+        WorkModePdfReader.docsById[docEntry.id] = docEntry;
+        WorkModePdfReader.currentDoc = docEntry;
+      }
+      if (typeof UnifiedStudio !== 'undefined') {
+        if (typeof UnifiedStudio.syncSessionDocs === 'function') UnifiedStudio.syncSessionDocs();
+        UnifiedStudio.activeItemType = 'read';
+        UnifiedStudio.activeItemId = docEntry.id;
+      }
+      return docEntry;
+    },
+
+    purge: function (id) {
+      if (!id) return false;
+      _load();
+      const s = String(id);
+      const hit = _items.find(function (d) { return d && d.id === s; });
+      _items = _items.filter(function (d) { return d && d.id !== s; });
+      _purgedSet.add(s);
+      _savePurged();
+      _save();
+
+      // Remove from active session & reader stores too
+      if (typeof SessionDocStore !== 'undefined' && typeof SessionDocStore.remove === 'function') {
+        SessionDocStore.remove(s);
+      }
+      if (typeof WorkModePdfReader !== 'undefined') {
+        if (WorkModePdfReader.docsById && WorkModePdfReader.docsById[s]) {
+          delete WorkModePdfReader.docsById[s];
+        }
+        if (WorkModePdfReader.currentDoc && WorkModePdfReader.currentDoc.id === s) {
+          const remain = WorkModePdfReader.docsById ? Object.keys(WorkModePdfReader.docsById) : [];
+          WorkModePdfReader.currentDoc = remain.length ? WorkModePdfReader.docsById[remain[remain.length - 1]] : null;
+        }
+      }
+      if (typeof UnifiedStudio !== 'undefined') {
+        if (Array.isArray(UnifiedStudio.docs)) {
+          UnifiedStudio.docs = UnifiedStudio.docs.filter(function (d) { return d && d.id !== s; });
+        }
+        if (Array.isArray(UnifiedStudio.quotedContexts) && hit && hit.fileName) {
+          UnifiedStudio.quotedContexts = UnifiedStudio.quotedContexts.filter(function (q) { return q && q.sourceName !== hit.fileName; });
+        }
+        if (UnifiedStudio.activeItemId === s) {
+          UnifiedStudio.activeItemId = (UnifiedStudio.docs && UnifiedStudio.docs[0]) ? UnifiedStudio.docs[0].id : '';
+          UnifiedStudio.activeItemType = 'read';
+        }
+        if (typeof UnifiedStudio.syncQuoteBadge === 'function') UnifiedStudio.syncQuoteBadge();
+        if (typeof UnifiedStudio.isOpen === 'function' && UnifiedStudio.isOpen() && typeof UnifiedStudio.render === 'function') {
+          UnifiedStudio.render();
+        }
+      }
+      if (typeof AppState !== 'undefined') {
+        if (Array.isArray(AppState.stageDocs)) {
+          AppState.stageDocs = AppState.stageDocs.filter(function (d) { return d && d.id !== s; });
+        }
+        if (AppState.stageActiveDoc && AppState.stageActiveDoc.id === s) {
+          AppState.stageActiveDoc = (AppState.stageDocs && AppState.stageDocs.length) ? AppState.stageDocs[AppState.stageDocs.length - 1] : null;
+        }
+        // Scrub pdf_upload reference tags from active turns & saved memories so it is fully invisible
+        if (Array.isArray(AppState.turns)) {
+          const nextTurns = AppState.turns.filter(function (tr) { return !(tr && tr.type === 'pdf_upload' && tr.pdfDocId === s); });
+          if (nextTurns.length !== AppState.turns.length) {
+            AppState.turns = nextTurns;
+            if (typeof Store !== 'undefined' && Store.saveTurns) Store.saveTurns(nextTurns);
+          }
+        }
+        if (Array.isArray(AppState.memories)) {
+          let memChanged = false;
+          const nextMems = AppState.memories.map(function (m) {
+            if (!m || !Array.isArray(m.transcript)) return m;
+            const filteredTr = m.transcript.filter(function (tr) { return !(tr && tr.type === 'pdf_upload' && tr.pdfDocId === s); });
+            if (filteredTr.length !== m.transcript.length) {
+              memChanged = true;
+              return Object.assign({}, m, { transcript: filteredTr });
+            }
+            return m;
+          });
+          if (memChanged && typeof Store !== 'undefined' && Store.saveMemories) {
+            AppState.memories = Store.saveMemories(nextMems);
+          }
+        }
+      }
+      if (typeof UI !== 'undefined') {
+        if (typeof UI.updateChatHistoryBadge === 'function') UI.updateChatHistoryBadge();
+        if (typeof UI.renderStageDocChip === 'function') UI.renderStageDocChip();
+      }
+      return true;
+    }
+  };
+})();
+if (typeof window !== 'undefined') window.ArchivedDocStore = ArchivedDocStore;
 
 
 /* ============================================================================
@@ -305,22 +755,9 @@ if (typeof window !== 'undefined') window.SessionDocStore = SessionDocStore;
             UI.toast(t('lockNotConfigured'), 'warn');
             return false;
           }
-          const hasRealDialog = (typeof Conversation !== 'undefined' && typeof Conversation.hasUserConversation === 'function')
-            ? Conversation.hasUserConversation(AppState.turns)
-            : (AppState.turns.length >= 2 && AppState.turns.some(function (x) { return x && x.role === 'user'; }));
-          if (hasRealDialog) {
-            if (typeof Conversation !== 'undefined') {
-              await Conversation.applyAlwaysListen(false, false);
-            }
-            this.pendingLockAfterSummary = true;
-            this.pendingLockReason = reason || 'manual';
-            UI.openSessionSummaryModal(true);
-            Logger.info('lock', '锁定前检测到未结束对话，已停止对话并交由用户决定是否整理入库');
-            return false;
-          }
           this.pendingLockAfterSummary = false;
           this.pendingLockReason = '';
-          return this.lock(reason);
+          return this.lock(reason || 'manual');
         },
 
         lock: function (reason) {

@@ -221,7 +221,7 @@
 
       applySavedThemeOnBoot: function () {
         // 1. 定义常量，大幅简化后续的判断逻辑
-        const VALID_THEMES = ['light', 'dark', 'mono'];
+        const VALID_THEMES = ['dark', 'mono'];
         const DEFAULT_THEME = 'mono'; // 兜底默认皮肤
 
         let savedTheme = '';
@@ -312,9 +312,16 @@
             const updateDate = function () {
               const modal = document.getElementById('lockScreenModal');
               if (!modal || modal.classList.contains('hidden')) return;
+              const now = new Date();
+              const timeEl = document.getElementById('lockClockTime');
+              if (timeEl) {
+                timeEl.textContent =
+                  String(now.getHours()).padStart(2, '0') + ':' +
+                  String(now.getMinutes()).padStart(2, '0') + ':' +
+                  String(now.getSeconds()).padStart(2, '0');
+              }
               const dateEl = document.getElementById('lockClockDate');
               if (dateEl) {
-                const now = new Date();
                 const loc = (typeof getLangConfig === 'function' && getLangConfig().locale) ? getLangConfig().locale : undefined;
                 try {
                   dateEl.textContent = now.toLocaleDateString(loc, { month: 'long', day: 'numeric', weekday: 'long' });
@@ -324,7 +331,7 @@
               }
             };
             updateDate();
-            setInterval(updateDate, 60000);
+            setInterval(updateDate, 1000);
             const modalEl = document.getElementById('lockScreenModal');
             if (modalEl && typeof MutationObserver !== 'undefined') {
               const mo = new MutationObserver(function () {
@@ -375,6 +382,65 @@
           });
         },
 
+        getLangBucket5: function () {
+          const raw = String((typeof getLangCode === 'function' ? getLangCode() : '') || (typeof AppState !== 'undefined' && AppState.settings && AppState.settings.language) || 'en').toLowerCase();
+          if (raw.indexOf('zh-tw') === 0 || raw.indexOf('zh-hk') === 0 || raw.indexOf('zh-hant') === 0) return 'zh-TW';
+          if (raw.indexOf('zh') === 0) return 'zh-CN';
+          if (raw.indexOf('ja') === 0) return 'ja';
+          if (raw.indexOf('ko') === 0) return 'ko';
+          if (raw.indexOf('fr') === 0) return 'fr';
+          if (raw.indexOf('es') === 0) return 'es';
+          return 'en';
+        },
+
+        tr5: function (map) {
+          return (map && map[this.getLangBucket5()]) || (map && map['en']) || '';
+        },
+
+        getLocalizedKeyPlaceholder: function (providerId, meta) {
+          const pid = String(providerId || (meta && meta.id) || '').toLowerCase();
+          if (pid === 'ollama' || (meta && meta.noKeyRequired)) {
+            const map = {
+              'zh-CN': '本地 Ollama 无需填写 API Key（若自建代理鉴权可在此填写）',
+              'zh-TW': '本機 Ollama 無需填寫 API Key（若自建代理驗證可在此填寫）',
+              'en': 'No API Key required for local Ollama (optional for proxied auth)',
+              'ja': 'ローカル Ollama は API Key 不要です（プロキシ認証時のみ任意入力）',
+              'ko': '로컬 Ollama는 API Key가 필요 없습니다(프록시 인증 시 선택 입력)',
+              'fr': 'Aucune clé API requise pour Ollama local (facultatif pour proxy)',
+              'es': 'No se requiere clave API para Ollama local (opcional para proxy)'
+            };
+            return map[this.getLangBucket5()] || map['en'];
+          }
+          return (meta && meta.keyPlaceholder) ? meta.keyPlaceholder : 'API Key';
+        },
+
+        ensureWelcomeMenuIcon: function () {
+          const btn = document.getElementById('topOpenWelcomeBtn');
+          if (!btn) return;
+          if (!btn.querySelector('svg.os-wel-menu-icon')) {
+            const existingSvg = btn.querySelector('svg');
+            if (existingSvg) {
+              existingSvg.classList.add('os-wel-menu-icon');
+            } else {
+              const svgWrap = document.createElement('span');
+              svgWrap.innerHTML = '<svg class="os-wel-menu-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>';
+              if (svgWrap.firstChild) {
+                btn.insertBefore(svgWrap.firstChild, btn.firstChild);
+              }
+            }
+          }
+          if (!btn.__ayuniWelIconObserver && typeof MutationObserver !== 'undefined') {
+            const selfRef = this;
+            const obs = new MutationObserver(function () {
+              if (!btn.querySelector('svg.os-wel-menu-icon')) {
+                selfRef.ensureWelcomeMenuIcon();
+              }
+            });
+            obs.observe(btn, { childList: true });
+            btn.__ayuniWelIconObserver = obs;
+          }
+        },
+
         applyLanguage: function (langCode, persist) {
           const code = I18N[langCode] ? langCode : 'zh-CN';
           if (persist) {
@@ -413,21 +479,193 @@
           setText('topMoreBtn', t('topMoreBtn'));
           setText('topMenuLangLabel', t('topMenuLangLabel'));
           setText('topMenuSkinLabel', t('topMenuSkinLabel'));
-          const _skinSel = document.getElementById('topSkinSelect');
-          if (_skinSel) {
-      const _cur = (AppState.settings && AppState.settings.theme) || document.documentElement.getAttribute('data-theme') || 'mono';
-      const _monoRaw = (typeof t === 'function') ? t('topSkinMono') : '';
-      const _monoLabel = ayuniTr('topSkinMono');
-      _skinSel.innerHTML =
-        '<option value="dark">' + this.escapeHtml(t('topSkinDark')) + '</option>' +
-        '<option value="light">' + this.escapeHtml(t('topSkinLight')) + '</option>' +
-        '<option value="mono">' + this.escapeHtml(_monoLabel) + '</option>';
-      _skinSel.value = (_cur === 'light' || _cur === 'dark' || _cur === 'mono') ? _cur : 'mono';
-    }
           setText('topMenuNetLabel', t('topMenuNetLabel'));
           if (typeof UI !== 'undefined' && UI.renderWorkModeUI) UI.renderWorkModeUI();
-          setText('topCheckConnBtn', t('topCheckConnBtn'));
-          setAttr('providerTaskPill', 'title', t('taskPillTitle'));
+          setText('topCheckConnLabel', t('topCheckConnBtn'));
+          const _osNavMap = {
+            'zh-CN': { asst: '助手', read: '阅读', mem: '记忆', task: '任务', more: '更多', mono: '暖纸', dark: '暗黑', app: '形象定制', dlg: '当前对话' },
+            'zh-TW': { asst: '助手', read: '閱讀', mem: '記憶', task: '任務', more: '更多', mono: '暖紙', dark: '暗黑', app: '形象訂製', dlg: '目前對話' },
+            'en-US': { asst: 'Assistant', read: 'Reader', mem: 'Memory', task: 'Tasks', more: 'More', mono: 'Warm Paper', dark: 'Dark', app: 'Appearance', dlg: 'Current Dialog' },
+            'ja-JP': { asst: 'アシスタント', read: 'リーダー', mem: 'メモリ', task: 'タスク', more: 'その他', mono: 'ウォーム紙', dark: 'ダーク', app: '外観カスタム', dlg: '現在の会話' },
+            'ko-KR': { asst: '어시스턴트', read: '리더', mem: '메모리', task: '작업', more: '더보기', mono: '웜 페이퍼', dark: '다크', app: '외형 커스텀', dlg: '현재 대화' },
+            'fr-FR': { asst: 'Assistant', read: 'Lecteur', mem: 'Mémoire', task: 'Tâches', more: 'Plus', mono: 'Papier', dark: 'Sombre', app: 'Apparence', dlg: 'Dialogue actif' },
+            'es-ES': { asst: 'Asistente', read: 'Lector', mem: 'Memoria', task: 'Tareas', more: 'Más', mono: 'Papel', dark: 'Oscuro', app: 'Apariencia', dlg: 'Diálogo actual' }
+          };
+          const _navTr = _osNavMap[getLangCode()] || _osNavMap['en-US'];
+          setAttr('osNavAssistant', 'data-tip', _navTr.asst);
+          setAttr('osNavAssistant', 'aria-label', _navTr.asst);
+          setAttr('osNavReader', 'data-tip', _navTr.read);
+          setAttr('osNavReader', 'aria-label', _navTr.read);
+          setAttr('osNavMemory', 'data-tip', _navTr.mem);
+          setAttr('osNavMemory', 'aria-label', _navTr.mem);
+          setAttr('providerTaskPill', 'data-tip', _navTr.task);
+          setAttr('providerTaskPill', 'aria-label', _navTr.task);
+          setAttr('topMoreBtn', 'data-tip', _navTr.more);
+          setAttr('topMoreBtn', 'aria-label', _navTr.more);
+          setText('topOpenAppearanceLabel', _navTr.app);
+          document.querySelectorAll('[data-os-theme="mono"], [data-wel-theme="mono"]').forEach(function (el) {
+            el.setAttribute('data-tip', _navTr.mono);
+            el.setAttribute('aria-label', _navTr.mono);
+          });
+          document.querySelectorAll('[data-os-theme="dark"], [data-wel-theme="dark"]').forEach(function (el) {
+            el.setAttribute('data-tip', _navTr.dark);
+            el.setAttribute('aria-label', _navTr.dark);
+          });
+          if (typeof this.syncWelcomeSkinButtons === 'function') this.syncWelcomeSkinButtons();
+          const _b5 = (typeof this.getLangBucket5 === 'function') ? this.getLangBucket5() : 'en';
+          const _spaceI18n = {
+            'zh-CN': {
+              settings: '设置',
+              memHead: '记忆与知识库',
+              memSub: '归档对话、任务报告与自动收录的本机书签均静默沉淀于此。',
+              memTl: '记忆时间轴', memBm: '本机书签', memDocs: '文档归档',
+              memDocsHint: '已结束会话或从阅读中移除的文档会沉淀于此。归档文档须先「引用到当前会话」后才能阅读；删除后将彻底抹除，不再对系统任何位置可见。',
+              archSearch: '搜索归档文档文件名或类型…',
+              memSearch: '搜索记忆标题、要点或主题…',
+              bmHint: '书签由助手自动收录：在首页对话中直接发送网页链接，Ayuni 会自动提取标题、归类标签并保存至此。',
+              bmSearch: '搜索书签名称、备注或链接…',
+              taskHead: '后台任务与交付',
+              taskSub: '复杂调研在后台静默运行；点击已完成任务弹出独立结果窗口阅读，可按需分享、存记忆或引入阅读列表。',
+              taskQueue: '任务队列', taskLogs: '运行日志',
+              taskPh: '输入后台调研或分析主题（例如：对比 2026 本地大模型部署方案）…',
+              taskSubmit: '立即委派',
+              kRun: '进行中', kQue: '排队中', kDel: '已交付成果',
+              pdfTitle: 'PDF 阅读器', pdfHint: '可直接开口提问', pdfExp: '语音解读这段'
+            },
+            'zh-TW': {
+              settings: '設定',
+              memHead: '記憶與知識庫',
+              memSub: '歸檔對話、任務報告與自動收錄的本機書籤均靜默沉澱於此。',
+              memTl: '記憶時間軸', memBm: '本機書籤', memDocs: '文件歸檔',
+              memDocsHint: '已結束會話或從閱讀中移除的文件會沉澱於此。歸檔文件須先「引用到目前會話」後才能閱讀；刪除後將徹底抹除，不再對系統任何位置可見。',
+              archSearch: '搜尋歸檔文件檔名或類型…',
+              memSearch: '搜尋記憶標題、要點或主題…',
+              bmHint: '書籤由助手自動收錄：在首頁對話中直接傳送網頁連結，Ayuni 會自動擷取標題、歸類標籤並儲存至此。',
+              bmSearch: '搜尋書籤名稱、備註或連結…',
+              taskHead: '背景任務與交付',
+              taskSub: '複雜調研在背景靜默執行；點擊已完成任務彈出獨立結果視窗閱讀，可按需分享、存記憶或引入閱讀清單。',
+              taskQueue: '任務佇列', taskLogs: '執行日誌',
+              taskPh: '輸入背景調研或分析主題（例如：對比 2026 本機大模型部署方案）…',
+              taskSubmit: '立即委派',
+              kRun: '進行中', kQue: '排隊中', kDel: '已交付成果',
+              pdfTitle: 'PDF 閱讀器', pdfHint: '可直接開口提問', pdfExp: '語音解讀這段'
+            },
+            'en': {
+              settings: 'Settings',
+              memHead: 'Memory & Knowledge',
+              memSub: 'Archived dialogs, task reports, and auto-saved local bookmarks live here.',
+              memTl: 'Timeline', memBm: 'Bookmarks', memDocs: 'Archived Docs',
+              memDocsHint: 'Documents from ended sessions or removed reading items live here. Cite a document back into an active session before reading; deleting it permanently hides it everywhere.',
+              archSearch: 'Search archived documents…',
+              memSearch: 'Search memories, key points, or topics…',
+              bmHint: 'Auto-saved bookmarks: send any URL in chat and Ayuni will extract its title, tag it, and save it locally here.',
+              bmSearch: 'Search bookmarks, notes, or URLs…',
+              taskHead: 'Background Tasks & Deliverables',
+              taskSub: 'Deep research runs silently in the background. Click any completed deliverable to read, share, save, or import.',
+              taskQueue: 'Task Queue', taskLogs: 'Activity Logs',
+              taskPh: 'Delegate a background research or analysis topic…',
+              taskSubmit: 'Delegate Task',
+              kRun: 'Running', kQue: 'Queued', kDel: 'Delivered',
+              pdfTitle: 'PDF Reader', pdfHint: 'Ask directly by voice', pdfExp: 'Explain selection'
+            },
+            'ja': {
+              settings: '設定',
+              memHead: 'メモリとナレッジベース',
+              memSub: 'アーカイブされた会話、タスクレポート、自動保存されたブックマークがここに集約されます。',
+              memTl: 'タイムライン', memBm: 'ブックマーク', memDocs: 'アーカイブ文書',
+              memDocsHint: '終了した会話や閲覧リストから外した文書がここに保存されます。閲覧するには先に現在の会話へ引用してください。削除すると完全に消去されます。',
+              archSearch: 'アーカイブ文書を検索…',
+              memSearch: 'メモリのタイトル・要点・トピックを検索…',
+              bmHint: '自動ブックマーク：チャットに URL を送ると、Ayuni がタイトルとタグを自動整理してローカル保存します。',
+              bmSearch: 'ブックマーク名・メモ・URL を検索…',
+              taskHead: 'バックグラウンドタスクと成果物',
+              taskSub: '複雑な調査はバックグラウンドで静かに実行されます。完了した成果物をクリックして閲覧・共有・保存できます。',
+              taskQueue: 'タスクキュー', taskLogs: '実行ログ',
+              taskPh: 'バックグラウンド調査や分析テーマを入力…',
+              taskSubmit: '今すぐ依頼',
+              kRun: '実行中', kQue: '待機中', kDel: '完了済み',
+              pdfTitle: 'PDF リーダー', pdfHint: 'そのまま話しかけて質問', pdfExp: '選択範囲を解説'
+            },
+            'ko': {
+              settings: '설정',
+              memHead: '메모리 및 지식 베이스',
+              memSub: '보관된 대화, 작업 리포트 및 자동 저장된 로컬 북마크가 이곳에 모입니다.',
+              memTl: '타임라인', memBm: '북마크', memDocs: '보관 문서',
+              memDocsHint: '종료된 대화나 읽기 목록에서 제거된 문서가 이곳에 보관됩니다. 읽으려면 먼저 현재 대화로 인용해야 하며, 삭제하면 시스템에서 완전히 사라집니다.',
+              archSearch: '보관 문서 파일명 또는 유형 검색…',
+              memSearch: '메모리 제목, 핵심 요약, 주제 검색…',
+              bmHint: '자동 북마크: 대화창에 웹 링크를 보내면 Ayuni가 제목과 태그를 자동 정리해 로컬에 저장합니다.',
+              bmSearch: '북마크 이름, 메모, 링크 검색…',
+              taskHead: '백그라운드 작업 및 결과물',
+              taskSub: '복잡한 리서치가 백그라운드에서 실행됩니다. 완료된 결과물을 클릭해 독립 창에서 읽고 공유하거나 저장할 수 있습니다.',
+              taskQueue: '작업 대기열', taskLogs: '실행 로그',
+              taskPh: '백그라운드 리서치 또는 분석 주제를 입력하세요…',
+              taskSubmit: '작업 위임',
+              kRun: '진행 중', kQue: '대기 중', kDel: '완료된 결과물',
+              pdfTitle: 'PDF 리더', pdfHint: '바로 음성으로 질문 가능', pdfExp: '선택 영역 해설'
+            },
+            'fr': {
+              settings: 'Paramètres',
+              memHead: 'Mémoire et Base de connaissances',
+              memSub: 'Les dialogues archivés, rapports de tâches et favoris locaux sont enregistrés ici.',
+              memTl: 'Chronologie', memBm: 'Favoris', memDocs: 'Documents archivés',
+              memDocsHint: 'Les documents des sessions terminées ou retirés de la lecture apparaissent ici. Citez un document dans une session active avant de le lire ; sa suppression est définitive.',
+              archSearch: 'Rechercher des documents archivés…',
+              memSearch: 'Rechercher titres, points clés ou sujets…',
+              bmHint: 'Favoris automatiques : envoyez une URL dans le chat et Ayuni extraira son titre, l’étiquettera et l’enregistrera ici.',
+              bmSearch: 'Rechercher favoris, notes ou URL…',
+              taskHead: 'Tâches en arrière-plan et Livrables',
+              taskSub: 'Les recherches complexes s’exécutent en arrière-plan. Cliquez sur un résultat pour le lire, partager ou enregistrer.',
+              taskQueue: 'File des tâches', taskLogs: 'Journaux d’activité',
+              taskPh: 'Déléguer un sujet de recherche ou d’analyse en arrière-plan…',
+              taskSubmit: 'Déléguer',
+              kRun: 'En cours', kQue: 'En attente', kDel: 'Livrés',
+              pdfTitle: 'Lecteur PDF', pdfHint: 'Demandez directement à la voix', pdfExp: 'Expliquer la sélection'
+            },
+            'es': {
+              settings: 'Configuración',
+              memHead: 'Memoria y Base de conocimientos',
+              memSub: 'Los diálogos archivados, informes de tareas y marcadores locales se guardan aquí.',
+              memTl: 'Cronología', memBm: 'Marcadores', memDocs: 'Documentos archivados',
+              memDocsHint: 'Los documentos de sesiones finalizadas o retirados de la lectura aparecen aquí. Cita un documento en una sesión activa antes de leerlo; eliminarlo es permanente.',
+              archSearch: 'Buscar documentos archivados…',
+              memSearch: 'Buscar títulos, puntos clave o temas…',
+              bmHint: 'Marcadores automáticos: envía cualquier URL en el chat y Ayuni extraerá su título, lo etiquetará y lo guardará aquí.',
+              bmSearch: 'Buscar marcadores, notas o URL…',
+              taskHead: 'Tareas en segundo plano y Entregables',
+              taskSub: 'La investigación profunda se ejecuta en segundo plano. Haz clic en cualquier resultado para leerlo, compartirlo o guardarlo.',
+              taskQueue: 'Cola de tareas', taskLogs: 'Registros de actividad',
+              taskPh: 'Delegar un tema de investigación o análisis en segundo plano…',
+              taskSubmit: 'Delegar',
+              kRun: 'En curso', kQue: 'En cola', kDel: 'Entregados',
+              pdfTitle: 'Lector PDF', pdfHint: 'Pregunta directamente por voz', pdfExp: 'Explicar selección'
+            }
+          };
+          const _sp = _spaceI18n[_b5] || _spaceI18n['en'];
+          setText('osMemHeading', _sp.memHead);
+          setText('osMemSub', _sp.memSub);
+          setAttr('osMemTabTimeline', 'data-tip', _sp.memTl);
+          setAttr('osMemTabBookmarks', 'data-tip', _sp.memBm);
+          setAttr('osMemTabDocs', 'data-tip', _sp.memDocs);
+          setText('osMemDocsHint', _sp.memDocsHint);
+          setAttr('osArchDocSearchInput', 'placeholder', _sp.archSearch);
+          setAttr('osMemSearchInput', 'placeholder', _sp.memSearch);
+          setText('osMemBmHint', _sp.bmHint);
+          setAttr('osBmSearchInput', 'placeholder', _sp.bmSearch);
+          setText('osTasksHeading', _sp.taskHead);
+          setText('osTasksSub', _sp.taskSub);
+          setAttr('osTaskSubQueueBtn', 'data-tip', _sp.taskQueue);
+          setAttr('osTaskSubLogsBtn', 'data-tip', _sp.taskLogs);
+          setAttr('osCustomTaskInput', 'placeholder', _sp.taskPh);
+          setAttr('osCustomTaskSubmitBtn', 'data-tip', _sp.taskSubmit);
+          setText('osTaskRunningKicker', _sp.kRun);
+          setText('osTaskQueuedKicker', _sp.kQue);
+          setText('osTaskDeliveredKicker', _sp.kDel);
+          setText('pdfReaderTitle', _sp.pdfTitle);
+          setText('pdfFsBubbleHintText', _sp.pdfHint);
+          setText('pdfFsBubbleExplainBtn', _sp.pdfExp);
+          if (this.activeOsSpace === 'memory' && typeof this.renderOsMemorySpace === 'function') this.renderOsMemorySpace();
+          if (this.activeOsSpace === 'tasks' && typeof this.renderOsTasksSpace === 'function') this.renderOsTasksSpace();
           const setTabText = function (id, val) {
             const el = document.getElementById(id);
             if (!el) return;
@@ -435,7 +673,8 @@
             if (lbl) lbl.textContent = val;
             else el.textContent = val;
           };
-          setText('openWorkspaceBtnLabel', t('workspaceBtn'));
+          setText('openWorkspaceBtnLabel', _sp.settings);
+          if (typeof this.ensureWelcomeMenuIcon === 'function') this.ensureWelcomeMenuIcon();
           setAttr('orbButton', 'aria-label', t('orbAria'));
           setAttr('orbButton', 'title', t('orbTitle'));
           setText('stopArchiveBtnText', t('stopArchiveBtn'));
@@ -448,11 +687,10 @@
             WorkModePdfReader.syncFullscreenBubble();
           }
 
-          setText('topMoreBtn', t('topMoreBtn'));
           setText('topMenuLangLabel', t('topMenuLangLabel'));
           setText('topMenuNetLabel', t('topMenuNetLabel'));
-          setText('topOpenHelpBtn', t('topOpenHelpBtn'));
-          setText('topCheckConnBtn', t('topCheckConnBtn'));
+          setText('topOpenHelpLabel', t('topOpenHelpBtn'));
+          setText('topCheckConnLabel', t('topCheckConnBtn'));
           setText('closeLegalModalBtn', t('summaryCloseBtn'));
           if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.syncOverviewBtnState) {
             WorkModePdfReader.syncOverviewBtnState();
@@ -489,24 +727,24 @@
           setText('pdfReplyBubbleTitle', t('pdfReplyBubbleTitle'));
           setText('pdfFsReplyCloseBtn', t('pdfReplyBubbleClose'));
           setText('taskResBadge', t('taskResBadge'));
-          setText('taskResultWinShareBtn', ayuniTr('shareBtnLabel'));
-          setAttr('taskResultWinShareBtn', 'title', ayuniTr('shareModalTitle'));
+          setAttr('taskResultWinShareBtn', 'data-tip', ayuniTr('shareBtnLabel'));
+          setAttr('taskResultWinShareBtn', 'aria-label', ayuniTr('shareModalTitle'));
           const _wsSbLbl = document.querySelector('.ws-sidebar-section-label');
           if (_wsSbLbl) _wsSbLbl.textContent = ayuniTr('wsSidebarTitle');
-          setAttr('taskResultWinExportPdfBtn', 'title', t('summaryExportPdfBtn'));
+          setAttr('taskResultWinExportPdfBtn', 'data-tip', t('summaryExportPdfBtn'));
           setAttr('taskResultWinExportPdfBtn', 'aria-label', t('summaryExportPdfBtn'));
-          setAttr('taskResultWinVaultBtn', 'title', t('taskBtnVault'));
+          setAttr('taskResultWinVaultBtn', 'data-tip', t('taskBtnVault'));
           setAttr('taskResultWinVaultBtn', 'aria-label', t('taskBtnVault'));
-          setAttr('taskResultWinRerunBtn', 'title', t('taskBtnRerun'));
+          setAttr('taskResultWinRerunBtn', 'data-tip', t('taskBtnRerun'));
           setAttr('taskResultWinRerunBtn', 'aria-label', t('taskBtnRerun'));
-          setAttr('taskResultWinDelBtn', 'title', t('taskBtnDelete'));
+          setAttr('taskResultWinDelBtn', 'data-tip', t('taskBtnDelete'));
           setAttr('taskResultWinDelBtn', 'aria-label', t('taskBtnDelete'));
-          setAttr('closeTaskResultWinBtn', 'title', t('summaryCloseBtn'));
+          setAttr('closeTaskResultWinBtn', 'data-tip', t('summaryCloseBtn'));
           setAttr('closeTaskResultWinBtn', 'aria-label', t('summaryCloseBtn'));
           const _winModalEl = document.getElementById('taskResultWindowModal');
           const _isWinFs = !!(_winModalEl && _winModalEl.classList.contains('is-fullscreen'));
           const _fsTipNow = _isWinFs ? t('pdfFullscreenExit') : t('pdfFullscreenEnter');
-          setAttr('taskResultWinFullscreenBtn', 'title', _fsTipNow);
+          setAttr('taskResultWinFullscreenBtn', 'data-tip', _fsTipNow);
           setAttr('taskResultWinFullscreenBtn', 'aria-label', _fsTipNow);
           setText('imageLightboxCaption', t('imgLightboxCaption'));
           setText('imageLightboxDownloadBtn', t('imgLightboxDownload'));
@@ -585,16 +823,19 @@
           setText('logClearBtn', t('logClearBtn'));
 
           setText('summaryModalTitle', t('summaryModalTitle'));
-          setText('summaryCloseBtn', t('summaryCloseBtn'));
+          setAttr('summaryCloseBtn', 'data-tip', t('summaryCloseBtn')); setAttr('summaryCloseBtn', 'aria-label', t('summaryCloseBtn'));
           setText('summaryArchiveLabel', t('summaryArchiveLabel'));
-          setText('summaryDiscardBtn', t('summaryDiscardBtn'));
-          const _sumChk = document.getElementById('summaryArchiveCheckbox');
-          setText('summaryConfirmBtn', (_sumChk && _sumChk.checked) ? t('summaryConfirmBtn') : t('summaryConfirmEndOnly'));
+          const _discTip = this.tr5({ 'zh-CN': '稍后再聊', 'zh-TW': '稍後再聊', 'en': 'Keep Chatting', 'ja': 'あとで続ける', 'ko': '나중에 계속하기', 'fr': 'Continuer plus tard', 'es': 'Seguir luego' });
+          setAttr('summaryDiscardBtn', 'data-tip', _discTip);
+          setAttr('summaryDiscardBtn', 'aria-label', _discTip);
+          if (typeof this.syncSummaryActionTips === 'function') {
+            this.syncSummaryActionTips();
+          }
 
           setText('welcomeSubText', ayuniTr('welTagline'));
           setText('welcomeBackBtnLabel', ayuniTr('welBackBtn'));
           setText('welcomeMobileLabel', ayuniTr('welMobileSectionLabel'));
-          setText('topOpenWelcomeBtn', ayuniTr('topMenuGetMobile'));
+          setText('topOpenWelcomeLabel', ayuniTr('topMenuGetMobile'));
           setAttr('topBrandHomeBtn', 'title', ayuniTr('welTopBrandTitle'));
           setText('mobOverlayTitle', ayuniTr('mobTitle'));
           setText('mobOverlayDesc', ayuniTr('mobDesc'));
@@ -614,7 +855,7 @@
           setText('closeTaskDrawerBtn', t('closeWsBtn'));
           setAttr('taskDrawerBackdrop', 'aria-label', t('taskDrawerTitle'));
 
-          setText('topLockNowBtn', t('lockBtn'));
+          setText('topLockNowLabel', t('lockBtn'));
           setAttr('topLockNowBtn', 'title', t('lockBtnTitle'));
           const lockTitleEl = document.getElementById('lockScreenTitle');
           if (lockTitleEl) {
@@ -643,8 +884,8 @@
           setText('confirmTitle', t('confirmDefaultTitle'));
           setText('globalLoadingText', t('loadingArchiveManual'));
           setText('globalLoadingSub', t('loadingArchiveSub'));
-          setText('taskResultWinImportDocBtn', t('taskQuoteToDocsBtn'));
-          setAttr('taskResultWinImportDocBtn', 'title', t('taskQuoteToDocsBtn'));
+          setAttr('taskResultWinImportDocBtn', 'data-tip', t('taskQuoteToDocsBtn'));
+          setAttr('taskResultWinImportDocBtn', 'aria-label', t('taskQuoteToDocsBtn'));
           setAttr('pdfReaderModal', 'aria-label', t('pdfReaderAria'));
           setAttr('pdfZoomCluster', 'aria-label', t('pdfZoomAria'));
           setAttr('pdfFsSelectionBubble', 'aria-label', t('pdfFsSelAria'));
@@ -652,8 +893,10 @@
           setAttr('pdfFsTextBar', 'aria-label', t('pdfFsBarAria'));
           setAttr('pdfFsTextInput', 'placeholder', t('pdfFsInputPlaceholder'));
           setAttr('imageLightboxModal', 'aria-label', t('imgLightboxAria'));
-          setText('taskTabTasksBtn', t('taskTabTasks'));
-          setText('taskTabLogBtn', t('taskTabLog'));
+          setAttr('taskTabTasksBtn', 'data-tip', t('taskTabTasks'));
+          setAttr('taskTabTasksBtn', 'aria-label', t('taskTabTasks'));
+          setAttr('taskTabLogBtn', 'data-tip', t('taskTabLog'));
+          setAttr('taskTabLogBtn', 'aria-label', t('taskTabLog'));
           setAttr('stageUploadDocBtn', 'title', t('stageUploadDocTitle'));
           setAttr('stageUploadDocBtn', 'aria-label', t('stageUploadDocTitle'));
           if (typeof this.updateWorkspaceHeaderMeta === 'function') {
@@ -672,6 +915,7 @@
           this.renderStateUI();
           this.renderVaultTab();
           if (typeof this.renderBookmarksTab === 'function') this.renderBookmarksTab();
+          if (this.activeOsSpace === 'memory') this.renderOsMemorySpace();
           if (typeof this.renderServicesTab === 'function') this.renderServicesTab();
           this.renderVoiceAndPersonaTab();
           this.renderProfileCard();
@@ -1026,7 +1270,6 @@
             const rawCode = codeEl ? String(codeEl.textContent || '') : '';
             if (!rawCode) return;
 
-            const isZh = (typeof getLangCode === 'function' && String(getLangCode()).toLowerCase().indexOf('zh') === 0);
             const showCopied = function () {
               const orig = btn.getAttribute('data-orig-label') || ayuniTr('codeCopyBtn');
               if (!btn.getAttribute('data-orig-label')) btn.setAttribute('data-orig-label', orig);
@@ -1067,7 +1310,6 @@
           this._ensureMdCodeCopyDelegation();
           const s = String(htmlStr || '');
           if (s.indexOf('<pre') < 0) return s;
-          const isZh = (typeof getLangCode === 'function' && String(getLangCode()).toLowerCase().indexOf('zh') === 0);
           const copyLabel = ayuniTr('codeCopyBtn');
           const self = this;
           return s.replace(/<pre\b[^>]*>\s*<code(?:\s+class="([^"]*)")?[^>]*>([\s\S]*?)<\/code>\s*<\/pre>/gi, function (match, cls, inner) {
@@ -1174,7 +1416,7 @@
             AppState.confirmResolver = resolve;
             document.getElementById('confirmTitle').textContent = title || t('confirmDefaultTitle');
             document.getElementById('confirmMessage').textContent = message;
-            document.getElementById('confirmModal').classList.remove('hidden');
+            const _cmEl = document.getElementById('confirmModal'); if (_cmEl) { _cmEl.style.zIndex = '2147483640'; _cmEl.classList.remove('hidden'); }
           });
         },
 
@@ -1327,19 +1569,49 @@
           }
         },
 
+        showPersonaTyping: function () {
+          const el = document.getElementById('personaBubble');
+          if (!el) return;
+          const self = this;
+          clearTimeout(this._captionTimer);
+          clearTimeout(this._bubbleDissolveTimer);
+          this._ensurePersonaBubbleWatchers(el);
+          el.classList.remove('is-text-reply', 'is-fixed-narrow');
+          el.classList.add('is-typing');
+          el.style.top = '';
+          el.style.bottom = '';
+          el.style.maxWidth = '';
+          el.style.whiteSpace = '';
+          el.onclick = null;
+          el.innerHTML =
+            '<div class="persona-bubble-body" aria-label="Thinking">' +
+              '<span class="ios-typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>' +
+            '</div>';
+          this.positionPersonaBubble(el);
+          el.classList.add('show');
+          requestAnimationFrame(function () { self.positionPersonaBubble(el); });
+        },
+
+        clearPersonaTypingIfStillTyping: function () {
+          const el = document.getElementById('personaBubble');
+          if (!el || !el.classList.contains('is-typing')) return;
+          el.classList.remove('show', 'is-typing');
+        },
+
         setPersonaCaption: function (text, ttlMs, opts) {
           const el = document.getElementById('personaBubble');
           if (!el) return;
           const self = this;
           clearTimeout(this._captionTimer);
           clearTimeout(this._bubbleDissolveTimer);
+          el.classList.remove('is-typing');
           const clean = String(text || '').trim();
           if (!clean) {
             el.classList.remove('show');
             el.onclick = null;
             this._bubbleDissolveTimer = setTimeout(function () {
               if (!el.classList.contains('show')) {
-                el.classList.remove('is-text-reply', 'is-pinned-pos', 'is-fixed-narrow');
+                el.classList.remove('is-text-reply', 'is-typing', 'is-pinned-pos', 'is-fixed-narrow');
                 el.style.top = '';
                 el.style.bottom = '';
               }
@@ -1487,7 +1759,31 @@
         },
 
 
+        isVoiceFeatureEnabled: function () {
+          if (typeof AyuniVoiceConfig !== 'undefined' && typeof AyuniVoiceConfig.isEnabled === 'function') {
+            return AyuniVoiceConfig.isEnabled();
+          }
+          if (typeof window !== 'undefined' && window.AYN_VOICE_CONFIG) {
+            return window.AYN_VOICE_CONFIG.enabled === true;
+          }
+          return true;
+        },
+
         enterVoiceSessionMode: function () {
+          if (!this.isVoiceFeatureEnabled()) {
+            const b = (typeof this.getLangBucket5 === 'function') ? this.getLangBucket5() : 'en';
+            const msgMap = {
+              'zh-CN': '语音功能当前已通过配置禁用',
+              'zh-TW': '語音功能目前已透過設定停用',
+              'en': 'Voice chat is currently disabled by configuration',
+              'ja': '音声チャットは現在設定により無効になっています',
+              'ko': '음성 대화 기능은 현재 설정으로 비활성화되어 있습니다',
+              'fr': 'Le chat vocal est actuellement désactivé par configuration',
+              'es': 'El chat de voz está desactivado actualmente por configuración'
+            };
+            if (typeof this.toast === 'function') this.toast(msgMap[b] || msgMap['en'], 'info');
+            return false;
+          }
           if (!Store.hasActiveApiKey()) {
             this.toast(t('toastNeedKeyListen'), 'warn');
             this.openWorkspace('model');
@@ -1499,9 +1795,7 @@
           }
           AppState.sessionInputMode = 'voice';
           AppState.textMode = false;
-          if (typeof SoundFX !== 'undefined' && SoundFX.playEnterVoice) {
-            SoundFX.playEnterVoice();
-          }
+          // Enter-mode sound effect disabled per user preference
           if (typeof orb !== 'undefined' && orb) {
             orb.setMuted(false);
             orb.setState('listening');
@@ -1532,9 +1826,7 @@
           }
           AppState.sessionInputMode = 'text';
           AppState.textMode = true;
-          if (typeof SoundFX !== 'undefined' && SoundFX.playEnterVoice) {
-            SoundFX.playEnterVoice();
-          }
+          // Enter-mode sound effect disabled per user preference
           if (typeof orb !== 'undefined' && orb) {
             orb.setMuted(false);
             orb.setState('idle');
@@ -1619,6 +1911,580 @@
           return true;
         },
 
+        activeOsSpace: 'assistant',
+        osMemSubTab: 'timeline',
+        osMemCat: 'all',
+        osBmTag: 'all',
+        osTaskSubTab: 'tasks',
+
+        syncOsNavActive: function (space) {
+          const target = space || 'assistant';
+          this.activeOsSpace = target;
+          document.querySelectorAll('.os-nav-pill [data-os-nav]').forEach(function (btn) {
+            btn.classList.toggle('is-active', btn.getAttribute('data-os-nav') === target);
+          });
+        },
+
+        switchOsSpace: function (space) {
+          const target = space || 'assistant';
+          const stageMain = document.querySelector('main.main-stage');
+          const memSec = document.getElementById('space-memory');
+          const taskSec = document.getElementById('space-tasks');
+          const footerBar = document.getElementById('complianceFooterBar');
+          const taskPop = document.getElementById('taskDrawerBackdrop');
+          if (taskPop) taskPop.classList.add('hidden');
+          if (typeof this.closeWorkspace === 'function') {
+            const wsModal = document.getElementById('workspaceModal');
+            if (wsModal && !wsModal.classList.contains('hidden')) wsModal.classList.add('hidden');
+          }
+          if (target !== 'reader' && typeof UnifiedStudio !== 'undefined' && UnifiedStudio.isOpen && UnifiedStudio.isOpen()) {
+            UnifiedStudio.close();
+          }
+
+          if (stageMain) stageMain.classList.toggle('hidden', target !== 'assistant');
+          if (memSec) memSec.classList.toggle('hidden', target !== 'memory');
+          if (taskSec) taskSec.classList.toggle('hidden', target !== 'tasks');
+          if (footerBar) footerBar.classList.toggle('hidden', target === 'reader');
+
+          this.syncOsNavActive(target);
+
+          if (target === 'reader') {
+            if (typeof UnifiedStudio !== 'undefined' && UnifiedStudio.open) {
+              UnifiedStudio.open('read');
+            }
+          } else if (target === 'memory') {
+            this.renderOsMemorySpace();
+          } else if (target === 'tasks') {
+            if (typeof TaskBrain !== 'undefined' && TaskBrain.state) {
+              TaskBrain.state.unreadCount = 0;
+              TaskBrain.persist();
+              TaskBrain.renderUI();
+            }
+            this.renderOsTasksSpace();
+          }
+        },
+
+        renderOsMemorySpace: function () {
+          const self = this;
+          const esc = this.escapeHtml.bind(this);
+          const L = {
+            'zh-CN': { all: '全部', empty: '暂无匹配的记忆记录。完成对话归档或保存任务报告后将自动沉淀在此时间轴。', defPt: '已归档至本机记忆库', showRaw: '展开原始对话记录', unit: ' 条', readWin: '独立窗口阅读', expMd: '导出 MD', kp: '核心要点', tr: '对话记录', mem: '记忆卡片' },
+            'zh-TW': { all: '全部', empty: '暫無符合的記憶記錄。完成對話歸檔或儲存任務報告後將自動沉澱在此時間軸。', defPt: '已歸檔至本機記憶庫', showRaw: '展開原始對話記錄', unit: ' 條', readWin: '獨立視窗閱讀', expMd: '匯出 MD', kp: '核心要點', tr: '對話記錄', mem: '記憶卡片' },
+            'en':    { all: 'All', empty: 'No memories yet. Archive a conversation or save a task report to see it here.', defPt: 'Archived to local memory', showRaw: 'Show original transcript', unit: '', readWin: 'Open in Window', expMd: 'Export MD', kp: 'Key Points', tr: 'Transcript', mem: 'Memory' },
+            'ja':    { all: 'すべて', empty: '一致するメモリがありません。会話をアーカイブするかタスクレポートを保存するとここに表示されます。', defPt: 'ローカルメモリに保存済み', showRaw: '元の会話履歴を表示', unit: ' 件', readWin: '別ウィンドウで読む', expMd: 'MD を出力', kp: '要点', tr: '会話履歴', mem: 'メモリカード' },
+            'ko':    { all: '전체', empty: '일치하는 메모리가 없습니다. 대화를 보관하거나 작업 리포트를 저장하면 이곳에 표시됩니다.', defPt: '로컬 메모리에 보관됨', showRaw: '원본 대화 기록 보기', unit: '건', readWin: '독립 창에서 읽기', expMd: 'MD 내보내기', kp: '핵심 요약', tr: '대화 기록', mem: '메모리 카드' },
+            'fr':    { all: 'Tout', empty: 'Aucune mémoire correspondante. Archivez une conversation ou enregistrez un rapport pour le voir ici.', defPt: 'Archivé dans la mémoire locale', showRaw: 'Afficher la transcription originale', unit: '', readWin: 'Ouvrir dans une fenêtre', expMd: 'Exporter MD', kp: 'Points clés', tr: 'Transcription', mem: 'Mémoire' },
+            'es':    { all: 'Todo', empty: 'Aún no hay memorias. Archiva una conversación o guarda un informe de tarea para verlo aquí.', defPt: 'Archivado en memoria local', showRaw: 'Ver transcripción original', unit: '', readWin: 'Abrir en ventana', expMd: 'Exportar MD', kp: 'Puntos clave', tr: 'Transcripción', mem: 'Memoria' }
+          }[this.getLangBucket5()] || { all: 'All', empty: 'No memories yet.', defPt: 'Archived to local memory', showRaw: 'Show original transcript', unit: '', readWin: 'Open in Window', expMd: 'Export MD', kp: 'Key Points', tr: 'Transcript', mem: 'Memory' };
+          const sub = this.osMemSubTab || 'timeline';
+          document.querySelectorAll('[data-os-mem-sub]').forEach(function (b) {
+            b.classList.toggle('is-active', b.getAttribute('data-os-mem-sub') === sub);
+          });
+          const tlView = document.getElementById('osMemTimelineView');
+          const bmView = document.getElementById('osMemBookmarksView');
+          const docsView = document.getElementById('osMemDocsView');
+          if (tlView) tlView.classList.toggle('hidden', sub !== 'timeline');
+          if (bmView) bmView.classList.toggle('hidden', sub !== 'bookmarks');
+          if (docsView) docsView.classList.toggle('hidden', sub !== 'docs');
+
+          const bms = (typeof BookmarkStore !== 'undefined' && BookmarkStore.getAll) ? BookmarkStore.getAll() : [];
+          const bmCnt = document.getElementById('osMemBmCount');
+          if (bmCnt) bmCnt.textContent = String(bms.length);
+
+          const archDocs = (typeof ArchivedDocStore !== 'undefined' && ArchivedDocStore.getAll) ? ArchivedDocStore.getAll() : [];
+          const docsCnt = document.getElementById('osMemDocsCount');
+          if (docsCnt) docsCnt.textContent = String(archDocs.length);
+
+          if (sub === 'bookmarks') {
+            this.renderOsBookmarksSpace();
+            return;
+          }
+          if (sub === 'docs') {
+            this.renderOsArchivedDocsSpace();
+            return;
+          }
+
+          const mems = Array.isArray(AppState.memories) ? AppState.memories : [];
+          const topics = [];
+          mems.forEach(function (m) {
+            const tp = String((m && m.topic) || '').trim();
+            if (tp && topics.indexOf(tp) === -1) topics.push(tp);
+          });
+          const chipsEl = document.getElementById('osMemTopicChips');
+          if (chipsEl) {
+            const allLabel = L.all;
+            const chipItems = [{ id: 'all', label: allLabel }].concat(topics.slice(0, 8).map(function (tp) { return { id: tp, label: tp }; }));
+            chipsEl.innerHTML = chipItems.map(function (c) {
+              return '<button type="button" class="os-chip' + (self.osMemCat === c.id ? ' is-active' : '') + '" data-os-mem-cat="' + esc(c.id) + '">' + esc(c.label) + '</button>';
+            }).join('');
+            chipsEl.querySelectorAll('[data-os-mem-cat]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                self.osMemCat = btn.getAttribute('data-os-mem-cat') || 'all';
+                self.renderOsMemorySpace();
+              });
+            });
+          }
+
+          const qEl = document.getElementById('osMemSearchInput');
+          const q = qEl ? String(qEl.value || '').trim().toLowerCase() : '';
+          const filtered = mems.filter(function (m) {
+            if (!m) return false;
+            if (self.osMemCat !== 'all' && String(m.topic || '') !== self.osMemCat) return false;
+            if (!q) return true;
+            const hay = [m.title, m.topic].concat(Array.isArray(m.points) ? m.points : []).join(' ').toLowerCase();
+            return hay.indexOf(q) !== -1;
+          });
+
+          const listEl = document.getElementById('osMemTimelineList');
+          if (!listEl) return;
+          if (!filtered.length) {
+            listEl.innerHTML = '<div class="os-empty-state">' + esc(L.empty) + '</div>';
+            return;
+          }
+
+          const loc = getLangConfig().locale;
+          listEl.innerHTML = filtered.map(function (m) {
+            const dt = m.createdAt ? new Date(m.createdAt).toLocaleString(loc, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+            const pts = Array.isArray(m.points) && m.points.length ? m.points : [L.defPt];
+            const trs = Array.isArray(m.transcript) ? m.transcript : [];
+            const rawHtml = trs.length
+              ? ('<details class="os-mem-raw"><summary>' + esc(L.showRaw + ' (' + trs.length + L.unit + ')') + '</summary>' +
+                  '<div class="os-mem-raw-body">' +
+                  trs.map(function (tr) {
+                    const who = tr.role === 'user' ? t('roleMe') : t('roleAyn');
+                    const taskBtn = tr.taskId
+                      ? ('<div><button type="button" class="chat-task-ref-btn" style="margin-left:0;margin-top:4px;" data-os-mem-jump-task="' + esc(tr.taskId) + '" data-os-mem-card-id="' + esc(m.id) + '"><span>↗ ' + esc(t('taskRefLabel', { title: tr.taskTitle || t('taskDefaultTitle') })) + '</span></button></div>')
+                      : '';
+                    return '<div><strong style="color:' + (tr.role === 'user' ? 'var(--text-primary)' : 'var(--accent)') + ';">' + esc(who) + '：</strong>' + esc(tr.text || '') + taskBtn + '</div>';
+                  }).join('') +
+                  '</div></details>')
+              : '';
+            return (
+              '<article class="os-card" data-os-mem-id="' + esc(m.id) + '">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+                  '<div style="display:flex;align-items:center;gap:8px;">' +
+                    '<span class="os-badge is-accent">' + esc(m.topic || t('defaultTopic')) + '</span>' +
+                    '<span class="mono" style="font-size:11px;color:var(--text-muted);">' + esc(dt) + '</span>' +
+                  '</div>' +
+                '</div>' +
+                '<h3 style="margin:0 0 10px;font-size:16px;font-weight:600;color:var(--text-primary);">' + esc(m.title || '') + '</h3>' +
+                '<ul class="os-mem-points">' + pts.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' +
+                rawHtml +
+                '<div class="os-card-foot">' +
+                  '<button type="button" class="os-icon-btn" data-os-mem-read="' + esc(m.id) + '" data-tip="' + esc(L.readWin) + '" aria-label="' + esc(L.readWin) + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
+                  '<button type="button" class="os-icon-btn" data-os-mem-export="' + esc(m.id) + '" data-tip="' + esc(L.expMd) + '" aria-label="' + esc(L.expMd) + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>' +
+                  '<button type="button" class="os-icon-btn is-danger" data-os-mem-del="' + esc(m.id) + '" data-tip="' + esc(t('vaultDeleteBtn')) + '" data-tip-align="right" aria-label="Delete"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>' +
+                '</div>' +
+              '</article>'
+            );
+          }).join('');
+
+          listEl.querySelectorAll('[data-os-mem-jump-task]').forEach(function (btn) {
+            btn.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              const tid = btn.getAttribute('data-os-mem-jump-task');
+              const mid = btn.getAttribute('data-os-mem-card-id');
+              const card = mems.find(function (x) { return x && x.id === mid; });
+              if (typeof TaskBrain !== 'undefined' && typeof TaskBrain.openTaskRef === 'function') {
+                TaskBrain.openTaskRef(tid, { archivedTasks: card && card.archivedTasks ? card.archivedTasks : [] });
+              }
+            });
+          });
+          listEl.querySelectorAll('[data-os-mem-read]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              const hit = mems.find(function (x) { return x && x.id === btn.getAttribute('data-os-mem-read'); });
+              if (!hit) return;
+              const ptsSection = Array.isArray(hit.points) && hit.points.length
+                ? ('## ' + L.kp + '\n\n' + hit.points.map(function (p) { return '- ' + p; }).join('\n'))
+                : '';
+              const trSection = Array.isArray(hit.transcript) && hit.transcript.length
+                ? ('\n\n## ' + L.tr + '\n\n' + hit.transcript.map(function (tr) {
+                    const who = tr.role === 'user' ? t('roleMe') : t('roleAyn');
+                    return '**' + who + '**：' + (tr.text || '');
+                  }).join('\n\n'))
+                : '';
+              const md = '# ' + (hit.title || '') + '\n\n' + ptsSection + trSection;
+              if (typeof TaskBrain !== 'undefined' && typeof TaskBrain.openDocumentWindow === 'function') {
+                TaskBrain.openDocumentWindow({
+                  title: hit.title || L.mem,
+                  markdown: md,
+                  badge: hit.topic || L.mem,
+                  createdAt: hit.createdAt || Date.now(),
+                  filePrefix: 'Ayuni-memory'
+                });
+              }
+            });
+          });
+          listEl.querySelectorAll('[data-os-mem-export]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              const hit = mems.find(function (x) { return x && x.id === btn.getAttribute('data-os-mem-export'); });
+              if (!hit) return;
+              const md = '# ' + (hit.title || '') + '\n\n' + (Array.isArray(hit.points) ? hit.points.map(function (p) { return '- ' + p; }).join('\n') : '');
+              const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(blob);
+              a.download = String(hit.title || 'ayuni-memory').replace(/[\\/:*?"<>|]+/g, '_') + '.md';
+              a.click();
+              setTimeout(function () { try { URL.revokeObjectURL(a.href); } catch (_) {} }, 1200);
+            });
+          });
+          listEl.querySelectorAll('[data-os-mem-del]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              const id = btn.getAttribute('data-os-mem-del');
+              AppState.memories = Store.saveMemories((AppState.memories || []).filter(function (x) { return x && x.id !== id; }));
+              self.renderVaultTab();
+              self.renderOsMemorySpace();
+            });
+          });
+        },
+
+        renderOsArchivedDocsSpace: function () {
+          const self = this;
+          const esc = this.escapeHtml.bind(this);
+          const A = {
+            'zh-CN': { empty: '暂无归档文档。结束会话或从阅读中移除的文档会自动沉淀在此，需要时可重新引用到当前会话。', ch: ' 字符', task: '任务产物', internal: '内部文档', up: '本地上传', read: '去阅读', cite: '引用到当前会话', cited: '当前会话已引用', del: '彻底删除', needKey: '请先配置模型 API Key 或本地模型后再引用到会话', unavail: '引用失败，文档可能已被删除', citedOk: '已引用「{name}」到当前会话，现可打开阅读', delTitle: '彻底删除归档文档', delBody: '彻底删除「{name}」后将无法恢复，且不再对系统任何位置可见（包括会话历史引用）。确定继续吗？', delOk: '已彻底删除「{name}」' },
+            'zh-TW': { empty: '暫無歸檔文件。結束會話或從閱讀中移除的文件會自動沉澱在此，需要時可重新引用到目前會話。', ch: ' 字元', task: '任務產物', internal: '內部文件', up: '本機上傳', read: '去閱讀', cite: '引用到目前會話', cited: '目前會話已引用', del: '徹底刪除', needKey: '請先設定模型 API Key 或本機模型後再引用到會話', unavail: '引用失敗，文件可能已被刪除', citedOk: '已引用「{name}」到目前會話，現可開啟閱讀', delTitle: '徹底刪除歸檔文件', delBody: '徹底刪除「{name}」後將無法復原，且不再對系統任何位置可見（包括會話歷史引用）。確定繼續嗎？', delOk: '已徹底刪除「{name}」' },
+            'en':    { empty: 'No archived documents yet. Leftover files from ended sessions or removed reading items appear here.', ch: ' chars', task: 'Task', internal: 'Internal', up: 'Uploaded', read: 'Read', cite: 'Cite in Session', cited: 'Cited', del: 'Delete Permanently', needKey: 'Please configure an AI model before citing a document.', unavail: 'Document unavailable', citedOk: 'Cited "{name}" in current session', delTitle: 'Delete Permanently', delBody: 'Permanently deleting "{name}" removes it from everywhere in Ayuni and cannot be undone. Continue?', delOk: 'Permanently deleted "{name}"' },
+            'ja':    { empty: 'アーカイブ文書はありません。終了した会話や閲覧リストから外した文書がここに保存されます。', ch: ' 文字', task: 'タスク成果物', internal: '内部文書', up: 'アップロード', read: '読む', cite: '現在の会話へ引用', cited: '引用済み', del: '完全に削除', needKey: '文書を引用する前に、設定で AI モデルを構成してください。', unavail: '引用できません。文書が削除されている可能性があります', citedOk: '「{name}」を現在の会話に引用しました', delTitle: 'アーカイブ文書を完全削除', delBody: '「{name}」を完全に削除すると復元できず、システム全体から見えなくなります。続行しますか？', delOk: '「{name}」を完全に削除しました' },
+            'ko':    { empty: '보관된 문서가 없습니다. 종료된 대화나 읽기 목록에서 제거된 문서가 이곳에 저장됩니다.', ch: '자', task: '작업 결과물', internal: '내부 문서', up: '로컬 업로드', read: '읽기', cite: '현재 대화로 인용', cited: '인용됨', del: '영구 삭제', needKey: '문서를 인용하기 전에 설정에서 AI 모델을 구성하세요.', unavail: '문서를 불러올 수 없습니다', citedOk: '"{name}" 문서를 현재 대화에 인용했습니다', delTitle: '보관 문서 영구 삭제', delBody: '"{name}" 문서를 영구 삭제하면 복구할 수 없으며 시스템 전체에서 사라집니다. 계속할까요?', delOk: '"{name}" 문서를 영구 삭제했습니다' },
+            'fr':    { empty: 'Aucun document archivé. Les fichiers des sessions terminées ou retirés de la lecture apparaissent ici.', ch: ' car.', task: 'Tâche', internal: 'Interne', up: 'Importé', read: 'Lire', cite: 'Citer dans la session', cited: 'Cité', del: 'Supprimer définitivement', needKey: 'Configurez un modèle IA dans Paramètres avant de citer un document.', unavail: 'Document indisponible', citedOk: '« {name} » cité dans la session active', delTitle: 'Supprimer définitivement', delBody: 'La suppression définitive de « {name} » est irréversible et le retire partout dans Ayuni. Continuer ?', delOk: '« {name} » supprimé définitivement' },
+            'es':    { empty: 'Aún no hay documentos archivados. Los archivos de sesiones finalizadas o retirados de la lectura aparecen aquí.', ch: ' car.', task: 'Tarea', internal: 'Interno', up: 'Subido', read: 'Leer', cite: 'Citar en la sesión', cited: 'Citado', del: 'Eliminar permanentemente', needKey: 'Configura un modelo de IA en Configuración antes de citar un documento.', unavail: 'Documento no disponible', citedOk: '«{name}» citado en la sesión actual', delTitle: 'Eliminar permanentemente', delBody: 'Eliminar permanentemente «{name}» no se puede deshacer y lo quita de todo Ayuni. ¿Continuar?', delOk: '«{name}» eliminado permanentemente' }
+          }[this.getLangBucket5()] || { empty: 'No archived documents yet.', ch: ' chars', task: 'Task', internal: 'Internal', up: 'Uploaded', read: 'Read', cite: 'Cite in Session', cited: 'Cited', del: 'Delete Permanently', needKey: 'Please configure an AI model before citing a document.', unavail: 'Document unavailable', citedOk: 'Cited "{name}" in current session', delTitle: 'Delete Permanently', delBody: 'Permanently delete "{name}"?', delOk: 'Permanently deleted "{name}"' };
+          const all = (typeof ArchivedDocStore !== 'undefined' && ArchivedDocStore.getAll) ? ArchivedDocStore.getAll() : [];
+          const qEl = document.getElementById('osArchDocSearchInput');
+          const q = qEl ? String(qEl.value || '').trim().toLowerCase() : '';
+          const filtered = all.filter(function (d) {
+            if (!d) return false;
+            if (!q) return true;
+            return (String(d.fileName || '') + ' ' + String(d.kind || '') + ' ' + String(d.source || '')).toLowerCase().indexOf(q) !== -1;
+          });
+          const listEl = document.getElementById('osArchivedDocsList');
+          if (!listEl) return;
+          if (!filtered.length) {
+            listEl.innerHTML = '<div class="os-empty-state">' + esc(A.empty) + '</div>';
+            return;
+          }
+
+          const activeIds = {};
+          if (typeof SessionDocStore !== 'undefined' && SessionDocStore.getAll) {
+            SessionDocStore.getAll().forEach(function (d) { if (d && d.id) activeIds[String(d.id)] = true; });
+          }
+          if (typeof UnifiedStudio !== 'undefined' && Array.isArray(UnifiedStudio.docs)) {
+            UnifiedStudio.docs.forEach(function (d) { if (d && d.id) activeIds[String(d.id)] = true; });
+          }
+
+          const loc = getLangConfig().locale;
+          listEl.innerHTML = filtered.map(function (d) {
+            const extMatch = String(d.fileName || '').match(/\.([a-z0-9]+)$/i);
+            const extLabel = extMatch ? extMatch[1].toUpperCase().slice(0, 5) : String(d.kind || 'DOC').toUpperCase().slice(0, 5);
+            const dt = d.archivedAt ? new Date(d.archivedAt).toLocaleString(loc, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+            const chars = Number(d.charCount) || String(d.text || '').length;
+            const charsText = chars + A.ch;
+            const srcLabel = d.source === 'task' ? A.task : (d.isUploaded === false ? A.internal : A.up);
+            const isRef = !!activeIds[String(d.id)];
+
+            const actionBtn = isRef
+              ? ('<button type="button" class="os-ref-session-btn is-secondary" data-os-arch-open="' + esc(d.id) + '">' +
+                  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>' +
+                  '<span>' + esc(A.read) + '</span>' +
+                '</button>')
+              : ('<button type="button" class="os-ref-session-btn" data-os-arch-ref="' + esc(d.id) + '">' +
+                  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>' +
+                  '<span>' + esc(A.cite) + '</span>' +
+                '</button>');
+
+            return (
+              '<article class="os-card os-arch-doc-card" data-os-arch-id="' + esc(d.id) + '">' +
+                '<div class="os-arch-doc-main">' +
+                  '<div class="os-arch-doc-title" title="' + esc(d.fileName) + '">' + esc(d.fileName) + '</div>' +
+                  '<div class="os-arch-doc-meta">' +
+                    '<span class="os-badge is-accent">' + esc(extLabel) + '</span>' +
+                    '<span class="os-badge">' + esc(srcLabel) + '</span>' +
+                    (isRef ? ('<span class="os-badge is-accent">' + esc(A.cited) + '</span>') : '') +
+                    '<span class="mono">' + esc(charsText) + '</span>' +
+                    (dt ? ('<span>· ' + esc(dt) + '</span>') : '') +
+                  '</div>' +
+                '</div>' +
+                '<div class="os-arch-doc-actions">' +
+                  actionBtn +
+                  '<button type="button" class="os-icon-btn is-danger" data-os-arch-purge="' + esc(d.id) + '" data-tip="' + esc(A.del) + '" data-tip-align="right" aria-label="' + esc(A.del) + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>' +
+                '</div>' +
+              '</article>'
+            );
+          }).join('');
+
+          listEl.querySelectorAll('[data-os-arch-ref]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              const id = btn.getAttribute('data-os-arch-ref');
+              if (!Store.hasActiveApiKey()) {
+                self.toast(A.needKey, 'warn');
+                self.openWorkspace('model');
+                return;
+              }
+              const restored = (typeof ArchivedDocStore !== 'undefined' && ArchivedDocStore.referenceToSession)
+                ? ArchivedDocStore.referenceToSession(id)
+                : null;
+              if (!restored) {
+                self.toast(A.unavail, 'error');
+                self.renderOsArchivedDocsSpace();
+                return;
+              }
+              // Ensure an active conversation session is started so workflow remains: session -> cite -> read
+              if (AppState.sessionInputMode !== 'text' && AppState.sessionInputMode !== 'voice') {
+                AppState.sessionInputMode = 'text';
+                AppState.textMode = true;
+                self.renderStateUI();
+              }
+              self.renderOsArchivedDocsSpace();
+              self.toast(A.citedOk.replace('{name}', restored.fileName), 'success');
+            });
+          });
+
+          listEl.querySelectorAll('[data-os-arch-open]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              const id = btn.getAttribute('data-os-arch-open');
+              if (typeof UnifiedStudio !== 'undefined' && UnifiedStudio.openDocById) {
+                self.switchOsSpace('reader');
+                UnifiedStudio.openDocById(id);
+              }
+            });
+          });
+
+          listEl.querySelectorAll('[data-os-arch-purge]').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+              const id = btn.getAttribute('data-os-arch-purge');
+              const hit = all.find(function (x) { return x && x.id === id; });
+              const nm = (hit && hit.fileName) ? hit.fileName : 'document';
+              const ok = await self.confirm(
+                A.delTitle,
+                A.delBody.replace('{name}', nm)
+              );
+              if (!ok) return;
+              if (typeof ArchivedDocStore !== 'undefined' && ArchivedDocStore.purge) {
+                ArchivedDocStore.purge(id);
+              }
+              self.renderOsMemorySpace();
+              self.toast(A.delOk.replace('{name}', nm), 'info');
+            });
+          });
+        },
+
+        renderOsBookmarksSpace: function () {
+          const self = this;
+          const esc = this.escapeHtml.bind(this);
+          const B = {
+            'zh-CN': { all: '全部', empty: '暂无匹配书签，在助手对话中发送链接即可自动收录。', noNote: '暂无备注', copy: '复制链接', copied: '已复制链接' },
+            'zh-TW': { all: '全部', empty: '暫無符合書籤，在助手對話中傳送連結即可自動收錄。', noNote: '暫無備註', copy: '複製連結', copied: '已複製連結' },
+            'en':    { all: 'All', empty: 'No bookmarks yet. Send a URL in chat to save it automatically.', noNote: 'No note', copy: 'Copy URL', copied: 'URL copied' },
+            'ja':    { all: 'すべて', empty: '一致するブックマークがありません。チャットで URL を送ると自動保存されます。', noNote: 'メモなし', copy: 'URL をコピー', copied: 'URL をコピーしました' },
+            'ko':    { all: '전체', empty: '일치하는 북마크가 없습니다. 대화에서 URL을 보내면 자동 저장됩니다.', noNote: '메모 없음', copy: '링크 복사', copied: '링크가 복사되었습니다' },
+            'fr':    { all: 'Tout', empty: 'Aucun favori pour l’instant. Envoyez une URL dans le chat pour l’enregistrer automatiquement.', noNote: 'Aucune note', copy: 'Copier l’URL', copied: 'URL copiée' },
+            'es':    { all: 'Todo', empty: 'Aún no hay marcadores. Envía una URL en el chat para guardarla automáticamente.', noNote: 'Sin notas', copy: 'Copiar URL', copied: 'URL copiada' }
+          }[this.getLangBucket5()] || { all: 'All', empty: 'No bookmarks yet.', noNote: 'No note', copy: 'Copy URL', copied: 'URL copied' };
+          const all = (typeof BookmarkStore !== 'undefined' && BookmarkStore.getAll) ? BookmarkStore.getAll() : [];
+          const tags = [];
+          all.forEach(function (b) {
+            const tg = String((b && b.tag) || '').trim();
+            if (tg && tags.indexOf(tg) === -1) tags.push(tg);
+          });
+          const tagChipsEl = document.getElementById('osBmTagChips');
+          if (tagChipsEl) {
+            const items = [{ id: 'all', label: B.all }].concat(tags.slice(0, 8).map(function (tg) { return { id: tg, label: tg }; }));
+            tagChipsEl.innerHTML = items.map(function (c) {
+              return '<button type="button" class="os-chip' + (self.osBmTag === c.id ? ' is-active' : '') + '" data-os-bm-tag="' + esc(c.id) + '">' + esc(c.label) + '</button>';
+            }).join('');
+            tagChipsEl.querySelectorAll('[data-os-bm-tag]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                self.osBmTag = btn.getAttribute('data-os-bm-tag') || 'all';
+                self.renderOsBookmarksSpace();
+              });
+            });
+          }
+
+          const qEl = document.getElementById('osBmSearchInput');
+          const q = qEl ? String(qEl.value || '').trim().toLowerCase() : '';
+          const filtered = all.filter(function (b) {
+            if (!b) return false;
+            if (self.osBmTag !== 'all' && String(b.tag || '') !== self.osBmTag) return false;
+            if (!q) return true;
+            return (String(b.title || '') + ' ' + String(b.url || '') + ' ' + String(b.note || '')).toLowerCase().indexOf(q) !== -1;
+          });
+          const grid = document.getElementById('osBookmarksGrid');
+          if (!grid) return;
+          if (!filtered.length) {
+            grid.innerHTML = '<div class="os-empty-state" style="grid-column:1/-1;">' + esc(B.empty) + '</div>';
+            return;
+          }
+          grid.innerHTML = filtered.map(function (b) {
+            const initial = String(b.title || 'B').trim().charAt(0).toUpperCase() || 'B';
+            return (
+              '<article class="os-card" style="padding:15px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;">' +
+                '<div>' +
+                  '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">' +
+                    '<div class="os-favicon-badge">' + esc(initial) + '</div>' +
+                    '<div style="min-width:0;flex:1;">' +
+                      '<div style="font-size:13.5px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(b.title) + '</div>' +
+                      '<a href="' + esc(b.url) + '" target="_blank" rel="noopener noreferrer" style="display:block;font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none;">' + esc(b.url) + '</a>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">' + esc(b.note || B.noNote) + '</div>' +
+                  '<span class="os-badge">' + esc(b.tag || '') + '</span>' +
+                '</div>' +
+                '<div class="os-card-foot">' +
+                  '<button type="button" class="os-icon-btn" data-os-bm-copy="' + esc(b.url) + '" data-tip="' + esc(B.copy) + '" aria-label="' + esc(B.copy) + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>' +
+                  '<button type="button" class="os-icon-btn is-danger" data-os-bm-del="' + esc(b.id) + '" data-tip="' + esc(t('bmDeleteBtn')) + '" data-tip-align="right" aria-label="Delete"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>' +
+                '</div>' +
+              '</article>'
+            );
+          }).join('');
+          grid.querySelectorAll('[data-os-bm-copy]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              const u = btn.getAttribute('data-os-bm-copy') || '';
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(u).then(function () {
+                  self.toast(B.copied, 'success');
+                }).catch(function () {});
+              }
+            });
+          });
+          grid.querySelectorAll('[data-os-bm-del]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              BookmarkStore.remove(btn.getAttribute('data-os-bm-del'));
+              self.renderBookmarksTab();
+              self.renderOsMemorySpace();
+            });
+          });
+        },
+
+        renderOsTasksSpace: function () {
+          const sec = document.getElementById('space-tasks');
+          if (!sec || sec.classList.contains('hidden')) return;
+          if (typeof TaskBrain === 'undefined' || !TaskBrain.state) return;
+          const self = this;
+          const esc = this.escapeHtml.bind(this);
+          const T5 = {
+            'zh-CN': { noLogs: '暂无任务运行日志。', delivered: '已送达' },
+            'zh-TW': { noLogs: '暫無任務執行日誌。', delivered: '已送達' },
+            'en':    { noLogs: 'No activity logs recorded yet.', delivered: 'Delivered' },
+            'ja':    { noLogs: 'タスク実行ログはまだありません。', delivered: '完了' },
+            'ko':    { noLogs: '기록된 작업 로그가 없습니다.', delivered: '완료됨' },
+            'fr':    { noLogs: 'Aucun journal d’activité enregistré.', delivered: 'Livré' },
+            'es':    { noLogs: 'Aún no hay registros de actividad.', delivered: 'Entregado' }
+          }[this.getLangBucket5()] || { noLogs: 'No activity logs recorded yet.', delivered: 'Delivered' };
+          const sub = this.osTaskSubTab || 'tasks';
+          document.querySelectorAll('[data-os-task-sub]').forEach(function (b) {
+            b.classList.toggle('is-active', b.getAttribute('data-os-task-sub') === sub);
+          });
+          const qView = document.getElementById('osTaskQueueView');
+          const lView = document.getElementById('osTaskLogsView');
+          if (qView) qView.classList.toggle('hidden', sub !== 'tasks');
+          if (lView) lView.classList.toggle('hidden', sub !== 'logs');
+
+          const runList = Array.isArray(TaskBrain.state.runningList) ? TaskBrain.state.runningList : (TaskBrain.state.running ? [TaskBrain.state.running] : []);
+          const queueList = Array.isArray(TaskBrain.state.queue) ? TaskBrain.state.queue : [];
+          const compList = Array.isArray(TaskBrain.state.completed) ? TaskBrain.state.completed : [];
+          const logsList = Array.isArray(TaskBrain.state.logs) ? TaskBrain.state.logs : [];
+
+          if (sub === 'logs') {
+            const logsEl = document.getElementById('osTaskLogsList');
+            if (!logsEl) return;
+            logsEl.innerHTML = logsList.length
+              ? logsList.slice(0, 40).map(function (lg) {
+                  const ts = new Date(lg.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                  return '<div class="os-log-row"><span><strong>[' + esc(lg.event) + ']</strong> ' + esc(lg.title) + '</span><span class="mono" style="font-size:11px;color:var(--text-muted);flex-shrink:0;">' + esc(ts) + '</span></div>';
+                }).join('')
+              : '<div class="os-empty-state">' + esc(T5.noLogs) + '</div>';
+            return;
+          }
+
+          const runWrap = document.getElementById('osRunningTasksWrap');
+          const runEl = document.getElementById('osRunningTasksList');
+          if (runWrap && runEl) {
+            runWrap.classList.toggle('hidden', !runList.length);
+            runEl.innerHTML = runList.map(function (r) {
+              return (
+                '<div class="os-card">' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">' +
+                    '<strong style="font-size:14.5px;color:var(--text-primary);">' + esc(r.title) + '</strong>' +
+                    '<button type="button" class="os-icon-btn is-danger" data-os-task-cancel="' + esc(r.id) + '" data-tip="' + esc(t('taskActionCancel')) + '" data-tip-align="right" aria-label="Cancel"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>' +
+                  '</div>' +
+                  '<div class="task-progress-bar" style="height:4px;margin-bottom:8px;"><div class="task-progress-indeterminate"></div></div>' +
+                  '<div style="font-size:12px;color:var(--text-muted);">' + esc(r.stage || t('taskStageRunningPlain')) + '</div>' +
+                '</div>'
+              );
+            }).join('');
+            runEl.querySelectorAll('[data-os-task-cancel]').forEach(function (btn) {
+              btn.addEventListener('click', function () { TaskBrain.cancelTask(btn.getAttribute('data-os-task-cancel')); });
+            });
+          }
+
+          const qWrap = document.getElementById('osQueuedTasksWrap');
+          const qEl = document.getElementById('osQueuedTasksList');
+          if (qWrap && qEl) {
+            qWrap.classList.toggle('hidden', !queueList.length);
+            qEl.innerHTML = queueList.map(function (q, idx) {
+              return (
+                '<div class="os-card" style="padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+                  '<span style="font-size:13.5px;font-weight:500;color:var(--text-primary);">' + (idx + 1) + '. ' + esc(q.title) + '</span>' +
+                  '<button type="button" class="os-icon-btn is-danger" data-os-task-rmq="' + esc(q.id) + '" data-tip="' + esc(t('taskActionCancel')) + '" data-tip-align="right" aria-label="Remove"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' +
+                '</div>'
+              );
+            }).join('');
+            qEl.querySelectorAll('[data-os-task-rmq]').forEach(function (btn) {
+              btn.addEventListener('click', function () { TaskBrain.removeQueued(btn.getAttribute('data-os-task-rmq')); });
+            });
+          }
+
+          const delEl = document.getElementById('osDeliveredTasksList');
+          if (delEl) {
+            if (!compList.length) {
+              delEl.innerHTML = '<div class="os-empty-state">' + esc(t('taskPopEmpty')) + '</div>';
+            } else {
+              delEl.innerHTML = compList.slice(0, 30).map(function (c) {
+                const dt = new Date(c.finishedAt || c.createdAt).toLocaleString(getLangConfig().locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                const snippet = String(c.spokenSummary || c.result || '').replace(/[#*`>]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
+                return (
+                  '<article class="os-card is-clickable" data-os-task-open="' + esc(c.id) + '" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">' +
+                    '<div style="flex:1;min-width:220px;">' +
+                      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">' +
+                        '<span class="os-badge is-accent">' + esc(c.status === 'error' ? 'Error' : T5.delivered) + '</span>' +
+                        '<span class="mono" style="font-size:11.5px;color:var(--text-muted);">' + esc(dt) + '</span>' +
+                      '</div>' +
+                      '<div style="font-size:15px;font-weight:600;color:var(--text-primary);margin-bottom:4px;">' + esc(c.title) + '</div>' +
+                      '<div style="font-size:12.5px;color:var(--text-secondary);line-height:1.55;">' + esc(snippet || t('taskSecCompletedPlain')) + '</div>' +
+                    '</div>' +
+                    '<div style="display:flex;align-items:center;gap:4px;">' +
+                      '<button type="button" class="os-icon-btn" data-os-task-open="' + esc(c.id) + '" data-tip="' + esc(t('taskActionRead')) + '" aria-label="Read"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
+                      '<button type="button" class="os-icon-btn" data-os-task-rerun="' + esc(c.id) + '" data-tip="' + esc(t('taskActionRerun')) + '" aria-label="Rerun"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>' +
+                      '<button type="button" class="os-icon-btn is-danger" data-os-task-del="' + esc(c.id) + '" data-tip="' + esc(t('taskActionDelete')) + '" data-tip-align="right" aria-label="Delete"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>' +
+                    '</div>' +
+                  '</article>'
+                );
+              }).join('');
+              delEl.querySelectorAll('[data-os-task-open]').forEach(function (el) {
+                el.addEventListener('click', function (ev) {
+                  if (ev.target && ev.target.closest && ev.target.closest('[data-os-task-rerun], [data-os-task-del]')) return;
+                  TaskBrain.openResultWindow(el.getAttribute('data-os-task-open'));
+                });
+              });
+              delEl.querySelectorAll('[data-os-task-rerun]').forEach(function (btn) {
+                btn.addEventListener('click', function (ev) {
+                  ev.stopPropagation();
+                  TaskBrain.rerunCompleted(btn.getAttribute('data-os-task-rerun'));
+                });
+              });
+              delEl.querySelectorAll('[data-os-task-del]').forEach(function (btn) {
+                btn.addEventListener('click', function (ev) {
+                  ev.stopPropagation();
+                  const id = btn.getAttribute('data-os-task-del');
+                  if (typeof TransientImageStore !== 'undefined' && TransientImageStore.revoke) TransientImageStore.revoke(id);
+                  TaskBrain.deleteCompleted(id);
+                });
+              });
+            }
+          }
+        },
+
         updateChatHistoryBadge: function () {
           const badge = document.getElementById('chatHistoryCountBadge');
           const btn = document.getElementById('openChatHistoryBtn');
@@ -1634,6 +2500,14 @@
           }
           if (btn) {
             btn.classList.toggle('has-unread', userCount > 0);
+          }
+          const stageDlgBtn = document.getElementById('stageCurrentDialogBtn');
+          const stageDlgTxt = document.getElementById('stageCurrentDialogText');
+          if (stageDlgBtn) {
+            stageDlgBtn.classList.toggle('hidden', userCount <= 0);
+            if (stageDlgTxt) {
+              stageDlgTxt.textContent = this.tr5({ 'zh-CN': '当前对话', 'zh-TW': '目前對話', 'en': 'Current Dialog', 'ja': '現在の会話', 'ko': '현재 대화', 'fr': 'Dialogue actif', 'es': 'Diálogo actual' }) + ' (' + userCount + ')';
+            }
           }
         },
 
@@ -1700,9 +2574,13 @@
           const masterLabel = document.getElementById('masterBtnLabel');
 
           const hasKey = Store.hasActiveApiKey();
+          const voiceFeatureOn = this.isVoiceFeatureEnabled();
+          if (!voiceFeatureOn && AppState.sessionInputMode === 'voice') {
+            AppState.sessionInputMode = '';
+          }
           const isTextLocked = hasKey && (AppState.sessionInputMode === 'text' || !!AppState.textMode);
-          const isVoiceLocked = hasKey && AppState.sessionInputMode === 'voice';
-          const listeningOn = hasKey && !isTextLocked && !!AppState.settings.alwaysListen;
+          const isVoiceLocked = voiceFeatureOn && hasKey && AppState.sessionInputMode === 'voice';
+          const listeningOn = voiceFeatureOn && hasKey && !isTextLocked && !!AppState.settings.alwaysListen;
 
           const choicePair = document.getElementById('modeChoicePair');
           const voiceWrap = document.getElementById('voiceSessionWrap');
@@ -1719,6 +2597,32 @@
           const galleryHeadline = document.getElementById('stageGalleryHeadline');
           if (galleryHeadline) {
             galleryHeadline.classList.toggle('hidden', inLockedSession);
+          }
+          const statusWrapEl = document.querySelector('.stage-status-wrap');
+          if (statusWrapEl) {
+            const quietIdle = hasKey && AppState.convState === 'idle' && !AppState.workMode;
+            statusWrapEl.classList.toggle('is-idle-quiet', quietIdle);
+          }
+          if (masterBtn) {
+            masterBtn.classList.remove('hidden');
+            masterBtn.disabled = !voiceFeatureOn;
+            masterBtn.setAttribute('aria-disabled', String(!voiceFeatureOn));
+            masterBtn.classList.toggle('is-voice-disabled', !voiceFeatureOn);
+            if (!voiceFeatureOn) {
+              const _vb = (typeof this.getLangBucket5 === 'function') ? this.getLangBucket5() : 'en';
+              const _vTip = {
+                'zh-CN': '语音功能暂已禁用',
+                'zh-TW': '語音功能暫已停用',
+                'en': 'Voice chat is currently disabled',
+                'ja': '音声チャットは現在無効です',
+                'ko': '음성 대화는 현재 비활성화되어 있습니다',
+                'fr': 'Le chat vocal est actuellement désactivé',
+                'es': 'El chat de voz está desactivado actualmente'
+              }[_vb] || 'Voice chat is currently disabled';
+              masterBtn.setAttribute('title', _vTip);
+            } else {
+              masterBtn.removeAttribute('title');
+            }
           }
           if (choicePair) {
             choicePair.classList.toggle('hidden', inLockedSession);
@@ -1804,16 +2708,24 @@
               setTimeout(function () { try { if (!tInp.disabled) tInp.focus(); } catch (e) {} }, 25);
             }
           }
-if (!hasKey) {
+          const micOffSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
+          if (!hasKey) {
             if (orb) orb.setMuted(true); if (pdfReaderOrb) pdfReaderOrb.setMuted(true);
             masterBtn.classList.remove('is-active', 'is-paused');
-            masterBtn.classList.add('is-locked');
-            masterBtn.setAttribute('aria-pressed', 'false');
-            masterIcon.innerHTML =
-              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
-              '<path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>' +
-              '</svg>';
-            masterLabel.textContent = t('masterNeedKey');
+            if (!voiceFeatureOn) {
+              masterBtn.classList.remove('is-locked');
+              masterBtn.setAttribute('aria-pressed', 'false');
+              masterIcon.innerHTML = micOffSvg;
+              masterLabel.textContent = t('masterStart');
+            } else {
+              masterBtn.classList.add('is-locked');
+              masterBtn.setAttribute('aria-pressed', 'false');
+              masterIcon.innerHTML =
+                '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+                '<path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>' +
+                '</svg>';
+              masterLabel.textContent = t('masterNeedKey');
+            }
             dot.className = 'dot dot-amber';
             label.textContent = t('stateNoKey');
             this.setSubHint(t('hintNoKey'));
@@ -1821,19 +2733,26 @@ if (!hasKey) {
           }
 
           masterBtn.classList.remove('is-locked');
-          masterBtn.classList.toggle('is-active', listeningOn);
-          masterBtn.classList.toggle('is-paused', !listeningOn);
-          masterBtn.setAttribute('aria-pressed', String(listeningOn));
-
-          if (AppState.workMode) {
-            masterIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>';
-            masterLabel.textContent = t('workModeBtn');
-          } else if (listeningOn) {
-            masterIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5v14M9 5v14"/></svg>';
-            masterLabel.textContent = t('masterPause');
-          } else {
-            masterIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
+          if (!voiceFeatureOn) {
+            masterBtn.classList.remove('is-active', 'is-paused');
+            masterBtn.setAttribute('aria-pressed', 'false');
+            masterIcon.innerHTML = micOffSvg;
             masterLabel.textContent = t('masterStart');
+          } else {
+            masterBtn.classList.toggle('is-active', listeningOn);
+            masterBtn.classList.toggle('is-paused', !listeningOn);
+            masterBtn.setAttribute('aria-pressed', String(listeningOn));
+
+            if (AppState.workMode) {
+              masterIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>';
+              masterLabel.textContent = t('workModeBtn');
+            } else if (listeningOn) {
+              masterIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5v14M9 5v14"/></svg>';
+              masterLabel.textContent = t('masterPause');
+            } else {
+              masterIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
+              masterLabel.textContent = t('masterStart');
+            }
           }
 
           if (isTextLocked) {
@@ -1976,9 +2895,12 @@ if (!hasKey) {
         },
 
         syncWelcomeSkinButtons: function () {
-          const cur = document.documentElement.getAttribute('data-theme') || 'mono';
+          const cur = (document.documentElement.getAttribute('data-theme') === 'dark') ? 'dark' : 'mono';
           document.querySelectorAll('#welcomeSkinSwitcher [data-wel-theme]').forEach(function (btn) {
             btn.classList.toggle('is-active', btn.getAttribute('data-wel-theme') === cur);
+          });
+          document.querySelectorAll('[data-os-theme]').forEach(function (btn) {
+            btn.classList.toggle('is-active', btn.getAttribute('data-os-theme') === cur);
           });
         },
 
@@ -2147,20 +3069,19 @@ if (!hasKey) {
             const curTheme = document.documentElement.getAttribute('data-theme') || 'mono';
             const esc = this.escapeHtml.bind(this);
             const skins = [
-              { id: 'mono',  label: ayuniTr('ob2SkinMono'),  bg: '#f6f5f2', fg: '#141413', border: 'rgba(20,20,19,0.14)' },
-              { id: 'light', label: ayuniTr('ob2SkinLight'), bg: '#eef5f1', fg: '#0b7f58', border: 'rgba(11,127,88,0.22)' },
-              { id: 'dark',  label: ayuniTr('ob2SkinDark'),  bg: '#0c141c', fg: '#34d399', border: 'rgba(52,211,153,0.26)' }
+              { id: 'mono',  label: ayuniTr('ob2SkinMono'),  bg: '#F7F6F2', fg: '#141413', border: 'rgba(20,20,19,0.14)' },
+              { id: 'dark',  label: ayuniTr('ob2SkinDark'),  bg: '#171F2A', fg: '#34D399', border: 'rgba(255,255,255,0.18)' }
             ];
             const logoSvg = function (col) {
               return '<svg width="40" height="40" viewBox="0 0 128 128" fill="none" aria-hidden="true">' +
-                '<path d="M 34.54 45.11 A 32.0 33.0 0 0 1 93.46 45.11" stroke="' + col + '" stroke-width="4.6" stroke-linecap="round"/>' +
-                '<ellipse cx="51" cy="71" rx="4.5" ry="8.0" transform="rotate(-14 51 71)" fill="' + col + '"/>' +
-                '<ellipse cx="77" cy="71" rx="4.5" ry="8.0" transform="rotate(14 77 71)" fill="' + col + '"/>' +
+                '<path d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="' + col + '" stroke-width="9.74" stroke-linecap="round"/>' +
+                '<ellipse cx="43.44" cy="86.72" rx="5.51" ry="10.03" transform="rotate(-13.5 43.44 86.72)" fill="' + col + '"/>' +
+                '<ellipse cx="77.77" cy="86.72" rx="5.51" ry="10.03" transform="rotate(13.5 77.77 86.72)" fill="' + col + '"/>' +
               '</svg>';
             };
             const cardsHtml = skins.map(function (sk) {
-              const active = sk.id === curTheme;
-              const txtCol = sk.id === 'dark' ? '#edf5f2' : '#141413';
+              const active = sk.id === (curTheme === 'dark' ? 'dark' : 'mono');
+              const txtCol = sk.id === 'dark' ? '#F1F5F9' : '#141413';
               return (
                 '<button type="button" class="ob-skin-card' + (active ? ' is-active' : '') + '" data-ob-skin="' + sk.id + '" style="background:' + sk.bg + ';border-color:' + sk.border + ';">' +
                   logoSvg(sk.fg) +
@@ -2185,7 +3106,7 @@ if (!hasKey) {
                 '<h2 class="onboard-title">' + esc(ayuniTr('ob2Step1Title')) + '</h2>' +
                 '<p class="onboard-desc">' + esc(ayuniTr('ob2Step1Desc')) + '</p>' +
               '</div>' +
-              '<div class="ob-skin-grid">' + cardsHtml + '</div>' +
+              '<div class="ob-skin-grid is-two-skins">' + cardsHtml + '</div>' +
               '<div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">' +
                 '<label for="obLangSelect" style="font-size:12px;color:var(--text-secondary);">' + esc(ayuniTr('ob2LangLabel')) + '</label>' +
                 '<select id="obLangSelect" class="field-select">' + langOptions + '</select>' +
@@ -2260,7 +3181,7 @@ if (!hasKey) {
                       '<label style="font-size:12px;color:var(--text-secondary);">' + esc(t('obKeyLabel', { name: meta.shortName })) + '</label>' +
                       '<span style="font-size:11.5px;color:var(--text-muted);">' + esc(ayuniTr('ob2DefaultModelNote', { model: cfg.model || meta.defaultModel })) + '</span>' +
                     '</div>' +
-                    '<input id="obKeyInput" type="text" class="field-input masked-pwd-input" value="' + esc(cfg.apiKey) + '" placeholder="' + esc(meta.keyPlaceholder) + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" />' +
+                    '<input id="obKeyInput" type="text" class="field-input masked-pwd-input" value="' + esc(cfg.apiKey) + '" placeholder="' + esc(this.getLocalizedKeyPlaceholder(pId, meta)) + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" />' +
                   '</div>')) +
               '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
                 '<button id="obTestConnBtn" type="button" class="btn-ghost">' + esc(t('obTestConnBtn')) + '</button>' +
@@ -2342,8 +3263,13 @@ if (!hasKey) {
 
         /* ---------- 工作台控制 ---------- */
         openWorkspace: function (tabName) {
-          let tab = tabName || 'vault';
-          if (tab === 'logs' && !DEBUG_MODE) tab = 'vault';
+          let tab = tabName || 'model';
+          if (tab === 'vault' || tab === 'bookmarks') {
+            this.osMemSubTab = (tab === 'bookmarks') ? 'bookmarks' : 'timeline';
+            this.switchOsSpace('memory');
+            return;
+          }
+          if (tab === 'logs' && !DEBUG_MODE) tab = 'model';
           AppState.activeWorkspaceTab = tab;
           if (this.syncComplianceFooterHeight) this.syncComplianceFooterHeight();
           document.getElementById('workspaceModal').classList.remove('hidden');
@@ -2352,6 +3278,10 @@ if (!hasKey) {
 
         closeWorkspace: function () {
           document.getElementById('workspaceModal').classList.add('hidden');
+          if (typeof this.syncOsNavActive === 'function') {
+            const readerOpen = typeof UnifiedStudio !== 'undefined' && UnifiedStudio.isOpen && UnifiedStudio.isOpen();
+            this.syncOsNavActive(readerOpen ? 'reader' : 'assistant');
+          }
         },
 
         syncWorkspaceHeaderMeta: function (tab) {
@@ -2455,7 +3385,7 @@ if (!hasKey) {
                     '<span class="persona-badge">' + self.escapeHtml(t('bmEnabledBadge')) + '</span>' +
                   '</div>' +
                   '<div style="display:flex;align-items:center;gap:8px;">' +
-                    '<button type="button" class="btn-ghost btn-danger-outline bm-del-btn" data-bm-id="' + self.escapeHtml(b.id) + '">' + self.escapeHtml(t('bmDeleteBtn')) + '</button>' +
+                    '<button type="button" class="os-icon-btn is-danger bm-del-btn" data-bm-id="' + self.escapeHtml(b.id) + '" data-tip="' + self.escapeHtml(t('bmDeleteBtn')) + '" data-tip-align="right" aria-label="' + self.escapeHtml(t('bmDeleteBtn')) + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>' +
                   '</div>' +
                 '</div>' +
                 '<div style="font-size:11.5px;color:var(--text-sky);word-break:break-all;font-family:var(--font-mono);">' + self.escapeHtml(b.url) + '</div>' +
@@ -2504,13 +3434,24 @@ if (!hasKey) {
 
         inferBookmarkTagLocally: function (urlStr, titleStr, snippetStr) {
           const blob = (String(urlStr || '') + ' ' + String(titleStr || '') + ' ' + String(snippetStr || '')).toLowerCase();
-          if (/github|gitlab|stackoverflow|npm|pypi|docs\.|developer|api|sdk|rust|python|javascript|typescript|linux/.test(blob)) return '技术开发';
-          if (/openai|anthropic|deepseek|huggingface|arxiv|llm|agent|ai|model|machine learning|人工智能|大模型/.test(blob)) return 'AI 前沿';
-          if (/figma|dribbble|behance|apple\.com\/design|awwwards|ui|ux|design|设计|视觉/.test(blob)) return '设计灵感';
-          if (/bloomberg|reuters|wsj|ft\.com|finance|market|stock|crypto|经济|财经|投资/.test(blob)) return '财经资讯';
-          if (/youtube|bilibili|vimeo|podcast|spotify|netflix|视频|播客/.test(blob)) return '影音媒体';
-          if (/news|bbc|cnn|nytimes|techcrunch|theverge|36kr|sspai|hacker news|新闻|资讯|博客/.test(blob)) return '资讯阅读';
-          return '综合精选';
+          const b = this.getLangBucket5();
+          const tags = {
+            'zh-CN': { dev: '技术开发', ai: 'AI 前沿', design: '设计灵感', fin: '财经资讯', media: '影音媒体', news: '资讯阅读', gen: '综合精选' },
+            'zh-TW': { dev: '技術開發', ai: 'AI 前沿', design: '設計靈感', fin: '財經資訊', media: '影音媒體', news: '資訊閱讀', gen: '綜合精選' },
+            'en': { dev: 'Engineering', ai: 'AI & ML', design: 'Design', fin: 'Finance', media: 'Media', news: 'Reading', gen: 'General' },
+            'ja': { dev: '開発・技術', ai: 'AI 最新', design: 'デザイン', fin: '金融・経済', media: '動画・音声', news: 'ニュース', gen: 'その他' },
+            'ko': { dev: '개발·기술', ai: 'AI 트렌드', design: '디자인', fin: '금융·경제', media: '미디어', news: '뉴스·읽기', gen: '일반' },
+            'fr': { dev: 'Développement', ai: 'IA & ML', design: 'Design', fin: 'Finance', media: 'Médias', news: 'Actualités', gen: 'Général' },
+            'es': { dev: 'Desarrollo', ai: 'IA y ML', design: 'Diseño', fin: 'Finanzas', media: 'Medios', news: 'Lectura', gen: 'General' }
+          };
+          const dict = tags[b] || tags['en'];
+          if (/github|gitlab|stackoverflow|npm|pypi|docs\.|developer|api|sdk|rust|python|javascript|typescript|linux/.test(blob)) return dict.dev;
+          if (/openai|anthropic|deepseek|huggingface|arxiv|llm|agent|ai|model|machine learning|人工智能|大模型/.test(blob)) return dict.ai;
+          if (/figma|dribbble|behance|apple\.com\/design|awwwards|ui|ux|design|设计|视觉/.test(blob)) return dict.design;
+          if (/bloomberg|reuters|wsj|ft\.com|finance|market|stock|crypto|经济|财经|投资/.test(blob)) return dict.fin;
+          if (/youtube|bilibili|vimeo|podcast|spotify|netflix|视频|播客/.test(blob)) return dict.media;
+          if (/news|bbc|cnn|nytimes|techcrunch|theverge|36kr|sspai|hacker news|新闻|资讯|博客/.test(blob)) return dict.news;
+          return dict.gen;
         },
 
         importBookmarksFromText: async function (rawText) {
@@ -2906,9 +3847,9 @@ if (!hasKey) {
             '<h3 style="font-size:17px;font-weight:700;color:var(--text-primary);">' + this.escapeHtml(card.title) + '</h3>' +
             '<div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">' + this.escapeHtml(card.topic || t('defaultTopic')) + ' · ' + fullTime + '</div>' +
             '</div>' +
-            '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
-            '<button type="button" id="vaultExportCardDocBtn" class="btn-ghost" style="border-color:var(--sky-border);color:var(--text-sky);">' + this.escapeHtml(/^zh/i.test(String(getLangCode() || '')) ? '导出 MD' : 'Export MD') + '</button>' +
-            '<button type="button" id="vaultDeleteCardBtn" class="btn-ghost btn-danger-outline">' + this.escapeHtml(t('vaultDeleteBtn')) + '</button>' +
+            '<div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">' +
+            '<button type="button" id="vaultExportCardDocBtn" class="os-icon-btn" data-tip="' + this.escapeHtml(this.tr5({ 'zh-CN': '导出 MD', 'zh-TW': '匯出 MD', 'en': 'Export MD', 'ja': 'MD を出力', 'ko': 'MD 내보내기', 'fr': 'Exporter MD', 'es': 'Exportar MD' })) + '" aria-label="Export Markdown"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>' +
+            '<button type="button" id="vaultDeleteCardBtn" class="os-icon-btn is-danger" data-tip="' + this.escapeHtml(t('vaultDeleteBtn')) + '" data-tip-align="right" aria-label="' + this.escapeHtml(t('vaultDeleteBtn')) + '"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>' +
             '</div>' +
             '</div>' +
             '<div style="display:flex;flex-direction:column;gap:8px;">' +
@@ -3123,7 +4064,7 @@ if (!hasKey) {
 
           const keyInput = document.getElementById('msApiKeyInput');
           keyInput.value = cfg.apiKey || '';
-          keyInput.placeholder = meta.keyPlaceholder;
+          keyInput.placeholder = this.getLocalizedKeyPlaceholder(activeId, meta);
 
           const modelInput = document.getElementById('msModelCustomInput');
           modelInput.value = cfg.model || meta.defaultModel;
@@ -3243,9 +4184,29 @@ if (!hasKey) {
         },
 
         /* ---------- 停止对话历史记录弹窗 ---------- */
+        syncSummaryActionTips: function () {
+          const chk = document.getElementById('summaryArchiveCheckbox');
+          const saveMem = !!(chk && chk.checked);
+          const endTip = saveMem
+            ? this.tr5({ 'zh-CN': '存为记忆并结束', 'zh-TW': '存為記憶並結束', 'en': 'Save Memory & End', 'ja': 'メモリに保存して終了', 'ko': '메모리에 저장 후 종료', 'fr': 'Mémoriser et terminer', 'es': 'Guardar memoria y finalizar' })
+            : this.tr5({ 'zh-CN': '结束对话', 'zh-TW': '結束對話', 'en': 'End Session', 'ja': '会話を終了', 'ko': '대화 종료', 'fr': 'Terminer la session', 'es': 'Finalizar sesión' });
+          const docTip = saveMem
+            ? this.tr5({ 'zh-CN': '生成文档、存为记忆并结束', 'zh-TW': '產生文件、存為記憶並結束', 'en': 'Generate Doc, Save Memory & End', 'ja': '文書生成・メモリ保存して終了', 'ko': '문서 생성·메모리 저장 후 종료', 'fr': 'Générer doc, mémoriser et terminer', 'es': 'Generar doc, guardar memoria y finalizar' })
+            : this.tr5({ 'zh-CN': '生成文档并结束', 'zh-TW': '產生文件並結束', 'en': 'Generate Doc & End', 'ja': '文書を生成して終了', 'ko': '문서 생성 후 종료', 'fr': 'Générer le document et terminer', 'es': 'Generar documento y finalizar' });
+          const confirmBtn = document.getElementById('summaryConfirmBtn');
+          if (confirmBtn) {
+            confirmBtn.setAttribute('data-tip', endTip);
+            confirmBtn.setAttribute('aria-label', endTip);
+          }
+          const docBtn = document.getElementById('summaryGenDocEndBtn');
+          if (docBtn) {
+            docBtn.setAttribute('data-tip', docTip);
+            docBtn.setAttribute('aria-label', docTip);
+          }
+        },
+
         openSessionSummaryModal: function (fromLock, opts) {
           const self = this;
-          const allowExportPdf = !!(opts && opts.allowExportPdf);
           if (!fromLock) {
             LockScreen.pendingLockAfterSummary = false;
             LockScreen.pendingLockReason = '';
@@ -3255,25 +4216,35 @@ if (!hasKey) {
           const listEl = document.getElementById('summaryMsgList');
           document.getElementById('summaryMetaText').textContent = t('summaryMetaText', { n: Math.floor(turns.length / 2) });
           const archiveChk = document.getElementById('summaryArchiveCheckbox');
-          archiveChk.checked = false;
-          document.getElementById('summaryConfirmBtn').textContent = t('summaryConfirmEndOnly');
+          if (archiveChk) archiveChk.checked = false;
+          const hasAnyTurns = Array.isArray(turns) && turns.length > 0;
+          const docEndBtn = document.getElementById('summaryGenDocEndBtn');
+          if (docEndBtn) docEndBtn.disabled = !hasAnyTurns;
+          this.syncSummaryActionTips();
 
-          listEl.innerHTML = turns.map(function (turn) {
+          const miniAynSvg = '<svg width="14" height="14" viewBox="0 0 128 128" fill="none" aria-hidden="true"><path d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="currentColor" stroke-width="11" stroke-linecap="round"/><ellipse cx="43.44" cy="86.72" rx="6" ry="10.5" transform="rotate(-13.5 43.44 86.72)" fill="currentColor"/><ellipse cx="77.77" cy="86.72" rx="6" ry="10.5" transform="rotate(13.5 77.77 86.72)" fill="currentColor"/></svg>';
+          const copyTip = this.tr5({ 'zh-CN': '复制', 'zh-TW': '複製', 'en': 'Copy', 'ja': 'コピー', 'ko': '복사', 'fr': 'Copier', 'es': 'Copiar' });
+          listEl.innerHTML = turns.map(function (turn, idx) {
             const isUser = turn.role === 'user';
-            const timeStr = new Date(turn.at).toLocaleTimeString(langLocale, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const timeStr = new Date(turn.at).toLocaleTimeString(langLocale, { hour: '2-digit', minute: '2-digit' });
             if (turn.type === 'pdf_upload' && turn.pdfDocId) {
+              if (typeof ArchivedDocStore !== 'undefined' && ArchivedDocStore.isPurged && ArchivedDocStore.isPurged(String(turn.pdfDocId))) {
+                return '';
+              }
               const labelName = turn.pdfFileName || turn.text || 'document';
               const extMatch = String(labelName).match(/\.([a-z0-9]+)$/i);
               const badgeExt = extMatch ? extMatch[1].toUpperCase().slice(0, 5) : 'DOC';
               const charsTag = turn.pdfChars ? (' · ' + ayuniTr('summaryCharsUnit', { n: turn.pdfChars })) : '';
               return (
-                '<div class="msg-row is-user">' +
-                '<button type="button" class="summary-pdf-tag" data-summary-open-pdf="' + self.escapeHtml(turn.pdfDocId) + '">' +
-                '<span class="summary-pdf-pill">' + self.escapeHtml(badgeExt) + '</span>' +
-                '<span>' + self.escapeHtml(labelName + charsTag) + '</span>' +
-                '<span style="font-size:11px;color:var(--text-sky);">' + self.escapeHtml(ayuniTr('summaryReopenReader')) + '</span>' +
-                '</button>' +
-                '<span style="font-size:10.5px;color:var(--text-muted);padding:0 4px;">' + self.escapeHtml(t('roleMe')) + ' · ' + timeStr + '</span>' +
+                '<div class="summary-chat-row is-user">' +
+                  '<div class="summary-bubble-col">' +
+                    '<button type="button" class="summary-pdf-tag" data-summary-open-pdf="' + self.escapeHtml(turn.pdfDocId) + '">' +
+                      '<span class="summary-pdf-pill">' + self.escapeHtml(badgeExt) + '</span>' +
+                      '<span>' + self.escapeHtml(labelName + charsTag) + '</span>' +
+                      '<span style="font-size:11px;color:var(--text-sky);">' + self.escapeHtml(ayuniTr('summaryReopenReader')) + '</span>' +
+                    '</button>' +
+                    '<span class="summary-msg-meta">' + self.escapeHtml(t('roleMe')) + ' · ' + timeStr + '</span>' +
+                  '</div>' +
                 '</div>'
               );
             }
@@ -3282,23 +4253,62 @@ if (!hasKey) {
                 '<span>↗ ' + self.escapeHtml(t('taskRefLabel', { title: turn.taskTitle || t('taskDefaultTitle') })) + '</span>' +
                 '</button>'
               : '';
+            const avatarSlot = isUser ? '' : ('<span class="summary-avatar-mini" aria-hidden="true">' + miniAynSvg + '</span>');
             return (
-              '<div class="msg-row ' + (isUser ? 'is-user' : 'is-assistant') + '">' +
-              '<div class="msg-bubble md-content">' + self.renderMarkdown(turn.text) + '</div>' +
-              refBadge +
-              '<span style="font-size:10.5px;color:var(--text-muted);padding:0 4px;">' + self.escapeHtml(isUser ? t('roleMe') : t('roleAyn')) + ' · ' + timeStr + '</span>' +
+              '<div class="summary-chat-row ' + (isUser ? 'is-user' : 'is-assistant') + '">' +
+                avatarSlot +
+                '<div class="summary-bubble-col">' +
+                  '<div class="msg-bubble md-content selectable">' + self.renderMarkdown(turn.text) + '</div>' +
+                  refBadge +
+                  '<span class="summary-msg-meta">' +
+                    '<span>' + self.escapeHtml(isUser ? t('roleMe') : t('roleAyn')) + ' · ' + timeStr + '</span>' +
+                    '<button type="button" class="summary-copy-btn" data-summary-copy-idx="' + idx + '" data-tip="' + self.escapeHtml(copyTip) + '" data-tip-pos="top" aria-label="' + self.escapeHtml(copyTip) + '">' +
+                      '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
+                    '</button>' +
+                  '</span>' +
+                '</div>' +
               '</div>'
             );
           }).join('');
+          listEl.querySelectorAll('[data-summary-copy-idx]').forEach(function (cpBtn) {
+            cpBtn.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              const tItem = turns[Number(cpBtn.getAttribute('data-summary-copy-idx'))];
+              if (!tItem || !navigator.clipboard || !navigator.clipboard.writeText) return;
+              navigator.clipboard.writeText(String(tItem.text || '')).then(function () {
+                self.toast(self.tr5({ 'zh-CN': '已复制消息', 'zh-TW': '已複製訊息', 'en': 'Copied', 'ja': 'コピーしました', 'ko': '복사되었습니다', 'fr': 'Copié', 'es': 'Copiado' }), 'success');
+              }).catch(function () {});
+            });
+          });
 
           if (self.bindBubbleMediaEvents) self.bindBubbleMediaEvents(listEl);
           listEl.querySelectorAll('[data-summary-open-pdf]').forEach(function (btn) {
             btn.addEventListener('click', function () {
               const targetDocId = btn.dataset.summaryOpenPdf;
+              if (typeof ArchivedDocStore !== 'undefined' && ArchivedDocStore.isPurged && ArchivedDocStore.isPurged(String(targetDocId || ''))) {
+                self.toast(self.tr5({ 'zh-CN': '该文档已被彻底删除', 'zh-TW': '該文件已被徹底刪除', 'en': 'This document was permanently deleted', 'ja': 'この文書は完全に削除されています', 'ko': '이 문서는 영구 삭제되었습니다', 'fr': 'Ce document a été supprimé définitivement', 'es': 'Este documento fue eliminado permanentemente' }), 'warn');
+                return;
+              }
+              const inSession = (typeof SessionDocStore !== 'undefined' && SessionDocStore.getById && SessionDocStore.getById(targetDocId)) ||
+                (typeof UnifiedStudio !== 'undefined' && Array.isArray(UnifiedStudio.docs) && UnifiedStudio.docs.some(function (d) { return d && d.id === targetDocId; }));
+              if (!inSession) {
+                const inArchive = (typeof ArchivedDocStore !== 'undefined' && ArchivedDocStore.getById && ArchivedDocStore.getById(targetDocId));
+                if (inArchive) {
+                  self.closeSessionSummaryModal();
+                  self.osMemSubTab = 'docs';
+                  self.switchOsSpace('memory');
+                  self.toast(self.tr5({ 'zh-CN': '该文档已归档，请先在「文档归档」中引用到当前会话后再阅读', 'zh-TW': '該文件已歸檔，請先在「文件歸檔」中引用到目前會話後再閱讀', 'en': 'Document is archived. Cite it back into the session before reading.', 'ja': 'この文書はアーカイブ済みです。先に「アーカイブ文書」から現在の会話へ引用してください。', 'ko': '이 문서는 보관 상태입니다. 먼저 「보관 문서」에서 현재 대화로 인용한 뒤 읽어주세요.', 'fr': 'Document archivé. Citez-le dans la session active avant de le lire.', 'es': 'Documento archivado. Cítalo en la sesión activa antes de leerlo.' }), 'info');
+                  return;
+                }
+                self.toast(self.tr5({ 'zh-CN': '该文档已不存在', 'zh-TW': '該文件已不存在', 'en': 'Document no longer exists', 'ja': 'この文書は存在しません', 'ko': '문서가 존재하지 않습니다', 'fr': 'Ce document n’existe plus', 'es': 'Este documento ya no existe' }), 'warn');
+                return;
+              }
               self.closeSessionSummaryModal();
               if (typeof UnifiedStudio !== 'undefined' && typeof UnifiedStudio.openDocById === 'function') {
+                self.switchOsSpace('reader');
                 UnifiedStudio.openDocById(targetDocId);
               } else if (typeof UnifiedStudio !== 'undefined' && typeof UnifiedStudio.open === 'function') {
+                self.switchOsSpace('reader');
                 UnifiedStudio.open('read');
               } else if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.openById) {
                 WorkModePdfReader.openById(targetDocId);
@@ -3310,22 +4320,70 @@ if (!hasKey) {
             btn.addEventListener('click', function () {
               const targetTaskId = btn.dataset.summaryJumpTask;
               self.closeSessionSummaryModal();
-              TaskBrain.openDrawer(targetTaskId);
+              if (typeof TaskBrain !== 'undefined') {
+                if (typeof TaskBrain.openTaskRef === 'function') {
+                  TaskBrain.openTaskRef(targetTaskId);
+                } else if (typeof TaskBrain.openResultWindow === 'function') {
+                  TaskBrain.openResultWindow(targetTaskId);
+                }
+              }
             });
           });
 
-          const exportPdfBtn = document.getElementById('summaryExportPdfBtn');
-          if (exportPdfBtn) {
-            const _isZh = /^zh/i.test(String(getLangCode() || ''));
-            exportPdfBtn.textContent = _isZh ? '导出 MD' : 'Export MD';
-            const _hasAnyTurns = Array.isArray(AppState.turns) && AppState.turns.length > 0;
-            exportPdfBtn.classList.toggle('hidden', !_hasAnyTurns);
+
+          const _docHintEl = document.getElementById('summaryDocArchiveHint');
+          if (_docHintEl) {
+            const _activeDocsNow = (typeof ArchivedDocStore !== 'undefined' && ArchivedDocStore.collectActiveDocs)
+              ? ArchivedDocStore.collectActiveDocs()
+              : [];
+            if (_activeDocsNow.length > 0) {
+              const _nD = _activeDocsNow.length;
+              _docHintEl.textContent = this.tr5({
+                'zh-CN': '当前会话关联 ' + _nD + ' 份阅读文档，结束会话后将自动移入「记忆 → 文档归档」并清空当前阅读列表。',
+                'zh-TW': '目前會話關聯 ' + _nD + ' 份閱讀文件，結束會話後將自動移入「記憶 → 文件歸檔」並清空目前閱讀清單。',
+                'en': _nD + ' active reading document(s) will be moved to Memory → Archived Docs and cleared from the reading list when this session ends.',
+                'ja': '現在の会話に関連する ' + _nD + ' 件の文書は、会話終了時に「メモリ → アーカイブ文書」へ自動移動されます。',
+                'ko': '현재 대화에 연결된 ' + _nD + '개의 문서는 세션 종료 시 「메모리 → 보관 문서」로 자동 이동됩니다.',
+                'fr': _nD + ' document(s) actif(s) seront déplacés vers Mémoire → Documents archivés à la fin de la session.',
+                'es': _nD + ' documento(s) activo(s) se moverán a Memoria → Documentos archivados al finalizar la sesión.'
+              });
+              _docHintEl.classList.remove('hidden');
+            } else {
+              _docHintEl.classList.add('hidden');
+            }
           }
           document.getElementById('sessionSummaryModal').classList.remove('hidden');
+          if (typeof this.syncSummaryModalTyping === 'function') this.syncSummaryModalTyping();
           listEl.scrollTop = listEl.scrollHeight;
         },
 
+        syncSummaryModalTyping: function () {
+          const modal = document.getElementById('sessionSummaryModal');
+          const listEl = document.getElementById('summaryMsgList');
+          if (!modal || !listEl || modal.classList.contains('hidden')) return;
+          const existing = document.getElementById('summaryLiveTypingRow');
+          const isThinking = AppState.convState === 'thinking';
+          if (!isThinking) {
+            if (existing) existing.remove();
+            return;
+          }
+          if (!existing) {
+            const row = document.createElement('div');
+            row.id = 'summaryLiveTypingRow';
+            row.className = 'summary-chat-row is-assistant';
+            row.innerHTML =
+              '<span class="summary-avatar-mini" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 128 128" fill="none"><path d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="currentColor" stroke-width="11" stroke-linecap="round"/><ellipse cx="43.44" cy="86.72" rx="6" ry="10.5" transform="rotate(-13.5 43.44 86.72)" fill="currentColor"/><ellipse cx="77.77" cy="86.72" rx="6" ry="10.5" transform="rotate(13.5 77.77 86.72)" fill="currentColor"/></svg></span>' +
+              '<div class="summary-bubble-col">' +
+                '<div class="msg-bubble" style="padding:10px 14px;"><span class="ios-typing-dots" aria-label="Thinking"><span></span><span></span><span></span></span></div>' +
+              '</div>';
+            listEl.appendChild(row);
+            listEl.scrollTop = listEl.scrollHeight;
+          }
+        },
+
         closeSessionSummaryModal: function () {
+          const tRow = document.getElementById('summaryLiveTypingRow');
+          if (tRow) tRow.remove();
           document.getElementById('sessionSummaryModal').classList.add('hidden');
         },
 
@@ -3423,6 +4481,7 @@ if (!hasKey) {
           }
           const topWelMenuBtn = document.getElementById('topOpenWelcomeBtn');
           if (topWelMenuBtn) {
+            self.ensureWelcomeMenuIcon();
             topWelMenuBtn.addEventListener('click', function () {
               const pop = document.getElementById('topMorePopover');
               if (pop) pop.classList.add('hidden');
@@ -3476,7 +4535,116 @@ if (!hasKey) {
               await LockScreen.unlock(inp ? inp.value : '');
             });
           }
-          document.getElementById('openWorkspaceBtn').addEventListener('click', function () { self.openWorkspace('vault'); });
+          document.getElementById('openWorkspaceBtn').addEventListener('click', function () {
+            const pop = document.getElementById('topMorePopover');
+            if (pop) pop.classList.add('hidden');
+            self.openWorkspace('model');
+          });
+          const topAppBtn = document.getElementById('topOpenAppearanceBtn');
+          if (topAppBtn) {
+            topAppBtn.addEventListener('click', function () {
+              const pop = document.getElementById('topMorePopover');
+              if (pop) pop.classList.add('hidden');
+              if (typeof AynCustomizer !== 'undefined') {
+                if (typeof AynCustomizer.open === 'function') {
+                  AynCustomizer.open();
+                } else if (AynCustomizer._activeInstance && typeof AynCustomizer._activeInstance.open === 'function') {
+                  AynCustomizer._activeInstance.open();
+                } else if (typeof AynCustomizer.mount === 'function') {
+                  const inst = AynCustomizer.mount({ orb: typeof orb !== 'undefined' ? orb : null });
+                  if (inst && typeof inst.open === 'function') inst.open();
+                }
+              } else if (typeof window.openAynAppearanceCustomizer === 'function') {
+                window.openAynAppearanceCustomizer();
+              }
+            });
+          }
+          document.querySelectorAll('[data-os-theme]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              const val = btn.getAttribute('data-os-theme') === 'dark' ? 'dark' : 'mono';
+              try { if (window.localStorage) window.localStorage.setItem('ayn_preferred_theme_v1', val); } catch (_) {}
+              AppState.settings = Store.saveSettings({ theme: val });
+              document.documentElement.setAttribute('data-theme', val);
+              if (document.body) document.body.setAttribute('data-theme', val);
+              if (typeof AynAppearanceStore !== 'undefined' && AynAppearanceStore.update) {
+                AynAppearanceStore.update({ theme: val });
+              }
+              if (typeof syncAyuniFaviconAndSlots === 'function') {
+                try { syncAyuniFaviconAndSlots(); } catch (_) {}
+              }
+              self.syncWelcomeSkinButtons();
+            });
+          });
+          const navAsst = document.getElementById('osNavAssistant');
+          const navRead = document.getElementById('osNavReader');
+          const navMem = document.getElementById('osNavMemory');
+          const navTask = document.getElementById('providerTaskPill');
+          if (navAsst) navAsst.addEventListener('click', function () { self.switchOsSpace('assistant'); });
+          if (navRead) navRead.addEventListener('click', function () { self.switchOsSpace('reader'); });
+          if (navMem) navMem.addEventListener('click', function () { self.switchOsSpace('memory'); });
+          if (navTask) {
+            navTask.addEventListener('click', function (ev) {
+              ev.stopImmediatePropagation();
+              self.switchOsSpace('tasks');
+            }, true);
+          }
+          document.querySelectorAll('[data-os-mem-sub]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              self.osMemSubTab = b.getAttribute('data-os-mem-sub') || 'timeline';
+              self.renderOsMemorySpace();
+            });
+          });
+          const osMemQ = document.getElementById('osMemSearchInput');
+          if (osMemQ) osMemQ.addEventListener('input', function () { self.renderOsMemorySpace(); });
+          const osBmQ = document.getElementById('osBmSearchInput');
+          if (osBmQ) osBmQ.addEventListener('input', function () { self.renderOsBookmarksSpace(); });
+          const osArchQ = document.getElementById('osArchDocSearchInput');
+          if (osArchQ) osArchQ.addEventListener('input', function () { self.renderOsArchivedDocsSpace(); });
+          document.querySelectorAll('[data-os-task-sub]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              self.osTaskSubTab = b.getAttribute('data-os-task-sub') || 'tasks';
+              self.renderOsTasksSpace();
+            });
+          });
+          const osTaskForm = document.getElementById('osCustomTaskForm');
+          if (osTaskForm) {
+            let _osTaskBlockSubmitUntil = 0;
+            const _osTaskInp = document.getElementById('osCustomTaskInput');
+            if (_osTaskInp) {
+              _osTaskInp.addEventListener('keydown', function (e) {
+                if ((window.AynImeGuard ? window.AynImeGuard.isComposingEvent(e) : (e.isComposing || e.keyCode === 229 || e.which === 229 || e.key === 'Process'))) {
+                  if (e.key === 'Enter' || e.keyCode === 229 || e.which === 229) {
+                    _osTaskBlockSubmitUntil = Date.now() + 200;
+                  }
+                }
+              });
+            }
+            osTaskForm.addEventListener('submit', function (ev) {
+              ev.preventDefault();
+              const inp = document.getElementById('osCustomTaskInput');
+              if (Date.now() < _osTaskBlockSubmitUntil || (window.AynImeGuard && window.AynImeGuard.isRecentComposition && window.AynImeGuard.isRecentComposition(inp, 120))) {
+                return;
+              }
+              const val = inp ? String(inp.value || '').trim() : '';
+              if (!val) return;
+              if (!Store.hasActiveApiKey()) {
+                self.toast(t('toastNeedKeyListen'), 'warn');
+                self.openWorkspace('model');
+                return;
+              }
+              inp.value = '';
+              if (typeof TaskBrain !== 'undefined' && TaskBrain.enqueueOrAppend) {
+                TaskBrain.enqueueOrAppend({ action: 'new', title: val.slice(0, 32), query: val });
+                self.renderOsTasksSpace();
+              }
+            });
+          }
+          const stageDlgBtn = document.getElementById('stageCurrentDialogBtn');
+          if (stageDlgBtn) {
+            stageDlgBtn.addEventListener('click', function () {
+              self.openSessionSummaryModal();
+            });
+          }
           const providerTaskBtn = document.getElementById('providerTaskPill');
           const taskBackdrop = document.getElementById('taskDrawerBackdrop');
           const closeImgLightboxBtn = document.getElementById('closeImageLightboxBtn');
@@ -3685,9 +4853,16 @@ if (!hasKey) {
                 AppState.lastTurnAt = nowTs;
                 UI.updateIdleArchivePrompt();
                 if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
-                const _isZhDoc = /^zh/i.test(String(getLangCode() || ''));
                 const _docCnt = (typeof SessionDocStore !== 'undefined' && SessionDocStore.getAll) ? SessionDocStore.getAll().length : 1;
-                UI.toast(_isZhDoc ? ('已载入「' + docEntry.fileName + '」（当前会话共 ' + _docCnt + ' 份文档），可直接提问或在对话记录中点击阅读') : ('Loaded "' + docEntry.fileName + '" (' + _docCnt + ' doc(s) in session). Ask anytime or open from chat history.'), 'success');
+                UI.toast(UI.tr5({
+                  'zh-CN': '已载入「' + docEntry.fileName + '」（当前会话共 ' + _docCnt + ' 份文档），可直接提问或在对话记录中点击阅读',
+                  'zh-TW': '已載入「' + docEntry.fileName + '」（目前會話共 ' + _docCnt + ' 份文件），可直接提問或在對話記錄中點擊閱讀',
+                  'en': 'Loaded "' + docEntry.fileName + '" (' + _docCnt + ' doc(s) in session). Ask anytime or open from chat history.',
+                  'ja': '「' + docEntry.fileName + '」を読み込みました（現在の会話 ' + _docCnt + ' 件）。このまま質問または履歴から閲覧できます。',
+                  'ko': '「' + docEntry.fileName + '」 문서를 불러왔습니다(현재 대화 ' + _docCnt + '건). 바로 질문하거나 대화 기록에서 열 수 있습니다.',
+                  'fr': '« ' + docEntry.fileName + ' » chargé (' + _docCnt + ' doc(s) dans la session). Posez vos questions ou ouvrez-le depuis l’historique.',
+                  'es': '«' + docEntry.fileName + '» cargado (' + _docCnt + ' doc(s) en la sesión). Pregunta o ábrelo desde el historial.'
+                }), 'success');
                 const _inpFocus = document.getElementById('textSessionInput');
                 if (_inpFocus) { try { _inpFocus.focus(); } catch (_) {} }
               } catch (err) {
@@ -3829,6 +5004,7 @@ const moreBtn = document.getElementById('topMoreBtn');
           const masterListenEl = document.getElementById('masterListenBtn');
           if (masterListenEl) {
             masterListenEl.addEventListener('click', function () {
+              if (!self.isVoiceFeatureEnabled()) return;
               if (typeof UI !== 'undefined' && UI.enterVoiceSessionMode) {
                 UI.enterVoiceSessionMode();
               } else {
@@ -3841,6 +5017,7 @@ const moreBtn = document.getElementById('topMoreBtn');
                               const voiceMainBtnEl = document.getElementById('voiceSessionMainBtn');
           if (voiceMainBtnEl) {
             voiceMainBtnEl.addEventListener('click', function () {
+              if (!self.isVoiceFeatureEnabled()) return;
               AppState.sessionInputMode = 'voice';
               AppState.textMode = false;
               if (AppState.settings.alwaysListen) {
@@ -3903,15 +5080,7 @@ const moreBtn = document.getElementById('topMoreBtn');
             rightGrp.className = 'composer-actions-right';
 
             if (workWrap) leftGrp.appendChild(workWrap);
-            const enterWorkBtn = document.createElement('button');
-            enterWorkBtn.type = 'button';
-            enterWorkBtn.id = 'composerEnterWorkHoldBtn';
-            enterWorkBtn.className = 'text-capsule-work-hold-btn composer-work-trigger-btn';
-            enterWorkBtn.title = t('composerRwTitle');
-            enterWorkBtn.innerHTML =
-              '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>' +
-              '<span id="composerRwBtnLabel">' + this.escapeHtml(t('composerRwBtn')) + '</span>';
-            leftGrp.appendChild(enterWorkBtn);
+            // Reader entry lives in top OS navigation bar (#osNavReader); imported docs auto-join active session flow
 
             const shortcutTip = document.createElement('span');
             shortcutTip.id = 'composerShiftEnterHint';
@@ -4032,7 +5201,7 @@ const moreBtn = document.getElementById('topMoreBtn');
               touchTextTypingActivity();
             });
             textSessInput.addEventListener('keydown', function (e) {
-              if (e.isComposing) return;
+              if ((window.AynImeGuard ? window.AynImeGuard.isComposingEvent(e) : (e.isComposing || e.keyCode === 229 || e.which === 229 || e.key === 'Process'))) return;
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
                 sendSilentText(false);
@@ -4142,7 +5311,8 @@ const moreBtn = document.getElementById('topMoreBtn');
           if (pdfAskInput) {
             pdfAskInput.addEventListener('input', touchTextTypingActivity);
             pdfAskInput.addEventListener('keydown', function (e) {
-              if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+              if ((window.AynImeGuard ? window.AynImeGuard.isComposingEvent(e) : (e.isComposing || e.keyCode === 229 || e.which === 229 || e.key === 'Process'))) return;
+              if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
                 submitPdfTextQuestion();
               }
@@ -5541,6 +6711,31 @@ const moreBtn = document.getElementById('topMoreBtn');
 
             exportNow: async function (customTurns, customOpts) {
               const opts = customOpts || {};
+              const _b5Exp = (typeof UI !== 'undefined' && UI.getLangBucket5) ? UI.getLangBucket5() : 'en';
+              const _expMsg = {
+                'zh-CN': { noKey: '未连接大模型：请先在「设置 → 模型与密钥」中配置 API Key 或本地 Ollama 模型', offline: '当前处于离线状态，无法连接云端模型生成文档' },
+                'zh-TW': { noKey: '未連線大模型：請先在「設定 → 模型與金鑰」中設定 API Key 或本機 Ollama 模型', offline: '目前處於離線狀態，無法連線雲端模型產生文件' },
+                'en': { noKey: 'No AI model connected. Please configure an API Key or local Ollama in Settings first.', offline: 'You are offline. Cannot reach the cloud model to generate the document.' },
+                'ja': { noKey: 'AI モデル未接続：先に「設定 → モデルとキー」で API Key またはローカル Ollama を設定してください。', offline: 'オフラインのためクラウドモデルへ接続して文書を生成できません。' },
+                'ko': { noKey: 'AI 모델 미연결: 먼저 「설정 → 모델 및 키」에서 API Key 또는 로컬 Ollama를 설정하세요.', offline: '오프라인 상태여서 클라우드 모델에 연결해 문서를 생성할 수 없습니다.' },
+                'fr': { noKey: 'Aucun modèle IA connecté. Configurez une clé API ou Ollama local dans Paramètres.', offline: 'Vous êtes hors ligne. Impossible de joindre le modèle cloud pour générer le document.' },
+                'es': { noKey: 'Ningún modelo de IA conectado. Configura una clave API u Ollama local en Configuración.', offline: 'Estás sin conexión. No se puede conectar al modelo en la nube para generar el documento.' }
+              }[_b5Exp] || { noKey: 'No AI model connected. Please configure an API Key or local Ollama in Settings first.', offline: 'You are offline. Cannot reach the cloud model to generate the document.' };
+              if (typeof Store === 'undefined' || !Store.hasActiveApiKey || !Store.hasActiveApiKey()) {
+                if (typeof UI !== 'undefined' && UI.toast) {
+                  UI.toast(_expMsg.noKey, 'warn');
+                }
+                if (typeof UI !== 'undefined' && UI.openWorkspace) UI.openWorkspace('model');
+                return false;
+              }
+              const activeProv = Store.getActiveProviderConfig ? Store.getActiveProviderConfig() : null;
+              const isLocalProv = !!(activeProv && activeProv.meta && activeProv.meta.noKeyRequired);
+              if (!isLocalProv && typeof navigator !== 'undefined' && navigator.onLine === false) {
+                if (typeof UI !== 'undefined' && UI.toast) {
+                  UI.toast(_expMsg.offline, 'warn');
+                }
+                return false;
+              }
               const btn = opts.triggerBtn || document.getElementById('summaryExportPdfBtn');
               if (btn) btn.disabled = true;
               const sourceTurns = Array.isArray(customTurns) ? customTurns : (AppState.turns || []);
@@ -5559,13 +6754,13 @@ const moreBtn = document.getElementById('topMoreBtn');
                   UI.closeSessionSummaryModal();
                 }
                 if (typeof TaskBrain !== 'undefined' && typeof TaskBrain.openDocumentWindow === 'function') {
-                  const _isZhBadge = /^zh/i.test(String(getLangCode() || ''));
                   TaskBrain.openDocumentWindow({
                     title: docTitle,
                     markdown: finalMd,
-                    badge: _isZhBadge ? '对话成稿' : 'Document',
+                    badge: (typeof UI !== 'undefined' && UI.tr5) ? UI.tr5({ 'zh-CN': '对话成稿', 'zh-TW': '對話成稿', 'en': 'Document', 'ja': 'ドキュメント', 'ko': '문서', 'fr': 'Document', 'es': 'Documento' }) : 'Document',
                     createdAt: opts.createdAt || Date.now(),
-                    filePrefix: 'Ayuni-doc'
+                    filePrefix: 'Ayuni-doc',
+                    allowSaveMemory: true
                   });
                 } else {
                   const blob = new Blob([finalMd.trim() + '\n'], { type: 'text/markdown;charset=utf-8' });
@@ -5580,10 +6775,12 @@ const moreBtn = document.getElementById('topMoreBtn');
                   setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
                 }
                 Logger.info('pdf', '已由对话提炼生成独立阅读文档', { turnsCount: sourceTurns.length, title: docTitle });
+                return true;
               } catch (err) {
                 const msg = err && err.message ? err.message : String(err);
                 Logger.error('pdf', '导出文档失败', { error: msg });
                 UI.toast(t('summaryExportPdfFail', { err: msg }), 'error');
+                return false;
               } finally {
                 AppState.archiving = prevArchiving;
                 if (typeof UI !== 'undefined' && UI.hideLoading) {
@@ -5655,28 +6852,51 @@ const moreBtn = document.getElementById('topMoreBtn');
             self.closeSessionSummaryModal();
             if (shouldLock) LockScreen.lock(lockReason);
           });
-          document.getElementById('summaryArchiveCheckbox').addEventListener('change', function (e) {
-            const btn = document.getElementById('summaryConfirmBtn');
-            if (btn) btn.textContent = e.target.checked ? t('summaryConfirmBtn') : t('summaryConfirmEndOnly');
-          });
-          document.getElementById('summaryConfirmBtn').addEventListener('click', async function (e) {
-            const confirmBtn = e.currentTarget;
-            if (confirmBtn && confirmBtn.disabled) return;
+          const _sumArchChkEl = document.getElementById('summaryArchiveCheckbox');
+          if (_sumArchChkEl) {
+            _sumArchChkEl.addEventListener('change', function () {
+              self.syncSummaryActionTips();
+            });
+          }
+          const runSessionEndFlow = async function (triggerBtn, generateDocFirst) {
+            const confirmBtn = document.getElementById('summaryConfirmBtn');
+            const docEndBtn = document.getElementById('summaryGenDocEndBtn');
+            if ((triggerBtn && triggerBtn.disabled) || (confirmBtn && confirmBtn.disabled)) return;
             if (confirmBtn) confirmBtn.disabled = true;
-            const shouldArchive = document.getElementById('summaryArchiveCheckbox').checked;
+            if (docEndBtn) docEndBtn.disabled = true;
+            const shouldArchive = !!(_sumArchChkEl && _sumArchChkEl.checked);
             const shouldLock = LockScreen.pendingLockAfterSummary;
             const lockReason = LockScreen.pendingLockReason || 'after_summary_confirm';
             LockScreen.pendingLockAfterSummary = false;
             LockScreen.pendingLockReason = '';
-            self.closeSessionSummaryModal();
             try {
-              if (shouldArchive) {
+              if (generateDocFirst) {
+                const snapshotTurns = Array.isArray(AppState.turns) ? AppState.turns.slice() : [];
+                const okDoc = (window.WorkModePdfExporter && typeof window.WorkModePdfExporter.exportNow === 'function')
+                  ? await window.WorkModePdfExporter.exportNow(snapshotTurns, { triggerBtn: triggerBtn })
+                  : false;
+                if (!okDoc) {
+                  return;
+                }
+                if (shouldArchive) {
+                  await Conversation.archiveCurrentTurns(false);
+                } else {
+                  AppState.turns = [];
+                  AppState.lastTurnAt = 0;
+                  Store.saveTurns([]);
+                  if (typeof ArchivedDocStore !== 'undefined' && ArchivedDocStore.archiveAndClearCurrentSession) ArchivedDocStore.archiveAndClearCurrentSession();
+                  else if (typeof SessionDocStore !== 'undefined' && SessionDocStore.clear) SessionDocStore.clear();
+                }
+              } else if (shouldArchive) {
+                self.closeSessionSummaryModal();
                 await Conversation.archiveCurrentTurns(false);
               } else {
+                self.closeSessionSummaryModal();
                 AppState.turns = [];
                 AppState.lastTurnAt = 0;
                 Store.saveTurns([]);
-                if (typeof SessionDocStore !== 'undefined' && SessionDocStore.clear) SessionDocStore.clear();
+                if (typeof ArchivedDocStore !== 'undefined' && ArchivedDocStore.archiveAndClearCurrentSession) ArchivedDocStore.archiveAndClearCurrentSession();
+                else if (typeof SessionDocStore !== 'undefined' && SessionDocStore.clear) SessionDocStore.clear();
               }
               // 统一完全结束所有会话状态（含工作/阅读模式、PDF阅读器、麦克风/语音与模式锁定），回到首页
               if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.isOpen && WorkModePdfReader.isOpen()) {
@@ -5715,14 +6935,26 @@ const moreBtn = document.getElementById('topMoreBtn');
               self.renderStateUI();
               self.updateChatHistoryBadge();
               self.updateIdleArchivePrompt();
-              if (!shouldArchive) {
+              if (generateDocFirst) {
+                self.toast(
+                  shouldArchive
+                    ? self.tr5({ 'zh-CN': '已生成独立文档、存入记忆并结束本次会话', 'zh-TW': '已產生獨立文件、存入記憶並結束本次會話', 'en': 'Document generated, memory saved & session ended', 'ja': 'ドキュメントを生成し、メモリに保存して会話を終了しました', 'ko': '독립 문서를 생성하고 메모리에 저장한 뒤 세션을 종료했습니다', 'fr': 'Document généré, mémorisé et session terminée', 'es': 'Documento generado, memoria guardada y sesión finalizada' })
+                    : self.tr5({ 'zh-CN': '已生成独立文档并结束本次会话', 'zh-TW': '已產生獨立文件並結束本次會話', 'en': 'Document generated & session ended', 'ja': 'ドキュメントを生成し、会話を終了しました', 'ko': '독립 문서를 생성하고 세션을 종료했습니다', 'fr': 'Document généré et session terminée', 'es': 'Documento generado y sesión finalizada' }),
+                  'success'
+                );
+              } else if (!shouldArchive) {
                 self.toast(t('toastSessionEnded'), 'info');
               }
               if (shouldLock) LockScreen.lock(lockReason);
             } finally {
               if (confirmBtn) confirmBtn.disabled = false;
+              if (docEndBtn) docEndBtn.disabled = !(Array.isArray(AppState.turns) && AppState.turns.length > 0);
             }
-          });
+          };
+          const _sumConfBtnEl = document.getElementById('summaryConfirmBtn');
+          if (_sumConfBtnEl) _sumConfBtnEl.addEventListener('click', function (e) { runSessionEndFlow(e.currentTarget, false); });
+          const _sumDocBtnEl = document.getElementById('summaryGenDocEndBtn');
+          if (_sumDocBtnEl) _sumDocBtnEl.addEventListener('click', function (e) { runSessionEndFlow(e.currentTarget, true); });
 
 
           // 4 步引导导航（0: 声音, 1: 麦克风, 2: API Key, 3: 锁屏密码）
@@ -5896,7 +7128,7 @@ const moreBtn = document.getElementById('topMoreBtn');
         const addBtn = document.getElementById('schedQuickAddBtn');
         const quickInp = document.getElementById('schedQuickInput');
         if (addBtn) addBtn.addEventListener('click', addQuick);
-        if (quickInp) quickInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') addQuick(); });
+        if (quickInp) quickInp.addEventListener('keydown', function (e) { if ((window.AynImeGuard ? window.AynImeGuard.isComposingEvent(e) : (e.isComposing || e.keyCode === 229 || e.which === 229 || e.key === 'Process'))) return; if (e.key === 'Enter') addQuick(); });
 
         panel.querySelectorAll('[data-sched-done]').forEach(function (cb) {
           cb.addEventListener('change', function () {
@@ -6029,7 +7261,7 @@ if (typeof window !== 'undefined') {
 /* ===== [theme-fix] runtime: mono-safe theme applier & boot re-assert ===== */
 (function () {
   if (typeof window === 'undefined') return;
-  var VALID = ['light', 'dark', 'mono'];
+  var VALID = ['dark', 'mono'];
   function norm(v) { return VALID.indexOf(v) >= 0 ? v : 'mono'; }
   function readStored() {
     try {

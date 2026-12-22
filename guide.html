@@ -26,22 +26,12 @@
       --accent: #0b7f58;
       --accent-soft: rgba(11, 127, 88, 0.08);
     }
-    [data-theme="light"] {
-      --bg: #f2f7f5;
-      --paper: #ffffff;
-      --text: #10231b;
-      --text-2: #4b6358;
-      --text-3: #839a90;
-      --border: rgba(16, 35, 27, 0.10);
-      --accent: #0b7f58;
-      --accent-soft: rgba(11, 127, 88, 0.09);
-    }
     [data-theme="dark"] {
-      --bg: #080d12;
-      --paper: #0e161e;
-      --text: #edf5f2;
-      --text-2: #9ab2aa;
-      --text-3: #647d75;
+      --bg: #0B0F14;
+      --paper: #171F2A;
+      --text: #F1F5F9;
+      --text-2: #B2BECA;
+      --text-3: #7E8C9B;
       --border: rgba(255, 255, 255, 0.09);
       --accent: #34d399;
       --accent-soft: rgba(52, 211, 153, 0.12);
@@ -343,7 +333,7 @@ Environment="OLLAMA_ORIGINS=https://www.ayniw.io,https://ayniw.io"</code></pre>
   <script>
     try {
       var th = localStorage.getItem('ayn_preferred_theme_v1');
-      if (th === 'dark' || th === 'light' || th === 'mono') {
+      if (th === 'dark' || th === 'mono') {
         document.documentElement.setAttribute('data-theme', th);
       }
     } catch (_) {}

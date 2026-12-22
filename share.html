@@ -15,8 +15,8 @@
     :root {
       --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --bg: #f6f5f2;
-      --paper: #fcfbf9;
+      --bg: #F7F6F2;
+      --paper: #FFFFFF;
       --text: #141413;
       --text-2: #575652;
       --text-3: #8c8a84;
@@ -26,25 +26,15 @@
       --code-bg: #151a22;
       --code-text: #e6edf3;
     }
-    [data-theme="light"] {
-      --bg: #f2f7f5;
-      --paper: #ffffff;
-      --text: #10231b;
-      --text-2: #4b6358;
-      --text-3: #839a90;
-      --border: rgba(16, 35, 27, 0.10);
-      --accent: #0b7f58;
-      --accent-soft: rgba(11, 127, 88, 0.09);
-    }
     [data-theme="dark"] {
-      --bg: #080d12;
-      --paper: #0e161e;
-      --text: #edf5f2;
-      --text-2: #9ab2aa;
-      --text-3: #647d75;
-      --border: rgba(255, 255, 255, 0.09);
-      --accent: #34d399;
-      --accent-soft: rgba(52, 211, 153, 0.12);
+      --bg: #0B0F14;
+      --paper: #171F2A;
+      --text: #F1F5F9;
+      --text-2: #B2BECA;
+      --text-3: #7E8C9B;
+      --border: rgba(255, 255, 255, 0.10);
+      --accent: #34D399;
+      --accent-soft: rgba(52, 211, 153, 0.15);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -108,10 +98,22 @@
     }
     [data-theme="dark"] .sh-tbtn.is-active { color: #052016; }
 
+    .sh-bar-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
     .sh-wrap {
-      max-width: 74ch;
+      max-width: 780px;
       margin: 26px auto 54px;
       padding: 0 16px;
+      transition: max-width 0.2s ease;
+    }
+    .sh-wrap[data-w="compact"] { max-width: 640px; }
+    .sh-wrap[data-w="standard"] { max-width: 780px; }
+    .sh-wrap[data-w="wide"] { max-width: 980px; }
+    @media (max-width: 640px) {
+      #widthGroup { display: none; }
     }
     .sh-paper {
       background: var(--paper);
@@ -134,7 +136,10 @@
       margin-bottom: 12px;
     }
     .sh-badge {
-      padding: 2px 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
       border-radius: 999px;
       background: var(--accent-soft);
       color: var(--accent);
@@ -258,14 +263,20 @@
       <svg width="24" height="24" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="currentColor" stroke-width="9.74" stroke-linecap="round"/><ellipse cx="43.44" cy="86.72" rx="5.51" ry="10.03" transform="rotate(-13.5 43.44 86.72)" fill="currentColor"/><ellipse cx="77.77" cy="86.72" rx="5.51" ry="10.03" transform="rotate(13.5 77.77 86.72)" fill="currentColor"/></svg>
       <span>Ayuni</span>
     </a>
-    <div class="sh-theme-group" id="themeGroup">
-      <button type="button" class="sh-tbtn is-active" data-t="mono">暖纸</button>
-      <button type="button" class="sh-tbtn" data-t="light">浅色</button>
-      <button type="button" class="sh-tbtn" data-t="dark">暗黑</button>
+    <div class="sh-bar-right">
+      <div class="sh-theme-group" id="widthGroup" aria-label="Reading Width">
+        <button type="button" class="sh-tbtn" data-w="compact">紧凑</button>
+        <button type="button" class="sh-tbtn is-active" data-w="standard">标准</button>
+        <button type="button" class="sh-tbtn" data-w="wide">宽屏</button>
+      </div>
+      <div class="sh-theme-group" id="themeGroup">
+        <button type="button" class="sh-tbtn is-active" data-t="mono">暖纸</button>
+        <button type="button" class="sh-tbtn" data-t="dark">暗黑</button>
+      </div>
     </div>
   </header>
 
-  <main class="sh-wrap">
+  <main class="sh-wrap" id="shWrap" data-w="standard">
     <article class="sh-paper" id="paper">
       <div class="sh-state" id="stateBox">正在加载文章…</div>
     </article>
@@ -274,16 +285,22 @@
   <script>
   (function () {
     const SH_I18N = {
-      'zh-CN': { mono: '暖纸', light: '浅色', dark: '暗黑', loading: '正在加载文章…', missingId: '缺少分享链接参数，请重新扫码或检查网址。', expired: '该分享链接已过期或不存在。', noKey: '此文章已端到端加密，链接中缺少解密密钥（#k=...）。', e2ee: '🔒 端到端加密', shared: '分享阅读', untitled: '未命名文章', fail: '加载或解密失败：' },
-      'zh-TW': { mono: '暖紙', light: '淺色', dark: '暗黑', loading: '正在載入文章…', missingId: '缺少分享連結參數，請重新掃碼或檢查網址。', expired: '該分享連結已過期或不存在', noKey: '此文章已端對端加密，連結中缺少解密金鑰（#k=...）。', e2ee: '🔒 端對端加密', shared: '分享閱讀', untitled: '未命名文章', fail: '載入或解密失敗：' },
-      'en':    { mono: 'Paper', light: 'Light', dark: 'Dark', loading: 'Loading article…', missingId: 'Missing share link ID. Please scan again.', expired: 'This share link has expired or does not exist.', noKey: 'This article is end-to-end encrypted and missing its decryption key (#k=...).', e2ee: '🔒 End-to-End Encrypted', shared: 'Shared Article', untitled: 'Untitled', fail: 'Failed to load or decrypt: ' },
-      'ja':    { mono: '紙面', light: 'ライト', dark: 'ダーク', loading: '記事を読み込み中…', missingId: '共有リンクのパラメータが不足しています。', expired: 'この共有リンクは期限切れか存在しません。', noKey: 'この記事は暗号化されており、復号鍵（#k=...）が不足しています。', e2ee: '🔒 エンドツーエンド暗号化', shared: '共有記事', untitled: '無題', fail: '読み込みまたは復号に失敗しました：' },
-      'ko':    { mono: '페이퍼', light: '라이트', dark: '다크', loading: '글을 불러오는 중…', missingId: '공유 링크 파라미터가 없습니다.', expired: '만료되었거나 존재하지 않는 공유 링크입니다.', noKey: '종단간 암호화된 글이며 복호화 키(#k=...)가 누락되었습니다.', e2ee: '🔒 종단간 암호화', shared: '공유 글', untitled: '제목 없음', fail: '불러오기 또는 복호화 실패: ' }
+      'zh-CN': { mono: '暖纸', light: '浅色', dark: '暗黑', wCompact: '紧凑', wStandard: '标准', wWide: '宽屏', loading: '正在加载文章…', missingId: '缺少分享链接参数，请重新扫码或检查网址。', expired: '该分享链接已过期或不存在。', noKey: '此文章已端到端加密，链接中缺少解密密钥（#k=...）。', e2ee: '端到端加密', shared: '分享阅读', untitled: '未命名文章', fail: '加载或解密失败：' },
+      'zh-TW': { mono: '暖紙', light: '淺色', dark: '暗黑', wCompact: '緊湊', wStandard: '標準', wWide: '寬螢幕', loading: '正在載入文章…', missingId: '缺少分享連結參數，請重新掃碼或檢查網址。', expired: '該分享連結已過期或不存在', noKey: '此文章已端對端加密，連結中缺少解密金鑰（#k=...）。', e2ee: '端對端加密', shared: '分享閱讀', untitled: '未命名文章', fail: '載入或解密失敗：' },
+      'en':    { mono: 'Paper', light: 'Light', dark: 'Dark', wCompact: 'Compact', wStandard: 'Standard', wWide: 'Wide', loading: 'Loading article…', missingId: 'Missing share link ID. Please scan again.', expired: 'This share link has expired or does not exist.', noKey: 'This article is end-to-end encrypted and missing its decryption key (#k=...).', e2ee: 'End-to-End Encrypted', shared: 'Shared Article', untitled: 'Untitled', fail: 'Failed to load or decrypt: ' },
+      'ja':    { mono: '紙面', light: 'ライト', dark: 'ダーク', wCompact: 'コンパクト', wStandard: '標準', wWide: 'ワイド', loading: '記事を読み込み中…', missingId: '共有リンクのパラメータが不足しています。', expired: 'この共有リンクは期限切れか存在しません。', noKey: 'この記事は暗号化されており、復号鍵（#k=...）が不足しています。', e2ee: 'エンドツーエンド暗号化', shared: '共有記事', untitled: '無題', fail: '読み込みまたは復号に失敗しました：' },
+      'ko':    { mono: '페이퍼', light: '라이트', dark: '다크', wCompact: '좁게', wStandard: '표준', wWide: '넓게', loading: '글을 불러오는 중…', missingId: '공유 링크 파라미터가 없습니다.', expired: '만료되었거나 존재하지 않는 공유 링크입니다.', noKey: '종단간 암호화된 글이며 복호화 키(#k=...)가 누락되었습니다.', e2ee: '종단간 암호화', shared: '공유 글', untitled: '제목 없음', fail: '불러오기 또는 복호화 실패: ' },
+      'fr':    { mono: 'Papier', light: 'Clair', dark: 'Sombre', wCompact: 'Compact', wStandard: 'Standard', wWide: 'Large', loading: 'Chargement de l’article…', missingId: 'Identifiant de partage manquant. Veuillez rescanner.', expired: 'Ce lien de partage a expiré ou n’existe pas.', noKey: 'Cet article est chiffré de bout en bout et la clé (#k=...) est manquante.', e2ee: 'Chiffré de bout en bout', shared: 'Article partagé', untitled: 'Sans titre', fail: 'Échec du chargement ou du déchiffrement : ' },
+      'es':    { mono: 'Papel', light: 'Claro', dark: 'Oscuro', wCompact: 'Compacto', wStandard: 'Estándar', wWide: 'Ancho', loading: 'Cargando artículo…', missingId: 'Falta el ID del enlace compartido. Vuelve a escanear.', expired: 'Este enlace compartido ha caducado o no existe.', noKey: 'Este artículo está cifrado de extremo a extremo y falta la clave (#k=...).', e2ee: 'Cifrado de extremo a extremo', shared: 'Artículo compartido', untitled: 'Sin título', fail: 'Error al cargar o descifrar: ' }
     };
     const _qpLang = new URLSearchParams(location.search).get('lang') || navigator.language || 'en';
     const _lowLang = String(_qpLang).toLowerCase();
     const _shBucket = (_lowLang.indexOf('zh-tw') === 0 || _lowLang.indexOf('zh-hk') === 0) ? 'zh-TW'
-      : (_lowLang.indexOf('zh') === 0 ? 'zh-CN' : (_lowLang.indexOf('ja') === 0 ? 'ja' : (_lowLang.indexOf('ko') === 0 ? 'ko' : 'en')));
+      : (_lowLang.indexOf('zh') === 0 ? 'zh-CN'
+        : (_lowLang.indexOf('ja') === 0 ? 'ja'
+          : (_lowLang.indexOf('ko') === 0 ? 'ko'
+            : (_lowLang.indexOf('fr') === 0 ? 'fr'
+              : (_lowLang.indexOf('es') === 0 ? 'es' : 'en')))));
     const SH_L = SH_I18N[_shBucket] || SH_I18N['en'];
     document.documentElement.lang = _shBucket;
     document.querySelectorAll('#themeGroup button').forEach(function (b) {
@@ -292,16 +309,61 @@
     const _stBox = document.getElementById('stateBox');
     if (_stBox) _stBox.textContent = SH_L.loading;
 
-    function setTheme(th) {
-      const norm = (th === 'light' || th === 'dark') ? th : 'mono';
+    const THEME_STORE_KEY = 'ayuni_share_reader_theme_v1';
+    const WIDTH_STORE_KEY = 'ayuni_share_reader_width_v1';
+    let _userPickedTheme = false;
+    let _userPickedWidth = false;
+
+    function readPref(k) {
+      try { return localStorage.getItem(k) || ''; } catch (_) { return ''; }
+    }
+    function writePref(k, v) {
+      try { localStorage.setItem(k, v); } catch (_) {}
+    }
+
+    function setTheme(th, persist) {
+      const norm = (th === 'dark') ? 'dark' : 'mono';
       document.documentElement.setAttribute('data-theme', norm);
       document.querySelectorAll('#themeGroup button').forEach(function (b) {
         b.classList.toggle('is-active', b.dataset.t === norm);
       });
+      if (persist) {
+        _userPickedTheme = true;
+        writePref(THEME_STORE_KEY, norm);
+      }
     }
     document.querySelectorAll('#themeGroup button').forEach(function (b) {
-      b.addEventListener('click', function () { setTheme(b.dataset.t); });
+      b.addEventListener('click', function () { setTheme(b.dataset.t, true); });
     });
+
+    function setWidth(w, persist) {
+      const norm = (w === 'compact' || w === 'wide') ? w : 'standard';
+      const wrap = document.getElementById('shWrap');
+      if (wrap) wrap.setAttribute('data-w', norm);
+      document.querySelectorAll('#widthGroup button').forEach(function (b) {
+        b.classList.toggle('is-active', b.dataset.w === norm);
+      });
+      if (persist) {
+        _userPickedWidth = true;
+        writePref(WIDTH_STORE_KEY, norm);
+      }
+    }
+    const _wLabelMap = { compact: SH_L.wCompact, standard: SH_L.wStandard, wide: SH_L.wWide };
+    document.querySelectorAll('#widthGroup button').forEach(function (b) {
+      if (_wLabelMap[b.dataset.w]) b.textContent = _wLabelMap[b.dataset.w];
+      b.addEventListener('click', function () { setWidth(b.dataset.w, true); });
+    });
+
+    const _savedTh = readPref(THEME_STORE_KEY);
+    if (_savedTh === 'mono' || _savedTh === 'dark') {
+      _userPickedTheme = true;
+      setTheme(_savedTh, false);
+    }
+    const _savedW = readPref(WIDTH_STORE_KEY);
+    if (_savedW === 'compact' || _savedW === 'standard' || _savedW === 'wide') {
+      _userPickedWidth = true;
+      setWidth(_savedW, false);
+    }
 
     function esc(s) {
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -315,6 +377,7 @@
       out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
       out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
       out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      out = out.replace(/~~([^~]+)~~/g, '<s>$1</s>');
       out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');
       return out;
     }
@@ -344,7 +407,8 @@
           html.push('<div class="sh-table-wrap"><table><thead><tr>' + headCells + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>');
           continue;
         }
-        const hm = ln.match(/^(#{1,3})\s+(.+)$/);
+        if (/^([-*_])(?:\s*\1){2,}$/.test(ln.trim())) { html.push('<hr style="border:none;border-top:1px solid var(--border);margin:20px 0;"/>'); i++; continue; }
+        const hm = ln.match(/^(#{1,4})\s+(.+)$/);
         if (hm) {
           const lvl = hm[1].length;
           html.push('<h' + lvl + '>' + inlineMd(hm[2]) + '</h' + lvl + '>');
@@ -422,12 +486,13 @@
           }
           doc = await decryptPayload(doc.ciphertext, doc.iv, keyStr);
         }
-        if (doc.theme) setTheme(doc.theme);
+        if (doc.theme && !_userPickedTheme) setTheme(doc.theme, false);
+        if (doc.width && !_userPickedWidth) setWidth(doc.width, false);
         document.title = (doc.title || SH_L.shared) + ' · Ayuni';
         const dateStr = doc.createdAt ? new Date(doc.createdAt).toLocaleDateString() : '';
         paper.innerHTML =
           '<div class="sh-meta">' +
-            '<span class="sh-badge">' + (isE2E ? SH_L.e2ee : SH_L.shared) + '</span>' +
+            '<span class="sh-badge">' + (isE2E ? ('<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>' + esc(SH_L.e2ee) + '</span>') : ('<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span>' + esc(SH_L.shared) + '</span>')) + '</span>' +
             (dateStr ? '<span>' + esc(dateStr) + '</span>' : '') +
           '</div>' +
           '<h1 class="sh-title">' + esc(doc.title || SH_L.untitled) + '</h1>' +

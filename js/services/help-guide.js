@@ -359,7 +359,8 @@
           if (sendBtn) sendBtn.addEventListener('click', submitMsg);
           if (inputEl) {
             inputEl.addEventListener('keydown', function (e) {
-              if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+              if ((window.AynImeGuard ? window.AynImeGuard.isComposingEvent(e) : (e.isComposing || e.keyCode === 229 || e.which === 229 || e.key === 'Process'))) return;
+              if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
                 submitMsg();
               }

@@ -1,5 +1,19 @@
 'use strict';
 
+function _tbLang5() {
+  const raw = String((typeof getLangCode === 'function' ? getLangCode() : '') || (typeof AppState !== 'undefined' && AppState.settings && AppState.settings.language) || 'en').toLowerCase();
+  if (raw.indexOf('zh-tw') === 0 || raw.indexOf('zh-hk') === 0 || raw.indexOf('zh-hant') === 0) return 'zh-TW';
+  if (raw.indexOf('zh') === 0) return 'zh-CN';
+  if (raw.indexOf('ja') === 0) return 'ja';
+  if (raw.indexOf('ko') === 0) return 'ko';
+  if (raw.indexOf('fr') === 0) return 'fr';
+  if (raw.indexOf('es') === 0) return 'es';
+  return 'en';
+}
+function _tbTr(map) {
+  return map[_tbLang5()] || map['en'] || '';
+}
+
 /* ============================================================================
        * 10.5 单线程后台任务大脑（纯网页抓取 + 当前模型总结 + 持久化断点续跑）
        * ============================================================================ */
@@ -469,7 +483,7 @@
             bubble.classList.toggle('hidden', !showSel);
             if (showSel) {
               if (txtEl) txtEl.textContent = clean;
-              if (cntEl) cntEl.textContent = '(' + clean.length + ' 字)';
+              if (cntEl) cntEl.textContent = '(' + clean.length + _tbTr({ 'zh-CN': ' 字', 'zh-TW': ' 字', 'en': ' chars', 'ja': ' 文字', 'ko': '자', 'fr': ' car.', 'es': ' car.' }) + ')';
               if (hintEl) hintEl.textContent = isTextModeNow ? t('pdfFsHintText') : t('pdfFsHintVoice');
               if (explainBtn && !this.isExplaining) explainBtn.textContent = isTextModeNow ? t('pdfFsExplainText') : t('pdfFsExplainVoice');
               bubble.style.bottom = showBar ? '84px' : '24px';
@@ -487,7 +501,7 @@
         clearSelection: function () {
           this.selectedText = '';
           const selBox = document.getElementById('pdfSelectedTextBox');
-          if (selBox) selBox.textContent = '在左侧划选一段文字，Ayn 会帮你解读、总结或一起探讨。';
+          if (selBox) selBox.textContent = _tbTr({ 'zh-CN': '在左侧划选一段文字，Ayuni 会帮你解读、总结或一起探讨。', 'zh-TW': '在左側劃選一段文字，Ayuni 會幫你解讀、總結或一起探討。', 'en': 'Highlight any passage on the left to explain, summarize, or discuss with Ayuni.', 'ja': '左側のテキストを選択すると、Ayuni が解説・要約・議論をサポートします。', 'ko': '왼쪽에서 텍스트를 선택하면 Ayuni가 해설, 요약 및 토론을 도와드립니다.', 'fr': 'Sélectionnez un passage à gauche pour l’expliquer, le résumer ou en discuter avec Ayuni.', 'es': 'Selecciona un pasaje a la izquierda para explicarlo, resumirlo o comentarlo con Ayuni.' });
           const askBox = document.getElementById('pdfTextSelectionAskBox');
           const askInput = document.getElementById('pdfTextSelectionInput');
           const isTextSilent = !!(AppState.textMode || AppState.sessionInputMode === 'text');
@@ -612,7 +626,7 @@
           this.idlePromptShown = true;
           if (txtEl) {
             const totalMins = Math.round(getEffectiveAutoArchiveSeconds() / 60);
-            txtEl.textContent = '阅读和工作模式静默已达 ' + totalMins + ' 分钟，是否继续保持当前阅读对话？';
+            txtEl.textContent = _tbTr({ 'zh-CN': '阅读静默已达 ' + totalMins + ' 分钟，是否继续保持当前阅读对话？', 'zh-TW': '閱讀靜默已達 ' + totalMins + ' 分鐘，是否繼續保持目前閱讀對話？', 'en': 'Reading session idle for ' + totalMins + ' min. Keep this conversation active?', 'ja': '閲覧モードが ' + totalMins + ' 分間無操作です。現在の会話を続けますか？', 'ko': '읽기 세션이 ' + totalMins + '분 동안 유휴 상태입니다. 대화를 계속할까요?', 'fr': 'Session de lecture inactive depuis ' + totalMins + ' min. Maintenir cette conversation active ?', 'es': 'Sesión de lectura inactiva durante ' + totalMins + ' min. ¿Mantener activa esta conversación?' });
           }
           banner.classList.remove('hidden');
           if (pdfReaderOrb) pdfReaderOrb.burstFlash = 0.6;
@@ -655,10 +669,10 @@
 
           const isTextModeNow = !!(AppState.textMode || AppState.sessionInputMode === 'text');
           if (titleEl) titleEl.textContent = entry.fileName;
-          if (metaEl) metaEl.textContent = entry.text.length + ' 字';
+          if (metaEl) metaEl.textContent = entry.text.length + _tbTr({ 'zh-CN': ' 字', 'zh-TW': ' 字', 'en': ' chars', 'ja': ' 文字', 'ko': '자', 'fr': ' car.', 'es': ' car.' });
           if (selBox) selBox.textContent = isTextModeNow
-            ? '在左侧划选一段文字，或在下方直接输入问题与 Ayn 探讨。'
-            : '在左侧划选一段文字，Ayn 会用语音帮你解读、总结或一起探讨。';
+            ? _tbTr({ 'zh-CN': '在左侧划选一段文字，或在下方直接输入问题与 Ayuni 探讨。', 'zh-TW': '在左側劃選一段文字，或在下方直接輸入問題與 Ayuni 探討。', 'en': 'Highlight text on the left or type a question below to discuss with Ayuni.', 'ja': '左側のテキストを選択するか、下に質問を入力して Ayuni と議論できます。', 'ko': '왼쪽에서 텍스트를 선택하거나 아래에 질문을 입력해 Ayuni와 대화하세요.', 'fr': 'Sélectionnez un passage à gauche ou posez une question ci-dessous pour discuter avec Ayuni.', 'es': 'Selecciona texto a la izquierda o escribe una pregunta abajo para hablar con Ayuni.' })
+            : _tbTr({ 'zh-CN': '在左侧划选一段文字，Ayuni 会用语音帮你解读、总结或一起探讨。', 'zh-TW': '在左側劃選一段文字，Ayuni 會用語音幫你解讀、總結或一起探討。', 'en': 'Highlight text on the left and Ayuni will explain or discuss it aloud.', 'ja': '左側のテキストを選択すると、Ayuni が音声で解説・要約します。', 'ko': '왼쪽에서 텍스트를 선택하면 Ayuni가 음성으로 해설하고 요약해 드립니다.', 'fr': 'Sélectionnez un passage à gauche et Ayuni l’expliquera à voix haute.', 'es': 'Selecciona texto a la izquierda y Ayuni lo explicará en voz alta.' });
           if (resBox) resBox.textContent = '';
           if (fallbackEl) {
             fallbackEl.style.fontSize = '13px';
@@ -1153,7 +1167,7 @@
               }
             });
             fsTextInput.addEventListener('keydown', function (e) {
-              if (e.isComposing) return;
+              if ((window.AynImeGuard ? window.AynImeGuard.isComposingEvent(e) : (e.isComposing || e.keyCode === 229 || e.which === 229 || e.key === 'Process'))) return;
               if (e.key === 'Enter' && e.shiftKey) {
                 e.preventDefault();
                 submitFsTextQuestion(true);
@@ -2001,16 +2015,16 @@
             return {
               ok: false,
               unsupported: true,
-              message: '当前使用的模型不支持生成图片，请在工作台「模型与密钥」中切换为 GPT (OpenAI) 或 Gemini 后再试。'
+              message: _tbTr({ 'zh-CN': '当前使用的模型不支持生成图片，请在「设置 → 模型与密钥」中切换为 GPT (OpenAI) 或 Gemini 后再试。', 'zh-TW': '目前使用的模型不支援產生圖片，請在「設定 → 模型與金鑰」中切換為 GPT (OpenAI) 或 Gemini 後再試。', 'en': 'The current model does not support image generation. Switch to GPT (OpenAI) or Gemini in Settings → Model & Keys.', 'ja': '現在のモデルは画像生成に対応していません。「設定 → モデルとキー」で GPT (OpenAI) または Gemini に切り替えてください。', 'ko': '현재 모델은 이미지 생성을 지원하지 않습니다. 「설정 → 모델 및 키」에서 GPT (OpenAI) 또는 Gemini로 전환하세요.', 'fr': 'Le modèle actuel ne prend pas en charge la génération d’images. Passez à GPT (OpenAI) ou Gemini dans Paramètres → Modèle et clés.', 'es': 'El modelo actual no admite la generación de imágenes. Cambia a GPT (OpenAI) o Gemini en Configuración → Modelo y claves.' })
             };
           }
           if (!key) {
-            return { ok: false, message: '未配置当前厂商的 API Key，无法生成图片。' };
+            return { ok: false, message: _tbTr({ 'zh-CN': '未配置当前厂商的 API Key，无法生成图片。', 'zh-TW': '未設定目前廠商的 API Key，無法產生圖片。', 'en': 'API Key not configured for this provider. Cannot generate image.', 'ja': 'このプロバイダーの API Key が未設定のため画像を生成できません。', 'ko': '현재 제공업체의 API Key가 설정되지 않아 이미지를 생성할 수 없습니다.', 'fr': 'Clé API non configurée pour ce fournisseur. Impossible de générer l’image.', 'es': 'Clave API no configurada para este proveedor. No se puede generar la imagen.' }) };
           }
 
           const cleanPrompt = String(prompt || '').trim();
           if (!cleanPrompt) {
-            return { ok: false, message: '缺少图片描述提示词。' };
+            return { ok: false, message: _tbTr({ 'zh-CN': '缺少图片描述提示词。', 'zh-TW': '缺少圖片描述提示詞。', 'en': 'Missing image prompt.', 'ja': '画像生成プロンプトが不足しています。', 'ko': '이미지 생성 프롬프트가 비어 있습니다.', 'fr': 'Description de l’image manquante.', 'es': 'Falta la descripción de la imagen.' }) };
           }
 
           if (pid === 'openai') {
@@ -2090,10 +2104,10 @@
                 }
               }
             }
-            return { ok: false, message: 'Gemini 未返回图片数据，请检查模型权限或稍后重试。' };
+            return { ok: false, message: _tbTr({ 'zh-CN': 'Gemini 未返回图片数据，请检查模型权限或稍后重试。', 'zh-TW': 'Gemini 未回傳圖片資料，請檢查模型權限或稍後重試。', 'en': 'Gemini returned no image data. Check model permissions or try again later.', 'ja': 'Gemini から画像データが返されませんでした。権限を確認するか再試行してください。', 'ko': 'Gemini가 이미지 데이터를 반환하지 않았습니다. 모델 권한을 확인하거나 다시 시도하세요.', 'fr': 'Gemini n’a renvoyé aucune donnée d’image. Vérifiez les autorisations du modèle ou réessayez.', 'es': 'Gemini no devolvió datos de imagen. Comprueba los permisos del modelo o inténtalo más tarde.' }) };
           }
 
-          return { ok: false, message: '不支持的生图服务商。' };
+          return { ok: false, message: _tbTr({ 'zh-CN': '不支持的生图服务商。', 'zh-TW': '不支援的生圖服務商。', 'en': 'Unsupported image generation provider.', 'ja': '未対応の画像生成プロバイダーです。', 'ko': '지원되지 않는 이미지 생성 제공업체입니다.', 'fr': 'Fournisseur de génération d’images non pris en charge.', 'es': 'Proveedor de generación de imágenes no compatible.' }) };
         },
 
         runAgentTool: async function (toolName, args, collectedSources, taskId) {
@@ -3438,7 +3452,13 @@
             const qLen = (this.state.queue || []).length;
             const unread = this.state.unreadCount || 0;
 
-            pill.setAttribute('title', t('taskPillTitle'));
+            const taskTipBase = _tbTr({ 'zh-CN': '任务', 'zh-TW': '任務', 'en': 'Tasks', 'ja': 'タスク', 'ko': '작업', 'fr': 'Tâches', 'es': 'Tareas' });
+            const taskTipLive = runCount > 0
+              ? (taskTipBase + ' · ' + runCount + _tbTr({ 'zh-CN': ' 运行中', 'zh-TW': ' 執行中', 'en': ' Running', 'ja': ' 実行中', 'ko': ' 실행 중', 'fr': ' en cours', 'es': ' en curso' }))
+              : (unread > 0 ? (taskTipBase + ' · ' + unread + _tbTr({ 'zh-CN': ' 新完成', 'zh-TW': ' 新完成', 'en': ' Done', 'ja': ' 完了', 'ko': ' 완료', 'fr': ' terminé', 'es': ' listo' })) : taskTipBase);
+            pill.setAttribute('data-tip', taskTipLive);
+            pill.setAttribute('aria-label', taskTipLive);
+            pill.removeAttribute('title');
             pill.classList.toggle('is-running', runCount > 0);
             pill.classList.toggle('has-unread', runCount === 0 && unread > 0);
 
@@ -3485,6 +3505,7 @@
           }
           if (typeof UnifiedStudio !== 'undefined' && UnifiedStudio.syncTaskIsland) UnifiedStudio.syncTaskIsland();
           if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.syncOverviewBtnState) WorkModePdfReader.syncOverviewBtnState();
+          if (typeof UI !== 'undefined' && typeof UI.renderOsTasksSpace === 'function') UI.renderOsTasksSpace();
         },
 
         renderDrawer: function () {
@@ -3547,7 +3568,7 @@
                     '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(r.stage || t('taskStageRunningPlain')) + '</span>' +
                     '<div style="display:inline-flex;align-items:center;gap:8px;flex-shrink:0;">' +
                       '<span>' + esc(fmtDuration(r)) + '</span>' +
-                      '<button type="button" class="us-seg-btn is-danger" data-task-cancel-running="' + esc(r.id) + '">' + esc(t('taskActionCancel')) + '</button>' +
+                      '<button type="button" class="os-icon-btn is-danger" data-task-cancel-running="' + esc(r.id) + '" data-tip="' + esc(t('taskActionCancel')) + '" data-tip-align="right" aria-label="' + esc(t('taskActionCancel')) + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>' +
                     '</div>' +
                   '</div>' +
                   '<div class="task-progress-bar" style="height:3px;"><div class="task-progress-indeterminate"></div></div>' +
@@ -3565,7 +3586,7 @@
                 return '<div class="task-card is-queued" style="padding:8px 12px;">' +
                   '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
                     '<span style="font-size:12.5px;font-weight:500;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (idx + 1) + '. ' + esc(q.title) + '</span>' +
-                    '<button type="button" class="us-seg-btn" data-task-remove="' + esc(q.id) + '">' + esc(t('taskActionCancel')) + '</button>' +
+                    '<button type="button" class="os-icon-btn is-danger" data-task-remove="' + esc(q.id) + '" data-tip="' + esc(t('taskActionCancel')) + '" data-tip-align="right" aria-label="' + esc(t('taskActionCancel')) + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' +
                   '</div>' +
                 '</div>';
               }).join('') +
@@ -3588,12 +3609,12 @@
                   '</div>' +
                   '<div class="task-card-summary" data-task-open-doc="' + esc(c.id) + '">' + esc(snippet || t('taskSecCompletedPlain')) + '</div>' +
                   '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:4px;border-top:1px solid var(--hairline);">' +
-                    '<div style="display:inline-flex;align-items:center;gap:5px;">' +
-                      '<button type="button" class="us-seg-btn" data-task-open-doc="' + esc(c.id) + '">' + esc(t('taskActionRead')) + '</button>' +
+                    '<div style="display:inline-flex;align-items:center;gap:4px;">' +
+                      '<button type="button" class="os-icon-btn" data-task-open-doc="' + esc(c.id) + '" data-tip="' + esc(t('taskActionRead')) + '" aria-label="' + esc(t('taskActionRead')) + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></button>' +
                     '</div>' +
-                    '<div style="display:inline-flex;align-items:center;gap:5px;">' +
-                      '<button type="button" class="us-seg-btn" data-task-rerun="' + esc(c.id) + '">' + esc(t('taskActionRerun')) + '</button>' +
-                      '<button type="button" class="us-seg-btn is-danger" data-task-del="' + esc(c.id) + '">' + esc(t('taskActionDelete')) + '</button>' +
+                    '<div style="display:inline-flex;align-items:center;gap:4px;">' +
+                      '<button type="button" class="os-icon-btn" data-task-rerun="' + esc(c.id) + '" data-tip="' + esc(t('taskActionRerun')) + '" aria-label="' + esc(t('taskActionRerun')) + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>' +
+                      '<button type="button" class="os-icon-btn is-danger" data-task-del="' + esc(c.id) + '" data-tip="' + esc(t('taskActionDelete')) + '" data-tip-align="right" aria-label="' + esc(t('taskActionDelete')) + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>' +
                     '</div>' +
                   '</div>' +
                 '</div>';
@@ -3637,6 +3658,71 @@
         },
 
         activeCustomDoc: null,
+
+        openTaskRef: function (taskId, opts) {
+          const tid = String(taskId || '').trim();
+          if (!tid) return false;
+
+          // 1. Completed task -> open standalone result window directly
+          const compHit = (this.state && Array.isArray(this.state.completed))
+            ? this.state.completed.find(function (x) { return x && x.id === tid; })
+            : null;
+          if (compHit) {
+            this.openResultWindow(tid);
+            return true;
+          }
+
+          // 2. Running or queued task -> toast & jump to Tasks space
+          const runningList = (this.state && Array.isArray(this.state.runningList)) ? this.state.runningList : [];
+          const isRunning = runningList.some(function (x) { return x && x.id === tid; }) ||
+            (this.state && this.state.running && this.state.running.id === tid);
+          const isQueued = (this.state && Array.isArray(this.state.queue)) &&
+            this.state.queue.some(function (x) { return x && x.id === tid; });
+          if (isRunning || isQueued) {
+            if (typeof UI !== 'undefined') {
+              if (typeof UI.switchOsSpace === 'function') UI.switchOsSpace('tasks');
+              if (typeof UI.toast === 'function') {
+                UI.toast(
+                  isRunning
+                    ? _tbTr({ 'zh-CN': '该任务仍在后台运行中，已为你切换至任务进度', 'zh-TW': '該任務仍在背景執行中，已為你切換至任務進度', 'en': 'Task is still running in the background', 'ja': 'タスクはバックグラウンドで実行中です。進捗画面へ移動しました', 'ko': '작업이 백그라운드에서 실행 중입니다. 작업 화면으로 이동했습니다', 'fr': 'La tâche s’exécute toujours en arrière-plan', 'es': 'La tarea sigue ejecutándose en segundo plano' })
+                    : _tbTr({ 'zh-CN': '该任务仍在排队中，已为你切换至任务队列', 'zh-TW': '該任務仍在排隊中，已為你切換至任務佇列', 'en': 'Task is still queued', 'ja': 'タスクは待機キューに入っています', 'ko': '작업이 대기열에 있습니다', 'fr': 'La tâche est toujours en file d’attente', 'es': 'La tarea sigue en cola' }),
+                  'info'
+                );
+              }
+            }
+            return false;
+          }
+
+          // 3. Fallback: search archived tasks inside opts.archivedTasks or AppState.memories
+          const extraArchived = (opts && Array.isArray(opts.archivedTasks)) ? opts.archivedTasks : [];
+          let archHit = extraArchived.find(function (x) { return x && x.id === tid; }) || null;
+          if (!archHit && typeof AppState !== 'undefined' && Array.isArray(AppState.memories)) {
+            for (let i = 0; i < AppState.memories.length; i++) {
+              const m = AppState.memories[i];
+              if (m && Array.isArray(m.archivedTasks)) {
+                const found = m.archivedTasks.find(function (x) { return x && x.id === tid; });
+                if (found) { archHit = found; break; }
+              }
+            }
+          }
+          if (archHit && typeof this.openDocumentWindow === 'function') {
+            this.openDocumentWindow({
+              title: archHit.title || t('taskDefaultTitle'),
+              markdown: String(archHit.result || archHit.spokenSummary || '').trim() || _tbTr({ 'zh-CN': '（无正文内容）', 'zh-TW': '（無正文內容）', 'en': '(Empty)', 'ja': '（本文なし）', 'ko': '(내용 없음)', 'fr': '(Vide)', 'es': '(Vacío)' }),
+              badge: _tbTr({ 'zh-CN': '任务结果', 'zh-TW': '任務結果', 'en': 'Task Result', 'ja': 'タスク結果', 'ko': '작업 결과', 'fr': 'Résultat de tâche', 'es': 'Resultado de tarea' }),
+              createdAt: archHit.finishedAt || archHit.createdAt || Date.now(),
+              sources: Array.isArray(archHit.sources) ? archHit.sources : [],
+              filePrefix: 'Ayuni-task'
+            });
+            return true;
+          }
+
+          // 4. Deleted or missing
+          if (typeof UI !== 'undefined' && typeof UI.toast === 'function') {
+            UI.toast(_tbTr({ 'zh-CN': '该任务结果已不存在或已被删除', 'zh-TW': '該任務結果已不存在或已被刪除', 'en': 'This task result no longer exists', 'ja': 'このタスク結果は存在しないか削除されています', 'ko': '이 작업 결과가 존재하지 않거나 삭제되었습니다', 'fr': 'Ce résultat de tâche n’existe plus', 'es': 'Este resultado de tarea ya no existe' }), 'warn');
+          }
+          return false;
+        },
 
         openResultWindow: function (taskId) {
           const hit = (this.state.completed || []).find(function (x) { return x.id === taskId; });
@@ -3905,10 +3991,12 @@
               const card = imgEl.closest('.task-anchored-card, .task-img-card, .task-media-index-item');
               const u = imgEl.getAttribute('src') || '';
               if (card) {
+                const _openLbl = _tbTr({ 'zh-CN': '在新窗口打开 ↗', 'zh-TW': '在新視窗開啟 ↗', 'en': 'Open in new tab ↗', 'ja': '新しいタブで開く ↗', 'ko': '새 탭에서 열기 ↗', 'fr': 'Ouvrir dans un nouvel onglet ↗', 'es': 'Abrir en nueva pestaña ↗' });
+                const _fbLbl = _tbTr({ 'zh-CN': '外链受限或暂无法直接加载', 'zh-TW': '外連受限或暫無法直接載入', 'en': 'External image restricted or failed to load', 'ja': '外部画像の読み込みが制限されています', 'ko': '외부 이미지가 제한되었거나 불러올 수 없습니다', 'fr': 'Image externe restreinte ou impossible à charger', 'es': 'Imagen externa restringida o no disponible' });
                 const link = /^https?:\/\//i.test(u)
-                  ? ('<a class="chat-media-open" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">在新窗口打开 ↗</a>')
+                  ? ('<a class="chat-media-open" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(_openLbl) + '</a>')
                   : '';
-                card.innerHTML = '<div class="chat-media-fallback"><span>外链受限或暂无法直接加载</span>' + link + '</div>';
+                card.innerHTML = '<div class="chat-media-fallback"><span>' + esc(_fbLbl) + '</span>' + link + '</div>';
               }
             });
           });
@@ -4011,7 +4099,7 @@
           const opts = docOpts || {};
           const titleStr = String(opts.title || t('pdfReportTitle') || 'Ayuni Document').trim();
           const mdText = String(opts.markdown || '').trim();
-          const badgeText = String(opts.badge || '对话成稿').trim();
+          const badgeText = String(opts.badge || _tbTr({ 'zh-CN': '对话成稿', 'zh-TW': '對話成稿', 'en': 'Document', 'ja': 'ドキュメント', 'ko': '문서', 'fr': 'Document', 'es': 'Documento' })).trim();
           const createdTs = Number(opts.createdAt) || Date.now();
           this.activeResultWindowTaskId = '__custom_doc__';
           this.activeCustomDoc = {
@@ -4083,7 +4171,38 @@
             winExportPdfBtn.setAttribute('aria-label', t('summaryExportPdfBtn'));
           }
           if (impDocBtn) impDocBtn.classList.add('hidden');
-          if (vaultBtn) vaultBtn.classList.add('hidden');
+          if (vaultBtn) {
+            if (opts.allowSaveMemory) {
+              vaultBtn.classList.remove('hidden');
+              vaultBtn.disabled = false;
+              vaultBtn.setAttribute('title', t('taskBtnVault'));
+              vaultBtn.setAttribute('aria-label', t('taskBtnVault'));
+              vaultBtn.onclick = function () {
+                if (typeof AppState === 'undefined' || typeof Store === 'undefined') return;
+                const pts = String(mdText || '').split(/\n+/).map(function (s) { return s.replace(/^[-*•#\d.\s>]+/, '').trim(); }).filter(Boolean).slice(0, 5);
+                const card = {
+                  id: 'mem_doc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                  createdAt: Date.now(),
+                  title: titleStr,
+                  topic: badgeText || _tbTr({ 'zh-CN': '对话成稿', 'zh-TW': '對話成稿', 'en': 'Document', 'ja': 'ドキュメント', 'ko': '문서', 'fr': 'Document', 'es': 'Documento' }),
+                  points: pts.length ? pts : [_tbTr({ 'zh-CN': '由对话成稿存入记忆时间轴。', 'zh-TW': '由對話成稿存入記憶時間軸。', 'en': 'Saved from generated document.', 'ja': '生成ドキュメントからメモリへ保存されました。', 'ko': '생성된 문서에서 메모리 타임라인으로 저장되었습니다.', 'fr': 'Enregistré depuis le document généré.', 'es': 'Guardado desde el documento generado.' })],
+                  todos: [],
+                  transcript: [{ role: 'assistant', text: mdText.slice(0, 14000), at: Date.now() }],
+                  archivedTasks: []
+                };
+                AppState.memories = Store.saveMemories([card].concat(AppState.memories || []));
+                vaultBtn.disabled = true;
+                if (typeof UI !== 'undefined') {
+                  if (UI.renderVaultTab) UI.renderVaultTab();
+                  if (UI.activeOsSpace === 'memory' && UI.renderOsMemorySpace) UI.renderOsMemorySpace();
+                  if (UI.toast) UI.toast(_tbTr({ 'zh-CN': '已存入记忆时间轴', 'zh-TW': '已存入記憶時間軸', 'en': 'Saved to Memory Timeline', 'ja': 'メモリタイムラインに保存しました', 'ko': '메모리 타임라인에 저장되었습니다', 'fr': 'Enregistré dans la chronologie Mémoire', 'es': 'Guardado en la línea temporal de Memoria' }), 'success');
+                }
+              };
+            } else {
+              vaultBtn.classList.add('hidden');
+              vaultBtn.onclick = null;
+            }
+          }
           if (rerunBtn) rerunBtn.classList.add('hidden');
           if (delBtn) delBtn.classList.add('hidden');
           if (closeBtn) {

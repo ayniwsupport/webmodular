@@ -1,7 +1,7 @@
 // Cloudflare Pages Function: /api/share
 // 存储加密或公开的文章分享快照至 Cloudflare KV (需绑定 KV Namespace: AYUNI_SHARE_KV)
 
-const MAX_PAYLOAD_BYTES = 262144; // 256 KB
+const MAX_PAYLOAD_BYTES = 2097152; // 2 MB
 const MIN_TTL_DAYS = 1;
 const MAX_TTL_DAYS = 30;
 const ID_ALPHABET = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -74,8 +74,9 @@ export async function onRequest(context) {
 
   if (request.method === 'POST') {
     const rawText = await request.text();
-    if (!rawText || rawText.length > MAX_PAYLOAD_BYTES) {
-      return jsonResp({ ok: false, error: '分享内容过大（上限 256 KB）' }, 413);
+    const byteLen = new TextEncoder().encode(rawText || '').length;
+    if (!rawText || byteLen > MAX_PAYLOAD_BYTES) {
+      return jsonResp({ ok: false, error: '分享内容过大（上限 2 MB）' }, 413);
     }
 
     let body;

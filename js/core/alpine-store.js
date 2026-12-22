@@ -2,7 +2,7 @@
 (function () {
   function readCurrentTheme() {
     var t = document.documentElement.getAttribute('data-theme');
-    return (t === 'light' || t === 'dark' || t === 'mono') ? t : 'mono';
+    return (t === 'dark') ? 'dark' : 'mono';
   }
 
   document.addEventListener('alpine:init', function () {
@@ -21,7 +21,7 @@
       },
 
       setTheme: function (next) {
-        var val = (next === 'light' || next === 'dark' || next === 'mono') ? next : 'mono';
+        var val = (next === 'dark') ? 'dark' : 'mono';
         this.theme = val;
         document.documentElement.setAttribute('data-theme', val);
         if (document.body) document.body.setAttribute('data-theme', val);
