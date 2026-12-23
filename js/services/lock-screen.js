@@ -1453,12 +1453,16 @@ if (typeof window !== 'undefined') window.ArchivedDocStore = ArchivedDocStore;
             'Native Tool Protocol Rules:',
             '- You have native tools declaring Ayn\'s local private data stores (schedules/todos, memos, bookmarks) and live/background capabilities (web_search, query_realtime, dispatch_task, control_session).',
             '- Plan autonomously based on user intent and conversation context. You may call multiple tools in one turn when the user expresses compound requests (e.g. saving a schedule AND starting a background research task).',
-            '- For pure casual chat, explanations, or brainstorming that need no local action or live lookup, answer directly without calling any tool.',
+            '- For pure casual chat or brief factual Q&A that need no local action, live lookup, or interactive UI block, answer directly without calling any tool.',
             '- When calling direct local tools (manage_schedule, manage_memo, save_bookmark), invoke the tool directly without fabricating local list contents or adding redundant filler text; Ayn renders the verified local result cleanly.',
             '- When calling dispatch_task, you may give a brief 1-sentence confirmation while invoking the tool. Never verbally promise to run a background task or generate an image without actually calling dispatch_task.',
             '- When resolving pronouns or follow-ups (e.g. "第一个完成了", "删掉第2条", "帮我查一下"), use conversation history to determine the exact target and populate self-contained parameters.',
             '- For quick factual web lookups, prefer web_search; for simple live weather/FX/crypto/stock quotes, prefer query_realtime; for deep competitor research, multi-source reports, or image generation, use dispatch_task.'
           ];
+          if (typeof AyuniBlockTools !== 'undefined' && AyuniBlockTools.getSystemPromptAddendum) {
+            const uiBlocksRule = AyuniBlockTools.getSystemPromptAddendum();
+            if (uiBlocksRule) staticPart.push(uiBlocksRule);
+          }
 
           // 动态后缀（时间、运行态、记忆、上下文）
           const dynamicPart = [
@@ -1721,7 +1725,10 @@ if (typeof window !== 'undefined') window.ArchivedDocStore = ArchivedDocStore;
             headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey };
           }
 
-          const body = this._formatProviderToolRequest(providerId, model, opts.system, opts.messages || [], tools, opts.maxTokens, opts.toolChoice);
+          const safeMsgs = (typeof AyuniBlocksBridge !== 'undefined' && AyuniBlocksBridge.resolveOrphanToolCalls)
+            ? AyuniBlocksBridge.resolveOrphanToolCalls(opts.messages || [])
+            : (opts.messages || []);
+          const body = this._formatProviderToolRequest(providerId, model, opts.system, safeMsgs, tools, opts.maxTokens, opts.toolChoice);
           const reqSeq = ++this._traceSeq;
           console.log(
             '\n[Ayn:LLM:TOOL_OUT #' + reqSeq + '] ' + providerId + '/' + model + ' | tools=' + tools.length + ' | msgs=' + (opts.messages || []).length
@@ -1760,7 +1767,8 @@ if (typeof window !== 'undefined') window.ArchivedDocStore = ArchivedDocStore;
               if (hasTools && !opts._noToolFallback && (res.status === 400 || res.status === 404 || res.status === 422) &&
                   /(tool|function|does not support|unsupported|unknown field|invalid.*tool)/i.test(errBody)) {
                 clearTimeout(timer);
-                Logger.warn('llm', '当前模型不支持原生 Tool Calling，已自动降级为纯文本对话', { providerId: providerId, model: model, status: res.status, err: errBody.slice(0, 120) });
+                console.warn('[Ayn:NET:ToolFallback] HTTP ' + res.status + ' on ' + providerId + '/' + model + ':', errBody);
+                Logger.warn('llm', '当前模型不支持原生 Tool Calling 或工具 Schema 被拒绝，已自动降级为纯文本对话', { providerId: providerId, model: model, status: res.status, err: errBody.slice(0, 240) });
                 const notifyKey = providerId + '/' + model;
                 if (!this._toolFallbackNotified[notifyKey] && typeof UI !== 'undefined' && UI.toast) {
                   this._toolFallbackNotified[notifyKey] = true;
@@ -1956,7 +1964,7 @@ if (typeof window !== 'undefined') window.ArchivedDocStore = ArchivedDocStore;
               system: ctxBuilt.system,
               messages: ctxBuilt.messages,
               tools: tools,
-              maxTokens: 900
+              maxTokens: 1800
             },
             opts.onDelta,
             opts.shouldStop

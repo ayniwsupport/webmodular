@@ -5,12 +5,24 @@
        * ============================================================================ */
       // 隐藏已完整的 [[...]] 标记，以及末尾尚未闭合的标记片段（避免被念出来）
       function stripReplyTags(raw) {
-        let out = String(raw || '')
-          .replace(/\[\[[\s\S]*?\]\]/g, '')
+        const src = String(raw || '');
+        // Protect fenced code blocks (including ```ayn-ui with 2D JSON arrays like "rows":[[...]])
+        const fences = [];
+        let out = src.replace(/```[\s\S]*?(?:```|$)/g, function (m) {
+          const idx = fences.length;
+          fences.push(m);
+          return '\u0000AYN_FENCE_' + idx + '\u0000';
+        });
+        out = out
+          .replace(/\[\[[A-Z][A-Z0-9_]*(?::[\s\S]*?)?\]\]/g, '')
           .replace(/\[\s*(?:TASK|QUERY|NICKNAME|BOOKMARK)\s*:\s*\{[\s\S]*?\}\s*\]/gi, '');
-        const open = out.lastIndexOf('[[');
-        if (open >= 0) out = out.slice(0, open);
-        else if (out.endsWith('[')) out = out.slice(0, -1);
+        // Only trim an unclosed trailing legacy [[TAG...]] outside code fences
+        out = out.replace(/\[\[[A-Z0-9_:]*$/, '');
+        if (fences.length) {
+          out = out.replace(/\u0000AYN_FENCE_(\d+)\u0000/g, function (_, i) {
+            return fences[Number(i)] || '';
+          });
+        }
         return out;
       }
       // 从流式文本中取出可立即播报的完整句子；首句允许在逗号处提前开口以降低首字延迟

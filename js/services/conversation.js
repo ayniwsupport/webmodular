@@ -528,12 +528,13 @@
           return true;
         },
 
-        commitTurn: function (sess, text, interrupted) {
+        commitTurn: function (sess, text, interrupted, extraMeta) {
           if (sess.committed) return;
           sess.committed = true;
           const now = Date.now();
           const turn = { role: 'assistant', text: text || '…', at: now };
           if (interrupted) turn.interrupted = true;
+          if (extraMeta && extraMeta.block) turn.block = extraMeta.block;
           sess.turnRef = turn;
           this.markTrailingProactiveAnswered();
           AppState.turns = AppState.turns.concat([{ role: 'user', text: sess.userText, at: now }, turn]);
@@ -905,7 +906,10 @@
             gotAny = true;
             raw = full;
             if (sess.interrupted || sess.discard) return;
-            const ck = !isSilentText ? nextSpeakChunk(stripReplyTags(raw), emitted, !firstChunkDone) : null;
+            const voiceVis = !isSilentText
+              ? stripReplyTags(raw).replace(/```(?:ayn-ui|ayuni-ui|ui:block)\s*\n?[\s\S]*?(?:```|$)/gi, '')
+              : '';
+            const ck = !isSilentText ? nextSpeakChunk(voiceVis, emitted, !firstChunkDone) : null;
             if (ck) {
               emitted = ck.to;
               firstChunkDone = true;
@@ -981,6 +985,7 @@
           let directSpokenParts = [];
           let asyncAckParts = [];
           let controlFlags = { holdResult: false, resumeResult: false, endSession: false };
+          let uiBlockEntry = null;
 
           const MAX_LOOPBACK_ROUNDS = 2;
           let roundIdx = 0;
@@ -1006,6 +1011,12 @@
                 if (r.flags.holdResult) controlFlags.holdResult = true;
                 if (r.flags.resumeResult) controlFlags.resumeResult = true;
                 if (r.flags.endSession) controlFlags.endSession = true;
+              }
+              if (r.name === 'ask_ui' || r.name === 'show_ui') {
+                if (r.ok && r.spec && typeof AyuniBlocksBridge !== 'undefined' && AyuniBlocksBridge.buildTurnAttachment) {
+                  uiBlockEntry = AyuniBlocksBridge.buildTurnAttachment(pendingCalls[ei], r);
+                }
+                continue;
               }
               if (r.mode === 'loopback') {
                 loopbackBatch.push({
@@ -1086,7 +1097,22 @@
             finalReply = asyncAckParts.join('\n\n').trim();
           }
 
-          if (!sess.committed) this.commitTurn(sess, finalReply || '…', false);
+          let uiIntroText = finalReply || '';
+          let uiOutroText = '';
+          if (!uiBlockEntry && finalReply && typeof AyuniBlocksBridge !== 'undefined' && AyuniBlocksBridge.extractFencedBlock) {
+            const fenced = AyuniBlocksBridge.extractFencedBlock(finalReply);
+            if (fenced && fenced.blockEntry) {
+              uiBlockEntry = fenced.blockEntry;
+              uiIntroText = fenced.beforeText || '';
+              uiOutroText = fenced.afterText || '';
+              finalReply = fenced.cleanedText;
+            }
+          }
+          const blockMdFallback = (uiBlockEntry && uiBlockEntry.spec && typeof AyuniBlocks !== 'undefined' && AyuniBlocks.toMarkdownSummary)
+            ? AyuniBlocks.toMarkdownSummary(uiBlockEntry.spec)
+            : '';
+          const turnTextToSave = finalReply || blockMdFallback || '…';
+          if (!sess.committed) this.commitTurn(sess, turnTextToSave, false, uiBlockEntry ? { block: uiBlockEntry } : null);
 
           if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.isOpen()) {
             const pdfReplyText = String(finalReply || '').trim();
@@ -1109,7 +1135,9 @@
             AppState.lastTurnAt = Date.now();
             this.setState('idle');
             UI.updateIdleArchivePrompt();
-            if (finalReply && typeof UI !== 'undefined' && UI.setPersonaCaption) {
+            if (uiBlockEntry && typeof AyuniBlocksBridge !== 'undefined' && AyuniBlocksBridge.renderIntoPersonaBubble) {
+              AyuniBlocksBridge.renderIntoPersonaBubble(uiBlockEntry, { introText: uiIntroText, outroText: uiOutroText });
+            } else if (finalReply && typeof UI !== 'undefined' && UI.setPersonaCaption) {
               UI.setPersonaCaption(finalReply, 0, { textReply: true });
             }
             if (typeof UI !== 'undefined' && UI.renderStateUI) {
@@ -1121,9 +1149,16 @@
               if (directBubbleParts.length > 0 && !emitted) {
                 const spokenDirect = (directSpokenParts.join(' ') || finalReply.replace(/[#*`_\[\]()]/g, '')).trim();
                 if (spokenDirect) push(spokenDirect, false);
+              } else if (uiBlockEntry && typeof AyuniBlocks !== 'undefined' && AyuniBlocks.getVoiceSummary) {
+                const spokenUi = AyuniBlocks.getVoiceSummary(uiBlockEntry.spec, finalReply || '');
+                const restUi = spokenUi.slice(emitted).trim();
+                if (restUi) push(restUi, false);
               } else {
                 const rest = (modelReply || finalReply).slice(emitted).trim();
                 if (rest) push(rest, false);
+              }
+              if (uiBlockEntry && typeof AyuniBlocksBridge !== 'undefined' && AyuniBlocksBridge.renderIntoPersonaBubble) {
+                AyuniBlocksBridge.renderIntoPersonaBubble(uiBlockEntry, { introText: uiIntroText, outroText: uiOutroText });
               }
             }
             sess.doneStream = true;
@@ -1358,3 +1393,55 @@
         }
 
       };
+
+      if (typeof AyuniBlocksBridge !== 'undefined' && AyuniBlocksBridge.attachHandlers) {
+        AyuniBlocksBridge.attachHandlers({
+          onSubmitAskUi: function (evt) {
+            try {
+              if (typeof AppState !== 'undefined' && Array.isArray(AppState.turns) && evt && evt.toolCallId) {
+                for (let ti = AppState.turns.length - 1; ti >= 0; ti--) {
+                  const trn = AppState.turns[ti];
+                  if (trn && trn.block && trn.block.toolCallId === evt.toolCallId) {
+                    trn.block.resolved = evt.payload;
+                    if (typeof Store !== 'undefined' && Store.saveTurns) Store.saveTurns(AppState.turns);
+                    break;
+                  }
+                }
+              }
+            } catch (_) {}
+            const p = (evt && evt.payload) || {};
+            let userMsg = '';
+            if (p.type === 'choice') {
+              const picked = Array.isArray(p.selected_labels) && p.selected_labels.length ? p.selected_labels.join('、') : (Array.isArray(p.selected_ids) ? p.selected_ids.join(', ') : '');
+              userMsg = '已选择：' + (picked || '（未选项）') + (p.custom_note ? ('；补充：' + p.custom_note) : '');
+            } else if (p.type === 'form') {
+              const vals = p.values || {};
+              const pairs = Object.keys(vals).map(function (k) { return k + '=' + vals[k]; }).join('，');
+              userMsg = '已提交表单：' + pairs;
+            } else if (p.type === 'confirm') {
+              userMsg = p.confirmed
+                ? ('已确认执行：' + ((evt.spec && evt.spec.title) || p.action || '操作'))
+                : ('已取消：' + ((evt.spec && evt.spec.title) || p.action || '操作'));
+            } else {
+              userMsg = '交互提交：' + JSON.stringify(p);
+            }
+            if (typeof Conversation !== 'undefined' && typeof Conversation.runTurn === 'function') {
+              Conversation.runTurn(userMsg);
+            }
+          },
+          onFollowup: function (promptText) {
+            if (promptText && typeof Conversation !== 'undefined' && typeof Conversation.runTurn === 'function') {
+              Conversation.runTurn(String(promptText));
+            }
+          },
+          onDiffAccept: function (diffData) {
+            const txt = (diffData && diffData.after) ? String(diffData.after) : '';
+            if (txt && navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(txt).catch(function () {});
+            }
+            if (typeof UI !== 'undefined' && UI.toast) {
+              UI.toast('已采纳并复制修改稿', 'success');
+            }
+          }
+        });
+      }
