@@ -1604,14 +1604,14 @@
           const self = this;
           clearTimeout(this._captionTimer);
           clearTimeout(this._bubbleDissolveTimer);
-          el.classList.remove('is-typing');
+          el.classList.remove('is-typing', 'is-has-block');
           const clean = String(text || '').trim();
           if (!clean) {
             el.classList.remove('show');
             el.onclick = null;
             this._bubbleDissolveTimer = setTimeout(function () {
               if (!el.classList.contains('show')) {
-                el.classList.remove('is-text-reply', 'is-typing', 'is-pinned-pos', 'is-fixed-narrow');
+                el.classList.remove('is-text-reply', 'is-typing', 'is-pinned-pos', 'is-fixed-narrow', 'is-has-block');
                 el.style.top = '';
                 el.style.bottom = '';
               }
@@ -4257,7 +4257,7 @@
             return (
               '<div class="summary-chat-row ' + (isUser ? 'is-user' : 'is-assistant') + '">' +
                 avatarSlot +
-                '<div class="summary-bubble-col">' +
+                '<div class="summary-bubble-col" data-summary-turn-idx="' + idx + '">' +
                   '<div class="msg-bubble md-content selectable">' + self.renderMarkdown(turn.text) + '</div>' +
                   refBadge +
                   '<span class="summary-msg-meta">' +
@@ -4282,6 +4282,19 @@
           });
 
           if (self.bindBubbleMediaEvents) self.bindBubbleMediaEvents(listEl);
+          if (typeof AyuniBlocksBridge !== 'undefined' && AyuniBlocksBridge.renderTurnBlock) {
+            turns.forEach(function (trn, tIdx) {
+              if (!trn || !trn.block) return;
+              const colEl = listEl.querySelector('[data-summary-turn-idx="' + tIdx + '"]');
+              if (!colEl) return;
+              const blkNode = AyuniBlocksBridge.renderTurnBlock(trn);
+              if (blkNode) {
+                const metaEl = colEl.querySelector('.summary-msg-meta');
+                if (metaEl) colEl.insertBefore(blkNode, metaEl);
+                else colEl.appendChild(blkNode);
+              }
+            });
+          }
           listEl.querySelectorAll('[data-summary-open-pdf]').forEach(function (btn) {
             btn.addEventListener('click', function () {
               const targetDocId = btn.dataset.summaryOpenPdf;

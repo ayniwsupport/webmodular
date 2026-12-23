@@ -719,6 +719,11 @@
     }
   ];
 
+  if (typeof AyuniBlockTools !== 'undefined' && AyuniBlockTools.registerInto) {
+    // Primary UI channel is ```ayn-ui fence; registerInto returns [] when gated.
+    AyuniBlockTools.registerInto(TOOLS);
+  }
+
   const TOOL_MAP = {};
   TOOLS.forEach(function (tool) { TOOL_MAP[tool.name] = tool; });
 
