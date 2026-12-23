@@ -7607,10 +7607,15 @@ main.main-stage.hidden,
   }
 
   /* 3. Reader Width Presets (Default = exact original 74ch) */
-  #rwStudioOverlay.rw-studio-overlay[data-read-width="default"] .rw-read-prose-wrap { max-width: 74ch !important; }
-  #rwStudioOverlay.rw-studio-overlay[data-read-width="narrow"] .rw-read-prose-wrap  { max-width: 60ch !important; }
-  #rwStudioOverlay.rw-studio-overlay[data-read-width="wide"] .rw-read-prose-wrap    { max-width: 1080px !important; }
-  #rwStudioOverlay.rw-studio-overlay[data-read-width="full"] .rw-read-prose-wrap    { max-width: 100% !important; }
+  #rwStudioOverlay.rw-studio-overlay[data-read-width="default"] .rw-read-prose-wrap,
+  #rwStudioOverlay.rw-studio-overlay[data-read-width="default"] .us-write-canvas { max-width: 74ch !important; }
+  #rwStudioOverlay.rw-studio-overlay[data-read-width="narrow"] .rw-read-prose-wrap,
+  #rwStudioOverlay.rw-studio-overlay[data-read-width="narrow"] .us-write-canvas  { max-width: 60ch !important; }
+  #rwStudioOverlay.rw-studio-overlay[data-read-width="wide"] .rw-read-prose-wrap,
+  #rwStudioOverlay.rw-studio-overlay[data-read-width="wide"] .us-write-canvas    { max-width: 1080px !important; }
+  #rwStudioOverlay.rw-studio-overlay[data-read-width="full"] .rw-read-prose-wrap,
+  #rwStudioOverlay.rw-studio-overlay[data-read-width="full"] .us-write-canvas    { max-width: 100% !important; }
+  #rwStudioOverlay .us-write-canvas { transition: max-width 0.2s ease; }
 
   /* 4. Reader Fullscreen Focus Mode (Higher specificity than .rw-studio-overlay.is-fullscreen) */
   #rwStudioOverlay.rw-studio-overlay.is-fullscreen.is-reader-fullscreen {

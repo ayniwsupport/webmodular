@@ -16,6 +16,25 @@
     return !!(typeof window !== 'undefined' && window.AYN_ENABLE_WRITING_STUDIO === true);
   }
 
+  function _usLang7() {
+    const raw = String(
+      (typeof getLangCode === 'function' ? getLangCode() : '') ||
+      (typeof AppState !== 'undefined' && AppState.settings && AppState.settings.language) ||
+      'en'
+    ).toLowerCase();
+    if (raw.indexOf('zh-tw') === 0 || raw.indexOf('zh-hk') === 0 || raw.indexOf('zh-hant') === 0) return 'zh-TW';
+    if (raw.indexOf('zh') === 0) return 'zh-CN';
+    if (raw.indexOf('ja') === 0) return 'ja';
+    if (raw.indexOf('ko') === 0) return 'ko';
+    if (raw.indexOf('fr') === 0) return 'fr';
+    if (raw.indexOf('es') === 0) return 'es';
+    return 'en';
+  }
+
+  function _usTr7(map) {
+    return (map && map[_usLang7()]) || (map && map['en']) || '';
+  }
+
   function tr(key, fallback, vars) {
     try {
       if (typeof t === 'function') {
@@ -967,8 +986,10 @@
       const ov = document.getElementById('rwStudioOverlay');
       if (ov) ov.setAttribute('data-read-width', mode);
       const map = { default: '74ch', narrow: '60ch', wide: '1080px', full: '100%' };
-      const wrap = document.querySelector('#rwStudioOverlay .rw-read-prose-wrap');
-      if (wrap) wrap.style.maxWidth = map[mode] || '74ch';
+      const targetMaxW = map[mode] || '74ch';
+      document.querySelectorAll('#rwStudioOverlay .rw-read-prose-wrap, #rwStudioOverlay .us-write-canvas').forEach(function (el) {
+        el.style.maxWidth = targetMaxW;
+      });
     },
 
     applyReadZoom: function () {
@@ -1774,29 +1795,51 @@
       if (ctxActions) {
         if (activeRead || activeWrite) {
           const isArchived = !!(activeWrite && activeWrite.status === 'archived');
-          const isZhR = /^zh/i.test(String((typeof getLangCode === 'function' ? getLangCode() : '') || 'zh'));
+          const escAttr = (typeof UI !== 'undefined' && UI.escapeHtml) ? UI.escapeHtml.bind(UI) : function (v) { return String(v || ''); };
           const wMode = this.getReadWidthMode();
           const wrapElW = document.getElementById('rwStudioOverlay');
           if (wrapElW) wrapElW.setAttribute('data-read-width', wMode);
-          const wLabels = isZhR
-            ? { default: '默认', wide: '宽屏', full: '铺满', narrow: '窄栏' }
-            : { default: 'Default', wide: 'Wide', full: 'Full', narrow: 'Narrow' };
-          const wTip = (isZhR ? '页面宽度：' : 'Page Width: ') + (wLabels[wMode] || wLabels.default);
+          const _wDict = {
+            'zh-CN': { prefix: '页面宽度：', default: '默认', wide: '宽屏', full: '铺满', narrow: '窄栏', zOut: '缩小字号', zReset: '重置 100%', zIn: '放大字号', fsExit: '退出全屏 (Esc)', fsEnter: '全屏专注', exp: '导出 Markdown', sh: '分享文档', archMem: '存入记忆时间轴', insImg: '插入图片（或 Cmd/Ctrl+V 粘贴）', archDraft: '归档草稿（转为只读）', unarchDraft: '恢复为可编辑草稿' },
+            'zh-TW': { prefix: '頁面寬度：', default: '預設', wide: '寬螢幕', full: '鋪滿', narrow: '窄欄', zOut: '縮小字號', zReset: '重設 100%', zIn: '放大字號', fsExit: '退出全螢幕 (Esc)', fsEnter: '全螢幕專注', exp: '匯出 Markdown', sh: '分享文件', archMem: '存入記憶時間軸', insImg: '插入圖片（或 Cmd/Ctrl+V 貼上）', archDraft: '歸檔草稿（轉為唯讀）', unarchDraft: '復原為可編輯草稿' },
+            'en':    { prefix: 'Page Width: ', default: 'Default', wide: 'Wide', full: 'Full', narrow: 'Narrow', zOut: 'Zoom Out', zReset: 'Reset 100%', zIn: 'Zoom In', fsExit: 'Exit Fullscreen (Esc)', fsEnter: 'Fullscreen Focus', exp: 'Export Markdown', sh: 'Share Document', archMem: 'Save to Memory Timeline', insImg: 'Insert Image (or Cmd/Ctrl+V)', archDraft: 'Archive Draft (Read-only)', unarchDraft: 'Restore Editable Draft' },
+            'ja':    { prefix: '表示幅：', default: '標準', wide: 'ワイド', full: 'フル幅', narrow: 'ナロー', zOut: '文字を縮小', zReset: '100% にリセット', zIn: '文字を拡大', fsExit: '全画面を終了 (Esc)', fsEnter: '全画面集中モード', exp: 'Markdown を出力', sh: '文書を共有', archMem: 'メモリに保存', insImg: '画像を挿入（Cmd/Ctrl+V 可）', archDraft: '下書きをアーカイブ（閲覧専用）', unarchDraft: '編集可能な下書きに戻す' },
+            'ko':    { prefix: '페이지 너비: ', default: '기본', wide: '넓게', full: '전체', narrow: '좁게', zOut: '글자 축소', zReset: '100% 초기화', zIn: '글자 확대', fsExit: '전체 화면 종료 (Esc)', fsEnter: '전체 화면 집중', exp: 'Markdown 내보내기', sh: '문서 공유', archMem: '메모리 타임라인에 저장', insImg: '이미지 삽입 (Cmd/Ctrl+V 가능)', archDraft: '초안 보관 (읽기 전용)', unarchDraft: '편집 가능한 초안으로 복원' },
+            'fr':    { prefix: 'Largeur : ', default: 'Standard', wide: 'Large', full: 'Plein', narrow: 'Étroit', zOut: 'Réduire', zReset: 'Réinitialiser 100%', zIn: 'Agrandir', fsExit: 'Quitter le plein écran (Échap)', fsEnter: 'Plein écran', exp: 'Exporter Markdown', sh: 'Partager le document', archMem: 'Enregistrer en Mémoire', insImg: 'Insérer une image (ou Cmd/Ctrl+V)', archDraft: 'Archiver le brouillon (Lecture seule)', unarchDraft: 'Restaurer le brouillon' },
+            'es':    { prefix: 'Ancho: ', default: 'Estándar', wide: 'Ancho', full: 'Completo', narrow: 'Estrecho', zOut: 'Reducir texto', zReset: 'Restablecer 100%', zIn: 'Aumentar texto', fsExit: 'Salir de pantalla completa (Esc)', fsEnter: 'Pantalla completa', exp: 'Exportar Markdown', sh: 'Compartir documento', archMem: 'Guardar en Memoria', insImg: 'Insertar imagen (o Cmd/Ctrl+V)', archDraft: 'Archivar borrador (Solo lectura)', unarchDraft: 'Restaurar borrador editable' }
+          }[_usLang7()] || {};
+          const wTip = escAttr((_wDict.prefix || 'Page Width: ') + (_wDict[wMode] || _wDict.default || 'Default'));
           const isFsR = !!(wrapElW && wrapElW.classList.contains('is-reader-fullscreen'));
-          const fsTip = isFsR ? (isZhR ? '退出全屏 (Esc)' : 'Exit Fullscreen (Esc)') : (isZhR ? '全屏专注阅读' : 'Fullscreen Reading');
-          const expTip = isZhR ? '导出 Markdown' : 'Export Markdown';
-          const shTip = isZhR ? '分享文档（长图 / 公开或加密链接）' : 'Share Document';
-          const archTip = isZhR ? '归档至记忆时间轴' : 'Archive to Memory';
+          const fsTip = escAttr(isFsR ? (_wDict.fsExit || 'Exit Fullscreen (Esc)') : (_wDict.fsEnter || 'Fullscreen Focus'));
+          const expTip = escAttr(_wDict.exp || 'Export Markdown');
+          const shTip = escAttr(_wDict.sh || 'Share Document');
+          const archTip = escAttr(_wDict.archMem || 'Save to Memory Timeline');
+          const insImgTip = escAttr(_wDict.insImg || 'Insert Image');
+          const archDraftTip = escAttr(_wDict.archDraft || 'Archive Draft');
+          const unarchDraftTip = escAttr(_wDict.unarchDraft || 'Restore Draft');
 
           const zoomHtml =
             '<div class="rw-zoom-cluster">' +
-              '<button type="button" id="rwZoomOutBtn" class="rw-zoom-btn" data-tip="' + (isZhR ? '缩小字号' : 'Zoom Out') + '" aria-label="Zoom Out">−</button>' +
-              '<button type="button" id="rwZoomPctLabel" class="rw-zoom-pct" data-tip="' + (isZhR ? '重置 100%' : 'Reset 100%') + '">' + this.scalePercent + '%</button>' +
-              '<button type="button" id="rwZoomInBtn" class="rw-zoom-btn" data-tip="' + (isZhR ? '放大字号' : 'Zoom In') + '" aria-label="Zoom In">+</button>' +
+              '<button type="button" id="rwZoomOutBtn" class="rw-zoom-btn" data-tip="' + escAttr(_wDict.zOut || 'Zoom Out') + '" aria-label="Zoom Out">−</button>' +
+              '<button type="button" id="rwZoomPctLabel" class="rw-zoom-pct" data-tip="' + escAttr(_wDict.zReset || 'Reset 100%') + '">' + this.scalePercent + '%</button>' +
+              '<button type="button" id="rwZoomInBtn" class="rw-zoom-btn" data-tip="' + escAttr(_wDict.zIn || 'Zoom In') + '" aria-label="Zoom In">+</button>' +
             '</div>' +
             '<button type="button" id="rwWidthToggleBtn" class="os-icon-btn' + (wMode !== 'default' ? ' is-active' : '') + '" data-tip="' + wTip + '" aria-label="' + wTip + '">' +
               '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 8 21 12 17 16"/><polyline points="7 8 3 12 7 16"/><line x1="3" y1="12" x2="21" y2="12"/></svg>' +
             '</button>';
+
+          const writeActionIcons = activeWrite
+            ? (isArchived
+                ? ('<button type="button" id="usUnarchiveBtn" class="os-icon-btn" data-tip="' + unarchDraftTip + '" aria-label="' + unarchDraftTip + '">' +
+                    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>' +
+                  '</button>')
+                : ('<button type="button" id="usInsertImgBtn" class="os-icon-btn" data-tip="' + insImgTip + '" aria-label="' + insImgTip + '">' +
+                    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>' +
+                  '</button>' +
+                  '<button type="button" id="usArchiveBtn" class="os-icon-btn" data-tip="' + archDraftTip + '" aria-label="' + archDraftTip + '">' +
+                    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>' +
+                  '</button>'))
+            : '';
 
           const isUploadedActiveDoc = !!(activeRead && activeRead.isUploaded !== false);
           const allowUploadShare = (typeof AyuniShareConfig !== 'undefined' && typeof AyuniShareConfig.canShareUploadedDocs === 'function')
@@ -1821,7 +1864,7 @@
                 : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>') +
             '</button>';
 
-          ctxActions.innerHTML = zoomHtml + readActionIcons;
+          ctxActions.innerHTML = zoomHtml + writeActionIcons + readActionIcons;
 
           document.getElementById('rwZoomOutBtn').addEventListener('click', function () { self.scalePercent = Math.max(60, (self.scalePercent || 100) - 10); self.applyReadZoom(); });
           document.getElementById('rwZoomInBtn').addEventListener('click', function () { self.scalePercent = Math.min(200, (self.scalePercent || 100) + 10); self.applyReadZoom(); });
@@ -1838,9 +1881,16 @@
               self.applyReadWidth();
               self.updateHeaderMeta();
               if (typeof UI !== 'undefined' && UI.toast) {
-                const isZhToast = /^zh/i.test(String((typeof getLangCode === 'function' ? getLangCode() : '') || 'zh'));
-                const lbls = isZhToast ? { default: '默认', wide: '宽屏', full: '铺满', narrow: '窄栏' } : { default: 'Default', wide: 'Wide', full: 'Full', narrow: 'Narrow' };
-                UI.toast((isZhToast ? '阅读宽度：' : 'Page Width: ') + lbls[next], 'info');
+                const tDict = {
+                  'zh-CN': { p: '页面宽度：', default: '默认', wide: '宽屏', full: '铺满', narrow: '窄栏' },
+                  'zh-TW': { p: '頁面寬度：', default: '預設', wide: '寬螢幕', full: '鋪滿', narrow: '窄欄' },
+                  'en':    { p: 'Page Width: ', default: 'Default', wide: 'Wide', full: 'Full', narrow: 'Narrow' },
+                  'ja':    { p: '表示幅：', default: '標準', wide: 'ワイド', full: 'フル幅', narrow: 'ナロー' },
+                  'ko':    { p: '페이지 너비: ', default: '기본', wide: '넓게', full: '전체', narrow: '좁게' },
+                  'fr':    { p: 'Largeur : ', default: 'Standard', wide: 'Large', full: 'Plein', narrow: 'Étroit' },
+                  'es':    { p: 'Ancho: ', default: 'Estándar', wide: 'Ancho', full: 'Completo', narrow: 'Estrecho' }
+                }[_usLang7()] || { p: 'Page Width: ', default: 'Default', wide: 'Wide', full: 'Full', narrow: 'Narrow' };
+                UI.toast(tDict.p + (tDict[next] || next), 'info');
               }
             });
           }
@@ -1856,6 +1906,7 @@
           const readExpBtn = document.getElementById('usReadExportMdBtn');
           if (readExpBtn) {
             readExpBtn.addEventListener('click', function () {
+              if (activeWrite && activeWrite.status !== 'archived') self.syncLiveEditorToDraft();
               const doc = activeWrite || activeRead;
               if (!doc) return;
               const title = activeWrite ? (activeWrite.title || tr('usUntitledDoc', 'Untitled Document')) : (activeRead.name || 'document');
@@ -1873,6 +1924,7 @@
           const readShareBtn = document.getElementById('usReadShareBtn');
           if (readShareBtn) {
             readShareBtn.addEventListener('click', function () {
+              if (activeWrite && activeWrite.status !== 'archived') self.syncLiveEditorToDraft();
               const doc = activeWrite || activeRead;
               if (!doc) return;
               const title = activeWrite ? (activeWrite.title || tr('usUntitledDoc', 'Untitled Document')) : (activeRead.name || 'document');
@@ -1885,6 +1937,7 @@
           const readArchBtn = document.getElementById('usReadArchiveMemBtn');
           if (readArchBtn) {
             readArchBtn.addEventListener('click', function () {
+              if (activeWrite && activeWrite.status !== 'archived') self.syncLiveEditorToDraft();
               const doc = activeWrite || activeRead;
               if (!doc || typeof AppState === 'undefined' || typeof Store === 'undefined') return;
               const title = activeWrite ? (activeWrite.title || tr('usUntitledDoc', 'Untitled Document')) : (activeRead.name || 'document');
