@@ -347,10 +347,7 @@
     });
 
     if (typeof MutationObserver !== 'undefined') {
-      if (document.head) {
-        const headMo = new MutationObserver(function () { enforceStaticHeadIcons(); });
-        headMo.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ['href'] });
-      }
+      // Static /favicon.svg is respected by brand.js and ui-controller.js; no head MutationObserver needed.
       const bodyTargets = [
         document.getElementById('welcomeDownloadRow'),
         document.getElementById('mobDownloadBtns')

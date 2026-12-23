@@ -232,23 +232,24 @@ function mountBrandLogosAndMeta() {
 
   const iconDataUrl = createBrandFaviconDataUrl(markCol);
 
-  if (document.head) {
-    document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]').forEach(function (oldLnk) {
-      if (oldLnk.parentNode) oldLnk.parentNode.removeChild(oldLnk);
-    });
-    const favEl = document.createElement('link');
+  const curFavEl = document.getElementById('aynFavicon') || document.querySelector('link[rel="icon"]');
+  const curFavHref = curFavEl ? String(curFavEl.getAttribute('href') || '').trim() : '';
+  if (document.head && !curFavHref) {
+    const favEl = curFavEl || document.createElement('link');
     favEl.id = 'aynFavicon';
     favEl.rel = 'icon';
     favEl.type = 'image/svg+xml';
     favEl.href = iconDataUrl;
-    document.head.appendChild(favEl);
+    if (!favEl.parentNode) document.head.appendChild(favEl);
   }
 
   const appleIconEl = document.getElementById('aynAppleTouchIcon');
-  if (appleIconEl) appleIconEl.href = iconDataUrl;
+  if (appleIconEl && !String(appleIconEl.getAttribute('href') || '').trim()) {
+    appleIconEl.href = iconDataUrl;
+  }
 
   const manifestEl = document.getElementById('aynManifest');
-  if (manifestEl && typeof Blob !== 'undefined' && typeof URL !== 'undefined') {
+  if (manifestEl && !String(manifestEl.getAttribute('href') || '').trim() && typeof Blob !== 'undefined' && typeof URL !== 'undefined') {
     try {
       const manifestObj = {
         name: 'AYN',

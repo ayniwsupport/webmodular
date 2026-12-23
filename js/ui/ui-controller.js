@@ -7197,26 +7197,21 @@ function syncAyuniFaviconAndSlots() {
     : ((document.documentElement.getAttribute('data-theme') || 'dark') === 'light'
       ? '#0b7f58'
       : ((document.documentElement.getAttribute('data-theme') || 'dark') === 'mono' ? '#0a0a0a' : '#a7f3d0'));
-  const favHref = (typeof window !== 'undefined' && typeof window.createBrandFaviconDataUrl === 'function')
-    ? window.createBrandFaviconDataUrl(markCol)
-    : '';
-
-  if (favHref) {
-    const existingFav = document.querySelector('link[rel="icon"]');
-    if (!existingFav || existingFav.getAttribute('href') !== favHref) {
-      document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]').forEach(function (lnk) {
-        if (lnk.parentNode) lnk.parentNode.removeChild(lnk);
-      });
-      const linkEl = document.createElement('link');
+  // Keep static /favicon.svg and /apple-touch-icon.png intact to prevent repeated browser network re-fetches.
+  // Only fall back to dynamic data URI if no static favicon href exists in <head>.
+  const existingFav = document.querySelector('link[rel="icon"]');
+  const existingFavHref = existingFav ? String(existingFav.getAttribute('href') || '').trim() : '';
+  if (!existingFavHref) {
+    const favHref = (typeof window !== 'undefined' && typeof window.createBrandFaviconDataUrl === 'function')
+      ? window.createBrandFaviconDataUrl(markCol)
+      : '';
+    if (favHref && document.head) {
+      const linkEl = existingFav || document.createElement('link');
       linkEl.id = 'aynFavicon';
       linkEl.rel = 'icon';
       linkEl.type = 'image/svg+xml';
       linkEl.href = favHref;
-      if (document.head) document.head.appendChild(linkEl);
-    }
-    const appleIconEl = document.getElementById('aynAppleTouchIcon');
-    if (appleIconEl && appleIconEl.getAttribute('href') !== favHref) {
-      appleIconEl.setAttribute('href', favHref);
+      if (!linkEl.parentNode) document.head.appendChild(linkEl);
     }
   }
 
