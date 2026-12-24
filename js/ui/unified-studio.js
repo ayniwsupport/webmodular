@@ -358,6 +358,8 @@
     selectionRect: null,
     savedSelectionRange: null,
     floatingReply: '',
+    floatingPending: false,
+    floatingReqId: 0,
     floatingTitle: '',
     cmdBarOpen: false,
     scalePercent: 100,
@@ -572,6 +574,9 @@
           if (!existingDoc.html && (cd.html || (cd.info && (cd.info.mdHtml || cd.info.html)))) {
             existingDoc.html = cd.html || (cd.info && (cd.info.mdHtml || cd.info.html)) || '';
           }
+          if (!existingDoc.sourceUrl && (cd.sourceUrl || (cd.info && cd.info.sourceUrl))) {
+            existingDoc.sourceUrl = String(cd.sourceUrl || (cd.info && cd.info.sourceUrl) || '');
+          }
           return;
         }
         const fName = cd.fileName || cd.name || 'Imported Document';
@@ -592,6 +597,7 @@
           isPdf: !!(isPdf && cd.file),
           isUploaded: isUploadedFlag,
           source: String(cd.source || (isUploadedFlag ? 'upload' : 'internal')),
+          sourceUrl: String(cd.sourceUrl || (cd.info && cd.info.sourceUrl) || ''),
           text: cd.text || '',
           html: htmlContent,
           kind: (isPdf && !cd.file) ? 'text' : kind,
@@ -681,7 +687,9 @@
       this.selectedPassage = '';
       this.selectionRect = null;
       this.savedSelectionRange = null;
-      this.floatingReply = '';
+      if (!this.floatingPending) {
+        this.floatingReply = '';
+      }
       this.closeImageLightbox();
       this.syncOutlineRailDom();
     },
@@ -778,6 +786,127 @@
       this.render();
       const ed = document.getElementById('usLiveEditor');
       if (ed) ed.focus();
+    },
+
+    importRemoteMdDoc: function (remoteDoc) {
+      if (!remoteDoc || !remoteDoc.text) return null;
+      this.saveScrollState();
+      const docObj = {
+        id: 'rmddoc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        type: 'read',
+        name: remoteDoc.fileName || 'remote.md',
+        fileName: remoteDoc.fileName || 'remote.md',
+        file: null,
+        isPdf: false,
+        text: remoteDoc.text,
+        html: remoteDoc.mdHtml || ((typeof UI !== 'undefined' && UI.renderMarkdown) ? UI.renderMarkdown(remoteDoc.text) : ''),
+        kind: 'md',
+        source: 'remote_md',
+        sourceUrl: remoteDoc.sourceUrl || '',
+        isUploaded: true,
+        info: Object.assign({ isMd: true, isTxt: true, isRemote: true, sourceUrl: remoteDoc.sourceUrl || '', mdHtml: remoteDoc.mdHtml || '' }, remoteDoc.info || {}),
+        scrollTop: 0
+      };
+      this.docs.unshift(docObj);
+      this.activeItemType = 'read';
+      this.activeItemId = docObj.id;
+      if (typeof SessionDocStore !== 'undefined' && SessionDocStore.add) {
+        SessionDocStore.add(docObj);
+      }
+      if (typeof WorkModePdfReader !== 'undefined') {
+        if (WorkModePdfReader.docsById) WorkModePdfReader.docsById[docObj.id] = docObj;
+        WorkModePdfReader.currentDoc = docObj;
+      }
+      if (typeof AppState !== 'undefined' && typeof Store !== 'undefined' && docObj.text) {
+        const nowTs = Date.now();
+        AppState.turns = (AppState.turns || []).concat([{
+          role: 'user',
+          type: 'pdf_upload',
+          pdfDocId: docObj.id,
+          pdfFileName: docObj.fileName,
+          pdfChars: docObj.text.length,
+          sourceUrl: docObj.sourceUrl,
+          text: 'Markdown: ' + docObj.fileName + ' (' + docObj.text.length + ' chars)',
+          at: nowTs
+        }]);
+        Store.saveTurns(AppState.turns);
+        AppState.lastTurnAt = nowTs;
+        if (AppState.sessionInputMode !== 'text' && AppState.sessionInputMode !== 'voice' && Store.hasActiveApiKey && Store.hasActiveApiKey()) {
+          AppState.sessionInputMode = 'text';
+          AppState.textMode = true;
+          if (typeof UI !== 'undefined' && UI.renderStateUI) UI.renderStateUI();
+        }
+        if (typeof UI !== 'undefined' && UI.updateIdleArchivePrompt) UI.updateIdleArchivePrompt();
+        if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
+      }
+      this.render();
+      if (typeof UI !== 'undefined' && UI.toast) {
+        UI.toast(
+          /^zh/i.test(String((typeof getLangCode === 'function' ? getLangCode() : '') || 'zh'))
+            ? ('已导入远程 Markdown「' + docObj.name + '」')
+            : ('Imported remote Markdown "' + docObj.name + '"'),
+          'success'
+        );
+      }
+      return docObj;
+    },
+
+    refreshRemoteMdDoc: async function (docId) {
+      const target = this.docs.find(function (d) { return d.id === docId; });
+      if (!target || !target.sourceUrl || typeof RemoteMdService === 'undefined' || !RemoteMdService.fetchMarkdown) return;
+      const btn = document.getElementById('rwRemoteRefreshBtn');
+      if (btn) btn.disabled = true;
+      try {
+        const fresh = await RemoteMdService.fetchMarkdown(target.sourceUrl);
+        target.text = fresh.text;
+        target.html = fresh.mdHtml || ((typeof UI !== 'undefined' && UI.renderMarkdown) ? UI.renderMarkdown(fresh.text) : '');
+        target.info = Object.assign({}, target.info || {}, fresh.info || {});
+        if (typeof SessionDocStore !== 'undefined' && SessionDocStore.add) {
+          SessionDocStore.add(target);
+        }
+        if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.docsById && WorkModePdfReader.docsById[target.id]) {
+          WorkModePdfReader.docsById[target.id].text = target.text;
+          WorkModePdfReader.docsById[target.id].info = target.info;
+        }
+        this.renderMainPaneDom();
+        this.updateHeaderMeta();
+        if (typeof UI !== 'undefined' && UI.toast) {
+          UI.toast(
+            /^zh/i.test(String((typeof getLangCode === 'function' ? getLangCode() : '') || 'zh'))
+              ? '已刷新远程 Markdown 内容'
+              : 'Remote Markdown refreshed',
+            'success'
+          );
+        }
+      } catch (err) {
+        if (typeof UI !== 'undefined' && UI.toast) {
+          UI.toast(err && err.message ? err.message : String(err), 'error');
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    },
+
+    openAddDocMenu: function (anchorEl) {
+      const self = this;
+      if (typeof RemoteMdService !== 'undefined' && typeof RemoteMdService.openUploadChoicePopover === 'function') {
+        RemoteMdService.openUploadChoicePopover(anchorEl, {
+          onLocal: function () {
+            const inp = document.getElementById('rwStudioDocInput');
+            if (inp) inp.click();
+          },
+          onRemote: function () {
+            RemoteMdService.openImportModal({
+              onLoaded: function (remoteDoc) {
+                self.importRemoteMdDoc(remoteDoc);
+              }
+            });
+          }
+        });
+      } else {
+        const inp = document.getElementById('rwStudioDocInput');
+        if (inp) inp.click();
+      }
     },
 
     handleDocFiles: async function (fileList) {
@@ -1397,7 +1526,10 @@
         explainBtn.addEventListener('click', function (ev) {
           ev.stopPropagation();
           const passage = self.selectedPassage;
-          if (passage) self.sendFloatingQuestion('Briefly explain this excerpt:\n' + passage, 'chat');
+          if (passage) {
+            const isZhExp = /^zh/i.test(String((typeof getLangCode === 'function' ? getLangCode() : '') || 'zh'));
+            self.sendFloatingQuestion(isZhExp ? '请简要解读这段内容' : 'Briefly explain this excerpt', 'chat');
+          }
         });
       }
 
@@ -1640,17 +1772,40 @@
       }
     },
 
-    appendTurnToChatHistory: function (userText, replyText) {
+    appendTurnToChatHistory: function (userText, replyText, quotesMeta) {
       if (typeof AppState === 'undefined' || typeof Store === 'undefined') return;
       const nowTs = Date.now();
       const added = [];
-      if (userText) added.push({ role: 'user', text: String(userText), at: nowTs });
+      if (userText) {
+        const userTurn = { role: 'user', text: String(userText), at: nowTs };
+        if (Array.isArray(quotesMeta) && quotesMeta.length) {
+          userTurn.quotes = quotesMeta.map(function (qt) {
+            return { sourceName: String(qt.sourceName || ''), text: String(qt.text || '') };
+          });
+        }
+        added.push(userTurn);
+      }
       if (replyText) added.push({ role: 'assistant', text: String(replyText), at: nowTs + 1 });
       if (!added.length) return;
       AppState.turns = (Array.isArray(AppState.turns) ? AppState.turns : []).concat(added);
       AppState.lastTurnAt = nowTs + 1;
       Store.saveTurns(AppState.turns);
       if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
+      if (typeof UI !== 'undefined' && UI.updateIdleArchivePrompt) UI.updateIdleArchivePrompt();
+    },
+
+    isFloatingBusy: function () {
+      return !!this.floatingPending;
+    },
+
+    cancelFloatingRequest: function () {
+      this.floatingReqId = (this.floatingReqId || 0) + 1;
+      this.floatingPending = false;
+      this.floatingReply = '';
+      this.syncFloatingBubbleDom();
+      if (typeof UI !== 'undefined' && typeof UI.renderStateUI === 'function') {
+        UI.renderStateUI();
+      }
     },
 
     sendFloatingQuestion: async function (questionText, mode) {
@@ -1659,19 +1814,77 @@
       if (!q && !sel && !this.quotedContexts.length) return;
       if (!Store.hasActiveApiKey()) { UI.toast('Please configure an API key first.', 'warn'); return; }
 
+      const mainConvBusy = (typeof AppState !== 'undefined') &&
+        (AppState.convState === 'thinking' || AppState.convState === 'speaking' || AppState.convState === 'speaking_thinking');
+      if (this.floatingPending || mainConvBusy) {
+        if (typeof UI !== 'undefined' && UI.toast) {
+          UI.toast(
+            /^zh/i.test(String((typeof getLangCode === 'function' ? getLangCode() : '') || 'zh'))
+              ? '上一条提问正在回复中，请稍候…'
+              : 'Previous question is still replying, please wait…',
+            'info'
+          );
+        }
+        if (this.floatingPending) this.syncFloatingBubbleDom();
+        return;
+      }
+
+      const reqId = (this.floatingReqId || 0) + 1;
+      this.floatingReqId = reqId;
+      this.floatingPending = true;
       this.floatingTitle = mode === 'format' ? 'Ayn · Formatted Markdown' : 'Ayn';
       this.floatingReply = 'Thinking…';
       this.syncFloatingBubbleDom();
+      if (typeof UI !== 'undefined' && typeof UI.renderStateUI === 'function') {
+        UI.renderStateUI();
+      }
+
+      const activeRead = this.activeItemType === 'read' ? this.getActiveReadDoc() : null;
+      const activeWrite = this.activeItemType === 'write' ? this.getActiveWriteDoc() : null;
+      const activeSourceName = (activeRead && activeRead.name) || (activeWrite && activeWrite.title) || '';
+      const quotedSnapshot = (mode !== 'format' && Array.isArray(this.quotedContexts))
+        ? this.quotedContexts.map(function (c) {
+            return { sourceName: String((c && c.sourceName) || ''), text: String((c && c.text) || '').trim() };
+          }).filter(function (c) { return !!c.text; })
+        : [];
+
+      const historyQuotes = quotedSnapshot.slice();
+      if (sel) {
+        const normSel = sel.replace(/\s+/g, ' ').trim();
+        const dupInQuotes = historyQuotes.some(function (c) {
+          return String(c.text || '').replace(/\s+/g, ' ').trim() === normSel;
+        });
+        const embeddedInQ = (mode !== 'format') && q && q.indexOf(sel) !== -1;
+        if (!dupInQuotes && !embeddedInQ) {
+          historyQuotes.push({ sourceName: activeSourceName, text: sel });
+        }
+      }
+
+      const isZhHist = /^zh/i.test(String((typeof getLangCode === 'function' ? getLangCode() : '') || 'zh'));
+      const historyQuestion = mode === 'format'
+        ? (isZhHist ? '整理排版以下内容' : 'Format the quoted excerpt')
+        : (q || (isZhHist ? '请解读以上引用内容' : 'Discuss the quoted excerpt'));
+
+      const historyUserText = historyQuotes.length
+        ? (historyQuotes.map(function (qt, idx) {
+            const headLine = qt.sourceName
+              ? ('> **' + (historyQuotes.length > 1 ? ('[' + (idx + 1) + '] ') : '') + qt.sourceName + '**\n')
+              : '';
+            const bodyLines = String(qt.text || '').split(/\r?\n/).map(function (ln) {
+              return '> ' + ln;
+            }).join('\n');
+            return headLine + bodyLines;
+          }).join('\n\n') + (historyQuestion ? ('\n\n' + historyQuestion) : ''))
+        : (q || sel);
 
       const parts = [];
       if (this.activeItemType === 'read' && mode !== 'format') {
-        const activeRead = this.getActiveReadDoc();
         const docCtx = this.buildReadingDocContext(activeRead, q || sel);
         if (docCtx) parts.push(docCtx);
       }
       if (sel && mode !== 'format') parts.push('[Selected Excerpt]\n' + sel);
-      if (this.quotedContexts.length && mode !== 'format') {
-        parts.push('[Quoted References]\n' + this.quotedContexts.map(function (c) {
+      if (quotedSnapshot.length && mode !== 'format') {
+        parts.push('[Quoted References]\n' + quotedSnapshot.map(function (c) {
           return '(' + c.sourceName + '): ' + c.text;
         }).join('\n---\n'));
       }
@@ -1692,17 +1905,28 @@
           json: false,
           timeoutMs: 26000
         });
+        if (reqId !== this.floatingReqId) return;
         const cleanReply = String(reply || '').replace(/^```(?:markdown|md)?\s*/i, '').replace(/\s*```$/, '').trim();
+        this.floatingPending = false;
         this.floatingReply = cleanReply;
         this.syncFloatingBubbleDom();
         if (mode !== 'format') {
           this.quotedContexts = [];
           this.syncQuoteBadge();
         }
-        this.appendTurnToChatHistory(q || sel, cleanReply);
+        this.appendTurnToChatHistory(historyUserText, cleanReply, historyQuotes);
       } catch (e) {
+        if (reqId !== this.floatingReqId) return;
+        this.floatingPending = false;
         this.floatingReply = 'Request failed: ' + (e && e.message ? e.message : String(e));
         this.syncFloatingBubbleDom();
+      } finally {
+        if (reqId === this.floatingReqId) {
+          this.floatingPending = false;
+          if (typeof UI !== 'undefined' && typeof UI.renderStateUI === 'function') {
+            UI.renderStateUI();
+          }
+        }
       }
     },
 
@@ -2127,7 +2351,7 @@
         '</div>';
 
       const sideAdd = document.getElementById('rwSidebarAddDocBtn');
-      if (sideAdd) sideAdd.addEventListener('click', function () { document.getElementById('rwStudioDocInput').click(); });
+      if (sideAdd) sideAdd.addEventListener('click', function (ev) { ev.stopPropagation(); self.openAddDocMenu(sideAdd); });
       const sideNew = document.getElementById('usSidebarNewDocBtn');
       if (sideNew) sideNew.addEventListener('click', function () { self.createNewWriteDoc(); });
       const archToggle = document.getElementById('usToggleArchivedBtn');
@@ -2438,13 +2662,30 @@
             ? '<div id="rwReadContentArea" class="rw-read-content selectable ' + (activeRead.kind === 'md' ? 'md-content' : 'doc-rich-block') + '">' + activeRead.html + '</div>'
             : '<div id="rwReadContentArea" class="rw-read-content selectable">' + esc(activeRead.text || '') + '</div>');
 
+        const _remoteUrl = String(activeRead.sourceUrl || (activeRead.info && activeRead.info.sourceUrl) || '').trim();
+        const _isZhUi = /^zh/i.test(String((typeof getLangCode === 'function' ? getLangCode() : '') || 'zh'));
+        const _remoteBarHtml = _remoteUrl
+          ? ('<div class="rw-remote-source-bar">' +
+              '<span class="ayn-upload-md-badge">REMOTE MD</span>' +
+              '<a class="rw-remote-source-link" href="' + esc(_remoteUrl) + '" target="_blank" rel="noopener noreferrer" title="' + esc(_remoteUrl) + '">' + esc(_remoteUrl) + '</a>' +
+              '<button type="button" id="rwRemoteRefreshBtn" class="rw-remote-refresh-btn">' + esc(_isZhUi ? '刷新' : 'Refresh') + '</button>' +
+            '</div>')
+          : '';
+
         host.innerHTML =
           '<div class="rw-read-scroll us-scroll-anchor" id="usMainScroll">' +
             '<div class="rw-read-prose-wrap">' +
               '<div class="rw-read-doc-title">' + esc(activeRead.name) + '</div>' +
+              _remoteBarHtml +
               renderedBody +
             '</div>' +
           '</div>';
+        const _refBtn = document.getElementById('rwRemoteRefreshBtn');
+        if (_refBtn) {
+          _refBtn.addEventListener('click', function () {
+            self.refreshRemoteMdDoc(activeRead.id);
+          });
+        }
 
         if (activeRead.isPdf) {
           this.renderPdfPagesInto(document.getElementById('rwPdfPagesContainer'), activeRead);
@@ -2503,7 +2744,7 @@
             '</div>' +
           '</div>';
         const eAdd = document.getElementById('usEmptyAddDocBtn');
-        if (eAdd) eAdd.addEventListener('click', function () { document.getElementById('rwStudioDocInput').click(); });
+        if (eAdd) eAdd.addEventListener('click', function (ev) { ev.stopPropagation(); self.openAddDocMenu(eAdd); });
         const eNew = document.getElementById('usEmptyNewDocBtn');
         if (eNew) eNew.addEventListener('click', function () { self.createNewWriteDoc(); });
       }

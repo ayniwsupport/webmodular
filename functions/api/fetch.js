@@ -164,15 +164,18 @@ export async function onRequest(context) {
 
   let rawUrl = '';
   let withImages = false;
+  let fetchMode = '';
   if (request.method === 'GET') {
     const reqUrl = new URL(request.url);
     rawUrl = reqUrl.searchParams.get('url') || '';
     withImages = reqUrl.searchParams.get('images') === '1';
+    fetchMode = String(reqUrl.searchParams.get('mode') || '').trim().toLowerCase();
   } else if (request.method === 'POST') {
     try {
       const body = await request.json();
       rawUrl = body && body.url ? String(body.url) : '';
       withImages = !!(body && body.images);
+      fetchMode = body && body.mode ? String(body.mode).trim().toLowerCase() : '';
     } catch (_) {}
   } else {
     return new Response(JSON.stringify({ ok: false, error: 'Method Not Allowed' }), {
@@ -187,6 +190,119 @@ export async function onRequest(context) {
       status: 400,
       headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' }
     });
+  }
+
+  // 0) 远程 Markdown 原始直取模式（仅允许 .md / .markdown，不走 HTML 转换或 Jina 改写）
+  if (fetchMode === 'raw_md') {
+    let mdUrlObj;
+    try {
+      mdUrlObj = new URL(safeUrl);
+    } catch (_) {
+      return new Response(JSON.stringify({ ok: false, error: 'Invalid URL' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' }
+      });
+    }
+    if (mdUrlObj.hostname.toLowerCase() === 'github.com') {
+      const ghMatch = mdUrlObj.pathname.match(/^\/([^/]+)\/([^/]+)\/blob\/(.+)$/);
+      if (ghMatch) {
+        mdUrlObj = new URL(`https://raw.githubusercontent.com/${ghMatch[1]}/${ghMatch[2]}/${ghMatch[3]}`);
+      }
+    }
+    if (!/\.(md|markdown)$/i.test(mdUrlObj.pathname)) {
+      return new Response(JSON.stringify({ ok: false, error: 'Only .md or .markdown URLs are supported' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' }
+      });
+    }
+    const mdTargetUrl = mdUrlObj.href;
+    const mdCache = caches.default;
+    const mdCacheKey = new Request(`https://ayn-edge-cache.local/fetch-raw-md?url=${encodeURIComponent(mdTargetUrl)}`);
+    const mdCached = await mdCache.match(mdCacheKey);
+    if (mdCached) {
+      const hitRes = new Response(mdCached.body, mdCached);
+      hitRes.headers.set('X-Cache', 'HIT');
+      return hitRes;
+    }
+
+    try {
+      const mdResp = await fetchWithTimeout(mdTargetUrl, {
+        redirect: 'follow',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; AyuniRemoteMd/1.0)',
+          'Accept': 'text/markdown, text/plain;q=0.9, */*;q=0.5'
+        }
+      }, 10000);
+
+      if (!mdResp || !mdResp.ok) {
+        return new Response(JSON.stringify({
+          ok: false,
+          status: mdResp ? mdResp.status : 0,
+          error: `Remote Markdown fetch failed (HTTP ${mdResp ? mdResp.status : 0})`
+        }), {
+          status: 502,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' }
+        });
+      }
+
+      const ctype = String(mdResp.headers.get('content-type') || '').toLowerCase();
+      if (ctype.includes('text/html') || ctype.includes('application/pdf') || ctype.startsWith('image/') || ctype.includes('application/octet-stream')) {
+        return new Response(JSON.stringify({
+          ok: false,
+          error: `URL did not return Markdown text (Content-Type: ${ctype})`
+        }), {
+          status: 415,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' }
+        });
+      }
+
+      const mdText = String(await mdResp.text() || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+      if (!mdText) {
+        return new Response(JSON.stringify({ ok: false, error: 'Remote Markdown file is empty' }), {
+          status: 422,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' }
+        });
+      }
+      if (/^\s*<(?:!doctype\s+html|html\b)/i.test(mdText)) {
+        return new Response(JSON.stringify({ ok: false, error: 'Response appears to be an HTML page, not raw Markdown' }), {
+          status: 415,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' }
+        });
+      }
+
+      const clipped = mdText.length > 220000 ? mdText.slice(0, 220000) : mdText;
+      let fName = 'remote.md';
+      try {
+        fName = decodeURIComponent(mdUrlObj.pathname.split('/').pop() || 'remote.md');
+      } catch (_) {}
+
+      const outResp = new Response(JSON.stringify({
+        ok: true,
+        source: 'direct_md',
+        url: mdTargetUrl,
+        fileName: fName,
+        text: clipped
+      }), {
+        status: 200,
+        headers: {
+          ...corsHeaders,
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+          'X-Fetch-Source': 'direct_md',
+          'X-Cache': 'MISS'
+        }
+      });
+      context.waitUntil(mdCache.put(mdCacheKey, outResp.clone()));
+      return outResp;
+    } catch (err) {
+      return new Response(JSON.stringify({
+        ok: false,
+        error: err && err.message ? err.message : String(err)
+      }), {
+        status: 502,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' }
+      });
+    }
   }
 
   // 1) 边缘缓存检查（10 分钟）

@@ -66,6 +66,7 @@ const SessionDocStore = (function () {
         text: String(d.text || '').slice(0, 160000),
         kind: String(d.kind || 'text'),
         source: String(d.source || 'upload'),
+        sourceUrl: String(d.sourceUrl || (d.info && d.info.sourceUrl) || ''),
         isUploaded: d.isUploaded !== false,
         html: '',
         addedAt: Number(d.addedAt) || Date.now()
@@ -79,6 +80,7 @@ const SessionDocStore = (function () {
           text: String(d.text || '').slice(0, 50000),
           kind: String(d.kind || 'text'),
           source: String(d.source || 'upload'),
+          sourceUrl: String(d.sourceUrl || (d.info && d.info.sourceUrl) || ''),
           isUploaded: d.isUploaded !== false,
           addedAt: Number(d.addedAt) || Date.now()
         };
@@ -103,6 +105,7 @@ const SessionDocStore = (function () {
         text: String(entry.text || '').trim(),
         kind: kind,
         source: String(entry.source || (/^(memdoc_|task_|briefing_)/.test(String(entry.id || '')) ? 'internal' : 'upload')),
+        sourceUrl: String(entry.sourceUrl || (entry.info && entry.info.sourceUrl) || ''),
         isUploaded: typeof entry.isUploaded === 'boolean' ? entry.isUploaded : !(/^(memdoc_|task_|briefing_)/.test(String(entry.id || '')) || entry.source === 'memory' || entry.source === 'task' || entry.source === 'briefing'),
         isPdf: isPdf,
         html: String(entry.html || (entry.info && (entry.info.mdHtml || entry.info.html)) || ''),

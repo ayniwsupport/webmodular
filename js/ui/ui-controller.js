@@ -2677,7 +2677,8 @@
           if (workHoldLabel && (!workHoldLabel.textContent || workHoldLabel.textContent === t('textWorkHoldEnter'))) {
             workHoldLabel.textContent = t('modeChatShort');
           }
-          const isBotReplyingInText = isTextLocked && (AppState.convState === 'thinking' || AppState.convState === 'speaking' || AppState.convState === 'speaking_thinking');
+          const isReaderFloatingBusy = (typeof UnifiedStudio !== 'undefined' && typeof UnifiedStudio.isFloatingBusy === 'function' && UnifiedStudio.isFloatingBusy());
+          const isBotReplyingInText = (isTextLocked && (AppState.convState === 'thinking' || AppState.convState === 'speaking' || AppState.convState === 'speaking_thinking')) || isReaderFloatingBusy;
           const tInp = document.getElementById('textSessionInput');
           const tSend = document.getElementById('textSessionSendBtn');
           const pInp = document.getElementById('pdfTextSelectionInput');
@@ -2759,7 +2760,7 @@
             const silentLabel = AppState.workMode ? t('stateTextSilentWork') : t('stateTextSilent');
             const silentHint = AppState.workMode ? t('hintTextSilentWork') : t('hintTextSilent');
             dot.className = AppState.workMode ? 'dot dot-sky' : 'dot dot-mint';
-            label.textContent = AppState.convState === 'thinking' ? t('stateThinking') : silentLabel;
+            label.textContent = (AppState.convState === 'thinking' || isReaderFloatingBusy) ? t('stateThinking') : silentLabel;
             this.setSubHint(silentHint);
             return;
           }
@@ -4885,6 +4886,58 @@
               }
           };
 
+          const handleStageRemoteMd = async function (remoteDoc) {
+              if (!remoteDoc || !remoteDoc.text) return;
+              const virtualFile = { name: remoteDoc.fileName || 'remote.md', type: 'text/markdown' };
+              const info = Object.assign({ isTxt: true, isMd: true, isRemote: true, sourceUrl: remoteDoc.sourceUrl || '', mdHtml: remoteDoc.mdHtml || '' }, remoteDoc.info || {});
+              const docEntry = WorkModePdfReader.registerDoc(virtualFile, remoteDoc.text, info);
+              docEntry.kind = 'md';
+              docEntry.html = remoteDoc.mdHtml || '';
+              docEntry.sourceUrl = remoteDoc.sourceUrl || '';
+              docEntry.source = 'remote_md';
+              docEntry.isUploaded = true;
+              WorkModePdfReader.currentDoc = docEntry;
+              if (typeof SessionDocStore !== 'undefined' && SessionDocStore.add) {
+                SessionDocStore.add(docEntry);
+              } else {
+                AppState.stageActiveDoc = docEntry;
+              }
+              if (typeof UnifiedStudio !== 'undefined' && typeof UnifiedStudio.syncSessionDocs === 'function') {
+                UnifiedStudio.syncSessionDocs();
+              }
+              if (AppState.sessionInputMode !== 'text' && AppState.sessionInputMode !== 'voice' && typeof self.enterTextSessionMode === 'function') {
+                self.enterTextSessionMode();
+              }
+              const nowTs = Date.now();
+              const kindLabel = ayuniTr('docKindMd');
+              AppState.turns = (AppState.turns || []).concat([{
+                role: 'user',
+                type: 'pdf_upload',
+                pdfDocId: docEntry.id,
+                pdfFileName: docEntry.fileName,
+                pdfChars: docEntry.text.length,
+                sourceUrl: docEntry.sourceUrl,
+                text: ayuniTr('docUploadedSummary', { kind: kindLabel, name: docEntry.fileName, n: docEntry.text.length }),
+                at: nowTs
+              }]);
+              Store.saveTurns(AppState.turns);
+              AppState.lastTurnAt = nowTs;
+              UI.updateIdleArchivePrompt();
+              if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
+              const _docCnt = (typeof SessionDocStore !== 'undefined' && SessionDocStore.getAll) ? SessionDocStore.getAll().length : 1;
+              UI.toast(UI.tr5({
+                'zh-CN': '已载入远程 MD「' + docEntry.fileName + '」（当前会话共 ' + _docCnt + ' 份文档），可直接提问或在对话记录中点击阅读',
+                'zh-TW': '已載入遠端 MD「' + docEntry.fileName + '」（目前會話共 ' + _docCnt + ' 份文件），可直接提問或在對話記錄中點擊閱讀',
+                'en': 'Loaded remote MD "' + docEntry.fileName + '" (' + _docCnt + ' doc(s) in session). Ask anytime or open from chat history.',
+                'ja': 'リモート MD「' + docEntry.fileName + '」を読み込みました（現在の会話 ' + _docCnt + ' 件）。このまま質問または履歴から閲覧できます。',
+                'ko': '원격 MD「' + docEntry.fileName + '」 문서를 불러왔습니다(현재 대화 ' + _docCnt + '건). 바로 질문하거나 대화 기록에서 열 수 있습니다.',
+                'fr': 'MD distant « ' + docEntry.fileName + ' » chargé (' + _docCnt + ' doc(s) dans la session).',
+                'es': 'MD remoto «' + docEntry.fileName + '» cargado (' + _docCnt + ' doc(s) en la sesión).'
+              }), 'success');
+              const _inpFocus = document.getElementById('textSessionInput');
+              if (_inpFocus) { try { _inpFocus.focus(); } catch (_) {} }
+          };
+
           const pdfInput = document.getElementById('workPdfFileInput');
           if (pdfInput) {
             pdfInput.addEventListener('change', async function (ev) {
@@ -5158,8 +5211,20 @@ const moreBtn = document.getElementById('topMoreBtn');
 
           const sendSilentText = function (forceTask) {
             if (!textSessInput) return;
-            const busy = (AppState.convState === 'thinking' || AppState.convState === 'speaking' || AppState.convState === 'speaking_thinking');
+            const readerBusy = (typeof UnifiedStudio !== 'undefined' && typeof UnifiedStudio.isFloatingBusy === 'function' && UnifiedStudio.isFloatingBusy());
+            const busy = (AppState.convState === 'thinking' || AppState.convState === 'speaking' || AppState.convState === 'speaking_thinking') || readerBusy;
             if (busy || textSessInput.disabled) {
+              if (readerBusy && typeof UI !== 'undefined' && UI.toast) {
+                UI.toast(UI.tr5({
+                  'zh-CN': '阅读模式的提问正在回复中，请稍候…',
+                  'zh-TW': '閱讀模式的提問正在回覆中，請稍候…',
+                  'en': 'Your question in Reading Studio is still replying, please wait…',
+                  'ja': 'リーディング画面の質問に回答中です。少々お待ちください…',
+                  'ko': '읽기 모드의 질문에 답변 중입니다. 잠시만 기다려 주세요…',
+                  'fr': 'Votre question dans l’espace lecture est en cours de réponse…',
+                  'es': 'Tu pregunta en el modo lectura aún se está respondiendo…'
+                }), 'info');
+              }
               return;
             }
             const q = String(textSessInput.value || '').trim();
@@ -5334,14 +5399,29 @@ const moreBtn = document.getElementById('topMoreBtn');
 
           const stageUploadBtn = document.getElementById('stageUploadDocBtn');
           if (stageUploadBtn) {
-            stageUploadBtn.addEventListener('click', function () {
+            stageUploadBtn.addEventListener('click', function (ev) {
+              ev.stopPropagation();
               if (!Store.hasActiveApiKey()) {
                 UI.toast(t('toastNeedKeyListen'), 'warn');
                 self.openWorkspace('model');
                 return;
               }
-              const inp = document.getElementById('workPdfFileInput');
-              if (inp) inp.click();
+              if (typeof RemoteMdService !== 'undefined' && typeof RemoteMdService.openUploadChoicePopover === 'function') {
+                RemoteMdService.openUploadChoicePopover(stageUploadBtn, {
+                  onLocal: function () {
+                    const inp = document.getElementById('workPdfFileInput');
+                    if (inp) inp.click();
+                  },
+                  onRemote: function () {
+                    RemoteMdService.openImportModal({
+                      onLoaded: handleStageRemoteMd
+                    });
+                  }
+                });
+              } else {
+                const inp = document.getElementById('workPdfFileInput');
+                if (inp) inp.click();
+              }
             });
           }
           document.getElementById('stopArchiveBtn').addEventListener('click', function () { Conversation.stopConversationAndReview(); });

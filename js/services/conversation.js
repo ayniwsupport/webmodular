@@ -1200,6 +1200,9 @@
           try { tts.cancel(); } catch (e) { /* ignore */ }
           AppState.reqId++;
           AppState.speakId++;
+          if (typeof UnifiedStudio !== 'undefined' && typeof UnifiedStudio.cancelFloatingRequest === 'function') {
+            UnifiedStudio.cancelFloatingRequest();
+          }
           AppState.pendingUserText = '';
           AppState.deferredUserText = '';
           AppState.currentSentence = '';
@@ -1243,6 +1246,9 @@
             autoTriggered ? t('loadingArchiveAuto') : t('loadingArchiveManual'),
             t('loadingArchiveSub')
           );
+          if (typeof UnifiedStudio !== 'undefined' && typeof UnifiedStudio.cancelFloatingRequest === 'function') {
+            UnifiedStudio.cancelFloatingRequest();
+          }
           AppState.turns = [];
           AppState.lastTurnAt = 0;
           Store.saveTurns([]);
