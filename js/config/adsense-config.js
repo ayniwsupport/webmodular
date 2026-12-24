@@ -9,7 +9,7 @@
   'use strict';
 
   const defaults = {
-    enabled: true,              // 填入真实 clientId 后改为 true（审核阶段即可开启）
+    enabled: false,              // 填入真实 clientId 后改为 true（审核阶段即可开启）
     showAds: false,              // 过审并填入下方 slots 广告单元 ID 后再改为 true
     clientId: 'ca-pub-9880628593249313',                // 示例：'ca-pub-1234567890123456'
     disableOnLocalhost: true,    // 本地调试自动静默关闭，避免触发无效流量警告
