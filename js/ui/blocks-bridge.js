@@ -104,8 +104,21 @@
   }
 
   function renderIntoPersonaBubble(blockEntry, opts) {
+    const isPreviewCall = !!(blockEntry && String(blockEntry.blockId || '').indexOf('preview_') === 0);
+    // When the centered homepage dialogue stream is active, real turn blocks are already rendered inline inside #stageDialogueList
+    if (!isPreviewCall && typeof document !== 'undefined' && document.body && document.body.classList.contains('has-stage-dialogue')) {
+      if (typeof UI !== 'undefined' && typeof UI.ensureLatestBlockRendered === 'function') {
+        UI.ensureLatestBlockRendered(blockEntry);
+        return true;
+      }
+      if (typeof UI !== 'undefined' && typeof UI.renderStageDialogueStream === 'function') {
+        UI.renderStageDialogueStream({ preserveHeadOfLast: true });
+        return true;
+      }
+    }
     const el = document.getElementById('personaBubble');
     if (!el || !globalScope.AyuniBlocks) return false;
+    el.classList.toggle('is-dev-preview', isPreviewCall);
     const bodyEl = ensureBubbleShell(el);
     if (!bodyEl) return false;
     const intro = (opts && opts.introText) ? String(opts.introText).trim() : '';

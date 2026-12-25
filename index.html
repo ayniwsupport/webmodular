@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B7F58" />
-  <meta name="ayn-build" content="20261225_193530" />
+  <meta name="ayn-build" content="20261225_223544" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -77,10 +77,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="css/tokens.css?v=20261225_193530" />
-  <link rel="stylesheet" href="css/main.css?v=20261225_193530" />
-  <link rel="stylesheet" href="css/blocks.css?v=20261225_193530" />
-  <script src="js/vendor/tailwindcss-browser.js?v=20261225_193530"></script>
+  <link rel="stylesheet" href="css/tokens.css?v=20261225_223544" />
+  <link rel="stylesheet" href="css/main.css?v=20261225_223544" />
+  <link rel="stylesheet" href="css/blocks.css?v=20261225_223544" />
+  <script src="js/vendor/tailwindcss-browser.js?v=20261225_223544"></script>
   <style type="text/tailwindcss">
     @theme {
       --color-bg: var(--ayn-bg);
@@ -403,6 +403,20 @@
       <!-- 前台任务卡片插槽（统一承载运行中任务及未来定时/扩展任务） -->
       <div id="stageTaskCardSlot" class="stage-task-slot hidden" aria-live="polite"></div>
 
+      <!-- 首页居中定高对话视口（最近 15 条滑动窗口 + 动态顶底渐隐遮罩 + 保头锚定） -->
+      <section id="stageDialogueViewport" class="stage-dialogue-viewport hidden" aria-label="Dialogue Stream">
+        <div id="stageDialogueFadeTop" class="stage-dialogue-fade is-top" aria-hidden="true"></div>
+        <div id="stageDialogueScroll" class="stage-dialogue-scroll" role="log" aria-live="polite">
+          <div id="stageDialogueOverflowBar" class="stage-dialogue-overflow hidden"></div>
+          <div id="stageDialogueList" class="stage-dialogue-list"></div>
+        </div>
+        <div id="stageDialogueFadeBottom" class="stage-dialogue-fade is-bottom" aria-hidden="true"></div>
+        <button id="stageDialogueMorePill" type="button" class="stage-dialogue-more-pill hidden" aria-label="Scroll down to read more">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          <span id="stageDialogueMoreText">还有下文 · 向下滚动阅读</span>
+        </button>
+      </section>
+
       <!-- 光球下方主按钮与工作模式上传按钮 -->
       <div class="stage-controls">
         <div class="stage-main-row">
@@ -630,6 +644,10 @@
               <span class="ws-tab-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg></span>
               <span class="ws-tab-label">声音与个性</span>
             </button>
+            <button type="button" data-tab="display" id="wsTabDisplay" class="ws-tab">
+              <span class="ws-tab-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg></span>
+              <span class="ws-tab-label">显示与字体</span>
+            </button>
             <button type="button" data-tab="model" id="wsTabModel" class="ws-tab is-active">
               <span class="ws-tab-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></span>
               <span class="ws-tab-label">模型与密钥</span>
@@ -747,6 +765,59 @@
 
                   <!-- 个人画像（长期用户画像） -->
           <div id="profileCard" class="glass-soft" style="border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:16px;"></div>
+        </section>
+
+        <!-- Tab 2.5: 显示与字体 -->
+        <section id="tab-display" class="ws-panel hidden">
+          <!-- 首页对话视窗显示设置（字号 / 字体 / 宽度，仅作用于首页视窗） -->
+          <div id="wsStageDisplayCard" class="glass-soft ws-stage-display-card">
+            <div class="ws-sd-head">
+              <span id="wsStageDisplayTitle" class="ws-sd-title">首页对话显示</span>
+              <span id="wsStageDisplaySub" class="ws-sd-sub">仅作用于首页居中对话视窗，不影响输入框与弹窗</span>
+            </div>
+
+            <div class="ws-sd-group">
+              <div class="ws-sd-label-row">
+                <span id="wsStageFontSizeLabel" class="ws-sd-label">字号</span>
+                <span id="wsStageFontSizeValue" class="ws-sd-val">15px</span>
+              </div>
+              <div id="wsStageFontSizeSeg" class="ws-seg-grid is-cols-4" role="radiogroup" aria-label="Font Size">
+                <button type="button" class="ws-seg-btn" data-stage-fs="sm">紧凑</button>
+                <button type="button" class="ws-seg-btn is-active" data-stage-fs="md">标准</button>
+                <button type="button" class="ws-seg-btn" data-stage-fs="lg">舒适</button>
+                <button type="button" class="ws-seg-btn" data-stage-fs="xl">大号</button>
+              </div>
+            </div>
+
+            <div class="ws-sd-group">
+              <div class="ws-sd-label-row">
+                <span id="wsStageFontFamilyLabel" class="ws-sd-label">字体</span>
+                <span id="wsStageFontFamilyValue" class="ws-sd-val">系统默认</span>
+              </div>
+              <div id="wsStageFontFamilySeg" class="ws-seg-grid is-cols-4" role="radiogroup" aria-label="Font Family">
+                <button type="button" class="ws-seg-btn is-active" data-stage-ff="system">系统默认</button>
+                <button type="button" class="ws-seg-btn" data-stage-ff="serif">书卷衬线</button>
+                <button type="button" class="ws-seg-btn" data-stage-ff="rounded">现代圆润</button>
+                <button type="button" class="ws-seg-btn" data-stage-ff="mono">等宽极客</button>
+              </div>
+            </div>
+
+            <div class="ws-sd-group">
+              <div class="ws-sd-label-row">
+                <span id="wsStageWidthLabel" class="ws-sd-label">视窗宽度</span>
+                <span id="wsStageWidthValue" class="ws-sd-val">680px</span>
+              </div>
+              <div id="wsStageWidthSeg" class="ws-seg-grid is-cols-3" role="radiogroup" aria-label="Dialogue Width">
+                <button type="button" class="ws-seg-btn is-active" data-stage-w="standard">标准 · 680px</button>
+                <button type="button" class="ws-seg-btn" data-stage-w="wide">宽敞 · 820px</button>
+                <button type="button" class="ws-seg-btn" data-stage-w="ultra">宽屏 · 960px</button>
+              </div>
+            </div>
+
+            <div id="wsStageFontPreview" class="ws-sd-preview">
+              <div class="ws-sd-preview-text">好的，已为你保留当前上下文。随时告诉我下一步想法 — Ayuni 2026</div>
+            </div>
+          </div>
         </section>
 
         <!-- Tab 3: 模型与密钥 -->
@@ -1316,44 +1387,44 @@
   <!-- ==================== Toast 提示容器 ==================== -->
   <div id="toastStack" class="fixed left-1/2 -translate-x-1/2 z-[95] pointer-events-none flex flex-col items-center gap-1.5 w-[min(440px,calc(100vw-32px))]" style="top:calc(64px + env(safe-area-inset-top, 0px));" aria-live="polite"></div>
 
-  <script src="js/config/app-config.js?v=20261225_193530"></script>
-  <script src="js/config/share-config.js?v=20261225_193530"></script>
-  <script src="js/config/voice-config.js?v=20261225_193530"></script>
-  <script src="js/config/models-config.js?v=20261225_193530"></script>
-  <script src="js/config/app-download-config.js?v=20261225_193530"></script>
-  <script src="js/config/adsense-config.js?v=20261225_193530"></script>
-  <script defer src="js/services/adsense.js?v=20261225_193530"></script>
-  <script src="js/config/services.js?v=20261225_193530"></script>
-  <script src="js/config/i18n.js?v=20261225_193530"></script>
-  <script src="js/config/i18n-patch.js?v=20261225_193530"></script>
-  <script src="js/core/storage.js?v=20261225_193530"></script>
-  <script src="js/core/idb-store.js?v=20261225_193530"></script>
-  <script src="js/core/brand.js?v=20261225_193530"></script>
-  <script src="js/config/constants.js?v=20261225_193530"></script>
-  <script src="js/core/store-and-state.js?v=20261225_193530"></script>
-  <script src="js/core/orb-renderer.js?v=20261225_193530"></script>
-  <script src="js/audio/voice-io.js?v=20261225_193530"></script>
-  <script src="js/services/llm.js?v=20261225_193530"></script>
-  <script src="js/services/realtime-data.js?v=20261225_193530"></script>
-  <script src="js/services/profile.js?v=20261225_193530"></script>
-  <script src="js/services/lock-screen.js?v=20261225_193530"></script>
-  <script src="js/services/task-brain.js?v=20261225_193530"></script>
-  <script src="js/services/intent-router.js?v=20261225_193530"></script>
-  <script src="js/ui/ayuni-blocks.js?v=20261225_193530"></script>
-  <script src="js/services/blocks-tools.js?v=20261225_193530"></script>
-  <script src="js/ui/blocks-bridge.js?v=20261225_193530"></script>
-  <script src="js/services/tool-protocol.js?v=20261225_193530"></script>
-  <script src="js/services/conversation.js?v=20261225_193530"></script>
-  <script src="js/services/social-share.js?v=20261225_193530"></script>
-  <script src="js/services/remote-md.js?v=20261225_193530"></script>
-  <script src="js/ui/unified-studio.js?v=20261225_193530"></script>
-  <script src="js/ui/ui-controller.js?v=20261225_193530"></script>
-  <script src="js/ui/onboarding-loop-guard.js?v=20261225_193530"></script>
-  <script src="js/ui/brand-and-app-sync.js?v=20261225_193530"></script>
-  <script src="js/ui/ollama-origins-helper.js?v=20261225_193530"></script>
-  <script src="js/ui/bootstrap.js?v=20261225_193530"></script>
-  <script src="js/services/help-guide.js?v=20261225_193530"></script>
-  <script src="js/services/compliance.js?v=20261225_193530"></script>
+  <script src="js/config/app-config.js?v=20261225_223544"></script>
+  <script src="js/config/share-config.js?v=20261225_223544"></script>
+  <script src="js/config/voice-config.js?v=20261225_223544"></script>
+  <script src="js/config/models-config.js?v=20261225_223544"></script>
+  <script src="js/config/app-download-config.js?v=20261225_223544"></script>
+  <script src="js/config/adsense-config.js?v=20261225_223544"></script>
+  <script defer src="js/services/adsense.js?v=20261225_223544"></script>
+  <script src="js/config/services.js?v=20261225_223544"></script>
+  <script src="js/config/i18n.js?v=20261225_223544"></script>
+  <script src="js/config/i18n-patch.js?v=20261225_223544"></script>
+  <script src="js/core/storage.js?v=20261225_223544"></script>
+  <script src="js/core/idb-store.js?v=20261225_223544"></script>
+  <script src="js/core/brand.js?v=20261225_223544"></script>
+  <script src="js/config/constants.js?v=20261225_223544"></script>
+  <script src="js/core/store-and-state.js?v=20261225_223544"></script>
+  <script src="js/core/orb-renderer.js?v=20261225_223544"></script>
+  <script src="js/audio/voice-io.js?v=20261225_223544"></script>
+  <script src="js/services/llm.js?v=20261225_223544"></script>
+  <script src="js/services/realtime-data.js?v=20261225_223544"></script>
+  <script src="js/services/profile.js?v=20261225_223544"></script>
+  <script src="js/services/lock-screen.js?v=20261225_223544"></script>
+  <script src="js/services/task-brain.js?v=20261225_223544"></script>
+  <script src="js/services/intent-router.js?v=20261225_223544"></script>
+  <script src="js/ui/ayuni-blocks.js?v=20261225_223544"></script>
+  <script src="js/services/blocks-tools.js?v=20261225_223544"></script>
+  <script src="js/ui/blocks-bridge.js?v=20261225_223544"></script>
+  <script src="js/services/tool-protocol.js?v=20261225_223544"></script>
+  <script src="js/services/conversation.js?v=20261225_223544"></script>
+  <script src="js/services/social-share.js?v=20261225_223544"></script>
+  <script src="js/services/remote-md.js?v=20261225_223544"></script>
+  <script src="js/ui/unified-studio.js?v=20261225_223544"></script>
+  <script src="js/ui/ui-controller.js?v=20261225_223544"></script>
+  <script src="js/ui/onboarding-loop-guard.js?v=20261225_223544"></script>
+  <script src="js/ui/brand-and-app-sync.js?v=20261225_223544"></script>
+  <script src="js/ui/ollama-origins-helper.js?v=20261225_223544"></script>
+  <script src="js/ui/bootstrap.js?v=20261225_223544"></script>
+  <script src="js/services/help-guide.js?v=20261225_223544"></script>
+  <script src="js/services/compliance.js?v=20261225_223544"></script>
   <script>
     (function () {
       function revealApp() {
@@ -1407,8 +1478,8 @@
     </main>
   </noscript>
   <!-- AYN-SEO-NOSCRIPT-END -->
-  <script src="js/core/alpine-store.js?v=20261225_193530"></script>
-  <script defer src="js/vendor/alpine.min.js?v=20261225_193530"></script>
+  <script src="js/core/alpine-store.js?v=20261225_223544"></script>
+  <script defer src="js/vendor/alpine.min.js?v=20261225_223544"></script>
 </body>
 
 </html>

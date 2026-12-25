@@ -4240,8 +4240,7 @@
   }
   [data-theme="mono"] #usMainScroll.us-scroll-anchor {
     background-color: #f6f5f2;
-    background-image: radial-gradient(rgba(20, 20, 19, 0.065) 1px, transparent 1px);
-    background-size: 24px 24px;
+    background-image: none;
   }
   [data-theme="mono"] .us-write-canvas {
     background: #fcfbf9 !important;
@@ -5281,10 +5280,7 @@
     padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   }
   [data-theme="mono"] .main-stage {
-    background-image:
-      radial-gradient(circle at 50% 42%, rgba(20, 20, 19, 0.04) 0%, transparent 58%),
-      radial-gradient(rgba(20, 20, 19, 0.065) 1px, transparent 1px);
-    background-size: 100% 100%, 24px 24px;
+    background-image: none;
   }
 
   /* Concentric Subtle Breathing Halo Rings around Orb (with clear vertical buffer) */
@@ -5414,10 +5410,7 @@
   }
   [data-theme="mono"] .lock-screen-overlay {
     background-color: #f6f5f2;
-    background-image:
-      radial-gradient(circle at 50% 38%, rgba(20, 20, 19, 0.045) 0%, transparent 56%),
-      radial-gradient(rgba(20, 20, 19, 0.065) 1px, transparent 1px);
-    background-size: 100% 100%, 24px 24px;
+    background-image: none;
   }
 
   .lock-top-status {
@@ -5611,8 +5604,7 @@
   }
   [data-theme="mono"] #welcomeScreen {
     background: #f6f5f2;
-    background-image: radial-gradient(rgba(20, 20, 19, 0.06) 1px, transparent 1px);
-    background-size: 24px 24px;
+    background-image: none;
   }
   #welcomeScreen.is-above-lock {
     z-index: 94 !important;
@@ -6239,8 +6231,7 @@
   html[data-theme="mono"],
   html[data-theme="mono"] body {
     background-color: #F7F6F2 !important;
-    background-image: radial-gradient(rgba(20, 20, 19, 0.036) 1px, transparent 0) !important;
-    background-size: 24px 24px !important;
+    background-image: none !important;
     color: #141413 !important;
   }
 
@@ -8422,4 +8413,609 @@ html[data-theme="mono"] .ayn-remote-md-card {
   background: rgba(255, 255, 255, 0.14) !important;
   border-left: 3px solid rgba(255, 255, 255, 0.7) !important;
   color: #F4F4F5 !important;
+}
+
+
+/* ============================================================================
+ * Next-Gen Homepage Centered Dialogue Stream (Seamless Mask-Image Fade,
+ * Harmonized Dark & Mono Palette, 15-Turn Sliding Window, Head-Anchored Long
+ * Replies, Inline UI Blocks & Classic Composer)
+ * ============================================================================ */
+@layer components {
+  body.has-stage-dialogue .main-stage {
+    justify-content: center;
+    gap: 12px;
+    padding-top: 10px;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  /* Calm, unified ambient backdrop in dark mode when dialogue stream is active */
+  html[data-theme="dark"] body.has-stage-dialogue .main-stage {
+    background-image: radial-gradient(ellipse 80% 55% at 50% 18%, rgba(52, 211, 153, 0.055) 0%, transparent 72%) !important;
+  }
+  body.has-stage-dialogue .orb-wrap {
+    margin: 0 0 2px !important;
+  }
+  body.has-stage-dialogue .orb-button {
+    width: 78px !important;
+    height: 78px !important;
+  }
+  body.has-stage-dialogue .orb-wrap::before {
+    width: 170px !important;
+    height: 170px !important;
+  }
+  body.has-stage-dialogue .stage-gallery-headline,
+  body.has-stage-dialogue .stage-gallery-footer,
+  body.has-stage-dialogue .stage-status-wrap {
+    display: none !important;
+  }
+  /* Hide legacy text/typing #personaBubble while stream is active, but allow explicit dev preview blocks */
+  body.has-stage-dialogue #personaBubble.is-text-reply:not(.is-dev-preview),
+  body.has-stage-dialogue #personaBubble.is-typing {
+    display: none !important;
+  }
+
+  .stage-dialogue-viewport {
+    position: relative;
+    width: min(var(--stage-chat-width, 680px), calc(100vw - 32px));
+    transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: min(82dvh, 860px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    margin: 0 auto;
+    z-index: 6;
+  }
+  .stage-dialogue-viewport.hidden {
+    display: none !important;
+  }
+
+  /* Hide legacy solid-color overlay fade divs (replaced by alpha mask-image for zero seam) */
+  .stage-dialogue-fade {
+    display: none !important;
+  }
+
+  .stage-dialogue-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    padding: 18px 6px 92px;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .stage-dialogue-scroll.has-fade-top:not(.has-fade-bottom) {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 34px, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0px, #000 34px, #000 100%);
+  }
+  .stage-dialogue-scroll.has-fade-bottom:not(.has-fade-top) {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0px, #000 calc(100% - 34px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0px, #000 calc(100% - 34px), transparent 100%);
+  }
+  .stage-dialogue-scroll.has-fade-top.has-fade-bottom {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 34px, #000 calc(100% - 34px), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0px, #000 34px, #000 calc(100% - 34px), transparent 100%);
+  }
+  .stage-dialogue-scroll:hover {
+    scrollbar-color: rgba(148, 163, 184, 0.24) transparent;
+  }
+  .stage-dialogue-scroll::-webkit-scrollbar {
+    width: 4px;
+  }
+  .stage-dialogue-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .stage-dialogue-scroll::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 999px;
+  }
+  .stage-dialogue-scroll:hover::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.24);
+  }
+  [data-theme="mono"] .stage-dialogue-scroll:hover::-webkit-scrollbar-thumb {
+    background: rgba(20, 20, 19, 0.16);
+  }
+
+  /* 15-Turn Sliding Window Boundary Banner */
+  .stage-dialogue-overflow {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 16px;
+  }
+  .stage-dialogue-overflow.hidden {
+    display: none !important;
+  }
+  .sd-overflow-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 13px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+    background: var(--control-bg);
+    border: 1px solid var(--hairline);
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .sd-overflow-btn:hover {
+    color: var(--text-primary);
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+  }
+
+  /* Message List */
+  .stage-dialogue-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  /* User Message: Right-Aligned Refined Bubble */
+  .sd-row {
+    display: flex;
+    flex-direction: column;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .sd-row.is-user {
+    align-self: flex-end;
+    align-items: flex-end;
+    max-width: 82%;
+  }
+  .sd-user-bubble {
+    padding: 9px 15px;
+    border-radius: 18px 18px 5px 18px;
+    font-family: var(--stage-chat-font, var(--font-sans));
+    font-size: var(--stage-chat-user-fs, 14.5px);
+    line-height: 1.62;
+    word-break: break-word;
+    white-space: pre-wrap;
+    user-select: text;
+    background: rgba(255, 255, 255, 0.075);
+    color: #F1F5F9;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+  }
+  [data-theme="mono"] .sd-user-bubble {
+    background: #EAE8E1;
+    color: #141413;
+    border: 1px solid rgba(20, 20, 19, 0.07);
+  }
+  .sd-user-bubble p {
+    margin: 0;
+  }
+  .sd-user-bubble p + p {
+    margin-top: 6px;
+  }
+
+  /* Assistant Message: Left-Aligned Borderless Editorial Flow */
+  .sd-row.is-assistant {
+    align-self: flex-start;
+    align-items: flex-start;
+    width: 100%;
+    max-width: 100%;
+  }
+  .sd-assistant-body {
+    width: 100%;
+    min-width: 0;
+    padding: 2px 2px;
+    font-family: var(--stage-chat-font, var(--font-sans));
+    font-size: var(--stage-chat-fs, 15px);
+    line-height: var(--stage-chat-lh, 1.78);
+    color: var(--text-primary);
+    user-select: text;
+    word-break: break-word;
+  }
+  .sd-assistant-body.md-content > *:first-child {
+    margin-top: 0;
+  }
+  .sd-assistant-body.md-content > *:last-child {
+    margin-bottom: 0;
+  }
+  .sd-assistant-body .ayn-blk-turn-slot {
+    margin-top: 10px;
+    width: 100%;
+  }
+  .sd-assistant-body .ayn-blk-turn-slot:first-child {
+    margin-top: 0;
+  }
+
+  /* Inline Pending UI Block Pill during Streaming */
+  .sd-pending-block-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 7px 13px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: var(--control-bg);
+    border: 1px solid var(--hairline);
+  }
+  .sd-pending-block-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulseDot 1.2s ease-in-out infinite;
+  }
+
+  /* Subtle Hover Actions on Assistant Reply */
+  .sd-msg-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    min-height: 20px;
+    opacity: 0;
+    transition: opacity 0.16s ease;
+  }
+  .sd-row.is-assistant:hover .sd-msg-foot,
+  .sd-row.is-assistant:focus-within .sd-msg-foot {
+    opacity: 1;
+  }
+  .sd-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: transparent;
+    cursor: pointer;
+    transition: color 0.14s ease, background-color 0.14s ease;
+  }
+  .sd-copy-btn:hover {
+    color: var(--text-primary);
+    background: var(--control-bg-hover);
+  }
+
+  /* Streaming Emerald Blinking Cursor Block */
+  .sd-stream-cursor {
+    display: inline-block;
+    width: 7px;
+    height: 15px;
+    margin-left: 3px;
+    vertical-align: -2px;
+    border-radius: 2px;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: sdCursorBlink 0.72s steps(2, start) infinite;
+  }
+  @keyframes sdCursorBlink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0.14; }
+  }
+
+  /* Head-Anchored Long Reply Bottom Guide Pill */
+  .stage-dialogue-more-pill {
+    position: absolute;
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%);
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 13px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-primary);
+    background: var(--ayn-surface-solid);
+    border: 1px solid var(--glass-border-strong);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .stage-dialogue-more-pill:hover {
+    transform: translateX(-50%) translateY(-1px);
+    border-color: var(--accent-border);
+  }
+  .stage-dialogue-more-pill.hidden {
+    display: none !important;
+  }
+
+  /* Classic Composer Stop Button State during Streaming */
+  #textSessionSendBtn.is-stop-mode {
+    background: rgba(248, 113, 113, 0.16) !important;
+    border: 1px solid rgba(248, 113, 113, 0.45) !important;
+    color: #FDA4AF !important;
+    box-shadow: none !important;
+  }
+  [data-theme="mono"] #textSessionSendBtn.is-stop-mode {
+    background: #141413 !important;
+    border: 1px solid #141413 !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+  }
+
+  /* Overflow Indicator Dot on Bottom Current Dialog Button */
+  #stageCurrentDialogBtn.has-overflow::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+    flex-shrink: 0;
+  }
+
+  /* 15-Turn Window Boundary Divider Inside Full History Modal */
+  .summary-window-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 6px 0;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent);
+    user-select: none;
+  }
+  .summary-window-divider::before,
+  .summary-window-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--accent-border);
+    opacity: 0.55;
+  }
+
+  /* Compact Single-Line Composer Mode (Maximizes Dialogue Viewport) */
+  .text-session-capsule.is-single-line-composer,
+  body.has-stage-dialogue .text-session-capsule {
+    width: min(680px, calc(100vw - 32px)) !important;
+    min-height: 48px !important;
+    height: auto !important;
+    padding: 6px 7px 6px 8px !important;
+    border-radius: 24px !important;
+    flex-direction: row !important;
+    align-items: flex-end !important;
+    gap: 8px !important;
+  }
+  .text-session-capsule.is-single-line-composer .composer-actions-left,
+  .text-session-capsule.is-single-line-composer .composer-actions-right {
+    flex-shrink: 0;
+    align-items: center;
+    height: 34px;
+  }
+  .text-session-capsule.is-single-line-composer .composer-shortcut-hint {
+    display: none !important;
+  }
+  .text-session-capsule.is-single-line-composer .text-session-input.text-session-textarea,
+  .text-session-capsule.is-single-line-composer textarea.text-session-input,
+  body.has-stage-dialogue .text-session-input.text-session-textarea,
+  body.has-stage-dialogue textarea.text-session-input {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 34px !important;
+    max-height: 120px !important;
+    padding: 6px 4px !important;
+    font-size: 14.5px !important;
+    line-height: 1.5 !important;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+  .text-session-input.text-session-textarea::-webkit-scrollbar,
+  textarea.text-session-input::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+  .text-session-capsule.is-single-line-composer .text-session-input::placeholder {
+    font-size: 14px !important;
+  }
+  [data-theme="dark"] body.has-stage-dialogue .text-session-capsule {
+    background: rgba(20, 27, 36, 0.90) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34) !important;
+  }
+  [data-theme="dark"] body.has-stage-dialogue .text-session-capsule:focus-within {
+    border-color: rgba(52, 211, 153, 0.52) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.40), 0 0 0 2px rgba(52, 211, 153, 0.12) !important;
+  }
+  @media (max-width: 640px) {
+    .text-session-capsule.is-single-line-composer,
+    body.has-stage-dialogue .text-session-capsule {
+      min-height: 46px !important;
+      padding: 5px 6px 5px 7px !important;
+      border-radius: 22px !important;
+    }
+  }
+}
+
+/* ==================== Stage Dialogue Display Settings Card ==================== */
+@layer components {
+  .ws-stage-display-card {
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .ws-sd-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .ws-sd-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .ws-sd-sub {
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .ws-sd-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .ws-sd-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .ws-sd-val {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--accent);
+  }
+  .ws-seg-grid {
+    display: grid;
+    gap: 6px;
+  }
+  .ws-seg-grid.is-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .ws-seg-grid.is-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @media (max-width: 560px) {
+    .ws-seg-grid.is-cols-4 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ws-seg-grid.is-cols-3 {
+      grid-template-columns: 1fr;
+    }
+  }
+  .ws-seg-btn {
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: var(--control-bg);
+    border: 1px solid var(--control-border);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+  .ws-seg-btn:hover {
+    background: var(--control-bg-hover);
+    color: var(--text-primary);
+    border-color: var(--glass-border-strong);
+  }
+  .ws-seg-btn.is-active {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  [data-theme="mono"] .ws-seg-btn.is-active {
+    background: #141413 !important;
+    border-color: #141413 !important;
+    color: #FFFFFF !important;
+  }
+  .ws-sd-preview {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--surface-card-sub);
+    border: 1px solid var(--hairline);
+  }
+  .ws-sd-preview-text {
+    font-family: var(--stage-chat-font, var(--font-sans));
+    font-size: var(--stage-chat-fs, 15px);
+    line-height: var(--stage-chat-lh, 1.78);
+    color: var(--text-primary);
+  }
+
+
+/* ==================== Floating Translucent Single-Line Input Dock ==================== */
+@layer components {
+  body.has-stage-dialogue .main-stage {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  body.has-stage-dialogue .stage-controls {
+    position: relative;
+    z-index: 12;
+    margin-top: -66px !important;
+    width: 100%;
+    pointer-events: none;
+  }
+  body.has-stage-dialogue .stage-controls > * {
+    pointer-events: auto;
+  }
+
+  .text-session-capsule.is-single-line-composer,
+  body.has-stage-dialogue .text-session-capsule {
+    width: min(520px, calc(100vw - 36px)) !important;
+    min-height: 56px !important;
+    height: auto !important;
+    padding: 8px 10px 8px 12px !important;
+    border-radius: 28px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 10px !important;
+    background: rgba(255, 255, 255, 0.42) !important;
+    border: 1px solid rgba(20, 20, 19, 0.12) !important;
+    backdrop-filter: blur(18px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+    box-shadow: 0 10px 30px rgba(20, 20, 19, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
+  }
+  .text-session-capsule.is-single-line-composer:focus-within,
+  body.has-stage-dialogue .text-session-capsule:focus-within {
+    background: rgba(255, 255, 255, 0.58) !important;
+    border-color: rgba(11, 127, 88, 0.45) !important;
+    box-shadow: 0 14px 36px rgba(20, 20, 19, 0.11), 0 0 0 3px rgba(11, 127, 88, 0.10) !important;
+  }
+
+  [data-theme="dark"] .text-session-capsule.is-single-line-composer,
+  [data-theme="dark"] body.has-stage-dialogue .text-session-capsule {
+    background: rgba(18, 24, 34, 0.46) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  }
+  [data-theme="dark"] .text-session-capsule.is-single-line-composer:focus-within,
+  [data-theme="dark"] body.has-stage-dialogue .text-session-capsule:focus-within {
+    background: rgba(21, 29, 41, 0.62) !important;
+    border-color: rgba(52, 211, 153, 0.48) !important;
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.36), 0 0 0 3px rgba(52, 211, 153, 0.12) !important;
+  }
+
+  .text-session-capsule.is-single-line-composer .composer-actions-left,
+  .text-session-capsule.is-single-line-composer .composer-actions-right {
+    flex-shrink: 0;
+    align-items: center;
+    height: 38px;
+  }
+  .text-session-capsule.is-single-line-composer .text-session-input.text-session-textarea,
+  .text-session-capsule.is-single-line-composer textarea.text-session-input,
+  body.has-stage-dialogue .text-session-input.text-session-textarea,
+  body.has-stage-dialogue textarea.text-session-input {
+    min-height: 38px !important;
+    max-height: 120px !important;
+    padding: 7px 4px !important;
+    font-size: 14.5px !important;
+    line-height: 1.55 !important;
+  }
+
+  @media (max-width: 640px) {
+    .text-session-capsule.is-single-line-composer,
+    body.has-stage-dialogue .text-session-capsule {
+      width: calc(100vw - 24px) !important;
+      min-height: 54px !important;
+      padding: 7px 8px 7px 10px !important;
+      border-radius: 27px !important;
+    }
+  }
+}
 }
