@@ -295,8 +295,204 @@
         }
       },
 
+        STAGE_DISPLAY_KEY: 'ayn_stage_display_v1',
+        STAGE_FONT_SIZES: {
+          sm: { fs: '13.5px', userFs: '13px',   lh: '1.68' },
+          md: { fs: '15px',   userFs: '14.5px', lh: '1.78' },
+          lg: { fs: '16.5px', userFs: '16px',   lh: '1.82' },
+          xl: { fs: '18px',   userFs: '17px',   lh: '1.85' }
+        },
+        STAGE_FONT_FAMILIES: {
+          system:  'var(--font-sans)',
+          serif:   '"Songti SC", "Noto Serif SC", "Source Han Serif SC", Georgia, "Times New Roman", serif',
+          rounded: '"Plus Jakarta Sans", "Inter", "Hiragino Maru Gothic ProN", "PingFang SC", sans-serif',
+          mono:    '"JetBrains Mono", "SF Mono", Menlo, Consolas, "PingFang SC", monospace'
+        },
+        STAGE_WIDTHS: {
+          standard: '680px',
+          wide:     '820px',
+          ultra:    '960px'
+        },
+
+        getStageDisplayPrefs: function () {
+          let stored = null;
+          try {
+            const raw = window.localStorage && window.localStorage.getItem(this.STAGE_DISPLAY_KEY);
+            if (raw) stored = JSON.parse(raw);
+          } catch (_) {}
+          const st = (typeof AppState !== 'undefined' && AppState.settings) ? AppState.settings : {};
+          const fsKey = (stored && stored.fontSize) || st.stageChatFontSize || 'md';
+          const ffKey = (stored && stored.fontFamily) || st.stageChatFontFamily || 'system';
+          const wKey  = (stored && stored.width) || st.stageChatWidth || 'standard';
+          return {
+            fontSize: this.STAGE_FONT_SIZES[fsKey] ? fsKey : 'md',
+            fontFamily: this.STAGE_FONT_FAMILIES[ffKey] ? ffKey : 'system',
+            width: this.STAGE_WIDTHS[wKey] ? wKey : 'standard'
+          };
+        },
+
+        saveStageDisplayPrefs: function (patch) {
+          const cur = this.getStageDisplayPrefs();
+          const next = Object.assign({}, cur, patch || {});
+          if (!this.STAGE_FONT_SIZES[next.fontSize]) next.fontSize = 'md';
+          if (!this.STAGE_FONT_FAMILIES[next.fontFamily]) next.fontFamily = 'system';
+          if (!this.STAGE_WIDTHS[next.width]) next.width = 'standard';
+          try {
+            if (window.localStorage) {
+              window.localStorage.setItem(this.STAGE_DISPLAY_KEY, JSON.stringify(next));
+            }
+          } catch (_) {}
+          if (typeof Store !== 'undefined' && typeof Store.saveSettings === 'function') {
+            AppState.settings = Store.saveSettings({
+              stageChatFontSize: next.fontSize,
+              stageChatFontFamily: next.fontFamily,
+              stageChatWidth: next.width
+            });
+          }
+          this.applyStageDisplayPrefs(next);
+          this.renderStageDisplaySettings();
+          return next;
+        },
+
+        applyStageDisplayPrefs: function (prefs) {
+          const p = prefs || this.getStageDisplayPrefs();
+          const fsCfg = this.STAGE_FONT_SIZES[p.fontSize] || this.STAGE_FONT_SIZES.md;
+          const ffVal = this.STAGE_FONT_FAMILIES[p.fontFamily] || this.STAGE_FONT_FAMILIES.system;
+          const wVal  = this.STAGE_WIDTHS[p.width] || this.STAGE_WIDTHS.standard;
+          const root = document.documentElement;
+          if (!root) return;
+          root.style.setProperty('--stage-chat-fs', fsCfg.fs);
+          root.style.setProperty('--stage-chat-user-fs', fsCfg.userFs);
+          root.style.setProperty('--stage-chat-lh', fsCfg.lh);
+          root.style.setProperty('--stage-chat-font', ffVal);
+          root.style.setProperty('--stage-chat-width', wVal);
+        },
+
+        renderStageDisplaySettings: function () {
+          const card = document.getElementById('wsStageDisplayCard');
+          if (!card) return;
+          const p = this.getStageDisplayPrefs();
+          const L = {
+            'zh-CN': {
+              title: '首页对话显示', sub: '仅作用于首页居中对话视窗，不影响输入框与弹窗',
+              fsLbl: '字号', ffLbl: '字体', wLbl: '视窗宽度',
+              fs: { sm: '紧凑', md: '标准', lg: '舒适', xl: '大号' },
+              ff: { system: '系统默认', serif: '书卷衬线', rounded: '现代圆润', mono: '等宽极客' },
+              w:  { standard: '标准 · 680px', wide: '宽敞 · 820px', ultra: '宽屏 · 960px' },
+              preview: '好的，已为你保留当前上下文。随时告诉我下一步想法 — Ayuni 2026'
+            },
+            'zh-TW': {
+              title: '首頁對話顯示', sub: '僅作用於首頁置中對話視窗，不影響輸入框與彈窗',
+              fsLbl: '字號', ffLbl: '字體', wLbl: '視窗寬度',
+              fs: { sm: '緊湊', md: '標準', lg: '舒適', xl: '大號' },
+              ff: { system: '系統預設', serif: '書卷襯線', rounded: '現代圓潤', mono: '等寬極客' },
+              w:  { standard: '標準 · 680px', wide: '寬敞 · 820px', ultra: '寬螢幕 · 960px' },
+              preview: '好的，已為你保留目前上下文。隨時告訴我下一步想法 — Ayuni 2026'
+            },
+            'en': {
+              title: 'Homepage Dialogue Display', sub: 'Applies only to the homepage dialogue viewport (input bar & modals unchanged)',
+              fsLbl: 'Font Size', ffLbl: 'Font Family', wLbl: 'Viewport Width',
+              fs: { sm: 'Compact', md: 'Standard', lg: 'Comfort', xl: 'Large' },
+              ff: { system: 'System', serif: 'Serif', rounded: 'Modern', mono: 'Mono' },
+              w:  { standard: 'Standard · 680px', wide: 'Wide · 820px', ultra: 'Extra Wide · 960px' },
+              preview: 'Context kept. Let me know what you want to explore next — Ayuni 2026'
+            },
+            'ja': {
+              title: 'ホーム会話の表示', sub: 'ホーム画面の会話ビューポートにのみ適用されます（入力欄・ポップアップは変更されません）',
+              fsLbl: '文字サイズ', ffLbl: 'フォント', wLbl: 'ビューポート幅',
+              fs: { sm: 'コンパクト', md: '標準', lg: '快適', xl: '大' },
+              ff: { system: 'システム', serif: '明朝・セリフ', rounded: 'モダン', mono: '等幅' },
+              w:  { standard: '標準 · 680px', wide: 'ワイド · 820px', ultra: 'ウルトラ · 960px' },
+              preview: '文脈は保持しています。次のアイデアをいつでもどうぞ — Ayuni 2026'
+            },
+            'ko': {
+              title: '홈 대화 표시 설정', sub: '홈 대화 뷰포트에만 적용되며 입력창과 팝업에는 영향 없음',
+              fsLbl: '글꼴 크기', ffLbl: '글꼴', wLbl: '뷰포트 너비',
+              fs: { sm: '조밀하게', md: '표준', lg: '편안하게', xl: '크게' },
+              ff: { system: '시스템 기본', serif: '명조 세리프', rounded: '모던', mono: '고정폭' },
+              w:  { standard: '표준 · 680px', wide: '넓게 · 820px', ultra: '와이드 · 960px' },
+              preview: '현재 맥락을 유지하고 있어요. 다음 아이디어를 편하게 말해 주세요 — Ayuni 2026'
+            },
+            'fr': {
+              title: 'Affichage du dialogue', sub: 'S’applique uniquement à la fenêtre de dialogue d’accueil',
+              fsLbl: 'Taille', ffLbl: 'Police', wLbl: 'Largeur',
+              fs: { sm: 'Compact', md: 'Standard', lg: 'Confort', xl: 'Grand' },
+              ff: { system: 'Système', serif: 'Serif', rounded: 'Moderne', mono: 'Mono' },
+              w:  { standard: 'Standard · 680px', wide: 'Large · 820px', ultra: 'Très large · 960px' },
+              preview: 'Contexte conservé. Dites-moi la suite quand vous êtes prêt — Ayuni 2026'
+            },
+            'es': {
+              title: 'Visualización del diálogo', sub: 'Solo se aplica a la ventana de diálogo principal',
+              fsLbl: 'Tamaño', ffLbl: 'Fuente', wLbl: 'Ancho',
+              fs: { sm: 'Compacto', md: 'Estándar', lg: 'Cómodo', xl: 'Grande' },
+              ff: { system: 'Sistema', serif: 'Serif', rounded: 'Moderna', mono: 'Mono' },
+              w:  { standard: 'Estándar · 680px', wide: 'Ancho · 820px', ultra: 'Extra ancho · 960px' },
+              preview: 'Contexto guardado. Cuéntame cuál es el siguiente paso — Ayuni 2026'
+            }
+          }[this.getLangBucket5()] || {
+            title: 'Homepage Dialogue Display', sub: 'Applies only to the homepage dialogue viewport (input bar & modals unchanged)',
+            fsLbl: 'Font Size', ffLbl: 'Font Family', wLbl: 'Viewport Width',
+            fs: { sm: 'Compact', md: 'Standard', lg: 'Comfort', xl: 'Large' },
+            ff: { system: 'System', serif: 'Serif', rounded: 'Modern', mono: 'Mono' },
+            w:  { standard: 'Standard · 680px', wide: 'Wide · 820px', ultra: 'Extra Wide · 960px' },
+            preview: 'Context kept. Let me know what you want to explore next — Ayuni 2026'
+          };
+
+          const setT = function (id, val) { const el = document.getElementById(id); if (el) el.textContent = val; };
+          setT('wsStageDisplayTitle', L.title);
+          setT('wsStageDisplaySub', L.sub);
+          setT('wsStageFontSizeLabel', L.fsLbl);
+          setT('wsStageFontSizeValue', (this.STAGE_FONT_SIZES[p.fontSize] || this.STAGE_FONT_SIZES.md).fs);
+          setT('wsStageFontFamilyLabel', L.ffLbl);
+          setT('wsStageFontFamilyValue', L.ff[p.fontFamily] || L.ff.system);
+          setT('wsStageWidthLabel', L.wLbl);
+          setT('wsStageWidthValue', this.STAGE_WIDTHS[p.width] || '680px');
+
+          const pvEl = card.querySelector('.ws-sd-preview-text');
+          if (pvEl) pvEl.textContent = L.preview;
+
+          const self = this;
+          card.querySelectorAll('[data-stage-fs]').forEach(function (btn) {
+            const k = btn.getAttribute('data-stage-fs');
+            if (L.fs[k]) btn.textContent = L.fs[k];
+            btn.classList.toggle('is-active', k === p.fontSize);
+            btn.setAttribute('aria-checked', String(k === p.fontSize));
+            if (!btn.dataset.stageDisplayBound) {
+              btn.dataset.stageDisplayBound = '1';
+              btn.addEventListener('click', function () {
+                self.saveStageDisplayPrefs({ fontSize: k });
+              });
+            }
+          });
+          card.querySelectorAll('[data-stage-ff]').forEach(function (btn) {
+            const k = btn.getAttribute('data-stage-ff');
+            if (L.ff[k]) btn.textContent = L.ff[k];
+            btn.classList.toggle('is-active', k === p.fontFamily);
+            btn.setAttribute('aria-checked', String(k === p.fontFamily));
+            if (!btn.dataset.stageDisplayBound) {
+              btn.dataset.stageDisplayBound = '1';
+              btn.addEventListener('click', function () {
+                self.saveStageDisplayPrefs({ fontFamily: k });
+              });
+            }
+          });
+          card.querySelectorAll('[data-stage-w]').forEach(function (btn) {
+            const k = btn.getAttribute('data-stage-w');
+            if (L.w[k]) btn.textContent = L.w[k];
+            btn.classList.toggle('is-active', k === p.width);
+            btn.setAttribute('aria-checked', String(k === p.width));
+            if (!btn.dataset.stageDisplayBound) {
+              btn.dataset.stageDisplayBound = '1';
+              btn.addEventListener('click', function () {
+                self.saveStageDisplayPrefs({ width: k });
+              });
+            }
+          });
+        },
+
         init: function () {
           this.applySavedThemeOnBoot();
+          this.applyStageDisplayPrefs();
           (function initOfflineReadonlyBanner() {
             const syncOffline = function () {
               const b = document.getElementById('offlineReadonlyBanner');
@@ -781,6 +977,7 @@
           setTabText('wsTabBookmarks', t('tabBookmarks'));
           setTabText('wsTabServices', t('tabServices'));
           setTabText('wsTabVoice', t('tabVoice'));
+          setTabText('wsTabDisplay', this.tr5({ 'zh-CN': '显示与字体', 'zh-TW': '顯示與字體', 'en': 'Display & Font', 'ja': '表示とフォント', 'ko': '화면 및 글꼴', 'fr': 'Affichage & Police', 'es': 'Pantalla y Fuente' }));
           setTabText('wsTabModel', t('tabModel'));
           setTabText('wsTabLogs', t('tabLogs'));
           setText('wsDevReonboardBtn', t('devReonboardBtn'));
@@ -918,6 +1115,7 @@
           if (this.activeOsSpace === 'memory') this.renderOsMemorySpace();
           if (typeof this.renderServicesTab === 'function') this.renderServicesTab();
           this.renderVoiceAndPersonaTab();
+          if (typeof this.renderStageDisplaySettings === 'function') this.renderStageDisplaySettings();
           this.renderProfileCard();
           this.renderModelTab();
           if (typeof TaskBrain !== 'undefined') TaskBrain.renderUI();
@@ -1570,6 +1768,7 @@
         },
 
         showPersonaTyping: function () {
+          if (this._stageStreaming && this._stageStreaming.active) return;
           const el = document.getElementById('personaBubble');
           if (!el) return;
           const self = this;
@@ -1623,6 +1822,9 @@
           const hasInlineMedia = !!(this.extractBubbleMedia && this.extractBubbleMedia(clean).mediaItems.length);
           const isTextReply = !!((opts && opts.textReply) || hasInlineMedia);
           if (isTextReply) {
+            if (document.body && document.body.classList.contains('has-stage-dialogue')) {
+              return;
+            }
             el.classList.add('is-text-reply');
             el.style.top = '';
             el.style.bottom = '';
@@ -2485,7 +2687,360 @@
           }
         },
 
-        updateChatHistoryBadge: function () {
+        STAGE_DIALOGUE_WINDOW_LIMIT: 15,
+        _stageStreaming: { active: false, userText: '', rawText: '', headAnchored: false, userScrolledUp: false, lastPaintAt: 0, rafId: 0 },
+        _stageDialogueBound: false,
+
+        _ensureStageDialogueEvents: function () {
+          if (this._stageDialogueBound) return;
+          const scrollEl = document.getElementById('stageDialogueScroll');
+          const morePill = document.getElementById('stageDialogueMorePill');
+          if (!scrollEl) return;
+          this._stageDialogueBound = true;
+          const self = this;
+
+          scrollEl.addEventListener('scroll', function () {
+            self.syncStageDialogueMasks();
+            if (self._stageStreaming.active) {
+              const distToBottom = scrollEl.scrollHeight - scrollEl.scrollTop - scrollEl.clientHeight;
+              if (distToBottom > 42) {
+                self._stageStreaming.userScrolledUp = true;
+              } else {
+                self._stageStreaming.userScrolledUp = false;
+              }
+            }
+          }, { passive: true });
+
+          if (morePill) {
+            morePill.addEventListener('click', function () {
+              scrollEl.scrollTo({ top: scrollEl.scrollHeight, behavior: 'smooth' });
+              morePill.classList.add('hidden');
+            });
+          }
+        },
+
+        syncStageDialogueMasks: function () {
+          const scrollEl = document.getElementById('stageDialogueScroll');
+          const morePill = document.getElementById('stageDialogueMorePill');
+          if (!scrollEl) return;
+          const canScrollTop = scrollEl.scrollTop > 8;
+          const distToBottom = scrollEl.scrollHeight - scrollEl.scrollTop - scrollEl.clientHeight;
+          const canScrollBottom = distToBottom > 12;
+          scrollEl.classList.toggle('has-fade-top', canScrollTop);
+          scrollEl.classList.toggle('has-fade-bottom', canScrollBottom);
+          if (morePill && !canScrollBottom) {
+            morePill.classList.add('hidden');
+          }
+        },
+
+        beginStageStreamingTurn: function (userText) {
+          this._stageStreaming = {
+            active: true,
+            userText: String(userText || '').trim(),
+            rawText: '',
+            headAnchored: false,
+            userScrolledUp: false,
+            lastPaintAt: 0,
+            rafId: 0
+          };
+          this.renderStageDialogueStream({ scrollToBottom: true });
+        },
+
+        updateStageStreamingReply: function (cleanText, opts) {
+          if (!this._stageStreaming.active) return;
+          this._stageStreaming.rawText = String(cleanText || '');
+          this._stageStreaming.pendingBlock = !!(opts && opts.pendingBlock);
+          const now = Date.now();
+          if (now - this._stageStreaming.lastPaintAt < 55) {
+            if (!this._stageStreaming.rafId) {
+              const self = this;
+              this._stageStreaming.rafId = requestAnimationFrame(function () {
+                self._stageStreaming.rafId = 0;
+                self._paintStageStreamingNode();
+              });
+            }
+            return;
+          }
+          this._paintStageStreamingNode();
+        },
+
+        _paintStageStreamingNode: function () {
+          if (!this._stageStreaming.active) return;
+          this._stageStreaming.lastPaintAt = Date.now();
+          const bodyEl = document.getElementById('stageLiveStreamBody');
+          const rowEl = document.getElementById('stageLiveStreamRow');
+          const scrollEl = document.getElementById('stageDialogueScroll');
+          const morePill = document.getElementById('stageDialogueMorePill');
+          if (!bodyEl || !rowEl || !scrollEl) return;
+
+          const txt = this._stageStreaming.rawText;
+          const pendingBlock = !!this._stageStreaming.pendingBlock;
+          const pendingHtml = pendingBlock
+            ? ('<div class="sd-pending-block-pill"><span class="sd-pending-block-dot" aria-hidden="true"></span><span>' +
+                this.escapeHtml(this.tr5({
+                  'zh-CN': '正在生成交互组件…',
+                  'zh-TW': '正在產生互動元件…',
+                  'en': 'Building interactive block…',
+                  'ja': 'インタラクティブ UI を生成中…',
+                  'ko': '인터랙티브 컴포넌트 생성 중…',
+                  'fr': 'Génération du bloc interactif…',
+                  'es': 'Generando bloque interactivo…'
+                })) + '</span></div>')
+            : '';
+          if (!txt && !pendingBlock) {
+            bodyEl.innerHTML = '<span class="ios-typing-dots" aria-label="Thinking"><span></span><span></span><span></span></span>';
+            rowEl.classList.add('is-typing');
+          } else {
+            rowEl.classList.remove('is-typing');
+            const textPart = txt ? (this.renderMarkdown(txt) + (pendingBlock ? '' : '<span class="sd-stream-cursor" aria-hidden="true"></span>')) : '';
+            bodyEl.innerHTML = textPart + pendingHtml;
+          }
+
+          // Head-anchoring (Plan B): if reply exceeds 78% of viewport height, keep its head anchored at top
+          const maxInlineH = Math.max(180, scrollEl.clientHeight * 0.78);
+          if (rowEl.offsetHeight > maxInlineH) {
+            if (!this._stageStreaming.headAnchored) {
+              this._stageStreaming.headAnchored = true;
+              if (!this._stageStreaming.userScrolledUp) {
+                scrollEl.scrollTop = Math.max(0, rowEl.offsetTop - 12);
+              }
+            }
+            if (morePill) {
+              const distToBottom = scrollEl.scrollHeight - scrollEl.scrollTop - scrollEl.clientHeight;
+              morePill.classList.toggle('hidden', distToBottom <= 24);
+            }
+          } else if (!this._stageStreaming.userScrolledUp) {
+            scrollEl.scrollTop = scrollEl.scrollHeight;
+          }
+          this.syncStageDialogueMasks();
+        },
+
+        endStageStreamingTurn: function (opts) {
+          if (this._stageStreaming.rafId) {
+            try { cancelAnimationFrame(this._stageStreaming.rafId); } catch (_) {}
+          }
+          this._stageStreaming = { active: false, userText: '', rawText: '', pendingBlock: false, headAnchored: false, userScrolledUp: false, lastPaintAt: 0, rafId: 0 };
+          this.renderStageDialogueStream(opts || { preserveHeadOfLast: true });
+        },
+
+        ensureLatestBlockRendered: function (blockEntry) {
+          const listEl = document.getElementById('stageDialogueList');
+          if (!listEl) return;
+          const lastRow = listEl.lastElementChild;
+          const bodyNode = lastRow && lastRow.classList.contains('is-assistant') ? lastRow.querySelector('.sd-assistant-body') : null;
+          if (bodyNode && bodyNode.querySelector('.ayn-blk-turn-slot')) {
+            // Already rendered inline by commitTurn -> renderStageDialogueStream; avoid wiping interactive state
+            return;
+          }
+          this.renderStageDialogueStream({ preserveHeadOfLast: true });
+        },
+
+        renderStageDialogueStream: function (opts) {
+          const vp = document.getElementById('stageDialogueViewport');
+          const scrollEl = document.getElementById('stageDialogueScroll');
+          const listEl = document.getElementById('stageDialogueList');
+          const overflowEl = document.getElementById('stageDialogueOverflowBar');
+          const morePill = document.getElementById('stageDialogueMorePill');
+          const moreText = document.getElementById('stageDialogueMoreText');
+          if (!vp || !scrollEl || !listEl) return;
+
+          this._ensureStageDialogueEvents();
+
+          const turns = Array.isArray(AppState.turns) ? AppState.turns : [];
+          const streaming = this._stageStreaming;
+          const hasAny = turns.length > 0 || !!(streaming && streaming.active);
+
+          vp.classList.toggle('hidden', !hasAny);
+          if (document.body) {
+            document.body.classList.toggle('has-stage-dialogue', hasAny);
+          }
+          if (!hasAny) {
+            listEl.innerHTML = '';
+            if (overflowEl) overflowEl.classList.add('hidden');
+            if (morePill) morePill.classList.add('hidden');
+            return;
+          }
+
+          if (moreText) {
+            moreText.textContent = this.tr5({
+              'zh-CN': '还有下文 · 向下滚动阅读',
+              'zh-TW': '還有下文 · 向下捲動閱讀',
+              'en': 'More below · Scroll to read',
+              'ja': '続きを読む · 下へスクロール',
+              'ko': '더 보기 · 아래로 스크롤',
+              'fr': 'Suite ci-dessous · Faire défiler',
+              'es': 'Más abajo · Desplaza para leer'
+            });
+          }
+
+          const limit = this.STAGE_DIALOGUE_WINDOW_LIMIT || 15;
+          const totalCount = turns.length;
+          const hiddenCount = Math.max(0, totalCount - limit);
+          const startIdx = hiddenCount;
+          const visibleTurns = hiddenCount > 0 ? turns.slice(startIdx) : turns;
+
+          const self = this;
+          if (overflowEl) {
+            if (hiddenCount > 0) {
+              const ovLabel = this.tr5({
+                'zh-CN': '已收起更早的 ' + hiddenCount + ' 条对话 · 仅可翻看最近 ' + limit + ' 条 · 查看完整记录 ↗',
+                'zh-TW': '已收起較早的 ' + hiddenCount + ' 條對話 · 僅可翻看最近 ' + limit + ' 條 · 查看完整記錄 ↗',
+                'en': hiddenCount + ' earlier message(s) hidden · Showing latest ' + limit + ' · View all ↗',
+                'ja': '以前の ' + hiddenCount + ' 件を非表示 · 最新 ' + limit + ' 件を表示 · すべて見る ↗',
+                'ko': '이전 대화 ' + hiddenCount + '개 숨김 · 최근 ' + limit + '개 표시 · 전체 보기 ↗',
+                'fr': hiddenCount + ' message(s) antérieur(s) masqué(s) · ' + limit + ' derniers · Tout voir ↗',
+                'es': hiddenCount + ' mensaje(s) anterior(es) oculto(s) · Últimos ' + limit + ' · Ver todo ↗'
+              });
+              overflowEl.innerHTML = '<button type="button" class="sd-overflow-btn" id="sdOverflowOpenBtn">' + this.escapeHtml(ovLabel) + '</button>';
+              overflowEl.classList.remove('hidden');
+              const ovBtn = document.getElementById('sdOverflowOpenBtn');
+              if (ovBtn) {
+                ovBtn.addEventListener('click', function () {
+                  self.openSessionSummaryModal();
+                });
+              }
+            } else {
+              overflowEl.innerHTML = '';
+              overflowEl.classList.add('hidden');
+            }
+          }
+
+          const copyTip = this.tr5({ 'zh-CN': '复制', 'zh-TW': '複製', 'en': 'Copy', 'ja': 'コピー', 'ko': '복사', 'fr': 'Copier', 'es': 'Copiar' });
+          const rowsHtml = visibleTurns.map(function (turn, vIdx) {
+            if (!turn) return '';
+            const realIdx = startIdx + vIdx;
+            const isUser = turn.role === 'user';
+            if (turn.type === 'pdf_upload' && turn.pdfDocId) {
+              if (typeof ArchivedDocStore !== 'undefined' && ArchivedDocStore.isPurged && ArchivedDocStore.isPurged(String(turn.pdfDocId))) {
+                return '';
+              }
+              const labelName = turn.pdfFileName || turn.text || 'document';
+              const extMatch = String(labelName).match(/\.([a-z0-9]+)$/i);
+              const badgeExt = extMatch ? extMatch[1].toUpperCase().slice(0, 5) : 'DOC';
+              const charsTag = turn.pdfChars ? (' · ' + ayuniTr('summaryCharsUnit', { n: turn.pdfChars })) : '';
+              return (
+                '<div class="sd-row is-user" data-sd-idx="' + realIdx + '">' +
+                  '<button type="button" class="summary-pdf-tag" data-sd-open-pdf="' + self.escapeHtml(turn.pdfDocId) + '">' +
+                    '<span class="summary-pdf-pill">' + self.escapeHtml(badgeExt) + '</span>' +
+                    '<span>' + self.escapeHtml(labelName + charsTag) + '</span>' +
+                  '</button>' +
+                '</div>'
+              );
+            }
+            if (isUser) {
+              return (
+                '<div class="sd-row is-user" data-sd-idx="' + realIdx + '">' +
+                  '<div class="sd-user-bubble">' + self.escapeHtml(turn.text || '') + '</div>' +
+                '</div>'
+              );
+            }
+            const refBadge = turn.taskId
+              ? '<button type="button" class="chat-task-ref-btn" style="margin-left:0;margin-top:6px;" data-sd-jump-task="' + self.escapeHtml(turn.taskId) + '">' +
+                '<span>↗ ' + self.escapeHtml(t('taskRefLabel', { title: turn.taskTitle || t('taskDefaultTitle') })) + '</span>' +
+                '</button>'
+              : '';
+            const bodyTextHtml = (turn.block && turn.blockOnlyFallbackText) ? '' : self.renderMarkdown(turn.text || '');
+            return (
+              '<div class="sd-row is-assistant" data-sd-idx="' + realIdx + '">' +
+                '<div class="sd-assistant-body md-content selectable">' + bodyTextHtml + '</div>' +
+                refBadge +
+                '<div class="sd-msg-foot">' +
+                  '<button type="button" class="sd-copy-btn" data-sd-copy-idx="' + realIdx + '" aria-label="' + self.escapeHtml(copyTip) + '">' +
+                    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
+                    '<span>' + self.escapeHtml(copyTip) + '</span>' +
+                  '</button>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+
+          let liveHtml = '';
+          if (streaming && streaming.active) {
+            if (streaming.userText) {
+              liveHtml +=
+                '<div class="sd-row is-user" id="stageLiveUserRow">' +
+                  '<div class="sd-user-bubble">' + this.escapeHtml(streaming.userText) + '</div>' +
+                '</div>';
+            }
+            const liveInner = streaming.rawText
+              ? (this.renderMarkdown(streaming.rawText) + '<span class="sd-stream-cursor" aria-hidden="true"></span>')
+              : '<span class="ios-typing-dots" aria-label="Thinking"><span></span><span></span><span></span></span>';
+            liveHtml +=
+              '<div class="sd-row is-assistant' + (streaming.rawText ? '' : ' is-typing') + '" id="stageLiveStreamRow">' +
+                '<div class="sd-assistant-body md-content selectable" id="stageLiveStreamBody">' + liveInner + '</div>' +
+              '</div>';
+          }
+
+          listEl.innerHTML = rowsHtml + liveHtml;
+
+          // Bind media, interactive ayn-ui blocks, copy buttons, PDF & task jumps
+          if (this.bindBubbleMediaEvents) this.bindBubbleMediaEvents(listEl);
+
+          if (typeof AyuniBlocksBridge !== 'undefined' && AyuniBlocksBridge.renderTurnBlock) {
+            visibleTurns.forEach(function (trn, vIdx) {
+              if (!trn || !trn.block) return;
+              const realIdx = startIdx + vIdx;
+              const rowNode = listEl.querySelector('[data-sd-idx="' + realIdx + '"]');
+              const bodyNode = rowNode ? rowNode.querySelector('.sd-assistant-body') : null;
+              if (!bodyNode) return;
+              const blkNode = AyuniBlocksBridge.renderTurnBlock(trn);
+              if (blkNode) bodyNode.appendChild(blkNode);
+            });
+          }
+
+          listEl.querySelectorAll('[data-sd-copy-idx]').forEach(function (cpBtn) {
+            cpBtn.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              const item = turns[Number(cpBtn.getAttribute('data-sd-copy-idx'))];
+              if (!item || !navigator.clipboard || !navigator.clipboard.writeText) return;
+              navigator.clipboard.writeText(String(item.text || '')).then(function () {
+                self.toast(self.tr5({ 'zh-CN': '已复制消息', 'zh-TW': '已複製訊息', 'en': 'Copied', 'ja': 'コピーしました', 'ko': '복사되었습니다', 'fr': 'Copié', 'es': 'Copiado' }), 'success');
+              }).catch(function () {});
+            });
+          });
+
+          listEl.querySelectorAll('[data-sd-open-pdf]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              const targetDocId = btn.getAttribute('data-sd-open-pdf');
+              if (typeof UnifiedStudio !== 'undefined' && typeof UnifiedStudio.openDocById === 'function') {
+                self.switchOsSpace('reader');
+                UnifiedStudio.openDocById(targetDocId);
+              } else if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.openById) {
+                WorkModePdfReader.openById(targetDocId);
+              }
+            });
+          });
+
+          listEl.querySelectorAll('[data-sd-jump-task]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              const targetTaskId = btn.getAttribute('data-sd-jump-task');
+              if (typeof TaskBrain !== 'undefined') {
+                if (typeof TaskBrain.openTaskRef === 'function') TaskBrain.openTaskRef(targetTaskId);
+                else if (typeof TaskBrain.openResultWindow === 'function') TaskBrain.openResultWindow(targetTaskId);
+              }
+            });
+          });
+
+          // Scroll positioning: head-anchor long latest assistant reply (Plan B), else scroll to bottom
+          requestAnimationFrame(function () {
+            const lastRow = listEl.lastElementChild;
+            const preserveHead = !!(opts && opts.preserveHeadOfLast) && lastRow && lastRow.classList.contains('is-assistant');
+            const maxInlineH = Math.max(180, scrollEl.clientHeight * 0.78);
+            if (preserveHead && lastRow.offsetHeight > maxInlineH) {
+              scrollEl.scrollTop = Math.max(0, lastRow.offsetTop - 12);
+              if (morePill) {
+                const distToBottom = scrollEl.scrollHeight - scrollEl.scrollTop - scrollEl.clientHeight;
+                morePill.classList.toggle('hidden', distToBottom <= 24);
+              }
+            } else {
+              scrollEl.scrollTop = scrollEl.scrollHeight;
+              if (morePill) morePill.classList.add('hidden');
+            }
+            self.syncStageDialogueMasks();
+          });
+        },
+
+        updateChatHistoryBadge: function (opts) {
           const badge = document.getElementById('chatHistoryCountBadge');
           const btn = document.getElementById('openChatHistoryBtn');
           const turns = Array.isArray(AppState.turns) ? AppState.turns : [];
@@ -2503,11 +3058,31 @@
           }
           const stageDlgBtn = document.getElementById('stageCurrentDialogBtn');
           const stageDlgTxt = document.getElementById('stageCurrentDialogText');
+          const winLimit = this.STAGE_DIALOGUE_WINDOW_LIMIT || 15;
+          const hasOverflow = turns.length > winLimit;
           if (stageDlgBtn) {
-            stageDlgBtn.classList.toggle('hidden', userCount <= 0);
+            stageDlgBtn.classList.toggle('hidden', turns.length <= 0);
+            stageDlgBtn.classList.toggle('has-overflow', hasOverflow);
             if (stageDlgTxt) {
-              stageDlgTxt.textContent = this.tr5({ 'zh-CN': '当前对话', 'zh-TW': '目前對話', 'en': 'Current Dialog', 'ja': '現在の会話', 'ko': '현재 대화', 'fr': 'Dialogue actif', 'es': 'Diálogo actual' }) + ' (' + userCount + ')';
+              const baseDlgLabel = this.tr5({ 'zh-CN': '当前对话', 'zh-TW': '目前對話', 'en': 'Current Dialog', 'ja': '現在の会話', 'ko': '현재 대화', 'fr': 'Dialogue actif', 'es': 'Diálogo actual' });
+              if (hasOverflow) {
+                const suffix = this.tr5({
+                  'zh-CN': ' · 首页近 ' + winLimit + ' 条',
+                  'zh-TW': ' · 首頁近 ' + winLimit + ' 條',
+                  'en': ' · latest ' + winLimit,
+                  'ja': ' · 最新 ' + winLimit + ' 件',
+                  'ko': ' · 최근 ' + winLimit + '개',
+                  'fr': ' · ' + winLimit + ' derniers',
+                  'es': ' · últimos ' + winLimit
+                });
+                stageDlgTxt.textContent = baseDlgLabel + ' (' + turns.length + suffix + ')';
+              } else {
+                stageDlgTxt.textContent = baseDlgLabel + ' (' + turns.length + ')';
+              }
             }
+          }
+          if (!(opts && opts.skipStreamRender) && typeof this.renderStageDialogueStream === 'function' && !(this._stageStreaming && this._stageStreaming.active)) {
+            this.renderStageDialogueStream({ preserveHeadOfLast: true });
           }
         },
 
@@ -2687,7 +3262,18 @@
             tInp.disabled = !!isBotReplyingInText;
             tInp.placeholder = isBotReplyingInText ? t('textInputBusyPlaceholder') : t('textInputPlaceholder');
           }
-          if (tSend) tSend.disabled = !!isBotReplyingInText;
+          if (tSend) {
+            const isStageGenerating = isTextLocked && (AppState.convState === 'thinking' || AppState.convState === 'speaking' || AppState.convState === 'speaking_thinking');
+            tSend.classList.toggle('is-stop-mode', !!isStageGenerating);
+            if (isStageGenerating) {
+              tSend.disabled = false;
+              const stopLbl = this.tr5({ 'zh-CN': '停止', 'zh-TW': '停止', 'en': 'Stop', 'ja': '停止', 'ko': '중지', 'fr': 'Arrêter', 'es': 'Detener' });
+              tSend.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/></svg><span>' + this.escapeHtml(stopLbl) + '</span>';
+            } else {
+              tSend.disabled = !!isReaderFloatingBusy;
+              tSend.textContent = t('textSendBtn');
+            }
+          }
           if (pInp) {
             pInp.disabled = !!isBotReplyingInText;
             pInp.placeholder = isBotReplyingInText ? t('textInputBusyPlaceholder') : t('pdfTextAskPlaceholder');
@@ -3301,6 +3887,10 @@
             bookmarks: { title: t('wsMetaBookmarksTitle'), sub: t('wsMetaBookmarksSub') },
             services: { title: t('wsMetaServicesTitle'), sub: t('wsMetaServicesSub') },
             voice: { title: t('wsMetaVoiceTitle'), sub: t('wsMetaVoiceSub') },
+            display: {
+              title: this.tr5({ 'zh-CN': '显示与字体', 'zh-TW': '顯示與字體', 'en': 'Display & Font', 'ja': '表示とフォント', 'ko': '화면 및 글꼴', 'fr': 'Affichage & Police', 'es': 'Pantalla y Fuente' }),
+              sub: this.tr5({ 'zh-CN': '调整首页对话字号、字体与视窗宽度', 'zh-TW': '調整首頁對話字號、字體與視窗寬度', 'en': 'Customize homepage dialogue font size, family & width', 'ja': 'ホーム会話の文字サイズ・フォント・幅を調整', 'ko': '홈 대화 글꼴 크기, 글꼴 및 너비 설정', 'fr': 'Personnaliser la taille, la police et la largeur du dialogue', 'es': 'Ajusta el tamaño, la fuente y el ancho del diálogo' })
+            },
             model: { title: t('wsMetaModelTitle'), sub: t('wsMetaModelSub') },
             logs: { title: t('wsMetaLogsTitle'), sub: t('wsMetaLogsSub') }
           };
@@ -3319,7 +3909,7 @@
           document.querySelectorAll('#workspaceModal .ws-tab[data-tab]').forEach(function (btn) {
             btn.classList.toggle('is-active', btn.dataset.tab === tab);
           });
-          ['vault', 'schedule', 'bookmarks', 'services', 'voice', 'model', 'logs'].forEach(function (id) {
+          ['vault', 'schedule', 'bookmarks', 'services', 'voice', 'display', 'model', 'logs'].forEach(function (id) {
             const sec = document.getElementById('tab-' + id);
             if (sec) {
               sec.classList.toggle('hidden', id !== tab);
@@ -3331,6 +3921,7 @@
           if (tab === 'bookmarks') this.renderBookmarksTab();
           if (tab === 'services') this.renderServicesTab();
           if (tab === 'voice') { this.renderVoiceAndPersonaTab(); this.renderProfileCard(); }
+          if (tab === 'display' && typeof this.renderStageDisplaySettings === 'function') this.renderStageDisplaySettings();
           if (tab === 'model') this.renderModelTab();
           if (tab === 'logs' && DEBUG_MODE) this.renderLogs();
         },
@@ -3957,6 +4548,7 @@
             voiceLockNotice.classList.toggle('hidden', !voiceLocked);
           }
 
+          if (typeof this.renderStageDisplaySettings === 'function') this.renderStageDisplaySettings();
           this.renderStateUI();
         },
 
@@ -4225,7 +4817,21 @@
 
           const miniAynSvg = '<svg width="14" height="14" viewBox="0 0 128 128" fill="none" aria-hidden="true"><path d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="currentColor" stroke-width="11" stroke-linecap="round"/><ellipse cx="43.44" cy="86.72" rx="6" ry="10.5" transform="rotate(-13.5 43.44 86.72)" fill="currentColor"/><ellipse cx="77.77" cy="86.72" rx="6" ry="10.5" transform="rotate(13.5 77.77 86.72)" fill="currentColor"/></svg>';
           const copyTip = this.tr5({ 'zh-CN': '复制', 'zh-TW': '複製', 'en': 'Copy', 'ja': 'コピー', 'ko': '복사', 'fr': 'Copier', 'es': 'Copiar' });
+          const stageWinLimit = self.STAGE_DIALOGUE_WINDOW_LIMIT || 15;
+          const stageWinStartIdx = turns.length > stageWinLimit ? (turns.length - stageWinLimit) : -1;
+          const stageWinDivLabel = self.tr5({
+            'zh-CN': '以下为首页当前展示的最近 ' + stageWinLimit + ' 条',
+            'zh-TW': '以下為首頁目前顯示的最近 ' + stageWinLimit + ' 條',
+            'en': 'Latest ' + stageWinLimit + ' messages shown on homepage below',
+            'ja': '以下はホーム画面に表示中の最新 ' + stageWinLimit + ' 件',
+            'ko': '아래는 홈 화면에 표시 중인 최근 ' + stageWinLimit + '개 대화',
+            'fr': 'Ci-dessous les ' + stageWinLimit + ' derniers messages affichés sur l’accueil',
+            'es': 'Debajo los últimos ' + stageWinLimit + ' mensajes mostrados en inicio'
+          });
           listEl.innerHTML = turns.map(function (turn, idx) {
+            const dividerPrefix = (idx === stageWinStartIdx)
+              ? ('<div class="summary-window-divider"><span>' + self.escapeHtml(stageWinDivLabel) + '</span></div>')
+              : '';
             const isUser = turn.role === 'user';
             const timeStr = new Date(turn.at).toLocaleTimeString(langLocale, { hour: '2-digit', minute: '2-digit' });
             if (turn.type === 'pdf_upload' && turn.pdfDocId) {
@@ -4236,7 +4842,7 @@
               const extMatch = String(labelName).match(/\.([a-z0-9]+)$/i);
               const badgeExt = extMatch ? extMatch[1].toUpperCase().slice(0, 5) : 'DOC';
               const charsTag = turn.pdfChars ? (' · ' + ayuniTr('summaryCharsUnit', { n: turn.pdfChars })) : '';
-              return (
+              return dividerPrefix + (
                 '<div class="summary-chat-row is-user">' +
                   '<div class="summary-bubble-col">' +
                     '<button type="button" class="summary-pdf-tag" data-summary-open-pdf="' + self.escapeHtml(turn.pdfDocId) + '">' +
@@ -4255,7 +4861,7 @@
                 '</button>'
               : '';
             const avatarSlot = isUser ? '' : ('<span class="summary-avatar-mini" aria-hidden="true">' + miniAynSvg + '</span>');
-            return (
+            return dividerPrefix + (
               '<div class="summary-chat-row ' + (isUser ? 'is-user' : 'is-assistant') + '">' +
                 avatarSlot +
                 '<div class="summary-bubble-col" data-summary-turn-idx="' + idx + '">' +
@@ -5119,7 +5725,7 @@ const moreBtn = document.getElementById('topMoreBtn');
             const ta = document.createElement('textarea');
             ta.id = textSessInput.id;
             ta.className = (textSessInput.className || 'text-session-input') + ' text-session-textarea';
-            ta.rows = 2;
+            ta.rows = 1;
             ta.placeholder = textSessInput.placeholder || ayuniTr('textInputPlaceholderFallback');
             ta.value = textSessInput.value || '';
             ta.disabled = !!textSessInput.disabled;
@@ -5130,35 +5736,26 @@ const moreBtn = document.getElementById('topMoreBtn');
           const autoResizeTextSessionInput = function () {
             if (!textSessInput || textSessInput.tagName !== 'TEXTAREA') return;
             textSessInput.style.height = 'auto';
-            textSessInput.style.height = Math.min(200, Math.max(52, textSessInput.scrollHeight)) + 'px';
+            textSessInput.style.height = Math.min(120, Math.max(34, textSessInput.scrollHeight)) + 'px';
           };
           const textSessSend = document.getElementById('textSessionSendBtn');
           const textWorkHoldBtn = document.getElementById('textCapsuleWorkHoldBtn');
 
-          // Upgrade #textSessionCapsule into a spacious 2-row composer card
-          if (textSessCapsule && textSessInput && !textSessCapsule.querySelector('.composer-bottom-bar')) {
+          // Compact single-line composer bar: [upload/left] [textarea flex:1] [send/right]
+          if (textSessCapsule && textSessInput && !textSessCapsule.querySelector('.composer-actions-left')) {
             const workWrap = textWorkHoldBtn ? (textWorkHoldBtn.closest('.text-capsule-work-wrap') || textWorkHoldBtn) : null;
-            const bottomBar = document.createElement('div');
-            bottomBar.className = 'composer-bottom-bar';
             const leftGrp = document.createElement('div');
             leftGrp.className = 'composer-actions-left';
             const rightGrp = document.createElement('div');
             rightGrp.className = 'composer-actions-right';
 
             if (workWrap) leftGrp.appendChild(workWrap);
-            // Reader entry lives in top OS navigation bar (#osNavReader); imported docs auto-join active session flow
-
-            const shortcutTip = document.createElement('span');
-            shortcutTip.id = 'composerShiftEnterHint';
-            shortcutTip.className = 'composer-shortcut-hint';
-            shortcutTip.textContent = t('composerShiftEnterHint');
-            rightGrp.appendChild(shortcutTip);
             if (textSessSend) rightGrp.appendChild(textSessSend);
 
-            bottomBar.appendChild(leftGrp);
-            bottomBar.appendChild(rightGrp);
+            textSessCapsule.classList.add('is-single-line-composer');
+            textSessCapsule.appendChild(leftGrp);
             textSessCapsule.appendChild(textSessInput);
-            textSessCapsule.appendChild(bottomBar);
+            textSessCapsule.appendChild(rightGrp);
             textSessCapsule.addEventListener('dragover', function (ev) {
               ev.preventDefault();
               textSessCapsule.classList.add('is-drag-over');
@@ -5256,7 +5853,15 @@ const moreBtn = document.getElementById('topMoreBtn');
           };
 
           if (textSessSend) {
-            textSessSend.addEventListener('click', function () { sendSilentText(false); });
+            textSessSend.addEventListener('click', function () {
+              if (textSessSend.classList.contains('is-stop-mode')) {
+                if (typeof Conversation !== 'undefined' && typeof Conversation.abortCurrentTurn === 'function') {
+                  Conversation.abortCurrentTurn();
+                }
+                return;
+              }
+              sendSilentText(false);
+            });
           }
           const touchTextTypingActivity = function () {
             const hasRealDialog = (typeof Conversation !== 'undefined' && Conversation.hasUserConversation)

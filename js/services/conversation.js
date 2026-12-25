@@ -410,6 +410,35 @@
           this.handleSessInterrupt();
         },
 
+        abortCurrentTurn: function () {
+          const sess = AppState.activeSess;
+          AppState.reqId++;
+          AppState.speakId++;
+          AppState.pendingUserText = '';
+          AppState.deferredUserText = '';
+          AppState.currentSentence = '';
+          try { tts.cancel(); } catch (_) {}
+          if (sess && !sess.finished) {
+            sess.discard = true;
+            sess.interrupted = true;
+            sess.doneStream = true;
+            sess.finished = true;
+            clearTimeout(sess.fillerTimer);
+            if (sess.wake) { const w = sess.wake; sess.wake = null; w(); }
+            const partial = (typeof UI !== 'undefined' && UI._stageStreaming && UI._stageStreaming.rawText)
+              ? String(UI._stageStreaming.rawText).trim()
+              : '';
+            if (partial && !sess.committed) {
+              this.commitTurn(sess, partial + '…', true);
+            }
+          }
+          if (typeof UI !== 'undefined' && typeof UI.endStageStreamingTurn === 'function') {
+            UI.endStageStreamingTurn();
+          }
+          this.setState('idle');
+          if (typeof UI !== 'undefined' && UI.updateIdleArchivePrompt) UI.updateIdleArchivePrompt();
+        },
+
         speakReply: async function (reply) {
           const isSilentText = !!(AppState.textMode || AppState.sessionInputMode === 'text');
                     if (AppState.forcedNextInputIntent) {
@@ -534,14 +563,20 @@
           const now = Date.now();
           const turn = { role: 'assistant', text: text || '…', at: now };
           if (interrupted) turn.interrupted = true;
-          if (extraMeta && extraMeta.block) turn.block = extraMeta.block;
+          if (extraMeta && extraMeta.block) {
+            turn.block = extraMeta.block;
+            if (extraMeta.hasOwnText === false) turn.blockOnlyFallbackText = true;
+          }
           sess.turnRef = turn;
           this.markTrailingProactiveAnswered();
           AppState.turns = AppState.turns.concat([{ role: 'user', text: sess.userText, at: now }, turn]);
           Store.saveTurns(AppState.turns);
           AppState.lastTurnAt = now;
+          if (typeof UI !== 'undefined' && typeof UI.endStageStreamingTurn === 'function') {
+            UI.endStageStreamingTurn({ preserveHeadOfLast: true, skipBadgeRerender: true });
+          }
           UI.updateIdleArchivePrompt();
-          if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
+          if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge({ skipStreamRender: true });
         },
 
         // 被打断：聊天记录里只保留用户真正听到的句子，并标记 interrupted，下一轮模型会知道自己没说完
@@ -877,6 +912,9 @@
 
           const myReqId = ++AppState.reqId;
           AppState.pendingUserText = userText;
+          if (typeof UI !== 'undefined' && typeof UI.beginStageStreamingTurn === 'function') {
+            UI.beginStageStreamingTurn(userText);
+          }
           this.setState('thinking');
           UI.updateIdleArchivePrompt();
 
@@ -906,6 +944,16 @@
             gotAny = true;
             raw = full;
             if (sess.interrupted || sess.discard) return;
+            if (typeof UI !== 'undefined' && typeof UI.updateStageStreamingReply === 'function') {
+              const cleanedRaw = stripReplyTags(raw);
+              const hasOpenUiBlock = /```(?:ayn-ui|ayuni-ui|ui:block|ayn-sandbox|ayuni-sandbox)\b/i.test(cleanedRaw) ||
+                /```json\s*\n?\s*\{\s*"type"\s*:\s*"(?:choice|form|confirm|metric|checklist|table|simulator|steps|tabs|visual|diff|flashcard|quiz|sandbox)"/i.test(cleanedRaw);
+              const streamVis = cleanedRaw
+                .replace(/```(?:ayn-ui|ayuni-ui|ui:block|ayn-sandbox|ayuni-sandbox)[^\n]*\n?[\s\S]*$/gi, '')
+                .replace(/```json\s*\n?\s*\{\s*"type"\s*:\s*"(?:choice|form|confirm|metric|checklist|table|simulator|steps|tabs|visual|diff|flashcard|quiz|sandbox)"[\s\S]*$/gi, '')
+                .trim();
+              UI.updateStageStreamingReply(streamVis, { pendingBlock: hasOpenUiBlock });
+            }
             const voiceVis = !isSilentText
               ? stripReplyTags(raw).replace(/```(?:ayn-ui|ayuni-ui|ui:block|ayn-sandbox|ayuni-sandbox)[^\n]*\n?[\s\S]*?(?:```|$)/gi, '')
               : '';
@@ -949,6 +997,9 @@
             AppState.pendingUserText = '';
             AppState.speakId++;
             tts.cancel();
+            if (typeof UI !== 'undefined' && typeof UI.endStageStreamingTurn === 'function') {
+              UI.endStageStreamingTurn();
+            }
             this.setState('idle');
             AppState.providerStatus = 'error';
             AppState.providerError = e && e.message ? e.message : String(e);
@@ -1112,7 +1163,8 @@
             ? AyuniBlocks.toMarkdownSummary(uiBlockEntry.spec)
             : '';
           const turnTextToSave = finalReply || blockMdFallback || '…';
-          if (!sess.committed) this.commitTurn(sess, turnTextToSave, false, uiBlockEntry ? { block: uiBlockEntry } : null);
+          const blockMeta = uiBlockEntry ? { block: uiBlockEntry, hasOwnText: !!String(finalReply || '').trim() } : null;
+          if (!sess.committed) this.commitTurn(sess, turnTextToSave, false, blockMeta);
 
           if (typeof WorkModePdfReader !== 'undefined' && WorkModePdfReader.isOpen()) {
             const pdfReplyText = String(finalReply || '').trim();
@@ -1249,6 +1301,7 @@
           if (typeof ArchivedDocStore !== 'undefined' && ArchivedDocStore.archiveAndClearCurrentSession) ArchivedDocStore.archiveAndClearCurrentSession();
           else if (typeof SessionDocStore !== 'undefined' && SessionDocStore.clear) SessionDocStore.clear();
           UI.updateIdleArchivePrompt();
+          if (typeof UI !== 'undefined' && UI.updateChatHistoryBadge) UI.updateChatHistoryBadge();
 
           try {
             let summary;
