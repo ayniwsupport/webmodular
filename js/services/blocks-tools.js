@@ -29,12 +29,24 @@
   }
 
   function isSandboxEnabled() {
-    return getConfig().enableSandbox === true;
+    if (getConfig().enableSandbox === true) return true;
+    try {
+      if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('ayn_dev_sandbox') === '1') {
+        return true;
+      }
+    } catch (_) {}
+    return false;
   }
 
   function setSandboxEnabled(enabled) {
     if (!isObj(globalScope.AYUNI_BLOCKS_CONFIG)) globalScope.AYUNI_BLOCKS_CONFIG = {};
     globalScope.AYUNI_BLOCKS_CONFIG.enableSandbox = !!enabled;
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        if (enabled) sessionStorage.setItem('ayn_dev_sandbox', '1');
+        else sessionStorage.removeItem('ayn_dev_sandbox');
+      }
+    } catch (_) {}
   }
 
   const ASK_TYPES = ['choice', 'form', 'confirm'];
@@ -57,21 +69,29 @@
       '- Users speak naturally and will NOT explicitly ask for UI. Proactively include ONE fenced ```ayn-ui JSON block in your reply whenever an interactive widget beats static Markdown:',
       '  • simulator: ANY calculation or what-if with tunable numbers (monthly savings, compound interest, mortgage, budget, pricing, calories) -> sliders + live formula + chart.',
       '    Format example: ```ayn-ui\n{"type":"simulator","title":"定投复利试算","params":[{"name":"m","label":"每月存入","min":500,"max":20000,"step":500,"value":3000,"format":"currency"},{"name":"r","label":"年化收益","min":1,"max":15,"step":0.5,"value":5,"format":"pct_raw"},{"name":"y","label":"年限","min":1,"max":30,"step":1,"value":15,"unit":"年"}],"outputs":[{"label":"累计本金","expr":"m*12*y","format":"currency"},{"label":"最终总额","expr":"fv(r/100/12,y*12,m,0)","format":"currency","highlight":true}],"chart":{"xVar":"yr","from":1,"to":"y","lines":[{"name":"本金","expr":"m*12*yr"},{"name":"总额","expr":"fv(r/100/12,yr*12,m,0)"}]}}\n```',
-      '  • table: comparing 3+ products, frameworks, or options.',
-      '  • checklist: packing lists, prep checklists, or tickable action items.',
-      '  • tabs: multi-day itineraries (2+ days) or multi-section briefings.',
+      '  • table: comparing 3+ products, frameworks, or options. Example: ```ayn-ui\n{"type":"table","title":"方案对比","columns":["方案","优点","适合场景"],"rows":[["A","轻量","快速上线"],["B","生态全","中大型项目"]]}\n```',
+      '  • checklist: packing lists, prep checklists, study plans, or tickable action items. Example: ```ayn-ui\n{"type":"checklist","title":"练习清单","items":[{"id":"1","label":"Day 1-2 熟悉剪辑与导出"},{"id":"2","label":"Day 3-4 自动字幕与校对"}]}\n```',
+      '  • tabs: multi-day itineraries (2+ days) or multi-section briefings. Example: ```ayn-ui\n{"type":"tabs","title":"3天行程","tabs":[{"label":"Day 1","content":"上午...\n下午..."},{"label":"Day 2","content":"..."}]}\n```',
       '  • steps: tutorials, setup guides, or timelines.',
       '  • visual: workflow/architecture diagrams (kind="flow") or charts (bar/line/donut).',
       '  • diff: polishing/rewriting user text or code.',
       '  • flashcard / quiz: reviewing concepts or testing knowledge.',
       '  • metric: 2-4 key KPIs or live quote summaries.',
-      '  • choice / form / confirm: when a broad request benefits from 2-4 clickable options, 2-5 inputs, or an action preview.',
+      '  • choice / form / confirm: when a broad or open-ended request (e.g. learning a new skill, narrowing preferences) benefits from 2-4 clickable options instead of a wall of text.',
+      '    Choice example: ```ayn-ui\n{"type":"choice","title":"你想先从哪个方向开始？","options":[{"id":"phone","label":"手机随手拍","desc":"构图与光线入门"},{"id":"camera","label":"相机系统学习","desc":"曝光三要素与镜头"}],"allowCustom":true}\n```',
       '- Keep plain Markdown ONLY for greetings, casual chat, emotional talk, or brief factual Q&A.',
-      '- Write a brief 1-sentence natural lead-in OUTSIDE the fence (for voice/TTS); do NOT duplicate table/checklist rows in prose. Never put CSS/colors/font sizes inside JSON.',
+      '- STRICT RULE: Write ONLY a brief 1-sentence natural lead-in OUTSIDE the fence, then IMMEDIATELY output the ```ayn-ui block. NEVER write out the full checklist/table/plan in plain Markdown first, and NEVER say "下面这份清单/卡片" without actually emitting the ```ayn-ui JSON fence. Never put CSS/colors/font sizes inside JSON.',
       '- Simulator safe math built-ins: fv, pv, pmt, nper, effective_apr, round, clamp, min, max, abs, pow, sqrt, sum, avg, if.'
     ];
     if (isSandboxEnabled()) {
-      lines.push('- Use type="sandbox" ONLY as a last resort for custom canvas animations.');
+      lines.push(
+        '- Sandbox Block (RAW HTML fence — NO JSON escaping): For custom Canvas/HTML animations, physics demos, calculators, or interactive mini-apps that preset blocks cannot express, output ONE ```ayn-sandbox fenced block:',
+        '    ```ayn-sandbox title="标题" height=280',
+        '    <canvas id="c" style="width:100%;height:100%;display:block;background:#0b1118"></canvas>',
+        '    <script>/* concise self-contained vanilla JS, no external CDN/fetch */</script>',
+        '    ```',
+        '  • Write plain HTML/CSS/JS directly inside ```ayn-sandbox (do NOT wrap sandbox code inside JSON).'
+      );
     }
     return lines.join('\n');
   }

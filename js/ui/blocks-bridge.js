@@ -227,55 +227,178 @@
     };
   }
 
-  /* Primary channel: extract ```ayn-ui {...} ``` from assistant text */
+  /* Primary channel: extract ```ayn-ui {...} ```, ```json {...} ```, or raw {"type":"..."} block */
   function extractFencedBlock(rawText) {
     const src = String(rawText || '');
-    const reClosed = /```(?:ayn-ui|ayuni-ui|ui:block)\s*\n?([\s\S]*?)```/i;
-    let m = src.match(reClosed);
-    let replaceRe = reClosed;
-    if (!m) {
-      const reOpen = /```(?:ayn-ui|ayuni-ui|ui:block)\s*\n?([\s\S]*)$/i;
-      m = src.match(reOpen);
-      replaceRe = reOpen;
-    }
-    if (!m) return null;
-    const bodyStr = String(m[1] || '').trim();
-    let parsed = null;
-    try {
-      parsed = JSON.parse(bodyStr);
-    } catch (_) {
-      try { parsed = JSON.parse(bodyStr.replace(/,\s*([}\]])/g, '$1')); } catch (__) { return null; }
-    }
-    const validated = (globalScope.AyuniBlockTools && AyuniBlockTools.parseFenceSpec)
-      ? AyuniBlockTools.parseFenceSpec(parsed, 'ui_fence_')
-      : (function () {
-          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !parsed.type) return null;
-          const t = String(parsed.type).toLowerCase();
-          const askTypes = ['choice', 'form', 'confirm'];
-          const showTypes = ['metric', 'checklist', 'table', 'simulator', 'steps', 'tabs', 'visual', 'diff', 'flashcard', 'quiz'];
-          const isAsk = askTypes.indexOf(t) >= 0;
-          const isShow = showTypes.indexOf(t) >= 0;
-          if (!isAsk && !isShow) return null;
-          return { kind: isAsk ? 'ask_ui' : 'show_ui', toolName: isAsk ? 'ask_ui' : 'show_ui', spec: Object.assign({ id: 'ui_fence_' + Date.now() }, parsed) };
-        })();
-    if (!validated) return null;
-    const matchIdx = typeof m.index === 'number' ? m.index : src.indexOf(m[0]);
-    const beforeText = (matchIdx > 0 ? src.slice(0, matchIdx) : '').replace(/\n{3,}/g, '\n\n').trim();
-    const afterText = (matchIdx >= 0 ? src.slice(matchIdx + m[0].length) : '').replace(/\n{3,}/g, '\n\n').trim();
-    const cleanedText = [beforeText, afterText].filter(Boolean).join('\n\n').trim();
-    return {
-      cleanedText: cleanedText,
-      beforeText: beforeText,
-      afterText: afterText,
-      blockEntry: {
-        toolCallId: validated.spec.id,
-        toolName: validated.toolName,
-        kind: validated.kind,
-        spec: validated.spec,
-        resolved: null,
-        skipped: false
+    const VALID_TYPES = [
+      'choice', 'form', 'confirm',
+      'metric', 'checklist', 'table', 'simulator', 'steps',
+      'tabs', 'visual', 'diff', 'flashcard', 'quiz', 'sandbox'
+    ];
+
+    function repairJsonStringNewlines(s) {
+      let out = '', inStr = false, esc = false;
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (esc) { out += ch; esc = false; continue; }
+        if (ch === '\\') { out += ch; esc = true; continue; }
+        if (ch === '"') { inStr = !inStr; out += ch; continue; }
+        if (inStr && ch === '\n') { out += '\\n'; continue; }
+        if (inStr && ch === '\r') { continue; }
+        if (inStr && ch === '\t') { out += '\\t'; continue; }
+        out += ch;
       }
-    };
+      return out;
+    }
+
+    function tryParseJson(bodyStr) {
+      const s = String(bodyStr || '').trim();
+      if (!s || s[0] !== '{') return null;
+      try {
+        return JSON.parse(s);
+      } catch (_) {
+        const repaired = repairJsonStringNewlines(s).replace(/,\s*([}\]])/g, '$1');
+        try {
+          return JSON.parse(repaired);
+        } catch (err2) {
+          if (typeof console !== 'undefined' && console.warn) {
+            console.warn('[AyuniBlocksBridge] UI JSON parse failed:', err2 && err2.message, s.slice(0, 180));
+          }
+          return null;
+        }
+      }
+    }
+
+    function findBalancedJsonObject(text, startIdx) {
+      let depth = 0, inStr = false, esc = false;
+      for (let i = startIdx; i < text.length; i++) {
+        const ch = text[i];
+        if (esc) { esc = false; continue; }
+        if (ch === '\\' && inStr) { esc = true; continue; }
+        if (ch === '"') { inStr = !inStr; continue; }
+        if (inStr) continue;
+        if (ch === '{') depth++;
+        else if (ch === '}') {
+          depth--;
+          if (depth === 0) return i + 1;
+        }
+      }
+      return -1;
+    }
+
+    function validateCandidate(parsed) {
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !parsed.type) return null;
+      const t = String(parsed.type).toLowerCase();
+      if (VALID_TYPES.indexOf(t) < 0) return null;
+      const validated = (globalScope.AyuniBlockTools && AyuniBlockTools.parseFenceSpec)
+        ? AyuniBlockTools.parseFenceSpec(parsed, 'ui_fence_')
+        : (function () {
+            const askTypes = ['choice', 'form', 'confirm'];
+            const showTypes = ['metric', 'checklist', 'table', 'simulator', 'steps', 'tabs', 'visual', 'diff', 'flashcard', 'quiz'];
+            const isAsk = askTypes.indexOf(t) >= 0;
+            const isShow = showTypes.indexOf(t) >= 0;
+            if (!isAsk && !isShow) return null;
+            return { kind: isAsk ? 'ask_ui' : 'show_ui', toolName: isAsk ? 'ask_ui' : 'show_ui', spec: Object.assign({ id: 'ui_fence_' + Date.now() }, parsed) };
+          })();
+      if (!validated && typeof console !== 'undefined' && console.warn) {
+        console.warn('[AyuniBlocksBridge] UI block type blocked or invalid:', t, '(sandboxEnabled:', !!(globalScope.AyuniBlockTools && AyuniBlockTools.isSandboxEnabled && AyuniBlockTools.isSandboxEnabled()), ')');
+      }
+      return validated;
+    }
+
+    function buildResult(matchStart, matchEnd, validated) {
+      const beforeText = (matchStart > 0 ? src.slice(0, matchStart) : '').replace(/\n{3,}/g, '\n\n').trim();
+      const afterText = (matchEnd < src.length ? src.slice(matchEnd) : '').replace(/\n{3,}/g, '\n\n').trim();
+      const cleanedText = [beforeText, afterText].filter(Boolean).join('\n\n').trim();
+      return {
+        cleanedText: cleanedText,
+        beforeText: beforeText,
+        afterText: afterText,
+        blockEntry: {
+          toolCallId: validated.spec.id,
+          toolName: validated.toolName,
+          kind: validated.kind,
+          spec: validated.spec,
+          resolved: null,
+          skipped: false
+        }
+      };
+    }
+
+    // 0) Raw zero-escape ```ayn-sandbox [title="..."] [height=280]\n<html/js>\n``` fence
+    const reSbClosed = /```(?:ayn-sandbox|ayuni-sandbox)([^\n]*)\n([\s\S]*?)```/i;
+    let sbm = src.match(reSbClosed);
+    if (!sbm) {
+      const reSbOpen = /```(?:ayn-sandbox|ayuni-sandbox)([^\n]*)\n([\s\S]*)$/i;
+      sbm = src.match(reSbOpen);
+    }
+    if (sbm) {
+      const metaLine = String(sbm[1] || '').trim();
+      const rawHtmlBody = String(sbm[2] || '').trim();
+      if (rawHtmlBody) {
+        let sbTitle = 'Sandbox';
+        let sbHeight = 280;
+        const tm = metaLine.match(/title\s*=\s*(?:"([^"]+)"|'([^']+)'|(\S+))/i);
+        if (tm) sbTitle = tm[1] || tm[2] || tm[3] || sbTitle;
+        const hm = metaLine.match(/height\s*=\s*"?(\d{2,4})"?/i);
+        if (hm) sbHeight = Number(hm[1]) || 280;
+        const validatedSb = validateCandidate({
+          type: 'sandbox',
+          title: sbTitle,
+          height: sbHeight,
+          html: rawHtmlBody
+        });
+        if (validatedSb) {
+          const startIdx = typeof sbm.index === 'number' ? sbm.index : src.indexOf(sbm[0]);
+          return buildResult(startIdx, startIdx + sbm[0].length, validatedSb);
+        }
+      }
+    }
+
+    // 1) Explicit ```ayn-ui / ```ayuni-ui / ```ui:block fence (closed or trailing unclosed)
+    const reExplicitClosed = /```(?:ayn-ui|ayuni-ui|ui:block)\s*\n?([\s\S]*?)```/i;
+    let m = src.match(reExplicitClosed);
+    if (!m) {
+      const reExplicitOpen = /```(?:ayn-ui|ayuni-ui|ui:block)\s*\n?([\s\S]*)$/i;
+      m = src.match(reExplicitOpen);
+    }
+    if (m) {
+      const parsed = tryParseJson(m[1]);
+      const validated = validateCandidate(parsed);
+      if (validated) {
+        const startIdx = typeof m.index === 'number' ? m.index : src.indexOf(m[0]);
+        return buildResult(startIdx, startIdx + m[0].length, validated);
+      }
+    }
+
+    // 2) Generic ```json or bare ``` fence containing a valid Ayuni UI JSON object
+    const reGenericFence = /```(?:json)?\s*\n?([\s\S]*?)```/gi;
+    let gm;
+    while ((gm = reGenericFence.exec(src)) !== null) {
+      const body = String(gm[1] || '').trim();
+      if (body[0] !== '{' || !/"type"\s*:/.test(body)) continue;
+      const parsed = tryParseJson(body);
+      const validated = validateCandidate(parsed);
+      if (validated) {
+        return buildResult(gm.index, gm.index + gm[0].length, validated);
+      }
+    }
+
+    // 3) Raw unfenced JSON object {"type":"<valid_block_type>", ...} in response body
+    const reRawHead = /\{\s*"type"\s*:\s*"(choice|form|confirm|metric|checklist|table|simulator|steps|tabs|visual|diff|flashcard|quiz|sandbox)"/gi;
+    let rm;
+    while ((rm = reRawHead.exec(src)) !== null) {
+      const endIdx = findBalancedJsonObject(src, rm.index);
+      if (endIdx <= rm.index) continue;
+      const slice = src.slice(rm.index, endIdx);
+      const parsed = tryParseJson(slice);
+      const validated = validateCandidate(parsed);
+      if (validated) {
+        return buildResult(rm.index, endIdx, validated);
+      }
+    }
+
+    return null;
   }
 
   globalScope.AyuniBlocksBridge = {

@@ -1175,7 +1175,8 @@ if (typeof window !== 'undefined') window.ArchivedDocStore = ArchivedDocStore;
           const rawSlice = (opts.history || []).slice(-80);
           // 过滤超时未接茬的末尾主动气泡，避免旧搭话污染新话题
           const filteredSlice = rawSlice.filter(function (turn, idx) {
-            if (!turn || !String(turn.text || '').trim()) return false;
+            const hasUiBlock = !!(turn && turn.block && turn.block.spec && turn.block.spec.type);
+            if (!turn || (!String(turn.text || '').trim() && !hasUiBlock)) return false;
             const isTrailingUnansweredProactive = !!(turn.proactive && turn.role !== 'user' && idx === rawSlice.length - 1);
             if (isTrailingUnansweredProactive && turn.at && (nowMs - turn.at) > PROACTIVE_STALE_MS) {
               return false;
@@ -1191,9 +1192,21 @@ if (typeof window !== 'undefined') window.ArchivedDocStore = ArchivedDocStore;
           for (let i = 0; i < filteredSlice.length; i++) {
             const turn = filteredSlice[i];
             const role = turn.role === 'user' ? 'user' : 'assistant';
-            const text = turn.interrupted
+            let text = turn.interrupted
               ? (String(turn.text || '') + ' [you were interrupted by the user here and did not finish]')
               : String(turn.text || '');
+            if (role === 'assistant' && turn.block && turn.block.spec && turn.block.spec.type &&
+                text.indexOf('```ayn-ui') === -1 && text.indexOf('```ayn-sandbox') === -1) {
+              const bSpec = turn.block.spec;
+              const bType = String(bSpec.type).toLowerCase();
+              const bTitle = String(bSpec.title || bSpec.question || '').slice(0, 40);
+              if (bType === 'sandbox') {
+                text = (text ? text + '\n' : '') + '```ayn-sandbox\n<!-- ' + (bTitle || 'interactive widget') + ' -->\n```';
+              } else {
+                const stub = bTitle ? { type: bType, title: bTitle } : { type: bType };
+                text = (text ? text + '\n' : '') + '```ayn-ui\n' + JSON.stringify(stub) + '\n```';
+              }
+            }
             if (!text.trim()) continue;
             if (!seenUser && role === 'assistant') {
               leadingAssistantNotes.push(text.trim());
@@ -1462,11 +1475,6 @@ if (typeof window !== 'undefined') window.ArchivedDocStore = ArchivedDocStore;
             '- When resolving pronouns or follow-ups (e.g. "第一个完成了", "删掉第2条", "帮我查一下"), use conversation history to determine the exact target and populate self-contained parameters.',
             '- For quick factual web lookups, prefer web_search; for simple live weather/FX/crypto/stock quotes, prefer query_realtime; for deep competitor research, multi-source reports, or image generation, use dispatch_task.'
           ];
-          if (typeof AyuniBlockTools !== 'undefined' && AyuniBlockTools.getSystemPromptAddendum) {
-            const uiBlocksRule = AyuniBlockTools.getSystemPromptAddendum();
-            if (uiBlocksRule) staticPart.push(uiBlocksRule);
-          }
-
           // 动态后缀（时间、运行态、记忆、上下文）
           const dynamicPart = [
             workModeLine,
@@ -1480,6 +1488,11 @@ if (typeof window !== 'undefined') window.ArchivedDocStore = ArchivedDocStore;
               ? ('Recent message(s) you displayed to the user right before they spoke (treat naturally as your own preceding words if they reply to them):\n- ' + norm.leadingAssistantNotes.join('\n- '))
               : ''
           ].filter(Boolean);
+
+          if (typeof AyuniBlockTools !== 'undefined' && AyuniBlockTools.getSystemPromptAddendum) {
+            const uiBlocksRule = AyuniBlockTools.getSystemPromptAddendum();
+            if (uiBlocksRule) dynamicPart.push(uiBlocksRule);
+          }
 
           return {
             system: staticPart.concat(dynamicPart).join('\n'),
@@ -1575,7 +1588,7 @@ if (typeof window !== 'undefined') window.ArchivedDocStore = ArchivedDocStore;
             }
             const body = {
               model: model,
-              max_tokens: maxTokens || 900,
+              max_tokens: maxTokens || 4096,
               system: system,
               stream: true,
               messages: anthMsgs
@@ -1739,7 +1752,7 @@ if (typeof window !== 'undefined') window.ArchivedDocStore = ArchivedDocStore;
 
           const controller = new AbortController();
           let timedOut = false;
-          const firstTimeoutMs = Math.max(22000, Number(opts.timeoutMs) || 22000);
+          const firstTimeoutMs = Math.max(30000, Number(opts.timeoutMs) || 30000);
           const chunkTimeoutMs = Math.max(25000, firstTimeoutMs);
           let timer = setTimeout(function () { timedOut = true; controller.abort(); }, firstTimeoutMs);
           let fullText = '';
@@ -1967,7 +1980,7 @@ if (typeof window !== 'undefined') window.ArchivedDocStore = ArchivedDocStore;
               system: ctxBuilt.system,
               messages: ctxBuilt.messages,
               tools: tools,
-              maxTokens: 1800
+              maxTokens: (opts && opts.isSilentText) ? 4096 : 1500
             },
             opts.onDelta,
             opts.shouldStop

@@ -907,7 +907,7 @@
             raw = full;
             if (sess.interrupted || sess.discard) return;
             const voiceVis = !isSilentText
-              ? stripReplyTags(raw).replace(/```(?:ayn-ui|ayuni-ui|ui:block)\s*\n?[\s\S]*?(?:```|$)/gi, '')
+              ? stripReplyTags(raw).replace(/```(?:ayn-ui|ayuni-ui|ui:block|ayn-sandbox|ayuni-sandbox)[^\n]*\n?[\s\S]*?(?:```|$)/gi, '')
               : '';
             const ck = !isSilentText ? nextSpeakChunk(voiceVis, emitted, !firstChunkDone) : null;
             if (ck) {
@@ -1053,7 +1053,7 @@
                     messages: currentMessages,
                     tools: activeTools,
                     toolChoice: roundIdx < MAX_LOOPBACK_ROUNDS ? 'auto' : 'none',
-                    maxTokens: 900
+                    maxTokens: 4096
                   },
                   onDelta,
                   shouldStop
@@ -1200,9 +1200,6 @@
           try { tts.cancel(); } catch (e) { /* ignore */ }
           AppState.reqId++;
           AppState.speakId++;
-          if (typeof UnifiedStudio !== 'undefined' && typeof UnifiedStudio.cancelFloatingRequest === 'function') {
-            UnifiedStudio.cancelFloatingRequest();
-          }
           AppState.pendingUserText = '';
           AppState.deferredUserText = '';
           AppState.currentSentence = '';
@@ -1246,9 +1243,6 @@
             autoTriggered ? t('loadingArchiveAuto') : t('loadingArchiveManual'),
             t('loadingArchiveSub')
           );
-          if (typeof UnifiedStudio !== 'undefined' && typeof UnifiedStudio.cancelFloatingRequest === 'function') {
-            UnifiedStudio.cancelFloatingRequest();
-          }
           AppState.turns = [];
           AppState.lastTurnAt = 0;
           Store.saveTurns([]);

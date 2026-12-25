@@ -680,8 +680,25 @@
   /* 1. CHOICE (ask_ui) */
   register('choice', function (spec, ctx) {
     const card = el('div', 'ayn-blk-card');
-    const items = Array.isArray(spec.items || spec.options) ? (spec.items || spec.options) : [];
-    const multi = !!spec.multi;
+    const rawItems = Array.isArray(spec.items) ? spec.items
+      : (Array.isArray(spec.options) ? spec.options
+      : (Array.isArray(spec.choices) ? spec.choices
+      : (Array.isArray(spec.buttons) ? spec.buttons : [])));
+    const items = rawItems.map(function (it, idx) {
+      if (typeof it === 'string' || typeof it === 'number') {
+        const s = String(it).trim();
+        return { id: 'opt_' + idx, label: s || ('Option ' + (idx + 1)), desc: '' };
+      }
+      if (!it || typeof it !== 'object') return null;
+      const lbl = String(it.label || it.title || it.text || it.name || it.value || it.id || ('Option ' + (idx + 1)));
+      const id = String(it.id !== undefined ? it.id : (it.value !== undefined ? it.value : ('opt_' + idx)));
+      const desc = String(it.desc || it.description || it.sub || it.hint || '');
+      return { id: id, label: lbl, desc: desc };
+    }).filter(Boolean);
+    const multi = !!(spec.multi || spec.multiple);
+    const headerSpec = Object.assign({}, spec, {
+      title: spec.title || spec.question || spec.prompt || ''
+    });
     const st = getBlockState(ctx.blockId, {
       selected: [],
       custom: '',
@@ -696,7 +713,7 @@
     const locked = st.submitted || st.skipped;
     if (locked) card.classList.add('is-locked');
 
-    card.appendChild(buildHeader(spec, ctx, locked ? [
+    card.appendChild(buildHeader(headerSpec, ctx, locked ? [
       el('span', 'ayn-blk-badge ' + (st.skipped ? 'is-neutral' : 'is-success'), st.skipped ? tr('skipped') : tr('submitted'))
     ] : []));
 
@@ -1037,7 +1054,7 @@
     const cols = Array.isArray(spec.columns) ? spec.columns : [];
     const rows = Array.isArray(spec.rows) ? spec.rows : [];
     const st = getBlockState(ctx.blockId, { sortCol: -1, sortDir: 1, query: '' });
-    const allowWide = cols.length > 3 || rows.length > 5;
+    const allowWide = true;
     card.appendChild(buildHeader(spec, Object.assign({}, ctx, { allowWide: allowWide }), [
       makeIconBtn(ICONS.copy, tr('copyTip'), function () { copyText(toMarkdownSummary(spec), ctx); })
     ]));
@@ -1148,7 +1165,7 @@
       if (st.values[p.name] === undefined) st.values[p.name] = defaults[p.name];
     });
 
-    card.appendChild(buildHeader(spec, Object.assign({}, ctx, { allowWide: !!chartSpec }), []));
+    card.appendChild(buildHeader(spec, Object.assign({}, ctx, { allowWide: true }), []));
 
     const sliderGrid = el('div', 'ayn-blk-sliders');
     const metricGrid = el('div', 'ayn-blk-metric-grid' + (outputs.length >= 3 ? ' is-many' : ''));
@@ -1204,6 +1221,7 @@
         const to = Math.max(from + 1, Math.min(from + 120, Math.round(toRaw)));
         const xs = [];
         for (let xv = from; xv <= to; xv++) xs.push(xv);
+
         const palette = getChartPalette();
         const seriesData = chartSpec.lines.map(function (ln, idx) {
           const pts = xs.map(function (xv) {
@@ -1212,37 +1230,247 @@
             const y = Number(evalFormula(ln.expr, sc));
             return isFinite(y) ? y : 0;
           });
-          return { name: ln.name || ('S' + (idx + 1)), color: palette[idx % palette.length], pts: pts };
+          return {
+            name: ln.name || ('S' + (idx + 1)),
+            color: palette[idx % palette.length],
+            format: ln.format || chartSpec.format || '',
+            unit: ln.unit || chartSpec.unit || '',
+            pts: pts
+          };
         });
-        let maxY = 1;
-        seriesData.forEach(function (s) {
-          s.pts.forEach(function (y) { if (y > maxY) maxY = y; });
-        });
-        const W = 400, H = ctx.wide ? 220 : 148, PL = 10, PR = 10, PT = 10, PB = 22;
-        const cw = W - PL - PR, ch = H - PT - PB;
-        const sx = function (i) { return PL + (xs.length <= 1 ? 0 : (i / (xs.length - 1)) * cw); };
-        const sy = function (y) { return PT + ch - (y / maxY) * ch; };
 
-        let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '">';
-        for (let g = 0; g <= 3; g++) {
-          const gy = PT + (g / 3) * ch;
-          svg += '<line x1="' + PL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - PR) + '" y2="' + gy.toFixed(1) + '" stroke="var(--hairline, rgba(255,255,255,0.08))" stroke-width="1"/>';
-        }
-        seriesData.forEach(function (s, idx) {
-          const d = s.pts.map(function (y, i) { return (i === 0 ? 'M' : 'L') + sx(i).toFixed(1) + ',' + sy(y).toFixed(1); }).join(' ');
-          if (idx === seriesData.length - 1) {
-            const area = d + ' L' + sx(s.pts.length - 1).toFixed(1) + ',' + (PT + ch) + ' L' + sx(0).toFixed(1) + ',' + (PT + ch) + ' Z';
-            svg += '<path d="' + area + '" fill="' + s.color + '" fill-opacity="0.14"/>';
-          }
-          svg += '<path d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+        let rawMin = Infinity, rawMax = -Infinity;
+        seriesData.forEach(function (s) {
+          s.pts.forEach(function (y) {
+            if (y < rawMin) rawMin = y;
+            if (y > rawMax) rawMax = y;
+          });
         });
-        svg += '<text x="' + PL + '" y="' + (H - 5) + '" font-size="10" fill="var(--ayn-ink-muted, #94a3b8)">' + esc(from) + '</text>';
-        svg += '<text x="' + (W - PR) + '" y="' + (H - 5) + '" text-anchor="end" font-size="10" fill="var(--ayn-ink-muted, #94a3b8)">' + esc(to) + '</text>';
+        if (!isFinite(rawMin) || !isFinite(rawMax)) { rawMin = 0; rawMax = 1; }
+
+        // Nice Y-axis bounds (handles negative values & narrow ranges like weight/rates)
+        let minY = rawMin;
+        let maxY = rawMax;
+        if (rawMin >= 0) {
+          const spreadRatio = rawMax > 0 ? ((rawMax - rawMin) / rawMax) : 1;
+          minY = spreadRatio < 0.35 ? Math.max(0, rawMin - (rawMax - rawMin) * 0.22) : 0;
+          maxY = rawMax === minY ? (rawMax || 1) * 1.15 : rawMax + (rawMax - minY) * 0.1;
+        } else {
+          const padY = Math.max(1, (rawMax - rawMin) * 0.12);
+          minY = rawMin - padY;
+          maxY = rawMax <= 0 ? Math.max(0, rawMax + padY * 0.3) : (rawMax + padY);
+        }
+        const spanY = Math.max(1e-9, maxY - minY);
+
+        const fmtAxisY = function (v) {
+          const abs = Math.abs(v);
+          const sign = v < 0 ? '-' : '';
+          if (abs >= 1e8) return sign + (abs / 1e8).toFixed(abs >= 1e9 ? 0 : 1).replace(/\.0$/, '') + '亿';
+          if (abs >= 1e4) return sign + (abs / 1e4).toFixed(abs >= 1e6 ? 0 : 1).replace(/\.0$/, '') + '万';
+          if (abs >= 1e3) return sign + (abs / 1e3).toFixed(1).replace(/\.0$/, '') + 'k';
+          if (abs >= 100) return sign + Math.round(abs);
+          if (abs >= 10) return sign + Number(abs.toFixed(1));
+          return sign + Number(abs.toFixed(2));
+        };
+
+        const fmtTipY = function (v, s) {
+          if (s && s.format) return formatValue(v, s.format, s.unit);
+          const abs = Math.abs(v);
+          if (abs >= 1000) return (s && s.unit ? s.unit : '') + Math.round(v).toLocaleString('en-US');
+          return Number(v.toFixed(2)) + (s && s.unit ? (' ' + s.unit) : '');
+        };
+
+        const W = ctx.wide ? 660 : 420;
+        const H = ctx.wide ? 256 : 178;
+        const PL = 48, PR = 14, PT = 14, PB = 26;
+        const cw = W - PL - PR;
+        const ch = H - PT - PB;
+        const sx = function (i) { return PL + (xs.length <= 1 ? 0 : (i / (xs.length - 1)) * cw); };
+        const sy = function (y) { return PT + ch - ((y - minY) / spanY) * ch; };
+
+        // Monotone cubic Hermite spline path builder (smooth, zero overshoot)
+        const buildSmoothPath = function (pts) {
+          const n = pts.length;
+          if (!n) return '';
+          const coords = pts.map(function (y, i) { return [sx(i), sy(y)]; });
+          if (n === 1) return 'M' + coords[0][0].toFixed(1) + ',' + coords[0][1].toFixed(1);
+          if (n === 2) {
+            return 'M' + coords[0][0].toFixed(1) + ',' + coords[0][1].toFixed(1) +
+              ' L' + coords[1][0].toFixed(1) + ',' + coords[1][1].toFixed(1);
+          }
+          const dxs = [], dys = [], ms = [];
+          for (let i = 0; i < n - 1; i++) {
+            const dx = coords[i + 1][0] - coords[i][0];
+            const dy = coords[i + 1][1] - coords[i][1];
+            dxs.push(dx);
+            dys.push(dy);
+            ms.push(dx ? dy / dx : 0);
+          }
+          const c1s = [ms[0]];
+          for (let i = 0; i < dxs.length - 1; i++) {
+            const m = ms[i], mNext = ms[i + 1];
+            if (m * mNext <= 0) {
+              c1s.push(0);
+            } else {
+              const dx = dxs[i], dxNext = dxs[i + 1], common = dx + dxNext;
+              c1s.push(3 * common / ((common + dxNext) / m + (common + dx) / mNext));
+            }
+          }
+          c1s.push(ms[ms.length - 1]);
+
+          let d = 'M' + coords[0][0].toFixed(1) + ',' + coords[0][1].toFixed(1);
+          for (let i = 0; i < n - 1; i++) {
+            const x0 = coords[i][0], y0 = coords[i][1];
+            const x1 = coords[i + 1][0], y1 = coords[i + 1][1];
+            const dx = (x1 - x0) / 3;
+            const cp1x = x0 + dx, cp1y = y0 + c1s[i] * dx;
+            const cp2x = x1 - dx, cp2y = y1 - c1s[i + 1] * dx;
+            d += ' C' + cp1x.toFixed(1) + ',' + cp1y.toFixed(1) +
+              ' ' + cp2x.toFixed(1) + ',' + cp2y.toFixed(1) +
+              ' ' + x1.toFixed(1) + ',' + y1.toFixed(1);
+          }
+          return d;
+        };
+
+        const uid = 'sim_' + Math.random().toString(36).slice(2, 8);
+        const yTicks = 4;
+        const baseZeroY = (minY < 0 && maxY > 0) ? sy(0) : (PT + ch);
+
+        let svg = '<svg class="ayn-sim-svg" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block;overflow:visible;user-select:none">';
+        svg += '<defs>';
+        seriesData.forEach(function (s, idx) {
+          const topOp = idx === seriesData.length - 1 ? '0.24' : '0.10';
+          svg += '<linearGradient id="' + uid + '_g' + idx + '" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="' + s.color + '" stop-opacity="' + topOp + '"/>' +
+            '<stop offset="100%" stop-color="' + s.color + '" stop-opacity="0.01"/>' +
+            '</linearGradient>';
+        });
+        svg += '</defs>';
+
+        // Horizontal dashed gridlines & Y-axis labels
+        for (let g = 0; g <= yTicks; g++) {
+          const frac = g / yTicks;
+          const gy = PT + frac * ch;
+          const yVal = maxY - frac * spanY;
+          svg += '<line x1="' + PL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - PR) + '" y2="' + gy.toFixed(1) + '" ' +
+            'stroke="var(--hairline, rgba(148,163,184,0.16))" stroke-width="1"' +
+            (g === yTicks ? '' : ' stroke-dasharray="3 3"') + '/>';
+          svg += '<text x="' + (PL - 6) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" ' +
+            'font-family="ui-monospace,SFMono-Regular,Menlo,monospace" fill="var(--ayn-ink-muted, #94a3b8)">' +
+            esc(fmtAxisY(yVal)) + '</text>';
+        }
+
+        // Distinct zero baseline when negative values exist
+        if (minY < 0 && maxY > 0) {
+          svg += '<line x1="' + PL + '" y1="' + baseZeroY.toFixed(1) + '" x2="' + (W - PR) + '" y2="' + baseZeroY.toFixed(1) + '" ' +
+            'stroke="var(--ayn-ink-muted, rgba(148,163,184,0.45))" stroke-width="1.2" stroke-dasharray="4 3"/>';
+        }
+
+        // Area fills & smooth strokes
+        seriesData.forEach(function (s, idx) {
+          const d = buildSmoothPath(s.pts);
+          const area = d + ' L' + sx(s.pts.length - 1).toFixed(1) + ',' + baseZeroY.toFixed(1) +
+            ' L' + sx(0).toFixed(1) + ',' + baseZeroY.toFixed(1) + ' Z';
+          svg += '<path d="' + area + '" fill="url(#' + uid + '_g' + idx + ')"/>';
+          svg += '<path d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="' + (ctx.wide ? '2.4' : '2.1') + '" stroke-linejoin="round" stroke-linecap="round"/>';
+          // End-point highlight dot
+          const lastX = sx(s.pts.length - 1).toFixed(1);
+          const lastY = sy(s.pts[s.pts.length - 1]).toFixed(1);
+          svg += '<circle cx="' + lastX + '" cy="' + lastY + '" r="3.2" fill="' + s.color + '" stroke="var(--ayn-surface, #0f172a)" stroke-width="1.5"/>';
+        });
+
+        // X-axis multi-ticks (up to 5 evenly spaced labels)
+        const xTickCount = Math.min(xs.length, ctx.wide ? 6 : 5);
+        const xUnit = chartSpec.xUnit ? String(chartSpec.xUnit) : '';
+        for (let t = 0; t < xTickCount; t++) {
+          const idx = xTickCount <= 1 ? 0 : Math.round((t / (xTickCount - 1)) * (xs.length - 1));
+          const tx = sx(idx);
+          const anchor = t === 0 ? 'start' : (t === xTickCount - 1 ? 'end' : 'middle');
+          svg += '<text x="' + tx.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + anchor + '" font-size="10" ' +
+            'font-family="ui-monospace,SFMono-Regular,Menlo,monospace" fill="var(--ayn-ink-muted, #94a3b8)">' +
+            esc(String(xs[idx]) + xUnit) + '</text>';
+        }
+
+        // Interactive crosshair & hover dots layer
+        svg += '<g class="ayn-sim-hover" style="display:none;pointer-events:none">';
+        svg += '<line class="ayn-sim-vline" x1="0" y1="' + PT + '" x2="0" y2="' + (PT + ch) + '" stroke="var(--ayn-ink-muted, #94a3b8)" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>';
+        seriesData.forEach(function (s, idx) {
+          svg += '<circle class="ayn-sim-dot" data-sidx="' + idx + '" cx="0" cy="0" r="4.2" fill="' + s.color + '" stroke="var(--ayn-surface, #0f172a)" stroke-width="1.8"/>';
+        });
+        svg += '</g>';
+        svg += '<rect class="ayn-sim-hit" x="' + PL + '" y="' + PT + '" width="' + cw + '" height="' + ch + '" fill="transparent" style="cursor:crosshair"/>';
         svg += '</svg>';
+
         const legend = '<div class="ayn-blk-legend">' + seriesData.map(function (s) {
-          return '<span class="ayn-blk-legend-item"><span class="ayn-blk-legend-dot" style="background:' + s.color + '"></span>' + esc(s.name) + '</span>';
+          const endVal = s.pts[s.pts.length - 1];
+          return '<span class="ayn-blk-legend-item"><span class="ayn-blk-legend-dot" style="background:' + s.color + '"></span>' +
+            esc(s.name) + ' <strong class="ayn-blk-mono" style="margin-left:3px;font-weight:600;opacity:0.9">' + esc(fmtAxisY(endVal)) + '</strong></span>';
         }).join('') + '</div>';
-        chartHost.innerHTML = svg + legend;
+
+        chartHost.style.position = 'relative';
+        chartHost.innerHTML = svg +
+          '<div class="ayn-sim-tip" style="display:none;position:absolute;top:8px;left:0;z-index:5;pointer-events:none;' +
+          'padding:6px 9px;border-radius:8px;font-size:11px;line-height:1.45;' +
+          'background:var(--ayn-surface, rgba(15,23,42,0.92));color:var(--ayn-ink, #f8fafc);' +
+          'border:1px solid var(--hairline, rgba(148,163,184,0.25));box-shadow:0 6px 18px rgba(0,0,0,0.22);white-space:nowrap"></div>' +
+          legend;
+
+        // Bind lightweight hover/touch crosshair interaction
+        const svgEl = chartHost.querySelector('.ayn-sim-svg');
+        const hitEl = chartHost.querySelector('.ayn-sim-hit');
+        const hoverG = chartHost.querySelector('.ayn-sim-hover');
+        const vline = chartHost.querySelector('.ayn-sim-vline');
+        const dots = chartHost.querySelectorAll('.ayn-sim-dot');
+        const tipEl = chartHost.querySelector('.ayn-sim-tip');
+
+        const showAtClientX = function (clientX) {
+          if (!svgEl || !hoverG || !tipEl) return;
+          const rect = svgEl.getBoundingClientRect();
+          if (!rect.width) return;
+          const svgX = ((clientX - rect.left) / rect.width) * W;
+          const ratio = Math.max(0, Math.min(1, (svgX - PL) / cw));
+          const idx = Math.round(ratio * (xs.length - 1));
+          const px = sx(idx);
+
+          hoverG.style.display = '';
+          vline.setAttribute('x1', px.toFixed(1));
+          vline.setAttribute('x2', px.toFixed(1));
+          seriesData.forEach(function (s, si) {
+            if (dots[si]) {
+              dots[si].setAttribute('cx', px.toFixed(1));
+              dots[si].setAttribute('cy', sy(s.pts[idx]).toFixed(1));
+            }
+          });
+
+          const xTitle = (chartSpec.xLabel ? chartSpec.xLabel + ' ' : '') + xs[idx] + xUnit;
+          let rowsHtml = '<div style="font-weight:650;margin-bottom:3px;opacity:0.85">' + esc(xTitle) + '</div>';
+          seriesData.forEach(function (s) {
+            rowsHtml += '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">' +
+              '<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:7px;height:7px;border-radius:50%;background:' + s.color + ';display:inline-block"></span>' + esc(s.name) + '</span>' +
+              '<strong class="ayn-blk-mono">' + esc(fmtTipY(s.pts[idx], s)) + '</strong></div>';
+          });
+          tipEl.innerHTML = rowsHtml;
+          tipEl.style.display = 'block';
+
+          const relPx = (px / W) * rect.width;
+          const tipW = tipEl.offsetWidth || 120;
+          const flipLeft = (relPx + tipW + 14) > rect.width;
+          tipEl.style.left = Math.max(4, flipLeft ? (relPx - tipW - 10) : (relPx + 10)) + 'px';
+        };
+
+        const hideHover = function () {
+          if (hoverG) hoverG.style.display = 'none';
+          if (tipEl) tipEl.style.display = 'none';
+        };
+
+        if (hitEl) {
+          hitEl.addEventListener('mousemove', function (ev) { showAtClientX(ev.clientX); });
+          hitEl.addEventListener('mouseleave', hideHover);
+          hitEl.addEventListener('touchmove', function (ev) {
+            if (ev.touches && ev.touches[0]) showAtClientX(ev.touches[0].clientX);
+          }, { passive: true });
+          hitEl.addEventListener('touchend', hideHover);
+        }
       }
     }
 
@@ -1569,7 +1797,7 @@
     const cards = Array.isArray(spec.cards) ? spec.cards : [];
     const st = getBlockState(ctx.blockId, { idx: 0, flipped: false, mastered: {} });
     const statBadge = el('span', 'ayn-blk-badge is-neutral ayn-blk-mono', '');
-    card.appendChild(buildHeader(spec, ctx, [statBadge]));
+    card.appendChild(buildHeader(spec, Object.assign({}, ctx, { allowWide: true }), [statBadge]));
 
     const faceBtn = el('button', 'ayn-blk-flash');
     faceBtn.type = 'button';
@@ -1648,7 +1876,7 @@
     const qs = Array.isArray(spec.questions) ? spec.questions : [];
     const st = getBlockState(ctx.blockId, { idx: 0, answers: {}, done: false });
     const badge = el('span', 'ayn-blk-badge is-neutral ayn-blk-mono', '');
-    card.appendChild(buildHeader(spec, ctx, [badge]));
+    card.appendChild(buildHeader(spec, Object.assign({}, ctx, { allowWide: true }), [badge]));
     const body = el('div');
     body.style.display = 'flex';
     body.style.flexDirection = 'column';
@@ -1748,19 +1976,37 @@
     }
 
     // Active path (only executed when developer explicitly flips enableSandbox = true)
-    card.appendChild(buildHeader(spec, ctx, []));
+    card.appendChild(buildHeader(spec, Object.assign({}, ctx, { allowWide: !ctx.wide }), []));
     const frame = document.createElement('iframe');
     frame.className = 'ayn-blk-sandbox-frame';
     frame.setAttribute('sandbox', 'allow-scripts'); // NEVER add allow-same-origin
-    frame.style.height = Math.min(480, Math.max(140, Number(spec.height) || 240)) + 'px';
+    if (ctx.wide) {
+      const wideH = Math.min(760, Math.max(480, Math.round((globalScope.innerHeight || 720) * 0.72)));
+      frame.style.height = wideH + 'px';
+    } else {
+      frame.style.height = Math.min(480, Math.max(140, Number(spec.height) || 240)) + 'px';
+    }
     const cs = globalScope.getComputedStyle ? getComputedStyle(document.documentElement) : null;
     const gv = function (k, d) { return cs ? (cs.getPropertyValue(k).trim() || d) : d; };
+    let rawHtml = String(spec.html || spec.code || spec.content || spec.body || '').trim();
+    if (/<!doctype|<html[\s>]/i.test(rawHtml)) {
+      const headMatch = rawHtml.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
+      const bodyMatch = rawHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+      const headStyles = headMatch ? (headMatch[1].match(/<style[^>]*>[\s\S]*?<\/style>/gi) || []).join('') : '';
+      if (bodyMatch) rawHtml = headStyles + bodyMatch[1];
+    }
+    if (spec.css && typeof spec.css === 'string') {
+      rawHtml = '<style>' + spec.css + '</style>' + rawHtml;
+    }
+    if (spec.js && typeof spec.js === 'string') {
+      rawHtml += '<script>' + spec.js + '<\/script>';
+    }
+    const bridgeScript = '<script>window.HostBridge={emit:function(a,p){window.parent.postMessage({source:"ayn-blk-sandbox",action:a,payload:p},"*");}};<\/script>';
     const docHtml = '<!doctype html><html><head><meta charset="utf-8">' +
-      '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\';">' +
+      '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' \'unsafe-eval\'; style-src \'unsafe-inline\';">' +
       '<style>:root{--bg:' + gv('--ayn-bg', '#0b1118') + ';--ink:' + gv('--ayn-ink', '#f1f5f9') + ';--accent:' + gv('--ayn-accent', '#34d399') + ';--border:' + gv('--ayn-border', 'rgba(255,255,255,0.12)') + ';}' +
-      '*{box-sizing:border-box}body{margin:0;padding:10px;background:transparent;color:var(--ink);font-family:system-ui,sans-serif;}</style>' +
-      '</head><body>' + String(spec.html || '') +
-      '<script>window.HostBridge={emit:function(a,p){window.parent.postMessage({source:"ayn-blk-sandbox",action:a,payload:p},"*");}};</script>' +
+      '*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:transparent;color:var(--ink);font-family:system-ui,sans-serif;}</style>' +
+      '</head><body>' + bridgeScript + rawHtml +
       '</body></html>';
     frame.srcdoc = docHtml;
     const msgHandler = function (ev) {
