@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B7F58" />
-  <meta name="ayn-build" content="20261225_223544" />
+  <meta name="ayn-build" content="20261226_171557" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -77,10 +77,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="css/tokens.css?v=20261225_223544" />
-  <link rel="stylesheet" href="css/main.css?v=20261225_223544" />
-  <link rel="stylesheet" href="css/blocks.css?v=20261225_223544" />
-  <script src="js/vendor/tailwindcss-browser.js?v=20261225_223544"></script>
+  <link rel="stylesheet" href="css/tokens.css?v=20261226_171557" />
+  <link rel="stylesheet" href="css/main.css?v=20261226_171557" />
+  <link rel="stylesheet" href="css/blocks.css?v=20261226_171557" />
+  <style id="aynStageScrollbarStyle">
+    #stageDialogueScroll,
+    .stage-dialogue-scroll {
+      scrollbar-width: none !important;
+      -ms-overflow-style: none !important;
+    }
+    #stageDialogueScroll::-webkit-scrollbar,
+    .stage-dialogue-scroll::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
+    }
+  </style>
+  <script src="js/vendor/tailwindcss-browser.js?v=20261226_171557"></script>
   <style type="text/tailwindcss">
     @theme {
       --color-bg: var(--ayn-bg);
@@ -110,6 +123,11 @@
       } catch (e) { /* ignore storage errors */ }
       document.documentElement.setAttribute('data-theme', theme);
       document.documentElement.classList.add('ayn-booting');
+      var themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) themeMeta.setAttribute('content', theme === 'dark' ? '#0B0F14' : '#F7F6F2');
+      document.addEventListener('DOMContentLoaded', function () {
+        if (document.body) document.body.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') || theme);
+      }, { once: true });
 
       var released = false;
       window.__aynBootRelease = function () {
@@ -245,15 +263,14 @@
   </div>
 
   <!-- ==================== Mobile Unsupported Overlay ==================== -->
-  <div id="mobileUnsupportedOverlay" class="fixed inset-0 z-[9999] hidden flex items-center justify-center p-6 text-center bg-[image:var(--surface-lock)] backdrop-blur-[22px]" role="dialog" aria-modal="true" aria-label="Ayuni Mobile Apps">
+  <div id="mobileUnsupportedOverlay" class="fixed inset-0 z-[9999] hidden flex items-center justify-center p-6 text-center bg-[image:var(--surface-lock)] backdrop-blur-[22px]" role="dialog" aria-modal="true" aria-label="Ayuni Desktop Browser">
     <div class="glass-panel w-[min(390px,100%)] rounded-[24px] px-6 py-8 flex flex-col items-center gap-3.5">
       <div class="ayn-pure-mark" style="width:72px;height:72px;color:var(--accent);" aria-hidden="true">
         <svg width="72" height="72" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="currentColor" stroke-width="9.74" stroke-linecap="round"/><ellipse cx="43.44" cy="86.72" rx="5.51" ry="10.03" transform="rotate(-13.5 43.44 86.72)" fill="currentColor"/><ellipse cx="77.77" cy="86.72" rx="5.51" ry="10.03" transform="rotate(13.5 77.77 86.72)" fill="currentColor"/></svg>
       </div>
       <div class="mob-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</div>
-      <h2 id="mobOverlayTitle" class="text-[18px] font-bold tracking-[-0.01em] text-[var(--text-primary)]">在手机上使用 Ayuni</h2>
-      <p id="mobOverlayDesc" class="text-[13px] leading-[1.65] text-[var(--text-secondary)]">网页版专为桌面深度阅读与写作打造；手机端请下载原生 App，享受随手对话、语音与本地隐私存储。</p>
-      <div id="mobDownloadBtns" class="mob-dl-stack"></div>
+      <h2 id="mobOverlayTitle" class="text-[18px] font-bold tracking-[-0.01em] text-[var(--text-primary)]">请在桌面浏览器使用 Ayuni</h2>
+      <p id="mobOverlayDesc" class="text-[13px] leading-[1.65] text-[var(--text-secondary)]">Ayuni 网页版专为桌面深度阅读、写作与本地隐私存储打造，请使用桌面端浏览器打开。</p>
     </div>
   </div>
   <script>
@@ -264,7 +281,8 @@
         var ua = navigator.userAgent || '';
         var isMobileUa = /Android|webOS|iPhone|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(ua) && !/iPad/i.test(ua);
         var isNarrowViewport = window.innerWidth <= 768;
-        var show = isMobileUa || isNarrowViewport;
+        var isCoarsePointer = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        var show = isMobileUa || (isNarrowViewport && isCoarsePointer);
         el.classList.toggle('is-visible', show);
         el.classList.toggle('hidden', !show);
       }
@@ -279,7 +297,7 @@
     <!-- 顶部状态栏 -->
     <header class="top-bar">
       <div class="top-brand">
-        <button id="topBrandHomeBtn" type="button" class="top-brand-trigger" title="返回欢迎页 / 获取手机客户端" aria-label="Ayuni Welcome">
+        <button id="topBrandHomeBtn" type="button" class="top-brand-trigger" title="返回欢迎页" aria-label="Ayuni Welcome">
           <div id="mainHeaderLogo" class="brand-logo-slot ayn-pure-mark" style="width:30px;height:30px;"><svg width="30" height="30" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="currentColor" stroke-width="9.74" stroke-linecap="round"/><ellipse cx="43.44" cy="86.72" rx="5.51" ry="10.03" transform="rotate(-13.5 43.44 86.72)" fill="currentColor"/><ellipse cx="77.77" cy="86.72" rx="5.51" ry="10.03" transform="rotate(13.5 77.77 86.72)" fill="currentColor"/></svg></div>
           <span class="brand-name"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span>
         </button>
@@ -347,10 +365,6 @@
             <button id="topOpenHelpBtn" type="button" class="btn-ghost os-dd-item">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
               <span id="topOpenHelpLabel">使用指南 · Help</span>
-            </button>
-            <button id="topOpenWelcomeBtn" type="button" class="btn-ghost os-dd-item">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-              <span id="topOpenWelcomeLabel">获取 iOS / Android 客户端</span>
             </button>
             <button id="topCheckConnBtn" type="button" class="btn-ghost os-dd-item">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
@@ -428,16 +442,11 @@
             </svg>
           </button>
           <div id="modeChoicePair" class="mode-choice-pair">
-            <button id="masterListenBtn" type="button" class="listen-master-btn is-locked" aria-pressed="false">
-              <span id="masterBtnIcon" style="display:inline-flex;align-items:center;"></span>
-              <span id="masterBtnLabel">语音聊天</span>
-            </button>
-            <button id="enterSilentTextBtn" type="button" class="silent-text-choice-btn" title="选择文字静音模式（本次会话全程文字，不可中途切回语音）">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 20h9" />
-                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+            <button id="enterSilentTextBtn" type="button" class="silent-text-choice-btn" title="开始对话">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
               </svg>
-              <span id="enterSilentTextLabel">文字静音</span>
+              <span id="enterSilentTextLabel">开始对话</span>
             </button>
           </div>
           <div id="voiceSessionWrap" class="hidden" style="position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;">
@@ -449,7 +458,12 @@
           <div id="textModeStageStack" class="text-mode-stage-stack hidden">
             <div id="textSessionCapsule" class="text-session-capsule" role="group" aria-label="文字静音输入">
               <input id="textSessionInput" type="text" class="text-session-input" placeholder="输入想法或关键词，回车发送（静音）…" autocomplete="off" />
-              <button id="textSessionSendBtn" type="button" class="btn-primary" style="padding:7px 14px;font-size:12px;">发送</button>
+              <button id="textSessionMicBtn" type="button" class="composer-icon-btn composer-mic-btn" data-tip="语音输入转文字" data-tip-pos="top" aria-label="语音输入转文字" aria-pressed="false">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+              </button>
+              <button id="textSessionSendBtn" type="button" class="btn-primary composer-send-icon-btn" data-tip="发送" data-tip-pos="top" data-tip-align="right" aria-label="发送">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+              </button>
             </div>
           </div>
           <input id="workPdfFileInput" type="file" accept=".md,.markdown,text/markdown,.pdf,application/pdf,.txt,text/plain,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xls,application/vnd.ms-excel,.csv,text/csv" class="hidden" />
@@ -625,7 +639,7 @@
         <div class="ws-header-left">
           <div style="display:flex;align-items:center;gap:8px;">
             <div id="workspaceHeaderLogo" class="brand-logo-slot ayn-pure-mark" style="width:28px;height:28px;"><svg width="28" height="28" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="currentColor" stroke-width="9.74" stroke-linecap="round"/><ellipse cx="43.44" cy="86.72" rx="5.51" ry="10.03" transform="rotate(-13.5 43.44 86.72)" fill="currentColor"/><ellipse cx="77.77" cy="86.72" rx="5.51" ry="10.03" transform="rotate(13.5 77.77 86.72)" fill="currentColor"/></svg></div>
-            <span class="brand-name" style="font-size:15px;">AYN</span>
+            <span class="brand-name" style="font-size:15px;"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span>
           </div>
           <nav class="ws-tabs" role="tablist">
             <button type="button" data-tab="vault" id="wsTabVault" class="ws-tab hidden">
@@ -823,8 +837,8 @@
         <!-- Tab 3: 模型与密钥 -->
         <section id="tab-model" class="ws-panel hidden">
           <div style="display:flex;flex-direction:column;gap:8px;">
-            <div id="msSelectProviderTitle" style="font-size:13px;font-weight:600;color:var(--text-primary);">选择大模型服务商</div>
-            <div id="msProviderTabs" class="provider-tabs"></div>
+            <label id="msSelectProviderTitle" for="msProviderSelect" style="font-size:13px;font-weight:600;color:var(--text-primary);">选择大模型服务商</label>
+            <select id="msProviderSelect" class="field-select" aria-label="Model Provider"></select>
           </div>
 
           <div class="glass-soft" style="border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px;">
@@ -844,46 +858,6 @@
               <input id="msApiKeyInput" type="text" class="field-input masked-pwd-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" />
             </div>
 
-            <details id="msAdvancedDetails" class="ms-advanced-details">
-              <summary id="msAdvancedSummary" class="ms-advanced-summary">
-                <span id="msAdvancedToggleText">高级模型与接口设置（快脑 / 慢脑 / 自定义 Base URL）</span>
-                <svg class="ms-adv-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-              </summary>
-              <div class="ms-advanced-body">
-                <div class="dual-brain-grid">
-                  <div class="brain-card">
-                    <div>
-                      <div class="brain-card-head">
-                        <span id="msFastBrainTitle" class="brain-card-title"><span style="color:var(--accent);">⚡</span> <span id="msFastBrainTitleText">对话模型（快脑）</span></span>
-                      </div>
-                      <div id="msFastBrainDesc" class="brain-card-sub">实时语音聊天 · 插话判定 · 口语摘要</div>
-                    </div>
-                    <input id="msModelCustomInput" type="text" class="field-input" placeholder="输入或选择对话模型 ID"
-                      spellcheck="false" />
-                    <div id="msPresetChips" class="preset-chip-wrap"></div>
-                  </div>
-
-                  <div class="brain-card">
-                    <div>
-                      <div class="brain-card-head">
-                        <span id="msSlowBrainTitle" class="brain-card-title"><span style="color:var(--sky);">🧠</span> <span id="msSlowBrainTitleText">任务模型（慢脑）</span></span>
-                      </div>
-                      <div id="msSlowBrainDesc" class="brain-card-sub">后台任务执行 · 记忆整理 · 长期画像</div>
-                    </div>
-                    <input id="msTaskModelInput" type="text" class="field-input" placeholder="输入或选择任务模型 ID"
-                      spellcheck="false" />
-                    <div id="msTaskPresetChips" class="preset-chip-wrap"></div>
-                  </div>
-                </div>
-
-                <div style="display:flex;flex-direction:column;gap:6px;margin-top:12px;">
-                  <label id="msBaseUrlLabel" for="msBaseUrlInput"
-                    style="font-size:12px;color:var(--text-secondary);">自定义接口地址 Base URL（留空则使用官方默认地址）</label>
-                  <input id="msBaseUrlInput" type="text" class="field-input" spellcheck="false" />
-                </div>
-              </div>
-            </details>
-
             <div
               style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:4px;">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -894,6 +868,39 @@
               <span id="msSaveMsg" style="font-size:12px;color:var(--text-secondary);"></span>
             </div>
           </div>
+
+          <details id="msAdvancedDetails" class="glass-soft ms-adv-panel">
+            <summary id="msAdvancedSummary" class="ms-adv-summary">
+              <span id="msAdvancedToggleText">高级模型与接口设置（Chat / 性能 / 自定义 Base URL）</span>
+              <svg class="ms-adv-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </summary>
+            <div class="ms-adv-body">
+              <div class="ms-model-block">
+                <div class="ms-model-head">
+                  <span id="msFastBrainTitle" class="ms-model-title"><span style="color:var(--accent);">⚡</span> <span id="msFastBrainTitleText">Chat 模型</span></span>
+                  <span id="msFastBrainDesc" class="ms-model-sub">日常对话 · 快速响应</span>
+                </div>
+                <input id="msModelCustomInput" type="text" class="field-input ms-model-input" placeholder="输入或选择 Chat 模型 ID"
+                  spellcheck="false" />
+                <div id="msPresetChips" class="ms-chip-wrap"></div>
+              </div>
+
+              <div class="ms-model-block ms-model-sep">
+                <div class="ms-model-head">
+                  <span id="msSlowBrainTitle" class="ms-model-title"><span style="color:var(--sky);">🧠</span> <span id="msSlowBrainTitleText">性能模型</span></span>
+                  <span id="msSlowBrainDesc" class="ms-model-sub">深度分析 · 后台任务 · 记忆整理</span>
+                </div>
+                <input id="msTaskModelInput" type="text" class="field-input ms-model-input" placeholder="输入或选择性能模型 ID"
+                  spellcheck="false" />
+                <div id="msTaskPresetChips" class="ms-chip-wrap"></div>
+              </div>
+
+              <div class="ms-model-block ms-model-sep">
+                <label id="msBaseUrlLabel" for="msBaseUrlInput" class="ms-model-title" style="font-size:12.5px;">自定义接口地址 Base URL（留空则使用官方默认地址）</label>
+                <input id="msBaseUrlInput" type="text" class="field-input ms-model-input" spellcheck="false" />
+              </div>
+            </div>
+          </details>
 
         </section>
 
@@ -993,28 +1000,13 @@
         <div class="welcome-hero-copy">
           <h1 class="welcome-title" data-ayn-headline="ayuni_v3"><span class="welcome-ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span></h1>
           <p class="welcome-eyebrow">Private · Local-First AI</p>
-          <p id="welcomeSubText" class="welcome-sub">桌面专注办公 · 手机随身陪伴</p>
+          <p id="welcomeSubText" class="welcome-sub">本地隐私优先 · 桌面深度阅读与写作</p>
         </div>
 
         <div class="welcome-primary-cta">
           <button id="welcomeStartBtn" type="button" class="btn-primary welcome-start-btn">开始使用网页版</button>
         </div>
 
-        <div id="welcomeDownloadSection" class="welcome-download-sec">
-          <div class="welcome-dl-divider"><span id="welcomeMobileLabel">原生移动客户端 · 密钥与数据仅存本地</span></div>
-          <div id="welcomeDownloadRow" class="welcome-dl-row"></div>
-          <div id="welcomeQrPopover" class="welcome-qr-popover hidden" role="dialog" aria-modal="true" aria-label="Download QR Code">
-            <div class="welcome-qr-card">
-              <div class="welcome-qr-head">
-                <span id="welcomeQrTitle" class="welcome-qr-title">手机扫码下载</span>
-                <button id="welcomeQrCloseBtn" type="button" class="icon-action-btn" style="width:26px;height:26px;font-size:15px;" aria-label="Close">×</button>
-              </div>
-              <div class="welcome-qr-canvas-wrap"><canvas id="welcomeQrCanvas"></canvas></div>
-              <div id="welcomeQrSub" class="welcome-qr-sub">使用手机相机或微信扫描二维码</div>
-              <a id="welcomeQrDirectLink" class="btn-ghost welcome-qr-link" href="#" target="_blank" rel="noopener noreferrer">直接打开链接 ↗</a>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
     <footer id="welcomeComplianceFooterBar" x-data class="relative shrink-0 z-[45] w-full mt-auto flex items-center justify-between flex-wrap gap-2.5 max-sm:gap-1.5 px-[18px] py-1.5 max-sm:px-3 border-t border-[var(--ayn-footer-border)] bg-[var(--ayn-footer-bg)] backdrop-blur-md text-[11px] max-sm:text-[10.5px] text-[var(--ayn-footer-ink)]" aria-label="Support & Legal">
@@ -1150,8 +1142,6 @@
       <span>Private · Local-First AI</span>
       <span class="sgf-dot" aria-hidden="true">·</span>
       <span id="lockFooterNote">工作区已锁定 · 所有数据仅存于本机浏览器</span>
-      <span id="lockFooterDlDot" class="sgf-dot" aria-hidden="true">·</span>
-      <button id="lockFooterGetAppBtn" type="button" class="stage-gallery-link">获取 iOS &amp; Android 客户端 ↗</button>
     </div>
   </div>
 
@@ -1274,7 +1264,7 @@
     <div class="glass-panel modal-enter pdf-reader-dialog" style="width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;border:none;display:flex;flex-direction:column;overflow:hidden;">
       <div class="onboard-header" style="gap:10px;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
-          <span class="brand-name" style="font-size:15px;">AYN</span>
+          <span class="brand-name" style="font-size:15px;"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span>
           <span id="helpModalTitle" style="font-size:14px;font-weight:700;color:var(--text-primary);white-space:nowrap;">使用指南 · Help</span>
           <span id="helpSourceBadge" class="persona-badge" style="font-family:var(--font-mono);font-size:10.5px;">GitHub MD · Live</span>
         </div>
@@ -1303,7 +1293,7 @@
           <div id="helpQuickChips" style="display:flex;flex-wrap:wrap;gap:6px;flex-shrink:0;"></div>
           <div id="helpChatLog" class="selectable" style="flex:1;min-height:120px;overflow-y:auto;overscroll-behavior:contain;padding:10px;border-radius:12px;background:var(--surface-card-sub);border:1px solid var(--hairline);display:flex;flex-direction:column;gap:10px;"></div>
           <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-            <input id="helpChatInput" type="text" class="field-input" style="padding:8px 12px;font-size:12.5px;" placeholder="提问：我该如何使用 Ayn？" autocomplete="off" />
+            <input id="helpChatInput" type="text" class="field-input" style="padding:8px 12px;font-size:12.5px;" placeholder="提问：我该如何使用 Ayuni？" autocomplete="off" />
             <button id="helpChatSendBtn" type="button" class="btn-primary" style="padding:8px 14px;font-size:12px;flex-shrink:0;">发送</button>
           </div>
         </aside>
@@ -1387,44 +1377,44 @@
   <!-- ==================== Toast 提示容器 ==================== -->
   <div id="toastStack" class="fixed left-1/2 -translate-x-1/2 z-[95] pointer-events-none flex flex-col items-center gap-1.5 w-[min(440px,calc(100vw-32px))]" style="top:calc(64px + env(safe-area-inset-top, 0px));" aria-live="polite"></div>
 
-  <script src="js/config/app-config.js?v=20261225_223544"></script>
-  <script src="js/config/share-config.js?v=20261225_223544"></script>
-  <script src="js/config/voice-config.js?v=20261225_223544"></script>
-  <script src="js/config/models-config.js?v=20261225_223544"></script>
-  <script src="js/config/app-download-config.js?v=20261225_223544"></script>
-  <script src="js/config/adsense-config.js?v=20261225_223544"></script>
-  <script defer src="js/services/adsense.js?v=20261225_223544"></script>
-  <script src="js/config/services.js?v=20261225_223544"></script>
-  <script src="js/config/i18n.js?v=20261225_223544"></script>
-  <script src="js/config/i18n-patch.js?v=20261225_223544"></script>
-  <script src="js/core/storage.js?v=20261225_223544"></script>
-  <script src="js/core/idb-store.js?v=20261225_223544"></script>
-  <script src="js/core/brand.js?v=20261225_223544"></script>
-  <script src="js/config/constants.js?v=20261225_223544"></script>
-  <script src="js/core/store-and-state.js?v=20261225_223544"></script>
-  <script src="js/core/orb-renderer.js?v=20261225_223544"></script>
-  <script src="js/audio/voice-io.js?v=20261225_223544"></script>
-  <script src="js/services/llm.js?v=20261225_223544"></script>
-  <script src="js/services/realtime-data.js?v=20261225_223544"></script>
-  <script src="js/services/profile.js?v=20261225_223544"></script>
-  <script src="js/services/lock-screen.js?v=20261225_223544"></script>
-  <script src="js/services/task-brain.js?v=20261225_223544"></script>
-  <script src="js/services/intent-router.js?v=20261225_223544"></script>
-  <script src="js/ui/ayuni-blocks.js?v=20261225_223544"></script>
-  <script src="js/services/blocks-tools.js?v=20261225_223544"></script>
-  <script src="js/ui/blocks-bridge.js?v=20261225_223544"></script>
-  <script src="js/services/tool-protocol.js?v=20261225_223544"></script>
-  <script src="js/services/conversation.js?v=20261225_223544"></script>
-  <script src="js/services/social-share.js?v=20261225_223544"></script>
-  <script src="js/services/remote-md.js?v=20261225_223544"></script>
-  <script src="js/ui/unified-studio.js?v=20261225_223544"></script>
-  <script src="js/ui/ui-controller.js?v=20261225_223544"></script>
-  <script src="js/ui/onboarding-loop-guard.js?v=20261225_223544"></script>
-  <script src="js/ui/brand-and-app-sync.js?v=20261225_223544"></script>
-  <script src="js/ui/ollama-origins-helper.js?v=20261225_223544"></script>
-  <script src="js/ui/bootstrap.js?v=20261225_223544"></script>
-  <script src="js/services/help-guide.js?v=20261225_223544"></script>
-  <script src="js/services/compliance.js?v=20261225_223544"></script>
+  <script src="js/config/app-config.js?v=20261226_171557"></script>
+  <script src="js/config/share-config.js?v=20261226_171557"></script>
+  <script src="js/config/voice-config.js?v=20261226_171557"></script>
+  <script src="js/config/models-config.js?v=20261226_171557"></script>
+  <script src="js/config/app-download-config.js?v=20261226_171557"></script>
+  <script src="js/config/adsense-config.js?v=20261226_171557"></script>
+  <script defer src="js/services/adsense.js?v=20261226_171557"></script>
+  <script src="js/config/services.js?v=20261226_171557"></script>
+  <script src="js/config/i18n.js?v=20261226_171557"></script>
+  <script src="js/config/i18n-patch.js?v=20261226_171557"></script>
+  <script src="js/core/storage.js?v=20261226_171557"></script>
+  <script src="js/core/idb-store.js?v=20261226_171557"></script>
+  <script src="js/core/brand.js?v=20261226_171557"></script>
+  <script src="js/config/constants.js?v=20261226_171557"></script>
+  <script src="js/core/store-and-state.js?v=20261226_171557"></script>
+  <script src="js/core/orb-renderer.js?v=20261226_171557"></script>
+  <script src="js/audio/voice-io.js?v=20261226_171557"></script>
+  <script src="js/services/llm.js?v=20261226_171557"></script>
+  <script src="js/services/realtime-data.js?v=20261226_171557"></script>
+  <script src="js/services/profile.js?v=20261226_171557"></script>
+  <script src="js/services/lock-screen.js?v=20261226_171557"></script>
+  <script src="js/services/task-brain.js?v=20261226_171557"></script>
+  <script src="js/services/intent-router.js?v=20261226_171557"></script>
+  <script src="js/ui/ayuni-blocks.js?v=20261226_171557"></script>
+  <script src="js/services/blocks-tools.js?v=20261226_171557"></script>
+  <script src="js/ui/blocks-bridge.js?v=20261226_171557"></script>
+  <script src="js/services/tool-protocol.js?v=20261226_171557"></script>
+  <script src="js/services/conversation.js?v=20261226_171557"></script>
+  <script src="js/services/social-share.js?v=20261226_171557"></script>
+  <script src="js/services/remote-md.js?v=20261226_171557"></script>
+  <script src="js/ui/unified-studio.js?v=20261226_171557"></script>
+  <script src="js/ui/ui-controller.js?v=20261226_171557"></script>
+  <script src="js/ui/onboarding-loop-guard.js?v=20261226_171557"></script>
+  <script src="js/ui/brand-and-app-sync.js?v=20261226_171557"></script>
+  <script src="js/ui/ollama-origins-helper.js?v=20261226_171557"></script>
+  <script src="js/ui/bootstrap.js?v=20261226_171557"></script>
+  <script src="js/services/help-guide.js?v=20261226_171557"></script>
+  <script src="js/services/compliance.js?v=20261226_171557"></script>
   <script>
     (function () {
       function revealApp() {
@@ -1478,8 +1468,326 @@
     </main>
   </noscript>
   <!-- AYN-SEO-NOSCRIPT-END -->
-  <script src="js/core/alpine-store.js?v=20261225_223544"></script>
-  <script defer src="js/vendor/alpine.min.js?v=20261225_223544"></script>
+  <script src="js/core/alpine-store.js?v=20261226_171557"></script>
+  <script defer src="js/vendor/alpine.min.js?v=20261226_171557"></script>
+  <style id="aynModelSettingsStyle">
+    #tab-model {
+      height: auto !important;
+      min-height: 0 !important;
+      overflow: visible !important;
+      gap: 14px !important;
+      padding-bottom: 0 !important;
+    }
+    #tab-model > * {
+      flex: 0 0 auto !important;
+      flex-shrink: 0 !important;
+    }
+    #tab-model::after {
+      content: "";
+      display: block;
+      width: 100%;
+      height: 24px;
+      flex: 0 0 24px;
+      pointer-events: none;
+    }
+    .ms-adv-panel {
+      display: block;
+      border-radius: 16px;
+      padding: 0;
+      margin: 0;
+      overflow: visible;
+    }
+    .ms-adv-summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      border-radius: 16px;
+      transition: background-color 0.15s ease;
+    }
+    .ms-adv-summary::-webkit-details-marker {
+      display: none;
+    }
+    .ms-adv-summary:hover {
+      background: var(--control-bg-hover);
+    }
+    .ms-adv-panel[open] > .ms-adv-summary {
+      border-radius: 16px 16px 0 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .ms-adv-panel .ms-adv-chevron {
+      flex-shrink: 0;
+      color: var(--text-secondary);
+      transition: transform 0.2s ease;
+    }
+    .ms-adv-panel[open] .ms-adv-chevron {
+      transform: rotate(180deg);
+    }
+    .ms-adv-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background: transparent;
+    }
+    .ms-model-block {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      padding: 0;
+      margin: 0;
+    }
+    .ms-model-sep {
+      padding-top: 16px;
+      border-top: 1px solid var(--hairline);
+    }
+    .ms-model-head {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .ms-model-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .ms-model-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+    .ms-model-input {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .ms-chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .ms-chip {
+      -webkit-appearance: none;
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      border: 1px solid var(--control-border);
+      background: var(--control-bg);
+      color: var(--text-secondary);
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .ms-chip:hover {
+      background: var(--control-bg-hover);
+      color: var(--text-primary);
+    }
+    .ms-chip.is-active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    [data-theme="mono"] .ms-chip.is-active {
+      background: #141413;
+      border-color: #141413;
+      color: #FFFFFF;
+    }
+    .ms-chip-tag {
+      font-family: var(--font-sans);
+      font-size: 10px;
+      opacity: 0.78;
+      flex-shrink: 0;
+    }
+
+    /* Stage Single-Button CTA (fixes empty half in legacy 2-col mode-choice-pair) */
+    #modeChoicePair.mode-choice-pair:not(.hidden) {
+      display: inline-flex !important;
+      grid-template-columns: none !important;
+      align-items: center !important;
+      justify-content: center !important;
+      width: auto !important;
+      min-width: 0 !important;
+      max-width: none !important;
+      padding: 0 !important;
+      gap: 0 !important;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+    #modeChoicePair #enterSilentTextBtn {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 8px !important;
+      min-width: 152px !important;
+      height: 44px !important;
+      padding: 0 24px !important;
+      border-radius: 999px !important;
+      font-size: 13.5px !important;
+      font-weight: 600 !important;
+      white-space: nowrap !important;
+    }
+
+    /* Composer Icon Actions: Mic Dictation + High-Contrast Icon Send + Fixed Top Tooltips */
+    #textModeStageStack,
+    #textSessionCapsule {
+      overflow: visible !important;
+    }
+    #textSessionCapsule .composer-actions-right {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      flex-shrink: 0 !important;
+      overflow: visible !important;
+    }
+    html[data-theme] #textSessionCapsule #textSessionMicBtn,
+    html[data-theme] #textSessionCapsule #textSessionSendBtn,
+    #textSessionCapsule #textSessionMicBtn,
+    #textSessionCapsule #textSessionSendBtn {
+      position: relative !important;
+      width: 34px !important;
+      height: 34px !important;
+      min-width: 34px !important;
+      min-height: 34px !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border-radius: 999px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      flex-shrink: 0 !important;
+      line-height: 1 !important;
+      overflow: visible !important;
+      box-sizing: border-box !important;
+      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease !important;
+    }
+    #textSessionCapsule #textSessionMicBtn > svg,
+    #textSessionCapsule #textSessionSendBtn > svg {
+      display: block !important;
+      flex-shrink: 0 !important;
+      pointer-events: none !important;
+    }
+    html[data-theme] #textSessionCapsule #textSessionMicBtn,
+    #textSessionCapsule #textSessionMicBtn {
+      border: 1px solid transparent !important;
+      background: transparent !important;
+      color: var(--text-secondary) !important;
+      box-shadow: none !important;
+      cursor: pointer !important;
+    }
+    html[data-theme] #textSessionCapsule #textSessionMicBtn:hover:not(:disabled) {
+      background: var(--control-bg-hover) !important;
+      color: var(--text-primary) !important;
+    }
+    html[data-theme] #textSessionCapsule #textSessionMicBtn:disabled {
+      opacity: 0.4 !important;
+      cursor: not-allowed !important;
+    }
+    html[data-theme="dark"] #textSessionCapsule #textSessionSendBtn {
+      background: #34D399 !important;
+      border: 1px solid rgba(110, 231, 183, 0.55) !important;
+      color: #052016 !important;
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.25) !important;
+    }
+    html[data-theme="dark"] #textSessionCapsule #textSessionSendBtn:hover:not(:disabled) {
+      background: #6EE7B7 !important;
+      color: #041A12 !important;
+    }
+    html[data-theme="mono"] #textSessionCapsule #textSessionSendBtn {
+      background: #141413 !important;
+      border: 1px solid #141413 !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 2px 8px rgba(20, 20, 19, 0.16) !important;
+    }
+    html[data-theme="mono"] #textSessionCapsule #textSessionSendBtn:hover:not(:disabled) {
+      background: #2C2C2A !important;
+      color: #FFFFFF !important;
+    }
+    html[data-theme] #textSessionCapsule #textSessionSendBtn:disabled {
+      opacity: 0.45 !important;
+      cursor: not-allowed !important;
+    }
+    html[data-theme] #textSessionCapsule #textSessionMicBtn.is-recording {
+      background: rgba(225, 29, 72, 0.14) !important;
+      border-color: rgba(225, 29, 72, 0.45) !important;
+      color: #E11D48 !important;
+      animation: aynMicPulse 1.35s ease-in-out infinite;
+    }
+    html[data-theme="dark"] #textSessionCapsule #textSessionMicBtn.is-recording {
+      background: rgba(251, 113, 133, 0.20) !important;
+      border-color: rgba(251, 113, 133, 0.58) !important;
+      color: #FB7185 !important;
+    }
+    #textSessionCapsule.is-dictating {
+      border-color: rgba(225, 29, 72, 0.45) !important;
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.10) !important;
+    }
+    html[data-theme="dark"] #textSessionCapsule.is-dictating {
+      border-color: rgba(251, 113, 133, 0.50) !important;
+      box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.12) !important;
+    }
+    html[data-theme] #textSessionCapsule #textSessionSendBtn.is-stop-mode {
+      background: rgba(225, 29, 72, 0.14) !important;
+      border: 1px solid rgba(225, 29, 72, 0.45) !important;
+      color: #E11D48 !important;
+      box-shadow: none !important;
+    }
+    html[data-theme="dark"] #textSessionCapsule #textSessionSendBtn.is-stop-mode {
+      background: rgba(251, 113, 133, 0.20) !important;
+      border-color: rgba(251, 113, 133, 0.55) !important;
+      color: #FB7185 !important;
+      box-shadow: none !important;
+    }
+    /* Fix [data-tip-pos="top"] opposing-axis collision (top+bottom squashing into a horizontal line) */
+    #textSessionCapsule [data-tip]::before {
+      display: none !important;
+      content: none !important;
+    }
+    #textSessionCapsule [data-tip][data-tip-pos="top"]::after {
+      top: auto !important;
+      bottom: calc(100% + 8px) !important;
+      left: 50% !important;
+      right: auto !important;
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      width: max-content !important;
+      white-space: nowrap !important;
+      transform: translateX(-50%) !important;
+    }
+    #textSessionCapsule [data-tip][data-tip-pos="top"][data-tip-align="right"]::after {
+      left: auto !important;
+      right: 0 !important;
+      transform: none !important;
+    }
+    @keyframes aynMicPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.28); }
+      50% { box-shadow: 0 0 0 6px rgba(225, 29, 72, 0); }
+    }
+  </style>
 </body>
 
 </html>
