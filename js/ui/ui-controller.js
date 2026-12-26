@@ -672,7 +672,6 @@
           };
 
           setAttr('netStatusPill', 'title', t('netTitle'));
-          setText('topMoreBtn', t('topMoreBtn'));
           setText('topMenuLangLabel', t('topMenuLangLabel'));
           setText('topMenuSkinLabel', t('topMenuSkinLabel'));
           setText('topMenuNetLabel', t('topMenuNetLabel'));
@@ -874,8 +873,19 @@
           setAttr('orbButton', 'aria-label', t('orbAria'));
           setAttr('orbButton', 'title', t('orbTitle'));
           setText('stopArchiveBtnText', t('stopArchiveBtn'));
-          setText('enterSilentTextLabel', t('modeSilentText'));
-          setText('textSessionSendBtn', t('textSendBtn'));
+          const _startChatLabel = this.tr5({
+            'zh-CN': '开始对话',
+            'zh-TW': '開始對話',
+            'en': 'Start Chat',
+            'ja': 'チャットを開始',
+            'ko': '대화 시작',
+            'fr': 'Démarrer',
+            'es': 'Iniciar chat'
+          });
+          setText('enterSilentTextLabel', _startChatLabel);
+          setAttr('textSessionSendBtn', 'aria-label', t('textSendBtn'));
+          setAttr('textSessionSendBtn', 'data-tip', t('textSendBtn'));
+          if (typeof this.syncComposerMicUI === 'function') this.syncComposerMicUI();
           setText('stageUploadDocLabel', t('stageUploadDocLabel'));
           setText('pdfTextSelectionSendBtn', t('textSendBtn'));
           setText('pdfFsTextSendBtn', t('textSendBtn'));
@@ -996,13 +1006,61 @@
           setText('wsPreviewVoiceBtn', t('previewVoiceBtn'));
 
           setText('msSelectProviderTitle', t('selectProviderTitle'));
-          setText('msFastBrainTitleText', t('fastBrainTitle'));
-          setText('msFastBrainDesc', t('fastBrainDesc'));
-          setText('msSlowBrainTitleText', t('slowBrainTitle'));
-          setText('msSlowBrainDesc', t('slowBrainDesc'));
+          setText('msFastBrainTitleText', this.tr5({
+            'zh-CN': 'Chat 模型',
+            'zh-TW': 'Chat 模型',
+            'en': 'Chat Model',
+            'ja': 'Chat モデル',
+            'ko': 'Chat 모델',
+            'fr': 'Modèle Chat',
+            'es': 'Modelo Chat'
+          }));
+          setText('msFastBrainDesc', this.tr5({
+            'zh-CN': '日常对话 · 快速响应',
+            'zh-TW': '日常對話 · 快速回應',
+            'en': 'Daily conversation · Fast response',
+            'ja': '日常会話 · 高速応答',
+            'ko': '일상 대화 · 빠른 응답',
+            'fr': 'Conversation quotidienne · Réponse rapide',
+            'es': 'Conversación diaria · Respuesta rápida'
+          }));
+          setText('msSlowBrainTitleText', this.tr5({
+            'zh-CN': '性能模型',
+            'zh-TW': '效能模型',
+            'en': 'Performance Model',
+            'ja': 'パフォーマンスモデル',
+            'ko': '성능 모델',
+            'fr': 'Modèle Performance',
+            'es': 'Modelo de Rendimiento'
+          }));
+          setText('msSlowBrainDesc', this.tr5({
+            'zh-CN': '深度分析 · 后台任务 · 记忆整理',
+            'zh-TW': '深度分析 · 背景任務 · 記憶整理',
+            'en': 'Deep analysis · Background tasks · Memory',
+            'ja': '詳細分析 · バックグラウンドタスク · メモリ整理',
+            'ko': '심층 분석 · 백그라운드 작업 · 메모리 정리',
+            'fr': 'Analyse approfondie · Tâches · Mémoire',
+            'es': 'Análisis profundo · Tareas · Memoria'
+          }));
           setText('msApiKeyLabel', t('apiKeyLabel'));
-          setAttr('msModelCustomInput', 'placeholder', t('fastModelPlaceholder'));
-          setAttr('msTaskModelInput', 'placeholder', t('slowModelPlaceholder'));
+          setAttr('msModelCustomInput', 'placeholder', this.tr5({
+            'zh-CN': '输入或选择 Chat 模型 ID',
+            'zh-TW': '輸入或選擇 Chat 模型 ID',
+            'en': 'Enter or pick a Chat model ID',
+            'ja': 'Chat モデル ID を入力または選択',
+            'ko': 'Chat 모델 ID 입력 또는 선택',
+            'fr': 'Saisir ou choisir un modèle Chat',
+            'es': 'Ingresa o elige un modelo Chat'
+          }));
+          setAttr('msTaskModelInput', 'placeholder', this.tr5({
+            'zh-CN': '输入或选择性能模型 ID',
+            'zh-TW': '輸入或選擇效能模型 ID',
+            'en': 'Enter or pick a Performance model ID',
+            'ja': 'パフォーマンスモデル ID を入力または選択',
+            'ko': '성능 모델 ID 입력 또는 선택',
+            'fr': 'Saisir ou choisir un modèle Performance',
+            'es': 'Ingresa o elige un modelo de Rendimiento'
+          }));
           setText('msBaseUrlLabel', t('baseUrlLabel'));
           setText('msSaveVerifyBtn', t('saveVerifyBtn'));
           setText('msSaveOnlyBtn', t('saveOnlyBtn'));
@@ -1029,18 +1087,55 @@
             this.syncSummaryActionTips();
           }
 
-          setText('welcomeSubText', ayuniTr('welTagline'));
+          setText('welcomeSubText', this.tr5({
+            'zh-CN': '本地隐私优先 · 桌面深度阅读与写作',
+            'zh-TW': '本機隱私優先 · 桌面深度閱讀與寫作',
+            'en': 'Local-First Privacy · Focused Desktop Reading & Writing',
+            'ja': 'ローカルプライバシー優先 · デスクトップ読書・執筆ワークスペース',
+            'ko': '로컬 프라이버시 우선 · 데스크톱 집중 읽기 및 글쓰기',
+            'fr': 'Confidentialité locale · Lecture et écriture sur ordinateur',
+            'es': 'Privacidad local · Lectura y escritura enfocadas en escritorio'
+          }));
           setText('welcomeBackBtnLabel', ayuniTr('welBackBtn'));
-          setText('welcomeMobileLabel', ayuniTr('welMobileSectionLabel'));
-          setText('topOpenWelcomeLabel', ayuniTr('topMenuGetMobile'));
-          setAttr('topBrandHomeBtn', 'title', ayuniTr('welTopBrandTitle'));
-          setText('mobOverlayTitle', ayuniTr('mobTitle'));
-          setText('mobOverlayDesc', ayuniTr('mobDesc'));
-          setText('msAdvancedToggleText', ayuniTr('msAdvancedToggle'));
+          setAttr('topBrandHomeBtn', 'title', this.tr5({
+            'zh-CN': '返回欢迎页',
+            'zh-TW': '返回歡迎頁',
+            'en': 'Welcome',
+            'ja': 'ウェルカム画面へ',
+            'ko': '환영 화면으로',
+            'fr': 'Écran d’accueil',
+            'es': 'Pantalla de bienvenida'
+          }));
+          setText('mobOverlayTitle', this.tr5({
+            'zh-CN': '请在桌面浏览器使用 Ayuni',
+            'zh-TW': '請在桌面瀏覽器使用 Ayuni',
+            'en': 'Use Ayuni on a Desktop Browser',
+            'ja': 'デスクトップブラウザで Ayuni をご利用ください',
+            'ko': '데스크톱 브라우저에서 Ayuni를 사용해 주세요',
+            'fr': 'Utilisez Ayuni sur un navigateur de bureau',
+            'es': 'Usa Ayuni en un navegador de escritorio'
+          }));
+          setText('mobOverlayDesc', this.tr5({
+            'zh-CN': 'Ayuni 网页版专为桌面深度阅读、写作与本地隐私存储打造，请使用桌面端浏览器打开。',
+            'zh-TW': 'Ayuni 網頁版專為桌面深度閱讀、寫作與本機隱私儲存打造，請使用桌面端瀏覽器開啟。',
+            'en': 'Ayuni Web is built for focused desktop reading, writing, and local-first storage. Please open it in a desktop browser.',
+            'ja': 'Ayuni Web はデスクトップでの読書・執筆とローカル保存向けに設計されています。デスクトップブラウザから開いてください。',
+            'ko': 'Ayuni 웹 버전은 데스크톱 집중 읽기, 글쓰기 및 로컬 저장에 최적화되어 있습니다. 데스크톱 브라우저로 열어 주세요.',
+            'fr': 'Ayuni Web est conçu pour la lecture, l’écriture et le stockage local sur ordinateur. Ouvrez-le dans un navigateur de bureau.',
+            'es': 'Ayuni Web está diseñado para lectura, escritura y almacenamiento local en escritorio. Ábrelo desde un navegador de escritorio.'
+          }));
+          setText('msAdvancedToggleText', this.tr5({
+            'zh-CN': '高级模型与接口设置（Chat / 性能 / 自定义 Base URL）',
+            'zh-TW': '進階模型與介面設定（Chat / 效能 / 自訂 Base URL）',
+            'en': 'Advanced Model & Endpoint Settings (Chat / Performance / Base URL)',
+            'ja': '高度なモデル・エンドポイント設定（Chat / パフォーマンス / Base URL）',
+            'ko': '고급 모델 및 엔드포인트 설정 (Chat / 성능 / Base URL)',
+            'fr': 'Paramètres avancés (Chat / Performance / Base URL)',
+            'es': 'Configuración avanzada (Chat / Rendimiento / Base URL)'
+          }));
           setText('offlineBannerText', ayuniTr('offlineBannerText'));
           setText('stageGalleryHeadline', ayuniTr('homeGalleryHeadline'));
           setText('stageFooterLocalNote', ayuniTr('homeFooterLocalNote'));
-          setText('stageFooterGetAppBtn', ayuniTr('homeFooterGetApp'));
           const _isOnbNow = !!(AppState && AppState.settings && AppState.settings.onboarded);
           setText('welcomeStartBtn', _isOnbNow ? ayuniTr('welReturnWorkspace') : ayuniTr('welStartWeb'));
           if (typeof this.renderWelcomeDownloads === 'function') this.renderWelcomeDownloads();
@@ -1063,13 +1158,20 @@
           setText('lockUnlockBtn', t('lockUnlockBtn'));
           setText('lockBadgeText', ayuniTr('lockBadgeText'));
           setText('lockFooterNote', ayuniTr('lockFooterNote'));
-          setText('lockFooterGetAppBtn', ayuniTr('homeFooterGetApp'));
           setText('wsVoiceLockedTag', t('voiceLockedTag'));
           setText('wsVoiceLockedNotice', t('voiceLockedNotice'));
 
           // 同步补充静态 HTML 元素、动态菜单、任务浮窗、上传按钮、工作台面包屑、读写工作室与外观抽屉多语言
           setAttr('mobileProviderTaskBtn', 'title', t('mobileProviderTaskTitle'));
-          setAttr('enterSilentTextBtn', 'title', t('enterSilentTextTitle'));
+          setAttr('enterSilentTextBtn', 'title', this.tr5({
+            'zh-CN': '开始对话',
+            'zh-TW': '開始對話',
+            'en': 'Start Chat',
+            'ja': 'チャットを開始',
+            'ko': '대화 시작',
+            'fr': 'Démarrer la conversation',
+            'es': 'Iniciar conversación'
+          }));
           setAttr('textSessionCapsule', 'aria-label', t('textSessionCapsuleAria'));
           setAttr('textSessionInput', 'placeholder', t('textInputPlaceholder'));
           setText('composerRwBtnLabel', t('composerRwBtn'));
@@ -1581,7 +1683,7 @@
           if (titleEl && title !== undefined) titleEl.textContent = title;
           if (subEl && sub !== undefined) subEl.textContent = sub;
           if (el) {
-            el.style.zIndex = '9999';
+            el.style.zIndex = '2147483642';
             el.classList.remove('hidden');
           }
         },
@@ -1594,7 +1696,7 @@
         toast: function (message, type) {
           const stack = document.getElementById('toastStack');
           if (!stack) return;
-          while (stack.firstChild) {
+          while (stack.children.length >= 3) {
             stack.removeChild(stack.firstChild);
           }
           const el = document.createElement('div');
@@ -1769,6 +1871,7 @@
 
         showPersonaTyping: function () {
           if (this._stageStreaming && this._stageStreaming.active) return;
+          if (document.body && document.body.classList.contains('has-stage-dialogue')) return;
           const el = document.getElementById('personaBubble');
           if (!el) return;
           const self = this;
@@ -1818,13 +1921,14 @@
             return;
           }
 
+          if (document.body && document.body.classList.contains('has-stage-dialogue')) {
+            el.classList.remove('show');
+            return;
+          }
           this._ensurePersonaBubbleWatchers(el);
           const hasInlineMedia = !!(this.extractBubbleMedia && this.extractBubbleMedia(clean).mediaItems.length);
           const isTextReply = !!((opts && opts.textReply) || hasInlineMedia);
           if (isTextReply) {
-            if (document.body && document.body.classList.contains('has-stage-dialogue')) {
-              return;
-            }
             el.classList.add('is-text-reply');
             el.style.top = '';
             el.style.bottom = '';
@@ -2743,6 +2847,7 @@
             lastPaintAt: 0,
             rafId: 0
           };
+          if (typeof this.setPersonaCaption === 'function') this.setPersonaCaption('');
           this.renderStageDialogueStream({ scrollToBottom: true });
         },
 
@@ -2847,8 +2952,9 @@
           this._ensureStageDialogueEvents();
 
           const turns = Array.isArray(AppState.turns) ? AppState.turns : [];
+          const hasUserTurn = turns.some(function (x) { return x && x.role === 'user'; });
           const streaming = this._stageStreaming;
-          const hasAny = turns.length > 0 || !!(streaming && streaming.active);
+          const hasAny = hasUserTurn || !!(streaming && streaming.active);
 
           vp.classList.toggle('hidden', !hasAny);
           if (document.body) {
@@ -3061,7 +3167,7 @@
           const winLimit = this.STAGE_DIALOGUE_WINDOW_LIMIT || 15;
           const hasOverflow = turns.length > winLimit;
           if (stageDlgBtn) {
-            stageDlgBtn.classList.toggle('hidden', turns.length <= 0);
+            stageDlgBtn.classList.toggle('hidden', userCount <= 0);
             stageDlgBtn.classList.toggle('has-overflow', hasOverflow);
             if (stageDlgTxt) {
               const baseDlgLabel = this.tr5({ 'zh-CN': '当前对话', 'zh-TW': '目前對話', 'en': 'Current Dialog', 'ja': '現在の会話', 'ko': '현재 대화', 'fr': 'Dialogue actif', 'es': 'Diálogo actual' });
@@ -3136,7 +3242,8 @@
           if (document.body && typeof AppState !== 'undefined') {
             const inVoice = !!(AppState.settings && AppState.settings.alwaysListen) || AppState.sessionInputMode === 'voice';
             const inText = !!AppState.textMode || AppState.sessionInputMode === 'text';
-            const isLive = inVoice || inText || (Array.isArray(AppState.turns) && AppState.turns.length > 0 && AppState.sessionInputMode !== 'none');
+            const hasUserTurn = Array.isArray(AppState.turns) && AppState.turns.some(function (x) { return x && x.role === 'user'; });
+            const isLive = inVoice || inText || (hasUserTurn && AppState.sessionInputMode !== 'none');
             document.body.classList.toggle('is-session-live', isLive);
             document.body.classList.toggle('is-session-voice', inVoice);
             document.body.classList.toggle('is-session-text', inText && !inVoice);
@@ -3267,11 +3374,23 @@
             tSend.classList.toggle('is-stop-mode', !!isStageGenerating);
             if (isStageGenerating) {
               tSend.disabled = false;
-              const stopLbl = this.tr5({ 'zh-CN': '停止', 'zh-TW': '停止', 'en': 'Stop', 'ja': '停止', 'ko': '중지', 'fr': 'Arrêter', 'es': 'Detener' });
-              tSend.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/></svg><span>' + this.escapeHtml(stopLbl) + '</span>';
+              const stopLbl = this.tr5({ 'zh-CN': '停止生成', 'zh-TW': '停止產生', 'en': 'Stop', 'ja': '停止', 'ko': '중지', 'fr': 'Arrêter', 'es': 'Detener' });
+              tSend.setAttribute('aria-label', stopLbl);
+              tSend.setAttribute('data-tip', stopLbl);
+              tSend.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/></svg>';
             } else {
               tSend.disabled = !!isReaderFloatingBusy;
-              tSend.textContent = t('textSendBtn');
+              const sendLbl = t('textSendBtn');
+              tSend.setAttribute('aria-label', sendLbl);
+              tSend.setAttribute('data-tip', sendLbl);
+              tSend.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>';
+            }
+          }
+          const tMic = document.getElementById('textSessionMicBtn');
+          if (tMic) {
+            tMic.disabled = !!isBotReplyingInText;
+            if (isBotReplyingInText && typeof this.stopComposerDictation === 'function') {
+              this.stopComposerDictation(true);
             }
           }
           if (pInp) {
@@ -3298,47 +3417,53 @@
           const micOffSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
           if (!hasKey) {
             if (orb) orb.setMuted(true); if (pdfReaderOrb) pdfReaderOrb.setMuted(true);
-            masterBtn.classList.remove('is-active', 'is-paused');
-            if (!voiceFeatureOn) {
-              masterBtn.classList.remove('is-locked');
-              masterBtn.setAttribute('aria-pressed', 'false');
-              masterIcon.innerHTML = micOffSvg;
-              masterLabel.textContent = t('masterStart');
-            } else {
-              masterBtn.classList.add('is-locked');
-              masterBtn.setAttribute('aria-pressed', 'false');
-              masterIcon.innerHTML =
-                '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
-                '<path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>' +
-                '</svg>';
-              masterLabel.textContent = t('masterNeedKey');
+            if (masterBtn) {
+              masterBtn.classList.remove('is-active', 'is-paused');
+              if (!voiceFeatureOn) {
+                masterBtn.classList.remove('is-locked');
+                masterBtn.setAttribute('aria-pressed', 'false');
+                if (masterIcon) masterIcon.innerHTML = micOffSvg;
+                if (masterLabel) masterLabel.textContent = t('masterStart');
+              } else {
+                masterBtn.classList.add('is-locked');
+                masterBtn.setAttribute('aria-pressed', 'false');
+                if (masterIcon) {
+                  masterIcon.innerHTML =
+                    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+                    '<path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>' +
+                    '</svg>';
+                }
+                if (masterLabel) masterLabel.textContent = t('masterNeedKey');
+              }
             }
-            dot.className = 'dot dot-amber';
-            label.textContent = t('stateNoKey');
+            if (dot) dot.className = 'dot dot-amber';
+            if (label) label.textContent = t('stateNoKey');
             this.setSubHint(t('hintNoKey'));
             return;
           }
 
-          masterBtn.classList.remove('is-locked');
-          if (!voiceFeatureOn) {
-            masterBtn.classList.remove('is-active', 'is-paused');
-            masterBtn.setAttribute('aria-pressed', 'false');
-            masterIcon.innerHTML = micOffSvg;
-            masterLabel.textContent = t('masterStart');
-          } else {
-            masterBtn.classList.toggle('is-active', listeningOn);
-            masterBtn.classList.toggle('is-paused', !listeningOn);
-            masterBtn.setAttribute('aria-pressed', String(listeningOn));
-
-            if (AppState.workMode) {
-              masterIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>';
-              masterLabel.textContent = t('workModeBtn');
-            } else if (listeningOn) {
-              masterIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5v14M9 5v14"/></svg>';
-              masterLabel.textContent = t('masterPause');
+          if (masterBtn) {
+            masterBtn.classList.remove('is-locked');
+            if (!voiceFeatureOn) {
+              masterBtn.classList.remove('is-active', 'is-paused');
+              masterBtn.setAttribute('aria-pressed', 'false');
+              if (masterIcon) masterIcon.innerHTML = micOffSvg;
+              if (masterLabel) masterLabel.textContent = t('masterStart');
             } else {
-              masterIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
-              masterLabel.textContent = t('masterStart');
+              masterBtn.classList.toggle('is-active', listeningOn);
+              masterBtn.classList.toggle('is-paused', !listeningOn);
+              masterBtn.setAttribute('aria-pressed', String(listeningOn));
+
+              if (AppState.workMode) {
+                if (masterIcon) masterIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>';
+                if (masterLabel) masterLabel.textContent = t('workModeBtn');
+              } else if (listeningOn) {
+                if (masterIcon) masterIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5v14M9 5v14"/></svg>';
+                if (masterLabel) masterLabel.textContent = t('masterPause');
+              } else {
+                if (masterIcon) masterIcon.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
+                if (masterLabel) masterLabel.textContent = t('masterStart');
+              }
             }
           }
 
@@ -3492,104 +3617,10 @@
         },
 
         renderWelcomeDownloads: function () {
-          const self = this;
           const sec = document.getElementById('welcomeDownloadSection');
-          const row = document.getElementById('welcomeDownloadRow');
+          if (sec) sec.classList.add('hidden');
           const mobBox = document.getElementById('mobDownloadBtns');
-          const dlEnabled = (typeof AyuniDownloadConfig !== 'undefined' && AyuniDownloadConfig.isEnabled());
-
-          if (sec) sec.classList.toggle('hidden', !dlEnabled);
-          if (!dlEnabled) {
-            if (mobBox) mobBox.innerHTML = '';
-            return;
-          }
-
-          const ios = AyuniDownloadConfig.getPlatform('ios');
-          const andr = AyuniDownloadConfig.getPlatform('android');
-          const esc = this.escapeHtml.bind(this);
-
-          const appleSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.61.7-.115 1.85-1.01 2.97 1.07.08 2.16-.54 2.83-1.34z"/></svg>';
-          const androidSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85l1.84 3.18C4.09 10.97 2.5 13.5 2.5 16.5h19c0-3-1.59-5.53-3.9-7.02zM8.5 14a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm7 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>';
-
-          function subFor(p, defaultKey) {
-            if (!p) return '';
-            if (p.status === 'coming_soon') return ayuniTr('welComingSoon');
-            if (p.status === 'testflight') return ayuniTr('welTestFlight');
-            return ayuniTr(defaultKey);
-          }
-
-          if (row) {
-            const btns = [];
-            if (ios) {
-              btns.push(
-                '<button type="button" class="welcome-dl-btn" data-wel-dl="ios">' +
-                  appleSvg +
-                  '<span class="welcome-dl-copy"><strong>' + esc(ayuniTr('welIosTitle')) + '</strong><small>' + esc(subFor(ios, 'welIosSub')) + '</small></span>' +
-                '</button>'
-              );
-            }
-            if (andr) {
-              btns.push(
-                '<button type="button" class="welcome-dl-btn" data-wel-dl="android">' +
-                  androidSvg +
-                  '<span class="welcome-dl-copy"><strong>' + esc(ayuniTr('welAndroidTitle')) + '</strong><small>' + esc(subFor(andr, 'welAndroidSub')) + '</small></span>' +
-                '</button>'
-              );
-            }
-            row.innerHTML = btns.join('');
-
-            row.querySelectorAll('[data-wel-dl]').forEach(function (btn) {
-              btn.addEventListener('click', function () {
-                const pid = btn.getAttribute('data-wel-dl');
-                const pCfg = AyuniDownloadConfig.getPlatform(pid);
-                if (!pCfg) return;
-                if (pCfg.status === 'coming_soon' || !pCfg.url) {
-                  self.toast(ayuniTr('welComingSoonToast'), 'info');
-                  return;
-                }
-                const pop = document.getElementById('welcomeQrPopover');
-                const qrCanvas = document.getElementById('welcomeQrCanvas');
-                const qrTitle = document.getElementById('welcomeQrTitle');
-                const qrSub = document.getElementById('welcomeQrSub');
-                const qrLink = document.getElementById('welcomeQrDirectLink');
-                if (!pop) {
-                  window.open(pCfg.url, '_blank', 'noopener,noreferrer');
-                  return;
-                }
-                const pName = pid === 'ios' ? 'iOS' : 'Android';
-                if (qrTitle) qrTitle.textContent = ayuniTr('welScanTitle', { platform: pName });
-                if (qrSub) qrSub.textContent = ayuniTr('welScanSub');
-                if (qrLink) {
-                  qrLink.href = pCfg.url;
-                  qrLink.textContent = ayuniTr('welDirectOpen');
-                }
-                if (qrCanvas && window.AyuniMiniQR && typeof window.AyuniMiniQR.drawToCanvas === 'function') {
-                  window.AyuniMiniQR.drawToCanvas(qrCanvas, pCfg.url, 168);
-                }
-                pop.classList.remove('hidden');
-              });
-            });
-          }
-
-          if (mobBox) {
-            const mBtns = [];
-            if (ios) {
-              const isSoon = ios.status === 'coming_soon' || !ios.url;
-              mBtns.push(isSoon
-                ? '<button type="button" class="btn-primary mob-dl-btn" disabled style="opacity:0.65;">' + appleSvg + '<span>' + esc(ayuniTr('mobIosBtn')) + ' · ' + esc(ayuniTr('welComingSoon')) + '</span></button>'
-                : '<a class="btn-primary mob-dl-btn" href="' + esc(ios.url) + '" target="_blank" rel="noopener noreferrer">' + appleSvg + '<span>' + esc(ayuniTr('mobIosBtn')) + '</span></a>'
-              );
-            }
-            if (andr) {
-              const isSoon = andr.status === 'coming_soon' || !andr.url;
-              mBtns.push(isSoon
-                ? '<button type="button" class="btn-ghost mob-dl-btn" disabled style="opacity:0.65;">' + androidSvg + '<span>' + esc(ayuniTr('mobAndroidBtn')) + ' · ' + esc(ayuniTr('welComingSoon')) + '</span></button>'
-                : '<a class="btn-ghost mob-dl-btn" href="' + esc(andr.url) + '" target="_blank" rel="noopener noreferrer">' + androidSvg + '<span>' + esc(ayuniTr('mobAndroidBtn')) + '</span></a>'
-              );
-            }
-            mobBox.innerHTML = mBtns.join('');
-          }
-
+          if (mobBox) mobBox.innerHTML = '';
         },
 
         openOnboarding: function (resetProgress) {
@@ -3739,8 +3770,10 @@
           const cfg = AppState.providers[pId] || { apiKey: '', model: meta.defaultModel, baseUrl: '' };
           const esc = this.escapeHtml.bind(this);
 
-          const providerBtns = Object.values(PROVIDERS_META).map(function (m) {
-            return '<button type="button" class="ms-provider-btn ' + (m.id === pId ? 'is-active' : '') + '" data-ob-provider="' + m.id + '"><span class="provider-logo-icon">' + getProviderLogoSvg(m.id, 15) + '</span><span>' + m.shortName + '</span></button>';
+          const orderedObProviders = self.getOrderedProviders();
+          const providerOpts = orderedObProviders.map(function (m) {
+            const label = self.getProviderDisplayName(m);
+            return '<option value="' + esc(m.id) + '"' + (m.id === pId ? ' selected' : '') + '>' + esc(label) + '</option>';
           }).join('');
 
           const presetBtns = pInfo.presets.map(function (pr) {
@@ -3758,7 +3791,7 @@
               '<h2 class="onboard-title">' + esc(ayuniTr('ob2Step2Title')) + '</h2>' +
               '<p class="onboard-desc">' + esc(ayuniTr('ob2Step2Desc')) + '</p>' +
             '</div>' +
-            '<div class="provider-tabs" id="obProviderTabs">' + providerBtns + '</div>' +
+            '<select id="obProviderSelect" class="field-select" aria-label="Model Provider">' + providerOpts + '</select>' +
             '<div style="display:flex;flex-direction:column;gap:12px;">' +
               (isNoKey
                 ? ('<div style="font-size:12.5px;color:var(--text-secondary);padding:10px 12px;border-radius:12px;background:var(--control-bg);border:1px solid var(--glass-border);">' + esc(ayuniTr('ob2OllamaHint')) + '</div>' +
@@ -3793,12 +3826,13 @@
               '</details>' +
             '</div>';
 
-          body.querySelectorAll('[data-ob-provider]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-              AppState.onboardingProviderId = btn.dataset.obProvider;
+          const obProvSel = document.getElementById('obProviderSelect');
+          if (obProvSel) {
+            obProvSel.addEventListener('change', function () {
+              AppState.onboardingProviderId = obProvSel.value;
               self.renderOnboardingStep();
             });
-          });
+          }
 
           const obModelInput = document.getElementById('obModelInput');
           body.querySelectorAll('[data-ob-preset]').forEach(function (btn) {
@@ -4553,34 +4587,49 @@
         },
 
         /* ---------- Tab 3: 模型与密钥 ---------- */
+        getProviderDisplayName: function (m) {
+          if (!m) return '';
+          if (m.id === 'ollama') return 'Ollama (Local)';
+          if (m.id === 'qwen') return t('qwenName');
+          return m.name || m.shortName || '';
+        },
+
+        getOrderedProviders: function () {
+          if (typeof PROVIDERS_META !== 'undefined' && PROVIDERS_META && PROVIDERS_META.ollama) {
+            PROVIDERS_META.ollama.name = 'Ollama (Local)';
+          }
+          const all = Object.values(PROVIDERS_META || {});
+          const ollama = all.filter(function (m) { return m && m.id === 'ollama'; });
+          const rest = all.filter(function (m) { return m && m.id !== 'ollama'; });
+          return ollama.concat(rest);
+        },
+
         renderModelTab: function () {
           const self = this;
-          const activeId = AppState.settings.activeProvider || 'gemini';
-          const tabsEl = document.getElementById('msProviderTabs');
-          tabsEl.innerHTML = Object.values(PROVIDERS_META).map(function (m) {
-            const hasK = !!(m.noKeyRequired || ((AppState.providers[m.id] && AppState.providers[m.id].apiKey) || '').trim());
-            return (
-              '<button type="button" class="ms-provider-btn ' + (m.id === activeId ? 'is-active' : '') + '" data-provider-id="' + m.id + '">' +
-              '<span class="dot ' + (hasK ? 'dot-mint' : 'dot-muted') + '" style="width:6px;height:6px;"></span>' +
-              '<span class="provider-logo-icon">' + getProviderLogoSvg(m.id, 15) + '</span>' +
-              '<span>' + m.shortName + '</span>' +
-              '</button>'
-            );
-          }).join('');
-
-          tabsEl.querySelectorAll('[data-provider-id]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-              const nextId = btn.dataset.providerId;
+          const activeId = AppState.settings.activeProvider || 'ollama';
+          const provSel = document.getElementById('msProviderSelect');
+          if (provSel) {
+            const ordered = this.getOrderedProviders();
+            provSel.innerHTML = ordered.map(function (m) {
+              const hasK = !!(m.noKeyRequired || ((AppState.providers[m.id] && AppState.providers[m.id].apiKey) || '').trim());
+              const label = self.getProviderDisplayName(m);
+              const mark = hasK ? ' ✓' : '';
+              return '<option value="' + self.escapeHtml(m.id) + '"' + (m.id === activeId ? ' selected' : '') + '>' + self.escapeHtml(label + mark) + '</option>';
+            }).join('');
+            provSel.value = activeId;
+            provSel.onchange = function () {
+              const nextId = provSel.value;
               AppState.settings = Store.saveSettings({ activeProvider: nextId });
               const nextHasKey = Store.hasActiveApiKey();
               AppState.providerStatus = nextHasKey ? 'unknown' : 'unconfigured';
               AppState.providerError = '';
-              document.getElementById('msSaveMsg').textContent = '';
+              const msgEl = document.getElementById('msSaveMsg');
+              if (msgEl) msgEl.textContent = '';
               Conversation.enforceApiKeyGate();
               self.renderModelTab();
               self.renderStatusPills();
-            });
-          });
+            };
+          }
 
           const pInfo = getLocalizedProviderInfo(activeId);
           const meta = pInfo.meta;
@@ -4590,7 +4639,7 @@
           pTitleEl.style.display = 'inline-flex';
           pTitleEl.style.alignItems = 'center';
           pTitleEl.style.gap = '8px';
-          pTitleEl.innerHTML = '<span class="provider-logo-icon">' + getProviderLogoSvg(activeId, 18) + '</span><span>' + this.escapeHtml(activeId === 'qwen' ? t('qwenName') : meta.name) + '</span>';
+          pTitleEl.innerHTML = '<span class="provider-logo-icon">' + getProviderLogoSvg(activeId, 18) + '</span><span>' + this.escapeHtml(this.getProviderDisplayName(meta)) + '</span>';
           const sumPill = document.getElementById('msActiveModelSummary');
           if (sumPill) {
             sumPill.textContent = ayuniTr('msDefaultModelBadge', { model: cfg.model || meta.defaultModel });
@@ -4674,9 +4723,9 @@
           chipsEl.innerHTML = fastList.map(function (id, idx) {
             const tag = idx === 0 ? t('fastRecommendTag') : '';
             return (
-              '<button type="button" class="preset-chip ' + (modelInput.value.trim() === id ? 'is-active' : '') + '" data-ms-preset="' + self.escapeHtml(id) + '">' +
+              '<button type="button" class="ms-chip ' + (modelInput.value.trim() === id ? 'is-active' : '') + '" data-ms-preset="' + self.escapeHtml(id) + '">' +
               '<span>' + self.escapeHtml(id) + '</span>' +
-              (tag ? '<span class="preset-tag">' + self.escapeHtml(tag) + '</span>' : '') +
+              (tag ? '<span class="ms-chip-tag">' + self.escapeHtml(tag) + '</span>' : '') +
               '</button>'
             );
           }).join('');
@@ -4702,9 +4751,9 @@
           taskChipsEl.innerHTML = slowList.map(function (id, idx) {
             const tag = idx === 0 ? t('slowRecommendTag') : '';
             return (
-              '<button type="button" class="preset-chip ' + (taskModelInput.value.trim() === id ? 'is-active-sky' : '') + '" data-ms-task-preset="' + self.escapeHtml(id) + '">' +
+              '<button type="button" class="ms-chip ' + (taskModelInput.value.trim() === id ? 'is-active' : '') + '" data-ms-task-preset="' + self.escapeHtml(id) + '">' +
               '<span>' + self.escapeHtml(id) + '</span>' +
-              (tag ? '<span class="preset-tag">' + self.escapeHtml(tag) + '</span>' : '') +
+              (tag ? '<span class="ms-chip-tag">' + self.escapeHtml(tag) + '</span>' : '') +
               '</button>'
             );
           }).join('');
@@ -4713,7 +4762,7 @@
             btn.addEventListener('click', function () {
               taskModelInput.value = btn.dataset.msTaskPreset;
               taskChipsEl.querySelectorAll('[data-ms-task-preset]').forEach(function (b) {
-                b.classList.toggle('is-active-sky', b === btn);
+                b.classList.toggle('is-active', b === btn);
               });
             });
           });
@@ -4721,7 +4770,7 @@
           taskModelInput.oninput = function () {
             const val = taskModelInput.value.trim();
             taskChipsEl.querySelectorAll('[data-ms-task-preset]').forEach(function (b) {
-              b.classList.toggle('is-active-sky', b.dataset.msTaskPreset === val);
+              b.classList.toggle('is-active', b.dataset.msTaskPreset === val);
             });
           };
         },
@@ -5034,10 +5083,10 @@
  if (skinSelectEl) {
    this.ensureSkinSelectHasMonoOption(skinSelectEl);
    const _bootTheme = (AppState.settings && AppState.settings.theme) || document.documentElement.getAttribute('data-theme') || 'mono';
-   skinSelectEl.value = (_bootTheme === 'light' || _bootTheme === 'dark' || _bootTheme === 'mono') ? _bootTheme : 'mono';
+   skinSelectEl.value = (_bootTheme === 'dark') ? 'dark' : 'mono';
    skinSelectEl.addEventListener('change', function (e) {
      const v = e.target.value;
-     const val = (v === 'light' || v === 'dark' || v === 'mono') ? v : 'mono';
+     const val = (v === 'dark') ? 'dark' : 'mono';
      try { if (window.localStorage) window.localStorage.setItem('ayn_preferred_theme_v1', val); } catch (_) { }
      AppState.settings = Store.saveSettings({ theme: val });
      document.documentElement.setAttribute('data-theme', val);
@@ -5063,18 +5112,6 @@
           if (welBackBtn) {
             welBackBtn.addEventListener('click', function () { self.closeWelcome(); });
           }
-          const welQrPop = document.getElementById('welcomeQrPopover');
-          const welQrClose = document.getElementById('welcomeQrCloseBtn');
-          if (welQrClose && welQrPop) {
-            welQrClose.addEventListener('click', function () {
-              welQrPop.classList.add('hidden');
-            });
-          }
-          if (welQrPop) {
-            welQrPop.addEventListener('click', function (ev) {
-              if (ev.target === welQrPop) welQrPop.classList.add('hidden');
-            });
-          }
 
           document.querySelectorAll('#welcomeSkinSwitcher [data-wel-theme]').forEach(function (btn) {
             btn.addEventListener('click', function () {
@@ -5098,37 +5135,6 @@
           const topBrandBtn = document.getElementById('topBrandHomeBtn');
           if (topBrandBtn) {
             topBrandBtn.addEventListener('click', function () { self.openWelcome(true); });
-          }
-          const topWelMenuBtn = document.getElementById('topOpenWelcomeBtn');
-          if (topWelMenuBtn) {
-            self.ensureWelcomeMenuIcon();
-            topWelMenuBtn.addEventListener('click', function () {
-              const pop = document.getElementById('topMorePopover');
-              if (pop) pop.classList.add('hidden');
-              self.openWelcome(true);
-            });
-          }
-          const stageFooterAppBtn = document.getElementById('stageFooterGetAppBtn');
-          const stageFooterAppDot = document.getElementById('stageFooterAppDot');
-          if (stageFooterAppBtn) {
-            const dlOn = (typeof AyuniDownloadConfig === 'undefined') ? true : AyuniDownloadConfig.isEnabled();
-            stageFooterAppBtn.classList.toggle('hidden', !dlOn);
-            if (stageFooterAppDot) stageFooterAppDot.classList.toggle('hidden', !dlOn);
-            stageFooterAppBtn.addEventListener('click', function () {
-              self.openWelcome(true);
-            });
-          }
-          const lockFooterAppBtn = document.getElementById('lockFooterGetAppBtn');
-          const lockFooterDlDot = document.getElementById('lockFooterDlDot');
-          if (lockFooterAppBtn) {
-            const dlOn = (typeof AyuniDownloadConfig === 'undefined') ? true : AyuniDownloadConfig.isEnabled();
-            lockFooterAppBtn.classList.toggle('hidden', !dlOn);
-            if (lockFooterDlDot) lockFooterDlDot.classList.toggle('hidden', !dlOn);
-            lockFooterAppBtn.addEventListener('click', function (ev) {
-              ev.preventDefault();
-              ev.stopPropagation();
-              self.openWelcome(true);
-            });
           }
           window.addEventListener('keydown', function (ev) {
             if (ev.key === 'Escape') {
@@ -5738,10 +5744,11 @@ const moreBtn = document.getElementById('topMoreBtn');
             textSessInput.style.height = 'auto';
             textSessInput.style.height = Math.min(120, Math.max(34, textSessInput.scrollHeight)) + 'px';
           };
+          const textSessMic = document.getElementById('textSessionMicBtn');
           const textSessSend = document.getElementById('textSessionSendBtn');
           const textWorkHoldBtn = document.getElementById('textCapsuleWorkHoldBtn');
 
-          // Compact single-line composer bar: [upload/left] [textarea flex:1] [send/right]
+          // Compact single-line composer bar: [upload/left] [textarea flex:1] [mic + send/right]
           if (textSessCapsule && textSessInput && !textSessCapsule.querySelector('.composer-actions-left')) {
             const workWrap = textWorkHoldBtn ? (textWorkHoldBtn.closest('.text-capsule-work-wrap') || textWorkHoldBtn) : null;
             const leftGrp = document.createElement('div');
@@ -5750,6 +5757,7 @@ const moreBtn = document.getElementById('topMoreBtn');
             rightGrp.className = 'composer-actions-right';
 
             if (workWrap) leftGrp.appendChild(workWrap);
+            if (textSessMic) rightGrp.appendChild(textSessMic);
             if (textSessSend) rightGrp.appendChild(textSessSend);
 
             textSessCapsule.classList.add('is-single-line-composer');
@@ -5852,6 +5860,219 @@ const moreBtn = document.getElementById('topMoreBtn');
             }
           };
 
+          // ---------- Composer Speech-to-Text Dictation (Web Speech API) ----------
+          const MIC_IDLE_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
+          const MIC_REC_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>';
+          const dictation = {
+            active: false,
+            recognition: null,
+            prefix: '',
+            suffix: '',
+            finalText: '',
+            interimText: ''
+          };
+
+          self.syncComposerMicUI = function () {
+            const micBtn = document.getElementById('textSessionMicBtn');
+            if (!micBtn) return;
+            const tip = dictation.active
+              ? self.tr5({
+                  'zh-CN': '停止语音输入',
+                  'zh-TW': '停止語音輸入',
+                  'en': 'Stop voice input',
+                  'ja': '音声入力を停止',
+                  'ko': '음성 입력 중지',
+                  'fr': 'Arrêter la dictée',
+                  'es': 'Detener dictado'
+                })
+              : self.tr5({
+                  'zh-CN': '语音输入转文字',
+                  'zh-TW': '語音輸入轉文字',
+                  'en': 'Voice to text',
+                  'ja': '音声入力',
+                  'ko': '음성 입력',
+                  'fr': 'Dictée vocale',
+                  'es': 'Dictado por voz'
+                });
+            micBtn.classList.toggle('is-recording', dictation.active);
+            micBtn.setAttribute('aria-pressed', String(dictation.active));
+            micBtn.setAttribute('aria-label', tip);
+            micBtn.setAttribute('data-tip', tip);
+            micBtn.innerHTML = dictation.active ? MIC_REC_SVG : MIC_IDLE_SVG;
+            if (textSessCapsule) {
+              textSessCapsule.classList.toggle('is-dictating', dictation.active);
+            }
+          };
+
+          const applyDictationToInput = function () {
+            if (!textSessInput) return;
+            const spoken = (dictation.finalText + dictation.interimText).trim();
+            const needLeadSpace = dictation.prefix && /[A-Za-z0-9]$/.test(dictation.prefix) && /^[A-Za-z0-9]/.test(spoken);
+            const needTrailSpace = spoken && /[A-Za-z0-9]$/.test(spoken) && dictation.suffix && /^[A-Za-z0-9]/.test(dictation.suffix);
+            const inserted = (needLeadSpace ? ' ' : '') + spoken + (needTrailSpace ? ' ' : '');
+            textSessInput.value = dictation.prefix + inserted + dictation.suffix;
+            const caretPos = (dictation.prefix + inserted).length;
+            try { textSessInput.setSelectionRange(caretPos, caretPos); } catch (_) {}
+            autoResizeTextSessionInput();
+            if (typeof touchTextTypingActivity === 'function') touchTextTypingActivity();
+          };
+
+          self.stopComposerDictation = function (silent) {
+            const rec = dictation.recognition;
+            dictation.active = false;
+            dictation.recognition = null;
+            if (rec) {
+              try { rec.onresult = null; rec.onerror = null; rec.onend = null; rec.stop(); } catch (_) {}
+            }
+            if (dictation.interimText) {
+              dictation.finalText += dictation.interimText;
+              dictation.interimText = '';
+              applyDictationToInput();
+            }
+            self.syncComposerMicUI();
+            if (!silent && textSessInput && !textSessInput.disabled) {
+              try { textSessInput.focus(); } catch (_) {}
+            }
+          };
+
+          const startComposerDictation = function () {
+            if (!textSessInput || textSessInput.disabled) return;
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) {
+              self.toast(self.tr5({
+                'zh-CN': '当前浏览器不支持语音转文字（请使用 Chrome / Edge / Safari 并在 HTTPS 或 localhost 下访问）',
+                'zh-TW': '目前瀏覽器不支援語音轉文字（請使用 Chrome / Edge / Safari 並於 HTTPS 或 localhost 下開啟）',
+                'en': 'Speech-to-text is not supported in this browser (use Chrome, Edge, or Safari over HTTPS / localhost)',
+                'ja': 'このブラウザは音声入力に対応していません（Chrome / Edge / Safari をご利用ください）',
+                'ko': '현재 브라우저는 음성 인식을 지원하지 않습니다 (Chrome / Edge / Safari 권장)',
+                'fr': 'La dictée vocale n’est pas prise en charge par ce navigateur (utilisez Chrome, Edge ou Safari)',
+                'es': 'El dictado por voz no es compatible con este navegador (usa Chrome, Edge o Safari)'
+              }), 'warn');
+              return;
+            }
+            try { if (typeof tts !== 'undefined' && tts && tts.cancel) tts.cancel(); } catch (_) {}
+
+            const curVal = String(textSessInput.value || '');
+            const selStart = typeof textSessInput.selectionStart === 'number' ? textSessInput.selectionStart : curVal.length;
+            const selEnd = typeof textSessInput.selectionEnd === 'number' ? textSessInput.selectionEnd : curVal.length;
+            dictation.prefix = curVal.slice(0, selStart);
+            dictation.suffix = curVal.slice(selEnd);
+            dictation.finalText = '';
+            dictation.interimText = '';
+
+            const rec = new SR();
+            rec.lang = (typeof getLangCode === 'function' ? getLangCode() : 'zh-CN') || 'zh-CN';
+            rec.continuous = true;
+            rec.interimResults = true;
+            rec.maxAlternatives = 1;
+
+            rec.onresult = function (ev) {
+              let fin = '';
+              let intr = '';
+              for (let i = 0; i < ev.results.length; i++) {
+                const res = ev.results[i];
+                const txt = (res && res[0] && res[0].transcript) ? String(res[0].transcript) : '';
+                if (res.isFinal) fin += txt;
+                else intr += txt;
+              }
+              dictation.finalText = fin;
+              dictation.interimText = intr;
+              applyDictationToInput();
+            };
+
+            rec.onerror = function (ev) {
+              const err = ev && ev.error ? String(ev.error) : '';
+              if (err === 'aborted') return;
+              if (err === 'not-allowed' || err === 'service-not-allowed') {
+                self.toast(self.tr5({
+                  'zh-CN': '麦克风权限被拒绝，请在浏览器地址栏允许访问麦克风',
+                  'zh-TW': '麥克風權限被拒絕，請在瀏覽器網址列允許存取麥克風',
+                  'en': 'Microphone permission denied. Please allow mic access in your browser.',
+                  'ja': 'マイク権限が拒否されました。ブラウザの設定で許可してください。',
+                  'ko': '마이크 권한이 거부되었습니다. 브라우저에서 마이크 접근을 허용해 주세요.',
+                  'fr': 'Autorisation du microphone refusée. Veuillez l’autoriser dans votre navigateur.',
+                  'es': 'Permiso de micrófono denegado. Permítelo en tu navegador.'
+                }), 'error');
+              } else if (err === 'audio-capture') {
+                self.toast(self.tr5({
+                  'zh-CN': '未检测到可用麦克风设备',
+                  'zh-TW': '未偵測到可用麥克風裝置',
+                  'en': 'No microphone device detected.',
+                  'ja': '利用可能なマイクが見つかりません。',
+                  'ko': '사용 가능한 마이크가 감지되지 않았습니다.',
+                  'fr': 'Aucun microphone détecté.',
+                  'es': 'No se detectó ningún micrófono.'
+                }), 'warn');
+              } else if (err === 'network') {
+                self.toast(self.tr5({
+                  'zh-CN': '语音识别服务连接失败，请检查网络或浏览器语音服务设置',
+                  'zh-TW': '語音辨識服務連線失敗，請檢查網路或瀏覽器設定',
+                  'en': 'Speech recognition network error. Check your connection or browser settings.',
+                  'ja': '音声認識のネットワークエラーが発生しました。',
+                  'ko': '음성 인식 네트워크 오류가 발생했습니다.',
+                  'fr': 'Erreur réseau de reconnaissance vocale.',
+                  'es': 'Error de red en el reconocimiento de voz.'
+                }), 'warn');
+              } else if (err === 'no-speech') {
+                self.toast(self.tr5({
+                  'zh-CN': '未检测到语音输入，已自动停止',
+                  'zh-TW': '未偵測到語音輸入，已自動停止',
+                  'en': 'No speech detected. Dictation stopped.',
+                  'ja': '音声が検出されなかったため停止しました。',
+                  'ko': '음성이 감지되지 않아 중지되었습니다.',
+                  'fr': 'Aucune voix détectée. Dictée arrêtée.',
+                  'es': 'No se detectó voz. Dictado detenido.'
+                }), 'info');
+              }
+              self.stopComposerDictation(true);
+            };
+
+            rec.onend = function () {
+              if (dictation.recognition === rec) {
+                dictation.active = false;
+                dictation.recognition = null;
+                if (dictation.interimText) {
+                  dictation.finalText += dictation.interimText;
+                  dictation.interimText = '';
+                  applyDictationToInput();
+                }
+                self.syncComposerMicUI();
+              }
+            };
+
+            dictation.recognition = rec;
+            dictation.active = true;
+            self.syncComposerMicUI();
+            try {
+              rec.start();
+            } catch (err) {
+              self.stopComposerDictation(true);
+              self.toast(self.tr5({
+                'zh-CN': '无法启动语音识别，请稍后重试',
+                'zh-TW': '無法啟動語音辨識，請稍後重試',
+                'en': 'Failed to start speech recognition.',
+                'ja': '音声認識を開始できませんでした。',
+                'ko': '음성 인식을 시작할 수 없습니다.',
+                'fr': 'Impossible de démarrer la dictée vocale.',
+                'es': 'No se pudo iniciar el dictado por voz.'
+              }), 'error');
+            }
+          };
+
+          if (textSessMic) {
+            self.syncComposerMicUI();
+            textSessMic.addEventListener('click', function () {
+              if (dictation.active) self.stopComposerDictation(false);
+              else startComposerDictation();
+            });
+          }
+
+          document.addEventListener('visibilitychange', function () {
+            if (document.hidden && dictation.active) {
+              self.stopComposerDictation(true);
+            }
+          });
+
           if (textSessSend) {
             textSessSend.addEventListener('click', function () {
               if (textSessSend.classList.contains('is-stop-mode')) {
@@ -5860,6 +6081,7 @@ const moreBtn = document.getElementById('topMoreBtn');
                 }
                 return;
               }
+              if (dictation.active) self.stopComposerDictation(true);
               sendSilentText(false);
             });
           }
@@ -5887,6 +6109,7 @@ const moreBtn = document.getElementById('topMoreBtn');
               if ((window.AynImeGuard ? window.AynImeGuard.isComposingEvent(e) : (e.isComposing || e.keyCode === 229 || e.which === 229 || e.key === 'Process'))) return;
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
+                if (dictation.active) self.stopComposerDictation(true);
                 sendSilentText(false);
               }
               // Shift + Enter inserts a natural line break in the multi-line textarea

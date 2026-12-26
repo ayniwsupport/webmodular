@@ -351,22 +351,6 @@
       box-shadow: none !important;
     }
 
-    /* Light Skin overrides across main screen {
-      color-scheme: light;
-      --bg: #F5F9F8;
-      --bg-0: #F5F9F8;
-      --bg-1: #E7F0EE;
-      --surface: rgba(255, 255, 255, 0.90);
-      --panel: rgba(255, 255, 255, 0.95);
-      --topbar: rgba(255, 255, 255, 0.85);
-      --border: #D5E2DF;
-      --text: #102420;
-      --text-primary: #102420;
-      --text-secondary: #415B56;
-      --text-muted: #67807B;
-      --accent: #0C6E5C;
-    }
-
     /* Dark Skin overrides with Ultra Expansive center spotlight */
     html[data-theme="dark"] {
       color-scheme: dark;
@@ -1274,16 +1258,18 @@ const AynAppearanceStore = (function () {
       if (document.body && document.body.getAttribute('data-theme') !== next) {
         document.body.setAttribute('data-theme', next);
       }
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) {
+        themeMeta.setAttribute('content', next === 'dark' ? '#0B0F14' : '#F7F6F2');
+      }
       const selects = document.querySelectorAll('select');
       selects.forEach(sel => {
         const opts = Array.from(sel.options || []);
-        const hasThemeOpts = opts.some(o => /浅色|暗黑|黑白|light|dark|mono/i.test(o.textContent || o.value));
+        const hasThemeOpts = opts.some(o => /浅色|暗黑|黑白|暖纸|light|dark|mono/i.test(o.textContent || o.value));
         if (!hasThemeOpts) return;
         const targetOpt = opts.find(o => next === 'dark'
           ? /暗黑|深色|dark/i.test(o.textContent || o.value)
-          : next === 'mono'
-            ? /黑白|mono/i.test(o.textContent || o.value)
-            : /浅色|亮色|light/i.test(o.textContent || o.value));
+          : /黑白|暖纸|mono/i.test(o.textContent || o.value));
         if (next === 'mono' && !opts.some(o => o.value === 'mono')) {
           const monoOpt = document.createElement('option');
           monoOpt.value = 'mono';
@@ -1420,7 +1406,8 @@ const AynAppearanceStore = (function () {
       },
       exportJSON(workMode = false) {
         const paletteObj = AYN_PRESETS[state.preset] || AYN_PRESETS.twilight_violet;
-        const themeKey = state.theme === 'dark' ? 'dark' : 'light';
+        const themeKey = state.theme === 'dark' ? 'dark' : 'mono';
+        const paletteKey = themeKey === 'dark' ? 'dark' : 'light';
         return JSON.stringify({
           design: 'ayn_2d_face_closeup_v2',
           faceLayout: 'arch_on_top_two_tilted_eyes_below',
@@ -1428,7 +1415,7 @@ const AynAppearanceStore = (function () {
           shape: state.shape,
           preset: state.preset,
           presetName: paletteObj.name,
-          colors: paletteObj[themeKey],
+          colors: paletteObj[paletteKey],
           workMode: !!workMode,
           faceZoom: Number(Number(state.faceZoom).toFixed(2)),
           taper: Number(Number(state.taper).toFixed(2)),
@@ -3788,22 +3775,18 @@ const AynAppearanceStore = (function () {
      if (sel.id === 'topSkinSelect') return; // [theme-fix] 由 UI 的 change 处理器独占处理
         const selectedOpt = sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
         const valText = `${sel.value || ''} ${(selectedOpt && selectedOpt.textContent) || ''}`;
-        if (/黑白|mono/i.test(valText)) {
+        if (/黑白|暖纸|mono|浅色|亮色|light/i.test(valText)) {
           AynAppearanceStore.update({ theme: 'mono' });
         } else if (/暗黑|深色|dark/i.test(valText)) {
           AynAppearanceStore.update({ theme: 'dark' });
-        } else if (/浅色|亮色|light/i.test(valText)) {
-          AynAppearanceStore.update({ theme: 'light' });
         }
-        // Re-apply More & Close icons immediately after language selector updates DOM text
+        // Re-apply More icon immediately after language selector updates DOM text
         requestAnimationFrame(() => {
           convertMoreButtonToIcon();
-          convertCloseButtonsToIcons();
           cleanupMoreMenu();
         });
         setTimeout(() => {
           convertMoreButtonToIcon();
-          convertCloseButtonsToIcons();
           cleanupMoreMenu();
         }, 60);
       }
@@ -3818,7 +3801,7 @@ const AynAppearanceStore = (function () {
         const activeTheme = (cfg.theme === 'dark') ? 'dark' : 'mono';        const isClassic = cfg.shape === 'classic';
         drawer.querySelector('[data-role="themeTag"]').textContent = activeTheme === 'dark'
           ? ct('custThemeTagDark', 'Dark')
-          : (activeTheme === 'mono' ? ct('custThemeTagMono', 'Ink Mono') : ct('custThemeTagLight', 'Light'));
+          : ct('custThemeTagMono', 'Warm Paper');
         drawer.querySelector('[data-role="shapeTag"]').textContent = getShapeLabel(cfg.shape);
         drawer.querySelector('[data-role="presetTag"]').textContent = isClassic
           ? ct('custOriginalEmerald', 'Original Emerald')
@@ -3894,7 +3877,7 @@ const AynAppearanceStore = (function () {
 
       drawer.querySelector('[data-action="reset"]').addEventListener('click', () => {
         AynAppearanceStore.reset();
-        showToast(ct('custToastReset', 'Reset to default (Dark · Classic Green Orb)'));
+        showToast(ct('custToastReset', 'Reset to default (Warm Paper · Minimal Mark)'));
       });
 
       drawer.querySelector('[data-action="copy"]').addEventListener('click', () => {
@@ -3934,11 +3917,8 @@ const AynAppearanceStore = (function () {
             isSyncingDom = true;
             try {
               convertMoreButtonToIcon();
-              attachTopBarButton();
               cleanupMoreMenu();
-              convertCloseButtonsToIcons();
-        syncFixedBrandLogosForTheme();
-              updateWelcomeScreen();
+              syncFixedBrandLogosForTheme();
               updatePricingToZeroUsd(document.body);
               ensureConfirmModalsAboveWorkbench();
             } catch (err) {
@@ -3956,11 +3936,8 @@ const AynAppearanceStore = (function () {
       try {
         [
           convertMoreButtonToIcon,
-          attachTopBarButton,
           cleanupMoreMenu,
-          convertCloseButtonsToIcons,
           syncFixedBrandLogosForTheme,
-          updateWelcomeScreen,
           () => updatePricingToZeroUsd(document.body),
           ensureConfirmModalsAboveWorkbench,
           () => syncUI(AynAppearanceStore.get())
