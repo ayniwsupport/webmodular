@@ -1214,6 +1214,46 @@
         return '';
       },
 
+      providerLogoSvg(provider) {
+        const id = String((provider && provider.id) || '').toLowerCase();
+        // Creem official warm peach-coral rounded badge + scoop/C emblem
+        if (id.indexOf('creem') !== -1) {
+          return '<svg width="22" height="22" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+            '<defs><linearGradient id="aynCreemG" x1="3" y1="3" x2="29" y2="29" gradientUnits="userSpaceOnUse">' +
+            '<stop offset="0%" stop-color="#FFA585"/><stop offset="100%" stop-color="#FF6B4A"/>' +
+            '</linearGradient></defs>' +
+            '<rect x="2" y="2" width="28" height="28" rx="8.5" fill="url(#aynCreemG)"/>' +
+            '<path d="M21.4 11.7C20.2 10.2 18.4 9.3 16.3 9.3C12.5 9.3 9.5 12.3 9.5 16C9.5 19.7 12.5 22.7 16.3 22.7C18.5 22.7 20.4 21.7 21.6 20.1" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>' +
+            '<circle cx="17.2" cy="16" r="2.3" fill="#FFFFFF"/>' +
+            '</svg>';
+        }
+        // NOWPayments official vibrant sky-blue rounded badge + stylized N-ribbon emblem
+        if (id.indexOf('nowpayments') !== -1) {
+          return '<svg width="22" height="22" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+            '<defs><linearGradient id="aynNowpG" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">' +
+            '<stop offset="0%" stop-color="#00C6FF"/><stop offset="100%" stop-color="#0072FF"/>' +
+            '</linearGradient></defs>' +
+            '<rect x="2" y="2" width="28" height="28" rx="8.5" fill="url(#aynNowpG)"/>' +
+            '<path d="M10.2 21.8V10.6C10.2 9.8 11.1 9.4 11.7 9.9L20.3 18.5V10.2" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<path d="M21.8 10.2V21.4C21.8 22.2 20.9 22.6 20.3 22.1L11.7 13.5V21.8" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.92"/>' +
+            '</svg>';
+        }
+        // Stripe (future-ready)
+        if (id.indexOf('stripe') !== -1) {
+          return '<svg width="22" height="22" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+            '<rect x="2" y="2" width="28" height="28" rx="8.5" fill="#635BFF"/>' +
+            '<path d="M15.1 13.2C15.1 12.4 15.8 12.0 16.9 12.0C18.3 12.0 19.9 12.4 21.2 13.1V9.3C19.8 8.7 18.4 8.5 16.9 8.5C13.3 8.5 10.9 10.4 10.9 13.5C10.9 18.3 17.5 17.5 17.5 19.6C17.5 20.5 16.7 20.9 15.5 20.9C13.8 20.9 11.9 20.2 10.4 19.3V23.2C12.0 23.9 13.7 24.3 15.5 24.3C19.2 24.3 21.8 22.5 21.8 19.3C21.7 14.1 15.1 15.0 15.1 13.2Z" fill="#FFFFFF"/>' +
+            '</svg>';
+        }
+        // Generic crypto or card fallback
+        if (this.providerKind(provider) === 'crypto') {
+          return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+            '<circle cx="12" cy="12" r="9"/><path d="M9.5 8.5h3.5a2 2 0 0 1 0 4h-3.5m0-4v7m0-3h4a2 2 0 0 1 0 4H9.5"/><line x1="11.5" y1="6.5" x2="11.5" y2="8.5"/><line x1="11.5" y1="15.5" x2="11.5" y2="17.5"/></svg>';
+        }
+        return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+          '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg>';
+      },
+
       providerDesc(provider) {
         const kind = this.providerKind(provider);
         if (kind === 'card') return this.t('payProviderDescCreem');
