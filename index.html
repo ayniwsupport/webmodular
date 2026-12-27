@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B7F58" />
-  <meta name="ayn-build" content="20261227_144028" />
+  <meta name="ayn-build" content="20261227_205141" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -77,9 +77,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="css/tokens.css?v=20261227_144028" />
-  <link rel="stylesheet" href="css/main.css?v=20261227_144028" />
-  <link rel="stylesheet" href="css/blocks.css?v=20261227_144028" />
+  <link rel="stylesheet" href="css/tokens.css?v=20261227_205141" />
+  <link rel="stylesheet" href="css/main.css?v=20261227_205141" />
+  <link rel="stylesheet" href="css/blocks.css?v=20261227_205141" />
   <style id="aynStageScrollbarStyle">
     #stageDialogueScroll,
     .stage-dialogue-scroll {
@@ -93,7 +93,7 @@
       height: 0 !important;
     }
   </style>
-  <script src="js/vendor/tailwindcss-browser.js?v=20261227_144028"></script>
+  <script src="js/vendor/tailwindcss-browser.js?v=20261227_205141"></script>
   <style type="text/tailwindcss">
     @theme {
       --color-bg: var(--ayn-bg);
@@ -1520,9 +1520,7 @@
             <button type="button" class="ayn-auth-wallet-btn" :disabled="busy" @click="handleWalletLogin('evm')">
               <div class="ayn-auth-wallet-left">
                 <div class="ayn-auth-icon-box" aria-hidden="true">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <polygon points="12 2 5 12 12 16 19 12 12 2"/><polyline points="5 12 12 22 19 12"/>
-                  </svg>
+                  <svg width="20" height="20" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 3L15.83 3.57V20.53L16 20.7L23.97 15.99L16 3Z" fill="#627EEA"/><path d="M16 3L8.03 15.99L16 20.7V12.48V3Z" fill="#8C9EFF"/><path d="M16 22.21L15.9 22.33V28.36L16 28.65L23.98 17.5L16 22.21Z" fill="#627EEA"/><path d="M16 28.65V22.21L8.03 17.5L16 28.65Z" fill="#8C9EFF"/><path d="M16 20.7L23.97 15.99L16 12.48V20.7Z" fill="#4C64D4"/><path d="M8.03 15.99L16 20.7V12.48L8.03 15.99Z" fill="#738BF5"/></svg>
                 </div>
                 <div>
                   <div class="ayn-auth-wallet-name" x-text="t('evmTitle')"></div>
@@ -1538,9 +1536,7 @@
             <button type="button" class="ayn-auth-wallet-btn" :disabled="busy" @click="handleWalletLogin('solana')">
               <div class="ayn-auth-wallet-left">
                 <div class="ayn-auth-icon-box" aria-hidden="true">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M5 7h12l2-2H7L5 7z"/><path d="M19 12H7l-2 2h12l2-2z"/><path d="M5 17h12l2-2H7l-2 2z"/>
-                  </svg>
+                  <svg width="20" height="20" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="aynSolGradA" x1="4" y1="26" x2="28" y2="6" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#9945FF"/><stop offset="50%" stop-color="#43B4CA"/><stop offset="100%" stop-color="#14F195"/></linearGradient></defs><path d="M8.6 20.9C8.8 20.7 9.1 20.6 9.4 20.6H26.4C26.9 20.6 27.1 21.2 26.8 21.5L23.4 24.9C23.2 25.1 22.9 25.2 22.6 25.2H5.6C5.1 25.2 4.9 24.6 5.2 24.3L8.6 20.9Z" fill="url(#aynSolGradA)"/><path d="M8.6 6.7C8.8 6.5 9.1 6.4 9.4 6.4H26.4C26.9 6.4 27.1 7.0 26.8 7.3L23.4 10.7C23.2 10.9 22.9 11.0 22.6 11.0H5.6C5.1 11.0 4.9 10.4 5.2 10.1L8.6 6.7Z" fill="url(#aynSolGradA)"/><path d="M23.4 13.7C23.2 13.5 22.9 13.4 22.6 13.4H5.6C5.1 13.4 4.9 14.0 5.2 14.3L8.6 17.7C8.8 17.9 9.1 18.0 9.4 18.0H26.4C26.9 18.0 27.1 17.4 26.8 17.1L23.4 13.7Z" fill="url(#aynSolGradA)"/></svg>
                 </div>
                 <div>
                   <div class="ayn-auth-wallet-name" x-text="t('solTitle')"></div>
@@ -1643,9 +1639,7 @@
             <div class="ayn-auth-id-row">
               <div class="ayn-auth-id-meta">
                 <div class="ayn-auth-icon-box" style="width:34px;height:34px;border-radius:9px;" aria-hidden="true">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <polygon points="12 2 5 12 12 16 19 12 12 2"/><polyline points="5 12 12 22 19 12"/>
-                  </svg>
+                  <svg width="17" height="17" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 3L15.83 3.57V20.53L16 20.7L23.97 15.99L16 3Z" fill="#627EEA"/><path d="M16 3L8.03 15.99L16 20.7V12.48V3Z" fill="#8C9EFF"/><path d="M16 22.21L15.9 22.33V28.36L16 28.65L23.98 17.5L16 22.21Z" fill="#627EEA"/><path d="M16 28.65V22.21L8.03 17.5L16 28.65Z" fill="#8C9EFF"/><path d="M16 20.7L23.97 15.99L16 12.48V20.7Z" fill="#4C64D4"/><path d="M8.03 15.99L16 20.7V12.48L8.03 15.99Z" fill="#738BF5"/></svg>
                 </div>
                 <div style="min-width:0;flex:1;">
                   <div style="font-size:13px;font-weight:600;" x-text="t('evmRowTitle')"></div>
@@ -1670,9 +1664,7 @@
             <div class="ayn-auth-id-row">
               <div class="ayn-auth-id-meta">
                 <div class="ayn-auth-icon-box" style="width:34px;height:34px;border-radius:9px;" aria-hidden="true">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M5 7h12l2-2H7L5 7z"/><path d="M19 12H7l-2 2h12l2-2z"/><path d="M5 17h12l2-2H7l-2 2z"/>
-                  </svg>
+                  <svg width="17" height="17" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="aynSolGradB" x1="4" y1="26" x2="28" y2="6" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#9945FF"/><stop offset="50%" stop-color="#43B4CA"/><stop offset="100%" stop-color="#14F195"/></linearGradient></defs><path d="M8.6 20.9C8.8 20.7 9.1 20.6 9.4 20.6H26.4C26.9 20.6 27.1 21.2 26.8 21.5L23.4 24.9C23.2 25.1 22.9 25.2 22.6 25.2H5.6C5.1 25.2 4.9 24.6 5.2 24.3L8.6 20.9Z" fill="url(#aynSolGradB)"/><path d="M8.6 6.7C8.8 6.5 9.1 6.4 9.4 6.4H26.4C26.9 6.4 27.1 7.0 26.8 7.3L23.4 10.7C23.2 10.9 22.9 11.0 22.6 11.0H5.6C5.1 11.0 4.9 10.4 5.2 10.1L8.6 6.7Z" fill="url(#aynSolGradB)"/><path d="M23.4 13.7C23.2 13.5 22.9 13.4 22.6 13.4H5.6C5.1 13.4 4.9 14.0 5.2 14.3L8.6 17.7C8.8 17.9 9.1 18.0 9.4 18.0H26.4C26.9 18.0 27.1 17.4 26.8 17.1L23.4 13.7Z" fill="url(#aynSolGradB)"/></svg>
                 </div>
                 <div style="min-width:0;flex:1;">
                   <div style="font-size:13px;font-weight:600;" x-text="t('solRowTitle')"></div>
@@ -1747,9 +1739,9 @@
           <div class="ayn-auth-legal-box" lang="en">
             <h4>Disclaimer &amp; Unique Username Service Agreement</h4>
             <p><strong>1. Voluntary &amp; Optional Registration.</strong> Registering a unique <code>@username</code> on Ayuni is strictly optional. You may continue using Ayuni's local-first AI features, memory vault, and reading/writing studio at no cost without registering a username or making any payment.</p>
-            <p><strong>2. One-Time Activation Fee (<span x-text="priceText()"></span>).</strong> Claiming a globally unique username requires a one-time activation fee of <strong x-text="priceText()"></strong> processed through our third-party payment gateway. This fee covers anti-spam protection and unique handle reservation only; it does not include LLM API credits or cloud storage.</p>
-            <p><strong>3. Finality &amp; Non-Refundable Policy.</strong> Because cryptocurrency and digital settlement transactions are irreversible and username eligibility is provisioned immediately upon payment confirmation, all payments are final and non-refundable under all circumstances, including accidental transfers, underpayments, or change of mind.</p>
-            <p><strong>4. User Responsibility &amp; Network Fees.</strong> You are solely responsible for selecting the supported currency and blockchain network at checkout, verifying the destination address and exact amount, and covering any network gas fees. Sending unsupported assets or using the wrong network may result in permanent loss of funds.</p>
+            <p><strong>2. One-Time Activation Fee (<span x-text="priceText()"></span>).</strong> Claiming a globally unique username requires a one-time activation fee of <strong x-text="priceText()"></strong> processed through our authorized third-party payment gateways — including <strong>Creem</strong> (credit/debit cards &amp; digital wallets, acting as Merchant of Record) and <strong>NOWPayments</strong> (cryptocurrency). This fee covers anti-spam protection and unique handle reservation only; it does not include LLM API credits or cloud storage.</p>
+            <p><strong>3. Finality &amp; Non-Refundable Policy.</strong> Because digital handle eligibility is provisioned immediately upon payment confirmation and cryptocurrency settlements are irreversible, all payments are final and non-refundable under all circumstances, including accidental transfers, underpayments, or change of mind.</p>
+            <p><strong>4. Payment Gateway &amp; Network Responsibility.</strong> Card/fiat checkouts are governed by Creem's checkout terms and applicable local taxes. For cryptocurrency payments via NOWPayments, you are solely responsible for selecting a supported asset and blockchain network, verifying the destination address and exact amount, and covering any network gas fees.</p>
             <p><strong>5. Acceptable Use &amp; No Warranty ("AS IS").</strong> Usernames that impersonate others, infringe trademarks, or violate our Acceptable Use Policy may be suspended or revoked without refund. The identity service is provided "AS IS" and "AS AVAILABLE" without warranties of any kind. By checking the box below, you confirm that you have read, understood, and agreed to these terms.</p>
           </div>
 
@@ -1800,13 +1792,12 @@
                 :disabled="busy"
                 @click="selectedProvider = prov.id; errMsg = ''">
                 <div class="ayn-auth-wallet-left">
-                  <div class="ayn-auth-icon-box" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                      <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
-                    </svg>
-                  </div>
+                  <div class="ayn-auth-icon-box" aria-hidden="true" x-html="providerLogoSvg(prov)"></div>
                   <div style="min-width:0;">
-                    <div class="ayn-auth-wallet-name" x-text="prov.name || prov.id"></div>
+                    <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                      <span class="ayn-auth-wallet-name" x-text="prov.name || prov.id"></span>
+                      <span class="ayn-auth-status-pill" :class="providerKind(prov) === 'card' ? 'is-ok' : ''" style="padding:2px 7px;font-size:10px;" x-show="providerBadge(prov)" x-text="providerBadge(prov)"></span>
+                    </div>
                     <div class="ayn-auth-wallet-sub" x-text="providerDesc(prov)"></div>
                   </div>
                 </div>
@@ -1870,6 +1861,18 @@
           <input type="password" class="ayn-auth-input" style="height:37px;font-size:12.5px;font-family:var(--font-mono);" x-model="devAdminSecret" :placeholder="t('devSecretPlaceholder')" autocomplete="off" />
         </div>
 
+        <div class="ayn-auth-field">
+          <label class="ayn-auth-label" x-text="t('devProvidersLabel')"></label>
+          <div class="ayn-auth-quick-row" style="gap:14px;">
+            <template x-for="pid in devKnownProviders()" :key="pid">
+              <label class="ayn-auth-check-row" style="font-size:12px;">
+                <input type="checkbox" :checked="devProviders.includes(pid)" @change="toggleDevProvider(pid)" />
+                <span style="font-family:var(--font-mono);" x-text="pid"></span>
+              </label>
+            </template>
+          </div>
+        </div>
+
         <label class="ayn-auth-check-row" style="font-size:12px;">
           <input type="checkbox" x-model="devPaywallEnabled" />
           <span x-text="t('devPaywallLabel')"></span>
@@ -1908,44 +1911,44 @@
   <!-- ==================== Toast 提示容器 ==================== -->
   <div id="toastStack" class="fixed left-1/2 -translate-x-1/2 z-[95] pointer-events-none flex flex-col items-center gap-1.5 w-[min(440px,calc(100vw-32px))]" style="top:calc(64px + env(safe-area-inset-top, 0px));" aria-live="polite"></div>
 
-  <script src="js/config/app-config.js?v=20261227_144028"></script>
-  <script src="js/config/share-config.js?v=20261227_144028"></script>
-  <script src="js/config/voice-config.js?v=20261227_144028"></script>
-  <script src="js/config/models-config.js?v=20261227_144028"></script>
-  <script src="js/config/app-download-config.js?v=20261227_144028"></script>
-  <script src="js/config/adsense-config.js?v=20261227_144028"></script>
-  <script defer src="js/services/adsense.js?v=20261227_144028"></script>
-  <script src="js/config/services.js?v=20261227_144028"></script>
-  <script src="js/config/i18n.js?v=20261227_144028"></script>
-  <script src="js/config/i18n-patch.js?v=20261227_144028"></script>
-  <script src="js/core/storage.js?v=20261227_144028"></script>
-  <script src="js/core/idb-store.js?v=20261227_144028"></script>
-  <script src="js/core/brand.js?v=20261227_144028"></script>
-  <script src="js/config/constants.js?v=20261227_144028"></script>
-  <script src="js/core/store-and-state.js?v=20261227_144028"></script>
-  <script src="js/core/orb-renderer.js?v=20261227_144028"></script>
-  <script src="js/audio/voice-io.js?v=20261227_144028"></script>
-  <script src="js/services/llm.js?v=20261227_144028"></script>
-  <script src="js/services/realtime-data.js?v=20261227_144028"></script>
-  <script src="js/services/profile.js?v=20261227_144028"></script>
-  <script src="js/services/lock-screen.js?v=20261227_144028"></script>
-  <script src="js/services/task-brain.js?v=20261227_144028"></script>
-  <script src="js/services/intent-router.js?v=20261227_144028"></script>
-  <script src="js/ui/ayuni-blocks.js?v=20261227_144028"></script>
-  <script src="js/services/blocks-tools.js?v=20261227_144028"></script>
-  <script src="js/ui/blocks-bridge.js?v=20261227_144028"></script>
-  <script src="js/services/tool-protocol.js?v=20261227_144028"></script>
-  <script src="js/services/conversation.js?v=20261227_144028"></script>
-  <script src="js/services/social-share.js?v=20261227_144028"></script>
-  <script src="js/services/remote-md.js?v=20261227_144028"></script>
-  <script src="js/ui/unified-studio.js?v=20261227_144028"></script>
-  <script src="js/ui/ui-controller.js?v=20261227_144028"></script>
-  <script src="js/ui/onboarding-loop-guard.js?v=20261227_144028"></script>
-  <script src="js/ui/brand-and-app-sync.js?v=20261227_144028"></script>
-  <script src="js/ui/ollama-origins-helper.js?v=20261227_144028"></script>
-  <script src="js/ui/bootstrap.js?v=20261227_144028"></script>
-  <script src="js/services/help-guide.js?v=20261227_144028"></script>
-  <script src="js/services/compliance.js?v=20261227_144028"></script>
+  <script src="js/config/app-config.js?v=20261227_205141"></script>
+  <script src="js/config/share-config.js?v=20261227_205141"></script>
+  <script src="js/config/voice-config.js?v=20261227_205141"></script>
+  <script src="js/config/models-config.js?v=20261227_205141"></script>
+  <script src="js/config/app-download-config.js?v=20261227_205141"></script>
+  <script src="js/config/adsense-config.js?v=20261227_205141"></script>
+  <script defer src="js/services/adsense.js?v=20261227_205141"></script>
+  <script src="js/config/services.js?v=20261227_205141"></script>
+  <script src="js/config/i18n.js?v=20261227_205141"></script>
+  <script src="js/config/i18n-patch.js?v=20261227_205141"></script>
+  <script src="js/core/storage.js?v=20261227_205141"></script>
+  <script src="js/core/idb-store.js?v=20261227_205141"></script>
+  <script src="js/core/brand.js?v=20261227_205141"></script>
+  <script src="js/config/constants.js?v=20261227_205141"></script>
+  <script src="js/core/store-and-state.js?v=20261227_205141"></script>
+  <script src="js/core/orb-renderer.js?v=20261227_205141"></script>
+  <script src="js/audio/voice-io.js?v=20261227_205141"></script>
+  <script src="js/services/llm.js?v=20261227_205141"></script>
+  <script src="js/services/realtime-data.js?v=20261227_205141"></script>
+  <script src="js/services/profile.js?v=20261227_205141"></script>
+  <script src="js/services/lock-screen.js?v=20261227_205141"></script>
+  <script src="js/services/task-brain.js?v=20261227_205141"></script>
+  <script src="js/services/intent-router.js?v=20261227_205141"></script>
+  <script src="js/ui/ayuni-blocks.js?v=20261227_205141"></script>
+  <script src="js/services/blocks-tools.js?v=20261227_205141"></script>
+  <script src="js/ui/blocks-bridge.js?v=20261227_205141"></script>
+  <script src="js/services/tool-protocol.js?v=20261227_205141"></script>
+  <script src="js/services/conversation.js?v=20261227_205141"></script>
+  <script src="js/services/social-share.js?v=20261227_205141"></script>
+  <script src="js/services/remote-md.js?v=20261227_205141"></script>
+  <script src="js/ui/unified-studio.js?v=20261227_205141"></script>
+  <script src="js/ui/ui-controller.js?v=20261227_205141"></script>
+  <script src="js/ui/onboarding-loop-guard.js?v=20261227_205141"></script>
+  <script src="js/ui/brand-and-app-sync.js?v=20261227_205141"></script>
+  <script src="js/ui/ollama-origins-helper.js?v=20261227_205141"></script>
+  <script src="js/ui/bootstrap.js?v=20261227_205141"></script>
+  <script src="js/services/help-guide.js?v=20261227_205141"></script>
+  <script src="js/services/compliance.js?v=20261227_205141"></script>
   <script>
     (function () {
       function revealApp() {
@@ -2000,12 +2003,12 @@
   </noscript>
   <!-- AYN-SEO-NOSCRIPT-END -->
   <!-- AYN-AUTH-SCRIPTS:START -->
-  <script src="js/config/auth-config.js?v=20261227_144028"></script>
-  <script src="js/services/auth-sdk.js?v=20261227_144028"></script>
-  <script src="js/ui/auth-ui.js?v=20261227_144028"></script>
+  <script src="js/config/auth-config.js?v=20261227_205141"></script>
+  <script src="js/services/auth-sdk.js?v=20261227_205141"></script>
+  <script src="js/ui/auth-ui.js?v=20261227_205141"></script>
   <!-- AYN-AUTH-SCRIPTS:END -->
-  <script src="js/core/alpine-store.js?v=20261227_144028"></script>
-  <script defer src="js/vendor/alpine.min.js?v=20261227_144028"></script>
+  <script src="js/core/alpine-store.js?v=20261227_205141"></script>
+  <script defer src="js/vendor/alpine.min.js?v=20261227_205141"></script>
   <style id="aynModelSettingsStyle">
     #tab-model {
       height: auto !important;
