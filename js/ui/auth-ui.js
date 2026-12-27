@@ -20,7 +20,7 @@
     "subSignIn": "可选登录，未登录不影响任何本地功能",
     "subManage": "管理已关联的登录方式、订单与可选唯一用户名",
     "subDisclaimer": "注册唯一用户名之前，请阅读并同意以下英文条款",
-    "subPayment": "一次性支付 {price}，前往收银台自由选择币种完成付款",
+    "subPayment": "一次性支付 {price}，选择信用卡或加密货币完成付款",
     "subUsername": "资格已就绪，请设置你的全局唯一 @username",
     "isolationBadge": "凭证独立存放在 site_auth_token，与本机业务数据及导入导出完全隔离",
     "tabEmail": "邮箱登录",
@@ -132,7 +132,11 @@
     "devApplyOk": "后台测试金额已更新为 {price}",
     "devBadAmount": "请输入大于 0 的有效测试金额",
     "topBtnSignIn": "我的身份",
-    "topBtnGuestTag": "登录"
+    "topBtnGuestTag": "登录",
+    "payProviderDescCreem": "支持 Visa / Mastercard / Apple Pay / Google Pay · 信用卡直付",
+    "payBadgeCard": "信用卡 / 法币",
+    "payBadgeCrypto": "加密货币",
+    "devProvidersLabel": "开放支付渠道 (enabledProviders)"
   },
   "zh-TW": {
     "menuSignIn": "登入 / 身分",
@@ -145,7 +149,7 @@
     "subSignIn": "選填登入，未登入不影響任何本機功能",
     "subManage": "管理已關聯的登入方式、訂單與選填唯一使用者名稱",
     "subDisclaimer": "註冊唯一使用者名稱前，請閱讀並同意以下英文條款",
-    "subPayment": "一次性支付 {price}，前往收銀台自由選擇幣種完成付款",
+    "subPayment": "一次性支付 {price}，選擇信用卡或加密貨幣完成付款",
     "subUsername": "資格已就緒，請設定你的全域唯一 @username",
     "isolationBadge": "憑證獨立存放在 site_auth_token，與本機業務資料及匯入匯出完全隔離",
     "tabEmail": "郵箱登入",
@@ -257,7 +261,11 @@
     "devApplyOk": "後台測試金額已更新為 {price}",
     "devBadAmount": "請輸入大於 0 的有效測試金額",
     "topBtnSignIn": "我的身分",
-    "topBtnGuestTag": "登入"
+    "topBtnGuestTag": "登入",
+    "payProviderDescCreem": "支援 Visa / Mastercard / Apple Pay / Google Pay · 信用卡直付",
+    "payBadgeCard": "信用卡 / 法幣",
+    "payBadgeCrypto": "加密貨幣",
+    "devProvidersLabel": "開放付款管道 (enabledProviders)"
   },
   "en": {
     "menuSignIn": "Sign In / Identity",
@@ -270,7 +278,7 @@
     "subSignIn": "Optional sign-in. All local features work without an account.",
     "subManage": "Manage linked sign-in methods, orders, and optional unique handle",
     "subDisclaimer": "Please review and accept the English terms below before proceeding",
-    "subPayment": "One-time {price} fee — select your preferred payment gateway",
+    "subPayment": "One-time {price} fee — pay with card or cryptocurrency",
     "subUsername": "Eligible. Claim your unique global @username below.",
     "isolationBadge": "Stored strictly in site_auth_token — isolated from local data & backups",
     "tabEmail": "Email",
@@ -382,7 +390,11 @@
     "devApplyOk": "Backend test price updated to {price}",
     "devBadAmount": "Please enter a valid amount greater than 0",
     "topBtnSignIn": "My Identity",
-    "topBtnGuestTag": "Sign In"
+    "topBtnGuestTag": "Sign In",
+    "payProviderDescCreem": "Visa, Mastercard, Apple Pay & Google Pay — instant card checkout",
+    "payBadgeCard": "Card / Fiat",
+    "payBadgeCrypto": "Crypto",
+    "devProvidersLabel": "Enabled Providers (enabledProviders)"
   },
   "ja": {
     "menuSignIn": "ログイン / ID",
@@ -395,7 +407,7 @@
     "subSignIn": "ログインは任意です。未ログインでも全ローカル機能を利用できます。",
     "subManage": "連携済みログイン方式・注文履歴・任意のユーザー名を管理",
     "subDisclaimer": "続行する前に以下の英語の免責事項と規約に同意してください",
-    "subPayment": "1回限り {price} — 決済ページで通貨を自由に選択できます",
+    "subPayment": "1回限り {price} — クレジットカードまたは暗号資産でお支払い",
     "subUsername": "登録資格が有効です。固有の @username を設定してください。",
     "isolationBadge": "認証情報は site_auth_token に独立保存され、ローカルデータやバックアップと完全分離",
     "tabEmail": "メール",
@@ -507,7 +519,11 @@
     "devApplyOk": "テスト金額を {price} に更新しました",
     "devBadAmount": "0 より大きい金額を入力してください",
     "topBtnSignIn": "マイ ID",
-    "topBtnGuestTag": "ログイン"
+    "topBtnGuestTag": "ログイン",
+    "payProviderDescCreem": "Visa / Mastercard / Apple Pay / Google Pay 対応のカード決済",
+    "payBadgeCard": "カード / 法定通貨",
+    "payBadgeCrypto": "暗号資産",
+    "devProvidersLabel": "有効な決済プロバイダー (enabledProviders)"
   },
   "ko": {
     "menuSignIn": "로그인 / ID",
@@ -520,7 +536,7 @@
     "subSignIn": "선택 사항입니다. 로그인 없이도 모든 로컬 기능을 사용할 수 있습니다.",
     "subManage": "연결된 로그인 수단, 주문 내역 및 선택적 사용자 이름 관리",
     "subDisclaimer": "진행하기 전에 아래 영문 면책 조항 및 약관에 동의해 주세요",
-    "subPayment": "1회성 {price} 결제 — 결제 페이지에서 원하는 코인을 선택하세요",
+    "subPayment": "1회성 {price} 결제 — 카드 또는 암호화폐 결제 수단 선택",
     "subUsername": "등록 권한이 활성화되었습니다. 고유 @username을 설정하세요.",
     "isolationBadge": "토큰은 site_auth_token에 독립 저장되며 로컬 데이터·백업과 완전히 분리됩니다",
     "tabEmail": "이메일",
@@ -632,7 +648,11 @@
     "devApplyOk": "백엔드 테스트 금액이 {price}(으)로 변경되었습니다",
     "devBadAmount": "0보다 큰 유효한 금액을 입력하세요",
     "topBtnSignIn": "내 신원",
-    "topBtnGuestTag": "로그인"
+    "topBtnGuestTag": "로그인",
+    "payProviderDescCreem": "Visa / Mastercard / Apple Pay / Google Pay 즉시 카드 결제",
+    "payBadgeCard": "카드 / 법정화폐",
+    "payBadgeCrypto": "암호화폐",
+    "devProvidersLabel": "활성 결제 채널 (enabledProviders)"
   },
   "fr": {
     "menuSignIn": "Connexion / ID",
@@ -645,7 +665,7 @@
     "subSignIn": "Connexion facultative. Toutes les fonctions locales restent disponibles.",
     "subManage": "Gérer vos connexions, commandes et pseudo optionnel",
     "subDisclaimer": "Veuillez lire et accepter les conditions en anglais ci-dessous",
-    "subPayment": "Frais uniques de {price} — choisissez votre passerelle de paiement",
+    "subPayment": "Frais uniques de {price} — payez par carte ou cryptomonnaie",
     "subUsername": "Accès débloqué. Choisissez votre @username unique.",
     "isolationBadge": "Stocké dans site_auth_token — totalement isolé des données locales et sauvegardes",
     "tabEmail": "E-mail",
@@ -757,7 +777,11 @@
     "devApplyOk": "Montant de test mis à jour : {price}",
     "devBadAmount": "Veuillez saisir un montant supérieur à 0",
     "topBtnSignIn": "Mon ID",
-    "topBtnGuestTag": "Connexion"
+    "topBtnGuestTag": "Connexion",
+    "payProviderDescCreem": "Visa, Mastercard, Apple Pay et Google Pay — paiement par carte",
+    "payBadgeCard": "Carte / Fiat",
+    "payBadgeCrypto": "Crypto",
+    "devProvidersLabel": "Passerelles activées (enabledProviders)"
   },
   "es": {
     "menuSignIn": "Iniciar sesión / ID",
@@ -770,7 +794,7 @@
     "subSignIn": "Opcional. Todas las funciones locales funcionan sin iniciar sesión.",
     "subManage": "Administra tus accesos, pedidos y usuario único opcional",
     "subDisclaimer": "Lee y acepta los términos en inglés antes de continuar",
-    "subPayment": "Pago único de {price} — selecciona tu pasarela de pago",
+    "subPayment": "Pago único de {price} — paga con tarjeta o criptomonedas",
     "subUsername": "Habilitado. Elige tu @username único global.",
     "isolationBadge": "Guardado en site_auth_token — aislado de datos locales y copias de seguridad",
     "tabEmail": "Correo",
@@ -882,7 +906,11 @@
     "devApplyOk": "Importe de prueba actualizado a {price}",
     "devBadAmount": "Ingresa un importe válido mayor que 0",
     "topBtnSignIn": "Mi ID",
-    "topBtnGuestTag": "Acceder"
+    "topBtnGuestTag": "Acceder",
+    "payProviderDescCreem": "Visa, Mastercard, Apple Pay y Google Pay — pago rápido con tarjeta",
+    "payBadgeCard": "Tarjeta / Fiat",
+    "payBadgeCrypto": "Cripto",
+    "devProvidersLabel": "Pasarelas activas (enabledProviders)"
   }
 };
 
@@ -1069,6 +1097,7 @@
       showDevBilling: false,
       devPriceAmount: '',
       devPaywallEnabled: true,
+      devProviders: ['creem', 'nowpayments'],
       devAdminSecret: loadDevAdminSecret(),
 
       init() {
@@ -1103,16 +1132,92 @@
         return String((b && b.priceCurrency) || 'usd').toUpperCase();
       },
 
+      _getFrontendProviderRule(providerId) {
+        const cfg = globalScope.AYN_AUTH_CONFIG || {};
+        const map = cfg.paymentProviders;
+        if (!map || typeof map !== 'object') return { hasRule: false, enabled: true, kind: '' };
+        const id = String(providerId || '').trim().toLowerCase();
+        const keys = Object.keys(map);
+        for (let i = 0; i < keys.length; i++) {
+          if (keys[i].toLowerCase() === id) {
+            const raw = map[keys[i]];
+            if (typeof raw === 'boolean') return { hasRule: true, enabled: raw, kind: '', order: i };
+            if (raw && typeof raw === 'object') {
+              return {
+                hasRule: true,
+                enabled: raw.enabled !== false,
+                kind: String(raw.kind || '').toLowerCase(),
+                order: i
+              };
+            }
+          }
+        }
+        return {
+          hasRule: false,
+          enabled: cfg.allowUnknownProviders === true,
+          kind: '',
+          order: 9999
+        };
+      },
+
       providersList() {
         const b = this.$store && this.$store.auth && this.$store.auth.billing;
-        return Array.isArray(b && b.providers) ? b.providers : [];
+        const rawList = Array.isArray(b && b.providers) ? b.providers : [];
+        const self = this;
+        return rawList
+          .filter(function (p) {
+            if (!p || !p.id) return false;
+            return self._getFrontendProviderRule(p.id).enabled;
+          })
+          .sort(function (a, bItem) {
+            return self._getFrontendProviderRule(a.id).order - self._getFrontendProviderRule(bItem.id).order;
+          });
+      },
+
+      devKnownProviders() {
+        const cfg = globalScope.AYN_AUTH_CONFIG || {};
+        const map = (cfg.paymentProviders && typeof cfg.paymentProviders === 'object') ? cfg.paymentProviders : {};
+        const b = this.$store && this.$store.auth && this.$store.auth.billing;
+        const rawList = Array.isArray(b && b.providers) ? b.providers : [];
+        const seen = [];
+        Object.keys(map).forEach(function (k) {
+          const id = String(k || '').trim();
+          if (id && seen.indexOf(id) === -1) seen.push(id);
+        });
+        rawList.forEach(function (p) {
+          const id = String((p && p.id) || '').trim();
+          if (id && seen.indexOf(id) === -1) seen.push(id);
+        });
+        if (!seen.length) return ['creem', 'nowpayments'];
+        return seen;
+      },
+
+      providerKind(provider) {
+        const id = String((provider && provider.id) || '').toLowerCase();
+        const rule = this._getFrontendProviderRule(id);
+        if (rule.kind === 'card' || rule.kind === 'crypto' || rule.kind === 'generic') {
+          return rule.kind;
+        }
+        if (id.indexOf('creem') !== -1 || id.indexOf('stripe') !== -1 || id.indexOf('paypal') !== -1 || id.indexOf('card') !== -1) {
+          return 'card';
+        }
+        if (id.indexOf('nowpayments') !== -1 || id.indexOf('crypto') !== -1 || id.indexOf('coinbase') !== -1) {
+          return 'crypto';
+        }
+        return 'generic';
+      },
+
+      providerBadge(provider) {
+        const kind = this.providerKind(provider);
+        if (kind === 'card') return this.t('payBadgeCard');
+        if (kind === 'crypto') return this.t('payBadgeCrypto');
+        return '';
       },
 
       providerDesc(provider) {
-        const id = String((provider && provider.id) || '').toLowerCase();
-        if (id.indexOf('nowpayments') !== -1 || id.indexOf('crypto') !== -1) {
-          return this.t('payProviderDescCrypto');
-        }
+        const kind = this.providerKind(provider);
+        if (kind === 'card') return this.t('payProviderDescCreem');
+        if (kind === 'crypto') return this.t('payProviderDescCrypto');
         return this.t('payProviderDescGeneric');
       },
 
@@ -1285,7 +1390,16 @@
           this.devPriceAmount = String(cfg.devDefaultTestAmount !== undefined ? cfg.devDefaultTestAmount : 0.1);
         }
         this.devPaywallEnabled = b ? Boolean(b.usernamePaywallEnabled) : true;
+        if (b && Array.isArray(b.providers) && b.providers.length) {
+          this.devProviders = b.providers.map((p) => String(p.id || '')).filter(Boolean);
+        }
         if (!this.devAdminSecret) this.devAdminSecret = loadDevAdminSecret();
+      },
+
+      toggleDevProvider(pid) {
+        const idx = this.devProviders.indexOf(pid);
+        if (idx >= 0) this.devProviders.splice(idx, 1);
+        else this.devProviders.push(pid);
       },
 
       toggleDevBilling() {
@@ -1310,11 +1424,15 @@
         saveDevAdminSecret(secret);
         this.busy = true;
         try {
-          await this.$store.auth.updateAdminBillingConfig(secret, {
+          const patch = {
             usernamePaywallEnabled: Boolean(this.devPaywallEnabled),
             priceAmount: amt,
             priceCurrency: 'usd'
-          });
+          };
+          if (Array.isArray(this.devProviders) && this.devProviders.length > 0) {
+            patch.enabledProviders = this.devProviders.slice();
+          }
+          await this.$store.auth.updateAdminBillingConfig(secret, patch);
           this.syncDevBillingFields();
           showToast(this.t('devApplyOk', { price: this.priceText() }), 'success');
         } catch (err) {
@@ -1607,11 +1725,22 @@
     try {
       const url = new URL(globalScope.location.href);
       payReturn = url.searchParams.get('auth_pay') || '';
-      if (payReturn || url.searchParams.has('orderId') || url.searchParams.has('order_id') || url.searchParams.has('NP_id')) {
-        url.searchParams.delete('auth_pay');
-        url.searchParams.delete('orderId');
-        url.searchParams.delete('order_id');
-        url.searchParams.delete('NP_id');
+      const hasCreemReturn = url.searchParams.has('checkout_id');
+      if (!payReturn && hasCreemReturn && pendingId) {
+        payReturn = 'success';
+      }
+      const cleanupKeys = [
+        'auth_pay', 'orderId', 'order_id', 'NP_id',
+        'checkout_id', 'customer_id', 'product_id', 'request_id', 'signature'
+      ];
+      let touched = false;
+      cleanupKeys.forEach(function (k) {
+        if (url.searchParams.has(k)) {
+          url.searchParams.delete(k);
+          touched = true;
+        }
+      });
+      if (touched) {
         globalScope.history.replaceState({}, '', url.pathname + url.search + url.hash);
       }
     } catch (_) {}

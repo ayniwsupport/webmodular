@@ -168,16 +168,18 @@ window.AuthSDK = (function () {
   }
 
   function getPendingOrderId() {
+    // Prioritize our own pending orderId stored before redirecting to checkout
+    // (prevents third-party gateways like Creem from overriding with their own ?order_id=)
     try {
-      const url = new URL(window.location.href);
-      const fromUrl = url.searchParams.get('orderId') || url.searchParams.get('order_id') || '';
-      if (fromUrl) return fromUrl.trim();
+      const stored = (sessionStorage.getItem(PENDING_ORDER_KEY) || '').trim();
+      if (stored) return stored;
     } catch (_) {}
     try {
-      return (sessionStorage.getItem(PENDING_ORDER_KEY) || '').trim();
-    } catch (_) {
-      return '';
-    }
+      const url = new URL(window.location.href);
+      const fromUrl = url.searchParams.get('orderId') || '';
+      if (fromUrl) return fromUrl.trim();
+    } catch (_) {}
+    return '';
   }
 
   function syncAlpineStore() {

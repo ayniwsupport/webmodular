@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B7F58" />
-  <meta name="ayn-build" content="20261227_144028" />
+  <meta name="ayn-build" content="20261227_204104" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -77,9 +77,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="css/tokens.css?v=20261227_144028" />
-  <link rel="stylesheet" href="css/main.css?v=20261227_144028" />
-  <link rel="stylesheet" href="css/blocks.css?v=20261227_144028" />
+  <link rel="stylesheet" href="css/tokens.css?v=20261227_204104" />
+  <link rel="stylesheet" href="css/main.css?v=20261227_204104" />
+  <link rel="stylesheet" href="css/blocks.css?v=20261227_204104" />
   <style id="aynStageScrollbarStyle">
     #stageDialogueScroll,
     .stage-dialogue-scroll {
@@ -93,7 +93,7 @@
       height: 0 !important;
     }
   </style>
-  <script src="js/vendor/tailwindcss-browser.js?v=20261227_144028"></script>
+  <script src="js/vendor/tailwindcss-browser.js?v=20261227_204104"></script>
   <style type="text/tailwindcss">
     @theme {
       --color-bg: var(--ayn-bg);
@@ -1747,9 +1747,9 @@
           <div class="ayn-auth-legal-box" lang="en">
             <h4>Disclaimer &amp; Unique Username Service Agreement</h4>
             <p><strong>1. Voluntary &amp; Optional Registration.</strong> Registering a unique <code>@username</code> on Ayuni is strictly optional. You may continue using Ayuni's local-first AI features, memory vault, and reading/writing studio at no cost without registering a username or making any payment.</p>
-            <p><strong>2. One-Time Activation Fee (<span x-text="priceText()"></span>).</strong> Claiming a globally unique username requires a one-time activation fee of <strong x-text="priceText()"></strong> processed through our third-party payment gateway. This fee covers anti-spam protection and unique handle reservation only; it does not include LLM API credits or cloud storage.</p>
-            <p><strong>3. Finality &amp; Non-Refundable Policy.</strong> Because cryptocurrency and digital settlement transactions are irreversible and username eligibility is provisioned immediately upon payment confirmation, all payments are final and non-refundable under all circumstances, including accidental transfers, underpayments, or change of mind.</p>
-            <p><strong>4. User Responsibility &amp; Network Fees.</strong> You are solely responsible for selecting the supported currency and blockchain network at checkout, verifying the destination address and exact amount, and covering any network gas fees. Sending unsupported assets or using the wrong network may result in permanent loss of funds.</p>
+            <p><strong>2. One-Time Activation Fee (<span x-text="priceText()"></span>).</strong> Claiming a globally unique username requires a one-time activation fee of <strong x-text="priceText()"></strong> processed through our authorized third-party payment gateways — including <strong>Creem</strong> (credit/debit cards &amp; digital wallets, acting as Merchant of Record) and <strong>NOWPayments</strong> (cryptocurrency). This fee covers anti-spam protection and unique handle reservation only; it does not include LLM API credits or cloud storage.</p>
+            <p><strong>3. Finality &amp; Non-Refundable Policy.</strong> Because digital handle eligibility is provisioned immediately upon payment confirmation and cryptocurrency settlements are irreversible, all payments are final and non-refundable under all circumstances, including accidental transfers, underpayments, or change of mind.</p>
+            <p><strong>4. Payment Gateway &amp; Network Responsibility.</strong> Card/fiat checkouts are governed by Creem's checkout terms and applicable local taxes. For cryptocurrency payments via NOWPayments, you are solely responsible for selecting a supported asset and blockchain network, verifying the destination address and exact amount, and covering any network gas fees.</p>
             <p><strong>5. Acceptable Use &amp; No Warranty ("AS IS").</strong> Usernames that impersonate others, infringe trademarks, or violate our Acceptable Use Policy may be suspended or revoked without refund. The identity service is provided "AS IS" and "AS AVAILABLE" without warranties of any kind. By checking the box below, you confirm that you have read, understood, and agreed to these terms.</p>
           </div>
 
@@ -1801,12 +1801,18 @@
                 @click="selectedProvider = prov.id; errMsg = ''">
                 <div class="ayn-auth-wallet-left">
                   <div class="ayn-auth-icon-box" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                      <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+                    <svg x-show="providerKind(prov) !== 'crypto'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/>
+                    </svg>
+                    <svg x-show="providerKind(prov) === 'crypto'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="9"/><path d="M9.5 8.5h3.5a2 2 0 0 1 0 4h-3.5m0-4v7m0-3h4a2 2 0 0 1 0 4H9.5"/><line x1="11.5" y1="6.5" x2="11.5" y2="8.5"/><line x1="11.5" y1="15.5" x2="11.5" y2="17.5"/>
                     </svg>
                   </div>
                   <div style="min-width:0;">
-                    <div class="ayn-auth-wallet-name" x-text="prov.name || prov.id"></div>
+                    <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                      <span class="ayn-auth-wallet-name" x-text="prov.name || prov.id"></span>
+                      <span class="ayn-auth-status-pill" :class="providerKind(prov) === 'card' ? 'is-ok' : ''" style="padding:2px 7px;font-size:10px;" x-show="providerBadge(prov)" x-text="providerBadge(prov)"></span>
+                    </div>
                     <div class="ayn-auth-wallet-sub" x-text="providerDesc(prov)"></div>
                   </div>
                 </div>
@@ -1870,6 +1876,18 @@
           <input type="password" class="ayn-auth-input" style="height:37px;font-size:12.5px;font-family:var(--font-mono);" x-model="devAdminSecret" :placeholder="t('devSecretPlaceholder')" autocomplete="off" />
         </div>
 
+        <div class="ayn-auth-field">
+          <label class="ayn-auth-label" x-text="t('devProvidersLabel')"></label>
+          <div class="ayn-auth-quick-row" style="gap:14px;">
+            <template x-for="pid in devKnownProviders()" :key="pid">
+              <label class="ayn-auth-check-row" style="font-size:12px;">
+                <input type="checkbox" :checked="devProviders.includes(pid)" @change="toggleDevProvider(pid)" />
+                <span style="font-family:var(--font-mono);" x-text="pid"></span>
+              </label>
+            </template>
+          </div>
+        </div>
+
         <label class="ayn-auth-check-row" style="font-size:12px;">
           <input type="checkbox" x-model="devPaywallEnabled" />
           <span x-text="t('devPaywallLabel')"></span>
@@ -1908,44 +1926,44 @@
   <!-- ==================== Toast 提示容器 ==================== -->
   <div id="toastStack" class="fixed left-1/2 -translate-x-1/2 z-[95] pointer-events-none flex flex-col items-center gap-1.5 w-[min(440px,calc(100vw-32px))]" style="top:calc(64px + env(safe-area-inset-top, 0px));" aria-live="polite"></div>
 
-  <script src="js/config/app-config.js?v=20261227_144028"></script>
-  <script src="js/config/share-config.js?v=20261227_144028"></script>
-  <script src="js/config/voice-config.js?v=20261227_144028"></script>
-  <script src="js/config/models-config.js?v=20261227_144028"></script>
-  <script src="js/config/app-download-config.js?v=20261227_144028"></script>
-  <script src="js/config/adsense-config.js?v=20261227_144028"></script>
-  <script defer src="js/services/adsense.js?v=20261227_144028"></script>
-  <script src="js/config/services.js?v=20261227_144028"></script>
-  <script src="js/config/i18n.js?v=20261227_144028"></script>
-  <script src="js/config/i18n-patch.js?v=20261227_144028"></script>
-  <script src="js/core/storage.js?v=20261227_144028"></script>
-  <script src="js/core/idb-store.js?v=20261227_144028"></script>
-  <script src="js/core/brand.js?v=20261227_144028"></script>
-  <script src="js/config/constants.js?v=20261227_144028"></script>
-  <script src="js/core/store-and-state.js?v=20261227_144028"></script>
-  <script src="js/core/orb-renderer.js?v=20261227_144028"></script>
-  <script src="js/audio/voice-io.js?v=20261227_144028"></script>
-  <script src="js/services/llm.js?v=20261227_144028"></script>
-  <script src="js/services/realtime-data.js?v=20261227_144028"></script>
-  <script src="js/services/profile.js?v=20261227_144028"></script>
-  <script src="js/services/lock-screen.js?v=20261227_144028"></script>
-  <script src="js/services/task-brain.js?v=20261227_144028"></script>
-  <script src="js/services/intent-router.js?v=20261227_144028"></script>
-  <script src="js/ui/ayuni-blocks.js?v=20261227_144028"></script>
-  <script src="js/services/blocks-tools.js?v=20261227_144028"></script>
-  <script src="js/ui/blocks-bridge.js?v=20261227_144028"></script>
-  <script src="js/services/tool-protocol.js?v=20261227_144028"></script>
-  <script src="js/services/conversation.js?v=20261227_144028"></script>
-  <script src="js/services/social-share.js?v=20261227_144028"></script>
-  <script src="js/services/remote-md.js?v=20261227_144028"></script>
-  <script src="js/ui/unified-studio.js?v=20261227_144028"></script>
-  <script src="js/ui/ui-controller.js?v=20261227_144028"></script>
-  <script src="js/ui/onboarding-loop-guard.js?v=20261227_144028"></script>
-  <script src="js/ui/brand-and-app-sync.js?v=20261227_144028"></script>
-  <script src="js/ui/ollama-origins-helper.js?v=20261227_144028"></script>
-  <script src="js/ui/bootstrap.js?v=20261227_144028"></script>
-  <script src="js/services/help-guide.js?v=20261227_144028"></script>
-  <script src="js/services/compliance.js?v=20261227_144028"></script>
+  <script src="js/config/app-config.js?v=20261227_204104"></script>
+  <script src="js/config/share-config.js?v=20261227_204104"></script>
+  <script src="js/config/voice-config.js?v=20261227_204104"></script>
+  <script src="js/config/models-config.js?v=20261227_204104"></script>
+  <script src="js/config/app-download-config.js?v=20261227_204104"></script>
+  <script src="js/config/adsense-config.js?v=20261227_204104"></script>
+  <script defer src="js/services/adsense.js?v=20261227_204104"></script>
+  <script src="js/config/services.js?v=20261227_204104"></script>
+  <script src="js/config/i18n.js?v=20261227_204104"></script>
+  <script src="js/config/i18n-patch.js?v=20261227_204104"></script>
+  <script src="js/core/storage.js?v=20261227_204104"></script>
+  <script src="js/core/idb-store.js?v=20261227_204104"></script>
+  <script src="js/core/brand.js?v=20261227_204104"></script>
+  <script src="js/config/constants.js?v=20261227_204104"></script>
+  <script src="js/core/store-and-state.js?v=20261227_204104"></script>
+  <script src="js/core/orb-renderer.js?v=20261227_204104"></script>
+  <script src="js/audio/voice-io.js?v=20261227_204104"></script>
+  <script src="js/services/llm.js?v=20261227_204104"></script>
+  <script src="js/services/realtime-data.js?v=20261227_204104"></script>
+  <script src="js/services/profile.js?v=20261227_204104"></script>
+  <script src="js/services/lock-screen.js?v=20261227_204104"></script>
+  <script src="js/services/task-brain.js?v=20261227_204104"></script>
+  <script src="js/services/intent-router.js?v=20261227_204104"></script>
+  <script src="js/ui/ayuni-blocks.js?v=20261227_204104"></script>
+  <script src="js/services/blocks-tools.js?v=20261227_204104"></script>
+  <script src="js/ui/blocks-bridge.js?v=20261227_204104"></script>
+  <script src="js/services/tool-protocol.js?v=20261227_204104"></script>
+  <script src="js/services/conversation.js?v=20261227_204104"></script>
+  <script src="js/services/social-share.js?v=20261227_204104"></script>
+  <script src="js/services/remote-md.js?v=20261227_204104"></script>
+  <script src="js/ui/unified-studio.js?v=20261227_204104"></script>
+  <script src="js/ui/ui-controller.js?v=20261227_204104"></script>
+  <script src="js/ui/onboarding-loop-guard.js?v=20261227_204104"></script>
+  <script src="js/ui/brand-and-app-sync.js?v=20261227_204104"></script>
+  <script src="js/ui/ollama-origins-helper.js?v=20261227_204104"></script>
+  <script src="js/ui/bootstrap.js?v=20261227_204104"></script>
+  <script src="js/services/help-guide.js?v=20261227_204104"></script>
+  <script src="js/services/compliance.js?v=20261227_204104"></script>
   <script>
     (function () {
       function revealApp() {
@@ -2000,12 +2018,12 @@
   </noscript>
   <!-- AYN-SEO-NOSCRIPT-END -->
   <!-- AYN-AUTH-SCRIPTS:START -->
-  <script src="js/config/auth-config.js?v=20261227_144028"></script>
-  <script src="js/services/auth-sdk.js?v=20261227_144028"></script>
-  <script src="js/ui/auth-ui.js?v=20261227_144028"></script>
+  <script src="js/config/auth-config.js?v=20261227_204104"></script>
+  <script src="js/services/auth-sdk.js?v=20261227_204104"></script>
+  <script src="js/ui/auth-ui.js?v=20261227_204104"></script>
   <!-- AYN-AUTH-SCRIPTS:END -->
-  <script src="js/core/alpine-store.js?v=20261227_144028"></script>
-  <script defer src="js/vendor/alpine.min.js?v=20261227_144028"></script>
+  <script src="js/core/alpine-store.js?v=20261227_204104"></script>
+  <script defer src="js/vendor/alpine.min.js?v=20261227_204104"></script>
   <style id="aynModelSettingsStyle">
     #tab-model {
       height: auto !important;
