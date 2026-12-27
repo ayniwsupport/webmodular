@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B7F58" />
-  <meta name="ayn-build" content="20261226_171557" />
+  <meta name="ayn-build" content="20261227_144028" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -77,9 +77,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="css/tokens.css?v=20261226_171557" />
-  <link rel="stylesheet" href="css/main.css?v=20261226_171557" />
-  <link rel="stylesheet" href="css/blocks.css?v=20261226_171557" />
+  <link rel="stylesheet" href="css/tokens.css?v=20261227_144028" />
+  <link rel="stylesheet" href="css/main.css?v=20261227_144028" />
+  <link rel="stylesheet" href="css/blocks.css?v=20261227_144028" />
   <style id="aynStageScrollbarStyle">
     #stageDialogueScroll,
     .stage-dialogue-scroll {
@@ -93,7 +93,7 @@
       height: 0 !important;
     }
   </style>
-  <script src="js/vendor/tailwindcss-browser.js?v=20261226_171557"></script>
+  <script src="js/vendor/tailwindcss-browser.js?v=20261227_144028"></script>
   <style type="text/tailwindcss">
     @theme {
       --color-bg: var(--ayn-bg);
@@ -324,6 +324,56 @@
         </nav>
       </div>
       <div class="top-actions">
+        <!-- AYN-AUTH-TOPBAR:START -->
+        <div id="topAuthSlot" class="ayn-auth-top-slot" x-data x-show="window.AYN_AUTH_CONFIG?.enabled !== false" x-cloak>
+          <button
+            id="topAuthTriggerBtn"
+            type="button"
+            class="ayn-auth-top-btn"
+            :class="[
+              $store.auth.isAuthenticated ? 'is-authed' : 'is-guest',
+              $store.auth.hasUsername ? 'has-handle' : ''
+            ]"
+            @click="window.dispatchEvent(new CustomEvent('ayn-auth-open'))"
+            :data-tip="$store.auth.isAuthenticated ? ($store.authI18n.menuAccountLabel($store.auth.user) + ($store.auth.user?.uid ? ' · UID ' + $store.auth.user.uid : '')) : $store.authI18n.t('menuSignIn')"
+            :aria-label="$store.auth.isAuthenticated ? $store.authI18n.menuAccountLabel($store.auth.user) : $store.authI18n.t('menuSignIn')"
+          >
+            <!-- Left Medallion: Brand Identity Arc (Guest) / Personal Monogram Avatar + Live Dot (Authed) -->
+            <span class="ayn-auth-top-medallion" aria-hidden="true">
+              <template x-if="!$store.auth.isAuthenticated">
+                <svg width="15" height="15" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>
+                  <ellipse cx="43.44" cy="86.72" rx="6.2" ry="10.8" transform="rotate(-13.5 43.44 86.72)" fill="currentColor"/>
+                  <ellipse cx="77.77" cy="86.72" rx="6.2" ry="10.8" transform="rotate(13.5 77.77 86.72)" fill="currentColor"/>
+                </svg>
+              </template>
+              <template x-if="$store.auth.isAuthenticated">
+                <span class="ayn-auth-top-initial" x-text="$store.authI18n.avatarLetter($store.auth.user)"></span>
+              </template>
+              <span class="ayn-auth-top-presence" x-show="$store.auth.isAuthenticated"></span>
+            </span>
+
+            <!-- Center Identity Copy -->
+            <span class="ayn-auth-top-copy">
+              <span class="ayn-auth-top-label" x-show="!$store.auth.isAuthenticated" x-text="$store.authI18n.t('topBtnSignIn')"></span>
+              <span class="ayn-auth-top-label" x-show="$store.auth.isAuthenticated" x-text="$store.authI18n.menuAccountLabel($store.auth.user)"></span>
+            </span>
+
+            <!-- Right Cue: Action Tag (Guest) / Verified Sparkle or Chevron (Authed) -->
+            <span class="ayn-auth-top-tag" x-show="!$store.auth.isAuthenticated" x-text="$store.authI18n.t('topBtnGuestTag')"></span>
+            <span class="ayn-auth-top-verified" x-show="$store.auth.hasUsername" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2l2.35 5.45L20 9.24l-4.2 3.92 1.15 5.84L12 16.05 7.05 19l1.15-5.84L4 9.24l5.65-1.79L12 2z"/>
+              </svg>
+            </span>
+            <span class="ayn-auth-top-chev" x-show="$store.auth.isAuthenticated" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </span>
+          </button>
+        </div>
+        <!-- AYN-AUTH-TOPBAR:END -->
         <div class="top-menu-wrap">
           <button id="topMoreBtn" type="button" class="btn-ghost" data-ayn-more-icon="true" data-tip="更多" data-tip-align="right" aria-label="More" aria-expanded="false">
             <svg data-ayn-icon="more" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
@@ -621,7 +671,7 @@
     <div class="glass-panel modal-enter w-[min(720px,100%)] max-h-[min(86dvh,680px)] rounded-[22px] flex flex-col overflow-hidden">
       <div class="onboard-header gap-2.5 flex-wrap">
         <div class="flex items-center gap-2 flex-wrap">
-          <button id="legalTabPricing" type="button" data-legal-doc="pricing" @click="$store.legal.open('pricing')" class="px-3 py-1.5 rounded-full border text-[12px] font-medium transition-colors" :class="$store.legal.doc === 'pricing' ? 'bg-[var(--ayn-tab-active-bg)] border-[var(--ayn-tab-active-border)] text-[var(--ayn-tab-active-ink)]' : 'bg-[var(--ayn-tab-bg)] border-[var(--ayn-tab-border)] text-[var(--ayn-tab-ink)] hover:bg-[var(--ayn-tab-hover)] hover:text-[var(--text-primary)]'">Pricing &amp; Terms ($0 USD)</button>
+          <button id="legalTabPricing" type="button" data-legal-doc="pricing" @click="$store.legal.open('pricing')" class="px-3 py-1.5 rounded-full border text-[12px] font-medium transition-colors" :class="$store.legal.doc === 'pricing' ? 'bg-[var(--ayn-tab-active-bg)] border-[var(--ayn-tab-active-border)] text-[var(--ayn-tab-active-ink)]' : 'bg-[var(--ayn-tab-bg)] border-[var(--ayn-tab-border)] text-[var(--ayn-tab-ink)] hover:bg-[var(--ayn-tab-hover)] hover:text-[var(--text-primary)]'">Pricing &amp; Terms</button>
           <button id="legalTabPrivacy" type="button" data-legal-doc="privacy" @click="$store.legal.open('privacy')" class="px-3 py-1.5 rounded-full border text-[12px] font-medium transition-colors" :class="$store.legal.doc === 'privacy' ? 'bg-[var(--ayn-tab-active-bg)] border-[var(--ayn-tab-active-border)] text-[var(--ayn-tab-active-ink)]' : 'bg-[var(--ayn-tab-bg)] border-[var(--ayn-tab-border)] text-[var(--ayn-tab-ink)] hover:bg-[var(--ayn-tab-hover)] hover:text-[var(--text-primary)]'">Privacy Policy</button>
           <button id="legalTabAup" type="button" data-legal-doc="aup" @click="$store.legal.open('aup')" class="px-3 py-1.5 rounded-full border text-[12px] font-medium transition-colors" :class="$store.legal.doc === 'aup' ? 'bg-[var(--ayn-tab-active-bg)] border-[var(--ayn-tab-active-border)] text-[var(--ayn-tab-active-ink)]' : 'bg-[var(--ayn-tab-bg)] border-[var(--ayn-tab-border)] text-[var(--ayn-tab-ink)] hover:bg-[var(--ayn-tab-hover)] hover:text-[var(--text-primary)]'">Acceptable Use Policy</button>
         </div>
@@ -1374,47 +1424,528 @@
     </div>
   </div>
 
+  <!-- AYN-AUTH-MODAL:START -->
+  <div
+    id="aynAuthModalRoot"
+    x-data="aynAuthModal()"
+    x-show="open"
+    x-cloak
+    @keydown.escape.window="if (open) closeModal()"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Account & Identity"
+    style="display:none;"
+  >
+    <div class="ayn-auth-card modal-enter">
+      <!-- Header -->
+      <div class="ayn-auth-head">
+        <div class="ayn-auth-head-left">
+          <div class="ayn-auth-brand-badge" aria-hidden="true">
+            <svg width="23" height="23" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>
+              <ellipse cx="43.44" cy="86.72" rx="5.6" ry="10" transform="rotate(-13.5 43.44 86.72)" fill="currentColor"/>
+              <ellipse cx="77.77" cy="86.72" rx="5.6" ry="10" transform="rotate(13.5 77.77 86.72)" fill="currentColor"/>
+            </svg>
+          </div>
+          <div style="min-width:0;">
+            <div class="ayn-auth-title" x-text="modalTitle()"></div>
+            <div class="ayn-auth-sub" x-text="modalSub()"></div>
+          </div>
+        </div>
+        <button type="button" class="ayn-auth-close" @click="closeModal()" :disabled="busy" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Storage Isolation Notice -->
+      <div class="ayn-auth-iso-strip" x-show="view === 'main' || !$store.auth.isAuthenticated">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        <span x-text="t('isolationBadge')"></span>
+      </div>
+
+      <!-- Error Banner -->
+      <div x-show="errMsg" class="ayn-auth-err" x-text="errMsg"></div>
+
+      <!-- ==================== VIEW 0: UNAUTHENTICATED (Dual-Track Sign In) ==================== -->
+      <template x-if="!$store.auth.isAuthenticated">
+        <div class="ayn-auth-form">
+          <div class="ayn-auth-seg" role="tablist">
+            <button type="button" role="tab" class="ayn-auth-seg-btn"
+              :class="tab === 'email' ? 'is-active' : ''"
+              :aria-selected="tab === 'email'"
+              @click="tab = 'email'; errMsg = ''">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 7L2 7"/>
+              </svg>
+              <span x-text="t('tabEmail')"></span>
+            </button>
+            <button type="button" role="tab" class="ayn-auth-seg-btn"
+              :class="tab === 'wallet' ? 'is-active' : ''"
+              :aria-selected="tab === 'wallet'"
+              @click="tab = 'wallet'; errMsg = ''; $store.auth.refreshWallets()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>
+              </svg>
+              <span x-text="t('tabWallet')"></span>
+            </button>
+          </div>
+
+          <div x-show="tab === 'email'" class="ayn-auth-form">
+            <div class="ayn-auth-field">
+              <label class="ayn-auth-label" x-text="t('emailLabel')"></label>
+              <input type="email" class="ayn-auth-input" :placeholder="t('emailPlaceholder')" x-model="email" autocomplete="email" />
+            </div>
+            <div class="ayn-auth-field">
+              <label class="ayn-auth-label" x-text="t('codeLabel')"></label>
+              <div class="ayn-auth-code-row">
+                <input type="text" class="ayn-auth-input" :placeholder="t('codePlaceholder')" x-model="code" @keydown.enter="handleEmailLogin()" autocomplete="one-time-code" />
+                <button type="button" class="ayn-auth-btn-secondary"
+                  :disabled="busy || countdown > 0"
+                  @click="handleSendCode()"
+                  x-text="countdown > 0 ? t('resendCode', { s: countdown }) : t('sendCode')"></button>
+              </div>
+            </div>
+            <button type="button" class="ayn-auth-btn-primary" style="margin-top:4px;"
+              :disabled="busy" @click="handleEmailLogin()">
+              <span x-show="busy" class="ayn-auth-spin" aria-hidden="true"></span>
+              <span x-text="busy ? t('verifying') : t('verifyLogin')"></span>
+            </button>
+          </div>
+
+          <div x-show="tab === 'wallet'" class="ayn-auth-form">
+            <button type="button" class="ayn-auth-wallet-btn" :disabled="busy" @click="handleWalletLogin('evm')">
+              <div class="ayn-auth-wallet-left">
+                <div class="ayn-auth-icon-box" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 5 12 12 16 19 12 12 2"/><polyline points="5 12 12 22 19 12"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="ayn-auth-wallet-name" x-text="t('evmTitle')"></div>
+                  <div class="ayn-auth-wallet-sub" x-text="t('evmSub')"></div>
+                </div>
+              </div>
+              <span class="ayn-auth-status-pill" :class="$store.auth.wallets.evm ? 'is-ok' : ''">
+                <span class="dot-mini" aria-hidden="true"></span>
+                <span x-text="$store.auth.wallets.evm ? t('walletDetected') : t('walletNotFound')"></span>
+              </span>
+            </button>
+
+            <button type="button" class="ayn-auth-wallet-btn" :disabled="busy" @click="handleWalletLogin('solana')">
+              <div class="ayn-auth-wallet-left">
+                <div class="ayn-auth-icon-box" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 7h12l2-2H7L5 7z"/><path d="M19 12H7l-2 2h12l2-2z"/><path d="M5 17h12l2-2H7l-2 2z"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="ayn-auth-wallet-name" x-text="t('solTitle')"></div>
+                  <div class="ayn-auth-wallet-sub" x-text="t('solSub')"></div>
+                </div>
+              </div>
+              <span class="ayn-auth-status-pill" :class="$store.auth.wallets.solana ? 'is-ok' : ''">
+                <span class="dot-mini" aria-hidden="true"></span>
+                <span x-text="$store.auth.wallets.solana ? t('walletDetected') : t('walletNotFound')"></span>
+              </span>
+            </button>
+
+            <p class="ayn-auth-hint" x-text="t('walletHint')"></p>
+          </div>
+        </div>
+      </template>
+
+      <!-- ==================== VIEW 1: LOGGED IN — ACCOUNT MANAGEMENT ==================== -->
+      <template x-if="$store.auth.isAuthenticated && view === 'main'">
+        <div class="ayn-auth-form">
+          <!-- Profile Summary with 8-digit UID -->
+          <div class="ayn-auth-profile-card">
+            <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+              <div class="ayn-auth-avatar" x-text="avatarLetter()"></div>
+              <div style="min-width:0;">
+                <div style="font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" x-text="primaryLabel()"></div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;">
+                  <span class="ayn-auth-uid-tag" x-show="$store.auth.user?.uid" x-text="'UID: ' + $store.auth.user.uid"></span>
+                  <span class="ayn-auth-status-pill is-ok" style="padding:2px 8px;font-size:10.5px;">
+                    <span class="dot-mini" aria-hidden="true"></span>
+                    <span x-text="t('loggedInBadge')"></span>
+                  </span>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="ayn-auth-chip-btn" :disabled="busy" @click="handleLogout()" x-text="t('logout')"></button>
+          </div>
+
+          <!-- Optional Unique Username Registration Card -->
+          <div class="ayn-auth-opt-card" x-show="!$store.auth.hasUsername">
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <div style="font-size:14px;font-weight:700;color:var(--auth-ink);"
+                x-text="$store.auth.needsPaymentForUsername ? t('optUsernameTitle') : t('freeReadyTitle')"></div>
+              <div style="font-size:12.5px;line-height:1.52;color:var(--auth-ink-sub);"
+                x-text="$store.auth.needsPaymentForUsername ? t('optUsernameDesc', { price: priceText() }) : t('freeReadyDesc')"></div>
+            </div>
+            <button type="button" class="ayn-auth-btn-primary" style="height:40px;font-size:13.5px;" :disabled="busy" @click="startRegisterFlow()">
+              <span x-show="busy" class="ayn-auth-spin" aria-hidden="true"></span>
+              <span x-text="$store.auth.needsPaymentForUsername ? t('optUsernameCta', { price: priceText() }) : t('freeReadyCta')"></span>
+            </button>
+          </div>
+
+          <!-- Linked Identities -->
+          <div class="ayn-auth-section-label" x-text="t('identitiesHeading')"></div>
+          <div class="ayn-auth-id-list">
+            <!-- Email Row -->
+            <div class="ayn-auth-id-row">
+              <div class="ayn-auth-id-meta">
+                <div class="ayn-auth-icon-box" style="width:34px;height:34px;border-radius:9px;" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 7L2 7"/>
+                  </svg>
+                </div>
+                <div style="min-width:0;flex:1;">
+                  <div style="font-size:13px;font-weight:600;" x-text="t('emailRowTitle')"></div>
+                  <div class="ayn-auth-id-val" :class="$store.auth.user?.identities?.email ? '' : 'is-empty'"
+                    x-text="$store.auth.user?.identities?.email || t('notLinked')"></div>
+                </div>
+              </div>
+              <div style="display:flex;gap:6px;flex-shrink:0;">
+                <button type="button" class="ayn-auth-chip-btn" :disabled="busy"
+                  @click="linkingEmail = !linkingEmail; errMsg = ''"
+                  x-text="$store.auth.user?.identities?.email ? t('rebindBtn') : t('bindBtn')"></button>
+                <button type="button" class="ayn-auth-chip-btn is-danger"
+                  x-show="$store.auth.user?.identities?.email"
+                  :disabled="busy || !$store.auth.canUnlink"
+                  :title="!$store.auth.canUnlink ? t('keepOneHint') : ''"
+                  @click="handleUnlink('email')"
+                  x-text="t('unlinkBtn')"></button>
+              </div>
+            </div>
+
+            <!-- Inline Email Link Form -->
+            <div x-show="linkingEmail" class="ayn-auth-inline-card">
+              <input type="email" class="ayn-auth-input" style="height:39px;font-size:13px;" :placeholder="t('newEmailPlaceholder')" x-model="email" />
+              <div class="ayn-auth-code-row">
+                <input type="text" class="ayn-auth-input" style="height:39px;font-size:13px;" :placeholder="t('codePlaceholder')" x-model="code" @keydown.enter="handleLinkEmail()" />
+                <button type="button" class="ayn-auth-btn-secondary" style="height:39px;font-size:12.5px;"
+                  :disabled="busy || countdown > 0"
+                  @click="handleSendCode()"
+                  x-text="countdown > 0 ? t('resendCode', { s: countdown }) : t('sendCode')"></button>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="ayn-auth-btn-primary" style="height:38px;font-size:13px;flex:1;" :disabled="busy" @click="handleLinkEmail()" x-text="t('confirmLinkEmail')"></button>
+                <button type="button" class="ayn-auth-btn-secondary" style="height:38px;font-size:12.5px;" :disabled="busy" @click="linkingEmail = false; errMsg = ''" x-text="t('cancelBtn')"></button>
+              </div>
+            </div>
+
+            <!-- EVM Row -->
+            <div class="ayn-auth-id-row">
+              <div class="ayn-auth-id-meta">
+                <div class="ayn-auth-icon-box" style="width:34px;height:34px;border-radius:9px;" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 5 12 12 16 19 12 12 2"/><polyline points="5 12 12 22 19 12"/>
+                  </svg>
+                </div>
+                <div style="min-width:0;flex:1;">
+                  <div style="font-size:13px;font-weight:600;" x-text="t('evmRowTitle')"></div>
+                  <div class="ayn-auth-id-val is-mono" :class="$store.auth.user?.identities?.evm ? '' : 'is-empty'"
+                    x-text="$store.auth.user?.identities?.evm ? shortAddr($store.auth.user.identities.evm) : t('notLinked')"></div>
+                </div>
+              </div>
+              <div style="display:flex;gap:6px;flex-shrink:0;">
+                <button type="button" class="ayn-auth-chip-btn" :disabled="busy"
+                  @click="handleLinkWallet('evm')"
+                  x-text="$store.auth.user?.identities?.evm ? t('rebindBtn') : t('bindBtn')"></button>
+                <button type="button" class="ayn-auth-chip-btn is-danger"
+                  x-show="$store.auth.user?.identities?.evm"
+                  :disabled="busy || !$store.auth.canUnlink"
+                  :title="!$store.auth.canUnlink ? t('keepOneHint') : ''"
+                  @click="handleUnlink('evm')"
+                  x-text="t('unlinkBtn')"></button>
+              </div>
+            </div>
+
+            <!-- Solana Row -->
+            <div class="ayn-auth-id-row">
+              <div class="ayn-auth-id-meta">
+                <div class="ayn-auth-icon-box" style="width:34px;height:34px;border-radius:9px;" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 7h12l2-2H7L5 7z"/><path d="M19 12H7l-2 2h12l2-2z"/><path d="M5 17h12l2-2H7l-2 2z"/>
+                  </svg>
+                </div>
+                <div style="min-width:0;flex:1;">
+                  <div style="font-size:13px;font-weight:600;" x-text="t('solRowTitle')"></div>
+                  <div class="ayn-auth-id-val is-mono" :class="$store.auth.user?.identities?.solana ? '' : 'is-empty'"
+                    x-text="$store.auth.user?.identities?.solana ? shortAddr($store.auth.user.identities.solana) : t('notLinked')"></div>
+                </div>
+              </div>
+              <div style="display:flex;gap:6px;flex-shrink:0;">
+                <button type="button" class="ayn-auth-chip-btn" :disabled="busy"
+                  @click="handleLinkWallet('solana')"
+                  x-text="$store.auth.user?.identities?.solana ? t('rebindBtn') : t('bindBtn')"></button>
+                <button type="button" class="ayn-auth-chip-btn is-danger"
+                  x-show="$store.auth.user?.identities?.solana"
+                  :disabled="busy || !$store.auth.canUnlink"
+                  :title="!$store.auth.canUnlink ? t('keepOneHint') : ''"
+                  @click="handleUnlink('solana')"
+                  x-text="t('unlinkBtn')"></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer Actions: Orders History + Dev Test Price + Delete Account -->
+          <div class="ayn-auth-footer-links">
+            <div style="display:flex;align-items:center;gap:14px;">
+              <button type="button" class="ayn-auth-link-trigger" @click="toggleOrdersBox()" x-text="t('ordersToggle')"></button>
+              <button type="button" class="ayn-auth-link-trigger" x-show="isDev" style="color:var(--auth-accent);font-family:var(--font-mono);font-size:11.5px;" @click="toggleDevBilling()" x-text="t('devBillingToggle')"></button>
+            </div>
+            <button type="button" class="ayn-auth-danger-trigger" @click="showDeleteBox = !showDeleteBox" x-text="t('dangerToggle')"></button>
+          </div>
+
+          <!-- Collapsible Payment Orders List -->
+          <div x-show="showOrdersBox" class="ayn-auth-inline-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span class="ayn-auth-section-label" x-text="t('ordersToggle')"></span>
+              <button type="button" class="ayn-auth-chip-btn" style="height:26px;font-size:11px;" :disabled="ordersLoading" @click="loadOrders()" x-text="t('ordersRefresh')"></button>
+            </div>
+            <div x-show="!ordersLoading && orders.length === 0" class="ayn-auth-hint" x-text="t('ordersEmpty')"></div>
+            <div style="display:flex;flex-direction:column;gap:6px;" x-show="orders.length > 0">
+              <template x-for="ord in orders.slice(0, 6)" :key="ord.orderId || ord.id">
+                <div class="ayn-auth-orders-row">
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-family:var(--font-mono);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" x-text="ord.orderId || ord.id"></div>
+                    <div style="font-size:11px;color:var(--auth-ink-muted);margin-top:2px;" x-text="(ord.provider || '') + ' · ' + (ord.amount || '') + ' ' + String(ord.currency || '').toUpperCase()"></div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                    <span class="ayn-auth-status-pill" :class="!isOrderPending(ord.status) ? 'is-ok' : ''" style="padding:2px 8px;font-size:10.5px;" x-text="orderStatusText(ord.status)"></span>
+                    <button type="button" class="ayn-auth-chip-btn" style="height:26px;font-size:11px;padding:0 9px;"
+                      x-show="isOrderPending(ord.status)" :disabled="busy"
+                      @click="syncSingleOrder(ord.orderId || ord.id)" x-text="t('ordersSyncBtn')"></button>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- Collapsible Danger Zone -->
+          <div x-show="showDeleteBox" class="ayn-auth-danger-box">
+            <div style="font-size:13px;font-weight:600;color:var(--auth-danger);" x-text="t('dangerTitle')"></div>
+            <p class="ayn-auth-hint" style="color:var(--auth-ink-sub);" x-text="t('dangerDesc')"></p>
+            <div class="ayn-auth-code-row">
+              <input type="text" class="ayn-auth-input" style="height:38px;font-size:13px;" :placeholder="t('deletePlaceholder')" x-model="deleteConfirm" />
+              <button type="button" class="ayn-auth-chip-btn is-danger" style="height:38px;padding:0 14px;"
+                :disabled="busy" @click="handleDeleteAccount()" x-text="t('deleteBtn')"></button>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <!-- ==================== VIEW 2: ENGLISH DISCLAIMER & TERMS AGREEMENT ==================== -->
+      <template x-if="$store.auth.isAuthenticated && view === 'disclaimer'">
+        <div class="ayn-auth-form">
+          <div class="ayn-auth-legal-box" lang="en">
+            <h4>Disclaimer &amp; Unique Username Service Agreement</h4>
+            <p><strong>1. Voluntary &amp; Optional Registration.</strong> Registering a unique <code>@username</code> on Ayuni is strictly optional. You may continue using Ayuni's local-first AI features, memory vault, and reading/writing studio at no cost without registering a username or making any payment.</p>
+            <p><strong>2. One-Time Activation Fee (<span x-text="priceText()"></span>).</strong> Claiming a globally unique username requires a one-time activation fee of <strong x-text="priceText()"></strong> processed through our third-party payment gateway. This fee covers anti-spam protection and unique handle reservation only; it does not include LLM API credits or cloud storage.</p>
+            <p><strong>3. Finality &amp; Non-Refundable Policy.</strong> Because cryptocurrency and digital settlement transactions are irreversible and username eligibility is provisioned immediately upon payment confirmation, all payments are final and non-refundable under all circumstances, including accidental transfers, underpayments, or change of mind.</p>
+            <p><strong>4. User Responsibility &amp; Network Fees.</strong> You are solely responsible for selecting the supported currency and blockchain network at checkout, verifying the destination address and exact amount, and covering any network gas fees. Sending unsupported assets or using the wrong network may result in permanent loss of funds.</p>
+            <p><strong>5. Acceptable Use &amp; No Warranty ("AS IS").</strong> Usernames that impersonate others, infringe trademarks, or violate our Acceptable Use Policy may be suspended or revoked without refund. The identity service is provided "AS IS" and "AS AVAILABLE" without warranties of any kind. By checking the box below, you confirm that you have read, understood, and agreed to these terms.</p>
+          </div>
+
+          <label class="ayn-auth-check-row">
+            <input type="checkbox" x-model="disclaimerAgreed" />
+            <span x-text="t('disclaimerCheckbox')"></span>
+          </label>
+
+          <div style="display:flex;gap:10px;margin-top:2px;">
+            <button type="button" class="ayn-auth-btn-secondary" :disabled="busy" @click="goMain()" x-text="t('backBtn')"></button>
+            <button type="button" class="ayn-auth-btn-primary" style="flex:1;"
+              :disabled="busy || !disclaimerAgreed"
+              @click="proceedToPaymentSelection()"
+              x-text="t('disclaimerAgreeBtn')"></button>
+          </div>
+        </div>
+      </template>
+
+      <!-- ==================== VIEW 3: CHOOSE PAYMENT METHOD (Dynamic Providers from /api/billing/config) ==================== -->
+      <template x-if="$store.auth.isAuthenticated && view === 'payment'">
+        <div class="ayn-auth-form">
+          <div class="ayn-auth-price-banner">
+            <div>
+              <div style="font-size:12px;color:var(--auth-ink-sub);" x-text="t('payFeeLabel')"></div>
+              <div style="font-size:22px;font-weight:800;letter-spacing:-0.02em;color:var(--auth-ink);margin-top:2px;">
+                <span x-text="priceCurrencyDisplay() === 'USD' ? ('$\u2060' + priceAmountDisplay()) : priceAmountDisplay()"></span>
+                <span style="font-size:12px;font-weight:600;color:var(--auth-ink-muted);margin-left:3px;" x-text="'\u2060' + priceCurrencyDisplay()"></span>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+              <button type="button" class="ayn-auth-chip-btn" x-show="isDev" style="height:26px;font-size:11px;font-family:var(--font-mono);" @click="toggleDevBilling()" x-text="t('devBillingToggle')"></button>
+              <span class="ayn-auth-status-pill is-ok">
+                <span class="dot-mini" aria-hidden="true"></span>
+                <span x-text="t('payProviderBadge')"></span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Before checkout created: select payment gateway (NOT coin) -->
+          <div x-show="!pendingOrderId" class="ayn-auth-form">
+            <div class="ayn-auth-section-label" x-text="t('payMethodHeading')"></div>
+
+            <div x-show="providersList().length === 0" class="ayn-auth-hint" x-text="t('payNoProviders')"></div>
+
+            <template x-for="prov in providersList()" :key="prov.id">
+              <button type="button" class="ayn-auth-wallet-btn"
+                :class="selectedProvider === prov.id ? 'is-selected' : ''"
+                :disabled="busy"
+                @click="selectedProvider = prov.id; errMsg = ''">
+                <div class="ayn-auth-wallet-left">
+                  <div class="ayn-auth-icon-box" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+                    </svg>
+                  </div>
+                  <div style="min-width:0;">
+                    <div class="ayn-auth-wallet-name" x-text="prov.name || prov.id"></div>
+                    <div class="ayn-auth-wallet-sub" x-text="providerDesc(prov)"></div>
+                  </div>
+                </div>
+                <span class="ayn-auth-radio-dot" aria-hidden="true"></span>
+              </button>
+            </template>
+
+            <div style="display:flex;gap:10px;margin-top:4px;">
+              <button type="button" class="ayn-auth-btn-secondary" :disabled="busy" @click="view = 'disclaimer'; errMsg = ''" x-text="t('backBtn')"></button>
+              <button type="button" class="ayn-auth-btn-primary" style="flex:1;"
+                :disabled="busy || !selectedProvider"
+                @click="handleCheckout()">
+                <span x-show="busy" class="ayn-auth-spin" aria-hidden="true"></span>
+                <span x-text="busy ? t('payCreating') : t('payProceedBtn', { price: priceText() })"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- After checkout created: polling order with sync=1 -->
+          <div x-show="pendingOrderId" class="ayn-auth-inline-card">
+            <div style="display:flex;align-items:center;gap:9px;">
+              <span class="ayn-auth-spin" style="color:var(--auth-accent);" aria-hidden="true"></span>
+              <span style="font-size:14px;font-weight:700;color:var(--auth-ink);" x-text="t('payWaitingTitle')"></span>
+            </div>
+            <p class="ayn-auth-hint" style="color:var(--auth-ink-sub);" x-text="t('payWaitingDesc')"></p>
+            <div style="font-family:var(--font-mono);font-size:11.5px;color:var(--auth-ink-muted);" x-text="'Order: ' + pendingOrderId"></div>
+            <button type="button" class="ayn-auth-btn-primary" style="height:41px;font-size:13.5px;" :disabled="busy" @click="handleSyncOrderStatus()" x-text="t('payRefreshBtn')"></button>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="ayn-auth-btn-secondary" style="flex:1;height:38px;font-size:12.5px;" x-show="pendingCheckoutUrl" @click="reopenCheckout()" x-text="t('payReopenBtn')"></button>
+              <button type="button" class="ayn-auth-btn-secondary" style="height:38px;font-size:12.5px;" @click="resetPaymentMethod()" x-text="t('payChangeMethodBtn')"></button>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <!-- ==================== DEV ONLY: TEST BILLING AMOUNT PANEL (Hidden in Production) ==================== -->
+      <div x-show="isDev && showDevBilling" class="ayn-auth-dev-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="ayn-auth-dev-badge">DEV</span>
+            <span style="font-size:12.5px;font-weight:700;color:var(--auth-ink);" x-text="t('devBillingTitle')"></span>
+          </div>
+          <button type="button" class="ayn-auth-chip-btn" style="height:24px;padding:0 8px;font-size:11px;" @click="showDevBilling = false">✕</button>
+        </div>
+        <p class="ayn-auth-hint" style="color:var(--auth-ink-sub);" x-text="t('devBillingDesc')"></p>
+
+        <div class="ayn-auth-field">
+          <label class="ayn-auth-label" x-text="t('devAmountLabel')"></label>
+          <div class="ayn-auth-code-row">
+            <input type="number" step="0.01" min="0.01" class="ayn-auth-input" style="height:37px;font-size:13px;" x-model="devPriceAmount" placeholder="0.1" />
+            <div class="ayn-auth-quick-row">
+              <button type="button" class="ayn-auth-chip-btn" style="height:37px;" @click="setQuickDevAmount(0.1)">0.1</button>
+              <button type="button" class="ayn-auth-chip-btn" style="height:37px;" @click="setQuickDevAmount(1)">1</button>
+              <button type="button" class="ayn-auth-chip-btn" style="height:37px;" @click="setQuickDevAmount(5)">5</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ayn-auth-field">
+          <label class="ayn-auth-label" x-text="t('devSecretLabel')"></label>
+          <input type="password" class="ayn-auth-input" style="height:37px;font-size:12.5px;font-family:var(--font-mono);" x-model="devAdminSecret" :placeholder="t('devSecretPlaceholder')" autocomplete="off" />
+        </div>
+
+        <label class="ayn-auth-check-row" style="font-size:12px;">
+          <input type="checkbox" x-model="devPaywallEnabled" />
+          <span x-text="t('devPaywallLabel')"></span>
+        </label>
+
+        <button type="button" class="ayn-auth-btn-primary" style="height:38px;font-size:13px;" :disabled="busy" @click="handleApplyDevBilling()">
+          <span x-show="busy" class="ayn-auth-spin" aria-hidden="true"></span>
+          <span x-text="busy ? t('devApplying') : t('devApplyBtn')"></span>
+        </button>
+      </div>
+
+      <!-- ==================== VIEW 4: BIND UNIQUE USERNAME ==================== -->
+      <template x-if="$store.auth.isAuthenticated && view === 'bind_username'">
+        <div class="ayn-auth-form">
+          <div class="ayn-auth-field">
+            <label class="ayn-auth-label" x-text="t('usernameLabel')"></label>
+            <div class="ayn-auth-prefix-wrap">
+              <span class="ayn-auth-prefix">@</span>
+              <input type="text" class="ayn-auth-input" :placeholder="t('usernamePlaceholder')" x-model="usernameInput" @keydown.enter="handleBindUsername()" />
+            </div>
+          </div>
+          <p class="ayn-auth-hint" x-text="t('usernameHint')"></p>
+          <div style="display:flex;gap:10px;margin-top:2px;">
+            <button type="button" class="ayn-auth-btn-secondary" :disabled="busy" @click="goMain()" x-text="t('backBtn')"></button>
+            <button type="button" class="ayn-auth-btn-primary" style="flex:1;" :disabled="busy" @click="handleBindUsername()">
+              <span x-show="busy" class="ayn-auth-spin" aria-hidden="true"></span>
+              <span x-text="t('confirmBind')"></span>
+            </button>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+  <!-- AYN-AUTH-MODAL:END -->
+
   <!-- ==================== Toast 提示容器 ==================== -->
   <div id="toastStack" class="fixed left-1/2 -translate-x-1/2 z-[95] pointer-events-none flex flex-col items-center gap-1.5 w-[min(440px,calc(100vw-32px))]" style="top:calc(64px + env(safe-area-inset-top, 0px));" aria-live="polite"></div>
 
-  <script src="js/config/app-config.js?v=20261226_171557"></script>
-  <script src="js/config/share-config.js?v=20261226_171557"></script>
-  <script src="js/config/voice-config.js?v=20261226_171557"></script>
-  <script src="js/config/models-config.js?v=20261226_171557"></script>
-  <script src="js/config/app-download-config.js?v=20261226_171557"></script>
-  <script src="js/config/adsense-config.js?v=20261226_171557"></script>
-  <script defer src="js/services/adsense.js?v=20261226_171557"></script>
-  <script src="js/config/services.js?v=20261226_171557"></script>
-  <script src="js/config/i18n.js?v=20261226_171557"></script>
-  <script src="js/config/i18n-patch.js?v=20261226_171557"></script>
-  <script src="js/core/storage.js?v=20261226_171557"></script>
-  <script src="js/core/idb-store.js?v=20261226_171557"></script>
-  <script src="js/core/brand.js?v=20261226_171557"></script>
-  <script src="js/config/constants.js?v=20261226_171557"></script>
-  <script src="js/core/store-and-state.js?v=20261226_171557"></script>
-  <script src="js/core/orb-renderer.js?v=20261226_171557"></script>
-  <script src="js/audio/voice-io.js?v=20261226_171557"></script>
-  <script src="js/services/llm.js?v=20261226_171557"></script>
-  <script src="js/services/realtime-data.js?v=20261226_171557"></script>
-  <script src="js/services/profile.js?v=20261226_171557"></script>
-  <script src="js/services/lock-screen.js?v=20261226_171557"></script>
-  <script src="js/services/task-brain.js?v=20261226_171557"></script>
-  <script src="js/services/intent-router.js?v=20261226_171557"></script>
-  <script src="js/ui/ayuni-blocks.js?v=20261226_171557"></script>
-  <script src="js/services/blocks-tools.js?v=20261226_171557"></script>
-  <script src="js/ui/blocks-bridge.js?v=20261226_171557"></script>
-  <script src="js/services/tool-protocol.js?v=20261226_171557"></script>
-  <script src="js/services/conversation.js?v=20261226_171557"></script>
-  <script src="js/services/social-share.js?v=20261226_171557"></script>
-  <script src="js/services/remote-md.js?v=20261226_171557"></script>
-  <script src="js/ui/unified-studio.js?v=20261226_171557"></script>
-  <script src="js/ui/ui-controller.js?v=20261226_171557"></script>
-  <script src="js/ui/onboarding-loop-guard.js?v=20261226_171557"></script>
-  <script src="js/ui/brand-and-app-sync.js?v=20261226_171557"></script>
-  <script src="js/ui/ollama-origins-helper.js?v=20261226_171557"></script>
-  <script src="js/ui/bootstrap.js?v=20261226_171557"></script>
-  <script src="js/services/help-guide.js?v=20261226_171557"></script>
-  <script src="js/services/compliance.js?v=20261226_171557"></script>
+  <script src="js/config/app-config.js?v=20261227_144028"></script>
+  <script src="js/config/share-config.js?v=20261227_144028"></script>
+  <script src="js/config/voice-config.js?v=20261227_144028"></script>
+  <script src="js/config/models-config.js?v=20261227_144028"></script>
+  <script src="js/config/app-download-config.js?v=20261227_144028"></script>
+  <script src="js/config/adsense-config.js?v=20261227_144028"></script>
+  <script defer src="js/services/adsense.js?v=20261227_144028"></script>
+  <script src="js/config/services.js?v=20261227_144028"></script>
+  <script src="js/config/i18n.js?v=20261227_144028"></script>
+  <script src="js/config/i18n-patch.js?v=20261227_144028"></script>
+  <script src="js/core/storage.js?v=20261227_144028"></script>
+  <script src="js/core/idb-store.js?v=20261227_144028"></script>
+  <script src="js/core/brand.js?v=20261227_144028"></script>
+  <script src="js/config/constants.js?v=20261227_144028"></script>
+  <script src="js/core/store-and-state.js?v=20261227_144028"></script>
+  <script src="js/core/orb-renderer.js?v=20261227_144028"></script>
+  <script src="js/audio/voice-io.js?v=20261227_144028"></script>
+  <script src="js/services/llm.js?v=20261227_144028"></script>
+  <script src="js/services/realtime-data.js?v=20261227_144028"></script>
+  <script src="js/services/profile.js?v=20261227_144028"></script>
+  <script src="js/services/lock-screen.js?v=20261227_144028"></script>
+  <script src="js/services/task-brain.js?v=20261227_144028"></script>
+  <script src="js/services/intent-router.js?v=20261227_144028"></script>
+  <script src="js/ui/ayuni-blocks.js?v=20261227_144028"></script>
+  <script src="js/services/blocks-tools.js?v=20261227_144028"></script>
+  <script src="js/ui/blocks-bridge.js?v=20261227_144028"></script>
+  <script src="js/services/tool-protocol.js?v=20261227_144028"></script>
+  <script src="js/services/conversation.js?v=20261227_144028"></script>
+  <script src="js/services/social-share.js?v=20261227_144028"></script>
+  <script src="js/services/remote-md.js?v=20261227_144028"></script>
+  <script src="js/ui/unified-studio.js?v=20261227_144028"></script>
+  <script src="js/ui/ui-controller.js?v=20261227_144028"></script>
+  <script src="js/ui/onboarding-loop-guard.js?v=20261227_144028"></script>
+  <script src="js/ui/brand-and-app-sync.js?v=20261227_144028"></script>
+  <script src="js/ui/ollama-origins-helper.js?v=20261227_144028"></script>
+  <script src="js/ui/bootstrap.js?v=20261227_144028"></script>
+  <script src="js/services/help-guide.js?v=20261227_144028"></script>
+  <script src="js/services/compliance.js?v=20261227_144028"></script>
   <script>
     (function () {
       function revealApp() {
@@ -1468,8 +1999,13 @@
     </main>
   </noscript>
   <!-- AYN-SEO-NOSCRIPT-END -->
-  <script src="js/core/alpine-store.js?v=20261226_171557"></script>
-  <script defer src="js/vendor/alpine.min.js?v=20261226_171557"></script>
+  <!-- AYN-AUTH-SCRIPTS:START -->
+  <script src="js/config/auth-config.js?v=20261227_144028"></script>
+  <script src="js/services/auth-sdk.js?v=20261227_144028"></script>
+  <script src="js/ui/auth-ui.js?v=20261227_144028"></script>
+  <!-- AYN-AUTH-SCRIPTS:END -->
+  <script src="js/core/alpine-store.js?v=20261227_144028"></script>
+  <script defer src="js/vendor/alpine.min.js?v=20261227_144028"></script>
   <style id="aynModelSettingsStyle">
     #tab-model {
       height: auto !important;
@@ -1786,6 +2322,1021 @@
     @keyframes aynMicPulse {
       0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.28); }
       50% { box-shadow: 0 0 0 6px rgba(225, 29, 72, 0); }
+    }
+  </style>
+  <style id="aynAuthModalStyle">
+    /* ==================== Ayuni Auth Topbar Identity Capsule (High-Contrast & Immersive) ==================== */
+    .top-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #topAuthSlot.ayn-auth-top-slot {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    #topAuthTriggerBtn.ayn-auth-top-btn {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 12px 0 6px;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: -0.005em;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.2s ease,
+                  background-color 0.18s ease,
+                  border-color 0.18s ease,
+                  color 0.18s ease;
+    }
+
+    #topAuthTriggerBtn.ayn-auth-top-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Subtle diagonal gloss sweep on hover */
+    #topAuthTriggerBtn.ayn-auth-top-btn::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.22) 50%, transparent 78%);
+      transform: translateX(-130%);
+      transition: transform 0.55s ease;
+      pointer-events: none;
+    }
+    #topAuthTriggerBtn.ayn-auth-top-btn:hover::before {
+      transform: translateX(130%);
+    }
+
+    /* ---- State A: Guest (Unauthenticated) — Bold, unmistakable primary invitation ---- */
+    #topAuthTriggerBtn.ayn-auth-top-btn.is-guest {
+      border: 1px solid #141413;
+      background: linear-gradient(135deg, #1E1E1C 0%, #111110 100%);
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px -2px rgba(20, 20, 19, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+    }
+
+    #topAuthTriggerBtn.ayn-auth-top-btn.is-guest:hover {
+      transform: translateY(-1px);
+      background: linear-gradient(135deg, #272724 0%, #141413 100%);
+      border-color: #0B7F58;
+      box-shadow: 0 6px 20px -3px rgba(11, 127, 88, 0.32), 0 0 0 2px rgba(11, 127, 88, 0.16);
+    }
+
+    #topAuthTriggerBtn.is-guest .ayn-auth-top-medallion {
+      background: rgba(52, 211, 153, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      color: #34D399;
+    }
+
+    #topAuthTriggerBtn.is-guest .ayn-auth-top-tag {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.20);
+      color: #6EE7B7;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    /* Dark theme — Guest: Luminous Emerald-Mint Primary Pill */
+    html[data-theme="dark"] #topAuthTriggerBtn.ayn-auth-top-btn.is-guest {
+      border: 1px solid rgba(110, 231, 183, 0.65);
+      background: linear-gradient(135deg, #34D399 0%, #10B981 100%);
+      color: #041F15;
+      box-shadow: 0 4px 18px -2px rgba(16, 185, 129, 0.42), 0 1px 0 rgba(255, 255, 255, 0.32) inset;
+    }
+
+    html[data-theme="dark"] #topAuthTriggerBtn.ayn-auth-top-btn.is-guest:hover {
+      transform: translateY(-1px);
+      background: linear-gradient(135deg, #6EE7B7 0%, #34D399 100%);
+      box-shadow: 0 6px 24px -2px rgba(52, 211, 153, 0.56), 0 0 0 2px rgba(52, 211, 153, 0.22);
+    }
+
+    html[data-theme="dark"] #topAuthTriggerBtn.is-guest .ayn-auth-top-medallion {
+      background: rgba(4, 31, 21, 0.16);
+      border: 1px solid rgba(4, 31, 21, 0.22);
+      color: #041F15;
+    }
+
+    html[data-theme="dark"] #topAuthTriggerBtn.is-guest .ayn-auth-top-tag {
+      background: rgba(4, 31, 21, 0.16);
+      color: #041F15;
+    }
+
+    /* ---- State B: Authenticated — Personal Identity Passport Badge ---- */
+    #topAuthTriggerBtn.ayn-auth-top-btn.is-authed {
+      border: 1px solid rgba(11, 127, 88, 0.34);
+      background: #FFFFFF;
+      color: #141413;
+      box-shadow: 0 3px 12px -2px rgba(11, 127, 88, 0.14), 0 1px 2px rgba(20, 20, 19, 0.05);
+    }
+
+    #topAuthTriggerBtn.ayn-auth-top-btn.is-authed.has-handle {
+      border-color: rgba(11, 127, 88, 0.52);
+      background: linear-gradient(135deg, #FFFFFF 0%, #F0FBF6 100%);
+    }
+
+    #topAuthTriggerBtn.ayn-auth-top-btn.is-authed:hover {
+      transform: translateY(-1px);
+      border-color: #0B7F58;
+      box-shadow: 0 6px 18px -3px rgba(11, 127, 88, 0.22), 0 0 0 2px rgba(11, 127, 88, 0.12);
+    }
+
+    #topAuthTriggerBtn.is-authed .ayn-auth-top-medallion {
+      background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.30);
+    }
+
+    /* Dark theme — Authenticated: Glassy Emerald-Lit Identity Card */
+    html[data-theme="dark"] #topAuthTriggerBtn.ayn-auth-top-btn.is-authed {
+      border: 1px solid rgba(52, 211, 153, 0.38);
+      background: linear-gradient(135deg, rgba(18, 34, 32, 0.94) 0%, rgba(12, 24, 26, 0.94) 100%);
+      color: #F1F5F9;
+      box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.45), 0 0 14px rgba(16, 185, 129, 0.16);
+    }
+
+    html[data-theme="dark"] #topAuthTriggerBtn.ayn-auth-top-btn.is-authed.has-handle {
+      border-color: rgba(52, 211, 153, 0.58);
+      box-shadow: 0 4px 18px -2px rgba(0, 0, 0, 0.50), 0 0 18px rgba(52, 211, 153, 0.24);
+    }
+
+    html[data-theme="dark"] #topAuthTriggerBtn.ayn-auth-top-btn.is-authed:hover {
+      transform: translateY(-1px);
+      border-color: #34D399;
+      box-shadow: 0 6px 22px -2px rgba(16, 185, 129, 0.32), 0 0 0 2px rgba(52, 211, 153, 0.16);
+    }
+
+    /* ---- Inner Elements ---- */
+    #topAuthTriggerBtn .ayn-auth-top-medallion {
+      position: relative;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    #topAuthTriggerBtn .ayn-auth-top-initial {
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0;
+      line-height: 1;
+    }
+
+    #topAuthTriggerBtn .ayn-auth-top-presence {
+      position: absolute;
+      right: -1px;
+      bottom: -1px;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #10B981;
+      border: 1.8px solid #FFFFFF;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+    }
+
+    html[data-theme="dark"] #topAuthTriggerBtn .ayn-auth-top-presence {
+      background: #34D399;
+      border-color: #0E1C1D;
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.28);
+    }
+
+    #topAuthTriggerBtn .ayn-auth-top-copy {
+      display: inline-flex;
+      align-items: center;
+      min-width: 0;
+    }
+
+    #topAuthTriggerBtn .ayn-auth-top-label {
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #topAuthTriggerBtn .ayn-auth-top-verified {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #0B7F58;
+      flex-shrink: 0;
+      margin-left: -3px;
+    }
+
+    html[data-theme="dark"] #topAuthTriggerBtn .ayn-auth-top-verified {
+      color: #34D399;
+    }
+
+    #topAuthTriggerBtn .ayn-auth-top-chev {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.58;
+      flex-shrink: 0;
+      margin-left: -2px;
+      transition: transform 0.16s ease, opacity 0.16s ease;
+    }
+
+    #topAuthTriggerBtn:hover .ayn-auth-top-chev {
+      opacity: 1;
+      transform: translateY(1px);
+    }
+
+    @media (max-width: 680px) {
+      #topAuthTriggerBtn.ayn-auth-top-btn {
+        height: 36px;
+        padding: 0 8px 0 5px;
+        gap: 6px;
+      }
+      #topAuthTriggerBtn .ayn-auth-top-tag,
+      #topAuthTriggerBtn .ayn-auth-top-chev {
+        display: none;
+      }
+      #topAuthTriggerBtn .ayn-auth-top-label {
+        max-width: 84px;
+        font-size: 12px;
+      }
+    }
+
+        #aynAuthModalRoot {
+      --auth-card-bg: #FFFFFF;
+      --auth-card-border: rgba(20, 20, 19, 0.10);
+      --auth-card-shadow: 0 24px 60px -16px rgba(20, 20, 19, 0.22), 0 0 0 1px rgba(20, 20, 19, 0.04);
+      --auth-soft-bg: #F6F4EE;
+      --auth-soft-border: rgba(20, 20, 19, 0.08);
+      --auth-input-bg: #FFFFFF;
+      --auth-input-border: rgba(20, 20, 19, 0.14);
+      --auth-input-focus: #0B7F58;
+      --auth-ink: #141413;
+      --auth-ink-sub: #5E5C55;
+      --auth-ink-muted: #8C897F;
+      --auth-primary-bg: #141413;
+      --auth-primary-hover: #2A2A27;
+      --auth-primary-ink: #FFFFFF;
+      --auth-accent: #0B7F58;
+      --auth-accent-soft: rgba(11, 127, 88, 0.09);
+      --auth-accent-border: rgba(11, 127, 88, 0.24);
+      --auth-danger: #DC2626;
+      --auth-danger-soft: rgba(220, 38, 38, 0.08);
+      --auth-danger-border: rgba(220, 38, 38, 0.22);
+      --auth-tab-active-bg: #FFFFFF;
+      --auth-tab-active-shadow: 0 2px 8px rgba(20, 20, 19, 0.08), 0 0 0 1px rgba(20, 20, 19, 0.05);
+      position: fixed;
+      inset: 0;
+      z-index: 2147483635;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(15, 18, 22, 0.44);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    html[data-theme="dark"] #aynAuthModalRoot {
+      --auth-card-bg: #131A23;
+      --auth-card-border: rgba(255, 255, 255, 0.10);
+      --auth-card-shadow: 0 28px 72px -16px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      --auth-soft-bg: rgba(255, 255, 255, 0.045);
+      --auth-soft-border: rgba(255, 255, 255, 0.09);
+      --auth-input-bg: rgba(8, 12, 18, 0.72);
+      --auth-input-border: rgba(255, 255, 255, 0.13);
+      --auth-input-focus: #34D399;
+      --auth-ink: #F1F5F9;
+      --auth-ink-sub: #A2B0C0;
+      --auth-ink-muted: #708094;
+      --auth-primary-bg: #34D399;
+      --auth-primary-hover: #5EEAD4;
+      --auth-primary-ink: #042117;
+      --auth-accent: #34D399;
+      --auth-accent-soft: rgba(52, 211, 153, 0.12);
+      --auth-accent-border: rgba(52, 211, 153, 0.28);
+      --auth-danger: #FB7185;
+      --auth-danger-soft: rgba(251, 113, 133, 0.11);
+      --auth-danger-border: rgba(251, 113, 133, 0.28);
+      --auth-tab-active-bg: #1E2936;
+      --auth-tab-active-shadow: 0 2px 10px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      background: rgba(4, 7, 11, 0.66);
+    }
+
+    #aynAuthModalRoot .ayn-auth-card {
+      width: min(520px, 100%);
+      max-height: min(90dvh, 780px);
+      overflow-y: auto;
+      border-radius: 22px;
+      background: var(--auth-card-bg);
+      border: 1px solid var(--auth-card-border);
+      box-shadow: var(--auth-card-shadow);
+      color: var(--auth-ink);
+      padding: 26px 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-sizing: border-box;
+      font-family: var(--font-sans);
+    }
+
+    @media (max-width: 540px) {
+      #aynAuthModalRoot { padding: 14px; }
+      #aynAuthModalRoot .ayn-auth-card { padding: 20px 18px 18px; }
+    }
+
+    #aynAuthModalRoot .ayn-auth-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    #aynAuthModalRoot .ayn-auth-head-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    #aynAuthModalRoot .ayn-auth-brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--auth-soft-bg);
+      border: 1px solid var(--auth-soft-border);
+      color: var(--auth-accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    #aynAuthModalRoot .ayn-auth-title {
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+      color: var(--auth-ink);
+    }
+
+    #aynAuthModalRoot .ayn-auth-sub {
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: var(--auth-ink-sub);
+      margin-top: 3px;
+    }
+
+    #aynAuthModalRoot .ayn-auth-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--auth-ink-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    #aynAuthModalRoot .ayn-auth-close:hover:not(:disabled) {
+      background: var(--auth-soft-bg);
+      color: var(--auth-ink);
+    }
+
+    #aynAuthModalRoot .ayn-auth-iso-strip {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: var(--auth-soft-bg);
+      border: 1px solid var(--auth-soft-border);
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--auth-ink-sub);
+    }
+
+    #aynAuthModalRoot .ayn-auth-iso-strip svg {
+      flex-shrink: 0;
+      color: var(--auth-accent);
+    }
+
+    #aynAuthModalRoot .ayn-auth-err {
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: var(--auth-danger-soft);
+      border: 1px solid var(--auth-danger-border);
+      color: var(--auth-danger);
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    #aynAuthModalRoot .ayn-auth-seg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      padding: 4px;
+      border-radius: 13px;
+      background: var(--auth-soft-bg);
+      border: 1px solid var(--auth-soft-border);
+    }
+
+    #aynAuthModalRoot .ayn-auth-seg-btn {
+      height: 36px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--auth-ink-sub);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    #aynAuthModalRoot .ayn-auth-seg-btn.is-active {
+      background: var(--auth-tab-active-bg);
+      color: var(--auth-ink);
+      box-shadow: var(--auth-tab-active-shadow);
+    }
+
+    #aynAuthModalRoot .ayn-auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    #aynAuthModalRoot .ayn-auth-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #aynAuthModalRoot .ayn-auth-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--auth-ink-sub);
+    }
+
+    #aynAuthModalRoot .ayn-auth-input {
+      width: 100%;
+      height: 43px;
+      padding: 0 14px;
+      border-radius: 11px;
+      border: 1px solid var(--auth-input-border);
+      background: var(--auth-input-bg);
+      color: var(--auth-ink);
+      font-size: 14px;
+      outline: none;
+      box-sizing: border-box;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    #aynAuthModalRoot .ayn-auth-input::placeholder {
+      color: var(--auth-ink-muted);
+    }
+
+    #aynAuthModalRoot .ayn-auth-input:focus {
+      border-color: var(--auth-input-focus);
+      box-shadow: 0 0 0 3px var(--auth-accent-soft);
+    }
+
+    #aynAuthModalRoot .ayn-auth-code-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    #aynAuthModalRoot .ayn-auth-code-row .ayn-auth-input {
+      flex: 1;
+      min-width: 0;
+      font-family: var(--font-mono);
+      letter-spacing: 0.08em;
+    }
+
+    #aynAuthModalRoot .ayn-auth-btn-secondary {
+      height: 43px;
+      padding: 0 16px;
+      border-radius: 11px;
+      border: 1px solid var(--auth-input-border);
+      background: var(--auth-soft-bg);
+      color: var(--auth-ink);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    #aynAuthModalRoot .ayn-auth-btn-secondary:hover:not(:disabled) {
+      border-color: var(--auth-accent-border);
+      background: var(--auth-accent-soft);
+      color: var(--auth-accent);
+    }
+
+    #aynAuthModalRoot .ayn-auth-btn-secondary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    #aynAuthModalRoot .ayn-auth-btn-primary {
+      width: 100%;
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 12px;
+      border: none;
+      background: var(--auth-primary-bg);
+      color: var(--auth-primary-ink);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    #aynAuthModalRoot .ayn-auth-btn-primary:hover:not(:disabled) {
+      background: var(--auth-primary-hover);
+    }
+
+    #aynAuthModalRoot .ayn-auth-btn-primary:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    #aynAuthModalRoot .ayn-auth-btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    #aynAuthModalRoot .ayn-auth-wallet-btn {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 14px;
+      border: 1px solid var(--auth-soft-border);
+      background: var(--auth-soft-bg);
+      color: var(--auth-ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease;
+    }
+
+    #aynAuthModalRoot .ayn-auth-wallet-btn:hover:not(:disabled) {
+      border-color: var(--auth-accent-border);
+      background: var(--auth-accent-soft);
+      transform: translateY(-1px);
+    }
+
+    #aynAuthModalRoot .ayn-auth-wallet-btn.is-selected {
+      border-color: var(--auth-accent);
+      background: var(--auth-accent-soft);
+      box-shadow: 0 0 0 2px var(--auth-accent-soft);
+    }
+
+    #aynAuthModalRoot .ayn-auth-wallet-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    #aynAuthModalRoot .ayn-auth-wallet-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    #aynAuthModalRoot .ayn-auth-icon-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--auth-card-bg);
+      border: 1px solid var(--auth-soft-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--auth-ink);
+    }
+
+    #aynAuthModalRoot .ayn-auth-wallet-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--auth-ink);
+      line-height: 1.3;
+    }
+
+    #aynAuthModalRoot .ayn-auth-wallet-sub {
+      font-size: 12px;
+      color: var(--auth-ink-muted);
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+
+    #aynAuthModalRoot .ayn-auth-radio-dot {
+      width: 19px;
+      height: 19px;
+      border-radius: 999px;
+      border: 1.8px solid var(--auth-input-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    #aynAuthModalRoot .ayn-auth-wallet-btn.is-selected .ayn-auth-radio-dot {
+      border-color: var(--auth-accent);
+    }
+
+    #aynAuthModalRoot .ayn-auth-wallet-btn.is-selected .ayn-auth-radio-dot::after {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--auth-accent);
+    }
+
+    #aynAuthModalRoot .ayn-auth-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: var(--auth-card-bg);
+      border: 1px solid var(--auth-soft-border);
+      color: var(--auth-ink-muted);
+    }
+
+    #aynAuthModalRoot .ayn-auth-status-pill.is-ok {
+      background: var(--auth-accent-soft);
+      border-color: var(--auth-accent-border);
+      color: var(--auth-accent);
+    }
+
+    #aynAuthModalRoot .ayn-auth-status-pill.is-danger {
+      background: var(--auth-danger-soft);
+      border-color: var(--auth-danger-border);
+      color: var(--auth-danger);
+    }
+
+    #aynAuthModalRoot .ayn-auth-status-pill .dot-mini {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: currentColor;
+    }
+
+    #aynAuthModalRoot .ayn-auth-hint {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--auth-ink-muted);
+      margin: 0;
+    }
+
+    #aynAuthModalRoot .ayn-auth-prefix-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    #aynAuthModalRoot .ayn-auth-prefix {
+      position: absolute;
+      left: 14px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--auth-ink-muted);
+      pointer-events: none;
+    }
+
+    #aynAuthModalRoot .ayn-auth-prefix-wrap .ayn-auth-input {
+      padding-left: 32px;
+    }
+
+    #aynAuthModalRoot .ayn-auth-profile-card {
+      padding: 14px 16px;
+      border-radius: 15px;
+      background: var(--auth-soft-bg);
+      border: 1px solid var(--auth-soft-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    #aynAuthModalRoot .ayn-auth-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--auth-accent-soft);
+      border: 1px solid var(--auth-accent-border);
+      color: var(--auth-accent);
+      font-size: 17px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    #aynAuthModalRoot .ayn-auth-uid-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--auth-ink-muted);
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--auth-card-bg);
+      border: 1px solid var(--auth-soft-border);
+    }
+
+    #aynAuthModalRoot .ayn-auth-opt-card {
+      padding: 15px 16px;
+      border-radius: 15px;
+      background: var(--auth-accent-soft);
+      border: 1px solid var(--auth-accent-border);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    #aynAuthModalRoot .ayn-auth-legal-box {
+      max-height: 260px;
+      overflow-y: auto;
+      padding: 15px 16px;
+      border-radius: 13px;
+      background: var(--auth-soft-bg);
+      border: 1px solid var(--auth-soft-border);
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--auth-ink-sub);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      user-select: text;
+    }
+
+    #aynAuthModalRoot .ayn-auth-legal-box h4 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--auth-ink);
+    }
+
+    #aynAuthModalRoot .ayn-auth-legal-box p {
+      margin: 0;
+    }
+
+    #aynAuthModalRoot .ayn-auth-check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--auth-ink);
+      cursor: pointer;
+    }
+
+    #aynAuthModalRoot .ayn-auth-check-row input {
+      width: 16px;
+      height: 16px;
+      margin-top: 2px;
+      accent-color: var(--auth-accent);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    #aynAuthModalRoot .ayn-auth-price-banner {
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--auth-soft-bg);
+      border: 1px solid var(--auth-soft-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    #aynAuthModalRoot .ayn-auth-section-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--auth-ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    #aynAuthModalRoot .ayn-auth-id-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    #aynAuthModalRoot .ayn-auth-id-row {
+      padding: 11px 14px;
+      border-radius: 13px;
+      border: 1px solid var(--auth-soft-border);
+      background: var(--auth-card-bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    #aynAuthModalRoot .ayn-auth-id-meta {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    #aynAuthModalRoot .ayn-auth-id-val {
+      font-size: 12.5px;
+      color: var(--auth-ink-sub);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #aynAuthModalRoot .ayn-auth-id-val.is-mono {
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    #aynAuthModalRoot .ayn-auth-id-val.is-empty {
+      color: var(--auth-ink-muted);
+    }
+
+    #aynAuthModalRoot .ayn-auth-chip-btn {
+      height: 31px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--auth-input-border);
+      background: var(--auth-soft-bg);
+      color: var(--auth-ink);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    #aynAuthModalRoot .ayn-auth-chip-btn:hover:not(:disabled) {
+      border-color: var(--auth-accent-border);
+      background: var(--auth-accent-soft);
+      color: var(--auth-accent);
+    }
+
+    #aynAuthModalRoot .ayn-auth-chip-btn.is-danger {
+      color: var(--auth-danger);
+      border-color: var(--auth-danger-border);
+      background: var(--auth-danger-soft);
+    }
+
+    #aynAuthModalRoot .ayn-auth-chip-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    #aynAuthModalRoot .ayn-auth-inline-card {
+      padding: 14px;
+      border-radius: 13px;
+      background: var(--auth-soft-bg);
+      border: 1px solid var(--auth-soft-border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #aynAuthModalRoot .ayn-auth-orders-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--auth-card-bg);
+      border: 1px solid var(--auth-soft-border);
+      font-size: 12px;
+    }
+
+    #aynAuthModalRoot .ayn-auth-footer-links {
+      padding-top: 10px;
+      border-top: 1px solid var(--auth-soft-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    #aynAuthModalRoot .ayn-auth-link-trigger {
+      border: none;
+      background: transparent;
+      padding: 0;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--auth-ink-sub);
+      cursor: pointer;
+    }
+
+    #aynAuthModalRoot .ayn-auth-link-trigger:hover {
+      color: var(--auth-ink);
+      text-decoration: underline;
+    }
+
+    #aynAuthModalRoot .ayn-auth-danger-trigger {
+      border: none;
+      background: transparent;
+      padding: 0;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--auth-danger);
+      opacity: 0.82;
+      cursor: pointer;
+    }
+
+    #aynAuthModalRoot .ayn-auth-danger-trigger:hover {
+      opacity: 1;
+      text-decoration: underline;
+    }
+
+    #aynAuthModalRoot .ayn-auth-danger-box {
+      padding: 13px 14px;
+      border-radius: 13px;
+      background: var(--auth-danger-soft);
+      border: 1px solid var(--auth-danger-border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #aynAuthModalRoot .ayn-auth-dev-box {
+      padding: 13px 14px;
+      border-radius: 13px;
+      background: var(--auth-soft-bg);
+      border: 1px dashed var(--auth-accent-border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #aynAuthModalRoot .ayn-auth-dev-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--auth-accent-soft);
+      border: 1px solid var(--auth-accent-border);
+      color: var(--auth-accent);
+    }
+
+    #aynAuthModalRoot .ayn-auth-quick-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    #aynAuthModalRoot .ayn-auth-spin {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      animation: aynAuthSpin 0.65s linear infinite;
+    }
+
+    @keyframes aynAuthSpin {
+      to { transform: rotate(360deg); }
     }
   </style>
 </body>
