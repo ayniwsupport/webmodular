@@ -1,0 +1,19 @@
+            <!-- AYN-AUTH-MENU:START -->
+            <div x-data x-show="window.AYN_AUTH_CONFIG?.enabled !== false" x-cloak>
+              <button
+                id="topAuthMenuBtn"
+                type="button"
+                class="btn-ghost os-dd-item"
+                @click="window.dispatchEvent(new CustomEvent('ayn-auth-open'))"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <span x-show="$store.auth.status === 'UNAUTHENTICATED'">登录 / 认领身份</span>
+                <span x-show="$store.auth.status === 'NEED_USERNAME'">完善唯一用户名 ●</span>
+                <span x-show="$store.auth.status === 'READY'" x-text="'@' + ($store.auth.user?.username || '')"></span>
+              </button>
+              <div class="top-menu-divider"></div>
+            </div>
+            <!-- AYN-AUTH-MENU:END -->

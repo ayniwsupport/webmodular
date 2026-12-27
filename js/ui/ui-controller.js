@@ -6286,7 +6286,7 @@ const moreBtn = document.getElementById('topMoreBtn');
               if (typeof window !== 'undefined' && window.localStorage) {
                 for (let i = 0; i < window.localStorage.length; i++) {
                   const key = window.localStorage.key(i);
-                  if (!key) continue;
+                  if (!key || /^site_auth_/i.test(key)) continue;
                   if (/^(ayn|ayuni)[_.-]/i.test(key) || Object.prototype.hasOwnProperty.call(storageDump, key)) {
                     const val = window.localStorage.getItem(key);
                     if (val !== null && val !== undefined) storageDump[key] = String(val);
@@ -6376,7 +6376,7 @@ const moreBtn = document.getElementById('topMoreBtn');
 
                   if (dumpObj && typeof dumpObj === 'object' && !Array.isArray(dumpObj)) {
                     Object.keys(dumpObj).forEach(function (k) {
-                      if (!k) return;
+                      if (!k || /^site_auth_/i.test(k)) return;
                       const v = dumpObj[k];
                       if (v === null || v === undefined) return;
                       const strVal = typeof v === 'string' ? v : JSON.stringify(v);

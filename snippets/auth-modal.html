@@ -1,0 +1,166 @@
+  <!-- AYN-AUTH-MODAL:START -->
+  <div
+    id="aynAuthModalRoot"
+    x-data="aynAuthModal()"
+    x-show="open"
+    x-cloak
+    @keydown.escape.window="if (open) closeModal()"
+    class="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm"
+    style="display:none;"
+  >
+    <div
+      @click.outside="closeModal()"
+      class="w-full max-w-[400px] rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated,var(--bg-surface,#141922))] text-[var(--text-primary)] shadow-2xl p-5 flex flex-col gap-4"
+    >
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[15px] font-semibold"
+            x-text="$store.auth.status === 'READY' ? '账号与身份管理' : ($store.auth.status === 'NEED_USERNAME' ? '设置唯一用户名' : '登录 / 认领身份')">
+          </div>
+          <div class="text-[12px] text-[var(--text-secondary)] mt-0.5">
+            身份凭证独立存储，与本地业务数据互不干扰
+          </div>
+        </div>
+        <button type="button" class="btn-ghost px-2 py-1 text-xs" @click="closeModal()" :disabled="busy">✕</button>
+      </div>
+
+      <div x-show="errMsg" class="text-[12px] text-[var(--text-rose,#f43f5e)] bg-rose-500/10 border border-rose-500/25 rounded-lg px-3 py-2" x-text="errMsg"></div>
+
+      <template x-if="$store.auth.status === 'UNAUTHENTICATED'">
+        <div class="flex flex-col gap-3">
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/10 border border-[var(--border)]">
+            <button type="button" class="py-1.5 text-xs font-medium rounded-lg transition"
+              :class="tab === 'email' ? 'bg-[var(--accent)] text-[var(--accent-ink,#fff)]' : 'text-[var(--text-secondary)]'"
+              @click="tab = 'email'; errMsg = ''">邮箱登录</button>
+            <button type="button" class="py-1.5 text-xs font-medium rounded-lg transition"
+              :class="tab === 'wallet' ? 'bg-[var(--accent)] text-[var(--accent-ink,#fff)]' : 'text-[var(--text-secondary)]'"
+              @click="tab = 'wallet'; errMsg = ''; $store.auth.refreshWallets()">钱包登录</button>
+          </div>
+
+          <div x-show="tab === 'email'" class="flex flex-col gap-2.5">
+            <input type="email" class="field-input" placeholder="输入邮箱地址…" x-model="email" autocomplete="email" />
+            <div class="flex gap-2">
+              <input type="text" class="field-input flex-1" placeholder="6 位验证码" x-model="code" @keydown.enter="handleEmailLogin()" />
+              <button type="button" class="btn-ghost shrink-0 px-3 text-xs"
+                :disabled="busy || countdown > 0"
+                @click="handleSendCode()"
+                x-text="countdown > 0 ? (countdown + 's') : '发送验证码'"></button>
+            </div>
+            <button type="button" class="btn-primary w-full py-2 text-sm font-medium mt-1"
+              :disabled="busy" @click="handleEmailLogin()">
+              <span x-text="busy ? '验证中…' : '验证并登录'"></span>
+            </button>
+          </div>
+
+          <div x-show="tab === 'wallet'" class="flex flex-col gap-2.5">
+            <button type="button" class="btn-ghost w-full py-2.5 px-3 flex items-center justify-between text-sm"
+              :disabled="busy" @click="handleWalletLogin('evm')">
+              <span>EVM 钱包（MetaMask / OKX）</span>
+              <span class="text-[11px]" :class="$store.auth.wallets.evm ? 'text-emerald-500' : 'text-[var(--text-secondary)]'"
+                x-text="$store.auth.wallets.evm ? '已检测到' : '未安装'"></span>
+            </button>
+            <button type="button" class="btn-ghost w-full py-2.5 px-3 flex items-center justify-between text-sm"
+              :disabled="busy" @click="handleWalletLogin('solana')">
+              <span>Solana 钱包（Phantom / OKX）</span>
+              <span class="text-[11px]" :class="$store.auth.wallets.solana ? 'text-emerald-500' : 'text-[var(--text-secondary)]'"
+                x-text="$store.auth.wallets.solana ? '已检测到' : '未安装'"></span>
+            </button>
+          </div>
+        </div>
+      </template>
+
+      <template x-if="$store.auth.status === 'NEED_USERNAME'">
+        <div class="flex flex-col gap-3">
+          <p class="text-xs text-[var(--text-secondary)]">验证已通过，请设置你的唯一用户名以完成身份认领。</p>
+          <input type="text" class="field-input" placeholder="输入唯一用户名…" x-model="usernameInput" @keydown.enter="handleBindUsername()" />
+          <div class="flex gap-2">
+            <button type="button" class="btn-primary flex-1 py-2 text-sm" :disabled="busy" @click="handleBindUsername()">确认绑定</button>
+            <button type="button" class="btn-ghost px-3 py-2 text-xs" :disabled="busy" @click="handleLogout()">退出</button>
+          </div>
+        </div>
+      </template>
+
+      <template x-if="$store.auth.status === 'READY'">
+        <div class="flex flex-col gap-3">
+          <div class="px-3 py-2.5 rounded-xl border border-[var(--border)] flex items-center justify-between">
+            <div>
+              <div class="text-sm font-semibold" x-text="'@' + ($store.auth.user?.username || '')"></div>
+              <div class="text-[11px] text-[var(--text-secondary)]">已登录 · Token 独立存放在 site_auth_token</div>
+            </div>
+            <button type="button" class="btn-ghost px-2.5 py-1 text-xs" :disabled="busy" @click="handleLogout()">退出登录</button>
+          </div>
+
+          <div class="flex flex-col gap-2 text-xs">
+            <div class="px-3 py-2 rounded-xl border border-[var(--border)] flex items-center justify-between gap-2">
+              <div class="truncate">
+                <div class="font-medium">Email</div>
+                <div class="text-[var(--text-secondary)] truncate" x-text="$store.auth.user?.identities?.email || '未绑定'"></div>
+              </div>
+              <div class="flex gap-1.5 shrink-0">
+                <button type="button" class="btn-ghost px-2.5 py-1" :disabled="busy"
+                  @click="linkingEmail = !linkingEmail"
+                  x-text="$store.auth.user?.identities?.email ? '换绑' : '绑定'"></button>
+                <button type="button" class="btn-ghost px-2.5 py-1 text-[var(--text-rose,#f43f5e)]"
+                  x-show="$store.auth.user?.identities?.email"
+                  :disabled="busy || !$store.auth.canUnlink"
+                  @click="handleUnlink('email')">解绑</button>
+              </div>
+            </div>
+
+            <div x-show="linkingEmail" class="p-2.5 rounded-xl border border-[var(--border)] flex flex-col gap-2">
+              <input type="email" class="field-input text-xs" placeholder="输入新邮箱…" x-model="email" />
+              <div class="flex gap-2">
+                <input type="text" class="field-input text-xs flex-1" placeholder="验证码" x-model="code" />
+                <button type="button" class="btn-ghost px-2.5 text-xs shrink-0" :disabled="busy || countdown > 0"
+                  @click="handleSendCode()" x-text="countdown > 0 ? (countdown + 's') : '发码'"></button>
+              </div>
+              <button type="button" class="btn-primary py-1.5 text-xs" :disabled="busy" @click="handleLinkEmail()">确认绑定邮箱</button>
+            </div>
+
+            <div class="px-3 py-2 rounded-xl border border-[var(--border)] flex items-center justify-between gap-2">
+              <div class="truncate">
+                <div class="font-medium">EVM 钱包</div>
+                <div class="text-[var(--text-secondary)] font-mono" x-text="$store.auth.user?.identities?.evm ? shortAddr($store.auth.user.identities.evm) : '未绑定'"></div>
+              </div>
+              <div class="flex gap-1.5 shrink-0">
+                <button type="button" class="btn-ghost px-2.5 py-1" :disabled="busy"
+                  @click="handleLinkWallet('evm')"
+                  x-text="$store.auth.user?.identities?.evm ? '换绑' : '绑定'"></button>
+                <button type="button" class="btn-ghost px-2.5 py-1 text-[var(--text-rose,#f43f5e)]"
+                  x-show="$store.auth.user?.identities?.evm"
+                  :disabled="busy || !$store.auth.canUnlink"
+                  @click="handleUnlink('evm')">解绑</button>
+              </div>
+            </div>
+
+            <div class="px-3 py-2 rounded-xl border border-[var(--border)] flex items-center justify-between gap-2">
+              <div class="truncate">
+                <div class="font-medium">Solana 钱包</div>
+                <div class="text-[var(--text-secondary)] font-mono" x-text="$store.auth.user?.identities?.solana ? shortAddr($store.auth.user.identities.solana) : '未绑定'"></div>
+              </div>
+              <div class="flex gap-1.5 shrink-0">
+                <button type="button" class="btn-ghost px-2.5 py-1" :disabled="busy"
+                  @click="handleLinkWallet('solana')"
+                  x-text="$store.auth.user?.identities?.solana ? '换绑' : '绑定'"></button>
+                <button type="button" class="btn-ghost px-2.5 py-1 text-[var(--text-rose,#f43f5e)]"
+                  x-show="$store.auth.user?.identities?.solana"
+                  :disabled="busy || !$store.auth.canUnlink"
+                  @click="handleUnlink('solana')">解绑</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-[var(--border)]">
+            <button type="button" class="text-[11px] text-[var(--text-rose,#f43f5e)] opacity-80 hover:opacity-100"
+              @click="showDeleteBox = !showDeleteBox">注销账号…</button>
+            <div x-show="showDeleteBox" class="mt-2 flex gap-2">
+              <input type="text" class="field-input text-xs flex-1" placeholder="输入 DELETE 确认注销" x-model="deleteConfirm" />
+              <button type="button" class="btn-ghost px-3 text-xs text-[var(--text-rose,#f43f5e)] shrink-0"
+                :disabled="busy" @click="handleDeleteAccount()">确认注销</button>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+  <!-- AYN-AUTH-MODAL:END -->
