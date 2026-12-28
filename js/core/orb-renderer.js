@@ -271,29 +271,29 @@
    * ========================================================================== */
   const AYN_LIGHT_THEME_CSS = `
     :root {
-      --ayn-bg-0: #F5F9F8;
-      --ayn-bg-1: #E7F0EE;
-      --ayn-bg-halo: rgba(20, 156, 140, 0.10);
-      --ayn-topbar-bg: rgba(255, 255, 255, 0.85);
-      --ayn-panel-bg: rgba(255, 255, 255, 0.96);
-      --ayn-panel-soft: #F1F6F5;
-      --ayn-border: #D5E2DF;
-      --ayn-border-strong: #7AC2B6;
-      --ayn-text-primary: #102420;
-      --ayn-text-secondary: #415B56;
-      --ayn-text-muted: #67807B;
-      --ayn-accent: #0C6E5C;
-      --ayn-accent-hover: #095A4B;
-      --ayn-accent-soft: #DCF2ED;
-      --ayn-accent-text: #0A5F50;
+      --ayn-bg-0: #FFFFFF;
+      --ayn-bg-1: #F9FAFB;
+      --ayn-bg-halo: rgba(15, 23, 42, 0.03);
+      --ayn-topbar-bg: transparent;
+      --ayn-panel-bg: rgba(255, 255, 255, 0.98);
+      --ayn-panel-soft: #F9FAFB;
+      --ayn-border: rgba(15, 23, 42, 0.09);
+      --ayn-border-strong: rgba(15, 23, 42, 0.18);
+      --ayn-text-primary: #111827;
+      --ayn-text-secondary: #4B5563;
+      --ayn-text-muted: #71717A;
+      --ayn-accent: #0B7F58;
+      --ayn-accent-hover: #096A49;
+      --ayn-accent-soft: rgba(11, 127, 88, 0.08);
+      --ayn-accent-text: #0B7F58;
       --ayn-gold: #D97706;
       --ayn-gold-soft: #FEF3C7;
       --ayn-gold-border: #FCD34D;
       --ayn-gold-text: #B45309;
       --ayn-chip-bg: #FFFFFF;
-      --ayn-chip-hover: #EBF4F2;
-      --ayn-shadow-card: 0 20px 50px rgba(16, 36, 32, 0.10), 0 2px 8px rgba(16, 36, 32, 0.04);
-      --ayn-shadow-pill: 0 3px 12px rgba(16, 36, 32, 0.06);
+      --ayn-chip-hover: #F4F4F5;
+      --ayn-shadow-card: 0 20px 52px rgba(15, 23, 42, 0.10), 0 2px 8px rgba(15, 23, 42, 0.04);
+      --ayn-shadow-pill: 0 3px 12px rgba(15, 23, 42, 0.05);
     }
 
     [data-theme="dark"] {
@@ -378,11 +378,19 @@
       color: var(--ayn-text-primary) !important;
     }
 
-    html[data-theme="dark"] .top-bar,
     html[data-theme="dark"] .topbar,
-    html[data-theme="dark"] header {
+    html[data-theme="dark"] header:not(.top-bar) {
       background-color: var(--ayn-topbar-bg) !important;
       border-color: var(--ayn-border) !important;
+      color: var(--ayn-text-primary) !important;
+    }
+
+    html[data-theme="dark"] .top-bar {
+      background: transparent !important;
+      background-color: transparent !important;
+      border-color: transparent !important;
+      border-bottom: none !important;
+      box-shadow: none !important;
       color: var(--ayn-text-primary) !important;
     }
 
@@ -1151,11 +1159,19 @@
       color: #0A0A0A !important;
     }
 
-    html[data-theme="mono"] .top-bar,
     html[data-theme="mono"] .topbar,
-    html[data-theme="mono"] header {
+    html[data-theme="mono"] header:not(.top-bar) {
       background-color: rgba(255, 255, 255, 0.94) !important;
       border-color: rgba(0, 0, 0, 0.12) !important;
+      color: #0A0A0A !important;
+    }
+
+    html[data-theme="mono"] .top-bar {
+      background: transparent !important;
+      background-color: transparent !important;
+      border-color: transparent !important;
+      border-bottom: none !important;
+      box-shadow: none !important;
       color: #0A0A0A !important;
     }
 
@@ -1245,13 +1261,13 @@ const AynAppearanceStore = (function () {
       const htmlAttr = document.documentElement.getAttribute('data-theme');
       const bodyAttr = document.body && document.body.getAttribute('data-theme');
       const v = htmlAttr || bodyAttr;
-      if (v === 'mono' || v === 'dark') return v;
+      if (v === 'light' || v === 'mono' || v === 'dark') return v;
       return 'mono';
     }
 
     function applyThemeToDom(theme) {
       if (typeof document === 'undefined') return;
-      const next = (theme === 'dark') ? 'dark' : 'mono';
+      const next = (theme === 'dark' || theme === 'light' || theme === 'mono') ? theme : 'mono';
       if (document.documentElement.getAttribute('data-theme') !== next) {
         document.documentElement.setAttribute('data-theme', next);
       }
@@ -1260,7 +1276,7 @@ const AynAppearanceStore = (function () {
       }
       const themeMeta = document.querySelector('meta[name="theme-color"]');
       if (themeMeta) {
-        themeMeta.setAttribute('content', next === 'dark' ? '#0B0F14' : '#F7F6F2');
+        themeMeta.setAttribute('content', next === 'dark' ? '#0B0F14' : (next === 'light' ? '#FFFFFF' : '#F7F6F2'));
       }
       const selects = document.querySelectorAll('select');
       selects.forEach(sel => {
@@ -1269,7 +1285,9 @@ const AynAppearanceStore = (function () {
         if (!hasThemeOpts) return;
         const targetOpt = opts.find(o => next === 'dark'
           ? /暗黑|深色|dark/i.test(o.textContent || o.value)
-          : /黑白|暖纸|mono/i.test(o.textContent || o.value));
+          : (next === 'light'
+            ? /浅色|亮色|light/i.test(o.textContent || o.value)
+            : /黑白|暖纸|mono/i.test(o.textContent || o.value)));
         if (next === 'mono' && !opts.some(o => o.value === 'mono')) {
           const monoOpt = document.createElement('option');
           monoOpt.value = 'mono';
@@ -1296,13 +1314,13 @@ const AynAppearanceStore = (function () {
         const pref = globalScope.localStorage && globalScope.localStorage.getItem('ayn_preferred_theme_v1');
         const raw = globalScope.localStorage && globalScope.localStorage.getItem(STORAGE_KEY);
         if (raw) saved = JSON.parse(raw) || {};
-        if (pref === 'dark' || pref === 'mono') {
+        if (pref === 'light' || pref === 'dark' || pref === 'mono') {
           saved.theme = pref;
         } else if (!saved.theme && globalScope.localStorage) {
           const stRaw = globalScope.localStorage.getItem('ayn_web_settings_v5');
           const stObj = stRaw ? JSON.parse(stRaw) : null;
           const stTh = stObj && (stObj.theme || stObj.themeSkin);
-          if (stTh === 'dark' || stTh === 'mono') {
+          if (stTh === 'light' || stTh === 'dark' || stTh === 'mono') {
             saved.theme = stTh;
           }
         }
@@ -1310,7 +1328,7 @@ const AynAppearanceStore = (function () {
         // Ignore storage restrictions
       }
       const merged = Object.assign({}, AYN_DEFAULT_APPEARANCE, saved);
-   if (merged.theme !== 'dark' && merged.theme !== 'mono') merged.theme = AYN_DEFAULT_APPEARANCE.theme;
+   if (merged.theme !== 'light' && merged.theme !== 'dark' && merged.theme !== 'mono') merged.theme = AYN_DEFAULT_APPEARANCE.theme;
       if (!AYN_PRESETS[merged.preset]) merged.preset = AYN_DEFAULT_APPEARANCE.preset;
       if (!SHAPE_LABELS[merged.shape]) merged.shape = AYN_DEFAULT_APPEARANCE.shape;
       applyThemeToDom(merged.theme);
@@ -1347,7 +1365,7 @@ const AynAppearanceStore = (function () {
     if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
       const observer = new MutationObserver(() => {
         const rawHtmlTheme = document.documentElement.getAttribute('data-theme');
-        if (rawHtmlTheme !== 'dark' && rawHtmlTheme !== 'mono') return;
+        if (rawHtmlTheme !== 'light' && rawHtmlTheme !== 'dark' && rawHtmlTheme !== 'mono') return;
         if (rawHtmlTheme !== state.theme) {
        if (globalScope.__aynThemeBootGuardUntil && Date.now() < globalScope.__aynThemeBootGuardUntil) {
          applyThemeToDom(state.theme);
@@ -1384,7 +1402,7 @@ const AynAppearanceStore = (function () {
         if (!AYN_PRESETS[state.preset]) state.preset = AYN_DEFAULT_APPEARANCE.preset;
         if (!SHAPE_LABELS[state.shape]) state.shape = AYN_DEFAULT_APPEARANCE.shape;
         if (typeof patch.theme === 'string') {
-          state.theme = (patch.theme === 'dark') ? 'dark' : 'mono';          applyThemeToDom(state.theme);
+          state.theme = (patch.theme === 'dark' || patch.theme === 'light' || patch.theme === 'mono') ? patch.theme : 'mono';          applyThemeToDom(state.theme);
           if (typeof globalScope.syncAyuniFaviconAndSlots === 'function') {
             try { globalScope.syncAyuniFaviconAndSlots(); } catch (_) {}
           }
@@ -1406,7 +1424,7 @@ const AynAppearanceStore = (function () {
       },
       exportJSON(workMode = false) {
         const paletteObj = AYN_PRESETS[state.preset] || AYN_PRESETS.twilight_violet;
-        const themeKey = state.theme === 'dark' ? 'dark' : 'mono';
+        const themeKey = (state.theme === 'dark' || state.theme === 'light' || state.theme === 'mono') ? state.theme : 'mono';
         const paletteKey = themeKey === 'dark' ? 'dark' : 'light';
         return JSON.stringify({
           design: 'ayn_2d_face_closeup_v2',
@@ -1619,7 +1637,7 @@ const AynAppearanceStore = (function () {
     }
 
     setTheme(theme) {
-      if (theme === 'dark' || theme === 'mono') {
+      if (theme === 'dark' || theme === 'light' || theme === 'mono') {
         AynAppearanceStore.update({ theme });
       }
     }
@@ -3606,7 +3624,8 @@ const AynAppearanceStore = (function () {
         <div class="ayn-cust-body">
           <section class="ayn-cust-sec">
             <div class="ayn-cust-sec-title"><span data-cust-i18n="custSkinTheme">${ct('custSkinTheme', 'Skin Theme')}</span><span class="ayn-cust-badge" data-role="themeTag">${ct('custThemeTagDark', 'Dark')}</span></div>
-            <div class="ayn-cust-theme-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));">
+            <div class="ayn-cust-theme-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+              <button type="button" class="ayn-cust-pill" data-theme-opt="light" data-cust-i18n="custThemeLight">${ct('custThemeLight', '浅色')}</button>
               <button type="button" class="ayn-cust-pill" data-theme-opt="mono" data-cust-i18n="custThemeMono">${ct('custThemeMono', '暖纸')}</button>
               <button type="button" class="ayn-cust-pill" data-theme-opt="dark" data-cust-i18n="custThemeDark">${ct('custThemeDark', '暗黑')}</button>
             </div>
@@ -3798,10 +3817,11 @@ const AynAppearanceStore = (function () {
       globalScope.addEventListener('keydown', onKeyDown);
 
       function syncUI(cfg) {
-        const activeTheme = (cfg.theme === 'dark') ? 'dark' : 'mono';        const isClassic = cfg.shape === 'classic';
+        const activeTheme = (cfg.theme === 'dark' || cfg.theme === 'light' || cfg.theme === 'mono') ? cfg.theme : 'mono';
+        const isClassic = cfg.shape === 'classic';
         drawer.querySelector('[data-role="themeTag"]').textContent = activeTheme === 'dark'
           ? ct('custThemeTagDark', 'Dark')
-          : ct('custThemeTagMono', 'Warm Paper');
+          : (activeTheme === 'light' ? ct('custThemeTagLight', 'Light') : ct('custThemeTagMono', 'Warm Paper'));
         drawer.querySelector('[data-role="shapeTag"]').textContent = getShapeLabel(cfg.shape);
         drawer.querySelector('[data-role="presetTag"]').textContent = isClassic
           ? ct('custOriginalEmerald', 'Original Emerald')

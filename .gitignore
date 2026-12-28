@@ -9,3 +9,4 @@ update_ayn.sh
 package-cf.sh
 *.py
 *.zip
+admin.html
