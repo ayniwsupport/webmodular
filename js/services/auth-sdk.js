@@ -29,7 +29,11 @@ window.AuthSDK = (function () {
       payReq: '注册唯一用户名需先完成付费解锁',
       checkoutFail: '创建支付订单失败，请稍后重试',
       adminSecretReq: '请输入后台 ADMIN_SECRET',
-      pollTimeout: '暂未检测到支付入账，请稍后点击刷新状态'
+      pollTimeout: '暂未检测到支付入账，请稍后点击刷新状态',
+      badEmail: '请输入有效的邮箱地址',
+      badCode: '请输入 6 位数字验证码',
+      badHandle: '用户名需以字母开头，仅限小写字母、数字和下划线（3-20位，不含 .）',
+      reservedHandle: '该用户名为系统保留词，请换一个'
     },
     'zh-TW': {
       net: '網路請求失敗，請檢查網路連線或 CORS 設定',
@@ -42,7 +46,11 @@ window.AuthSDK = (function () {
       payReq: '註冊唯一使用者名稱需先完成付費解鎖',
       checkoutFail: '建立付款訂單失敗，請稍後重試',
       adminSecretReq: '請輸入後台 ADMIN_SECRET',
-      pollTimeout: '尚未偵測到付款入帳，請稍後點擊重新整理狀態'
+      pollTimeout: '尚未偵測到付款入帳，請稍後點擊重新整理狀態',
+      badEmail: '請輸入有效的電子郵件地址',
+      badCode: '請輸入 6 位數字驗證碼',
+      badHandle: '使用者名稱需以字母開頭，僅限小寫字母、數字與底線（3-20位，不含 .）',
+      reservedHandle: '該使用者名稱為系統保留詞，請換一個'
     },
     'en': {
       net: 'Network request failed. Please check your connection or CORS settings.',
@@ -55,7 +63,11 @@ window.AuthSDK = (function () {
       payReq: 'Payment is required before registering a unique username.',
       checkoutFail: 'Failed to create checkout order. Please try again.',
       adminSecretReq: 'Please enter ADMIN_SECRET',
-      pollTimeout: 'Payment confirmation timed out. Click refresh to check again.'
+      pollTimeout: 'Payment confirmation timed out. Click refresh to check again.',
+      badEmail: 'Please enter a valid email address.',
+      badCode: 'Please enter the 6-digit verification code.',
+      badHandle: 'Username must start with a letter and use only lowercase letters, numbers, or underscores (3-20 chars, no dot).',
+      reservedHandle: 'This username is reserved. Please choose another.'
     },
     'ja': {
       net: 'ネットワークエラーが発生しました。接続または CORS 設定をご確認ください。',
@@ -68,7 +80,11 @@ window.AuthSDK = (function () {
       payReq: '一意のユーザー名を登録するには事前のお支払いが必要です。',
       checkoutFail: '決済注文の作成に失敗しました。再度お試しください。',
       adminSecretReq: 'ADMIN_SECRET を入力してください',
-      pollTimeout: '入金確認がタイムアウトしました。状態更新をお試しください。'
+      pollTimeout: '入金確認がタイムアウトしました。状態更新をお試しください。',
+      badEmail: '有効なメールアドレスを入力してください。',
+      badCode: '6桁の認証コードを入力してください。',
+      badHandle: 'ユーザー名は英小文字で始まり、英小文字・数字・アンダースコアのみ（3〜20文字、ドット不可）にしてください。',
+      reservedHandle: 'このユーザー名は予約語のため使用できません。'
     },
     'ko': {
       net: '네트워크 요청에 실패했습니다. 연결 또는 CORS 설정을 확인하세요.',
@@ -81,7 +97,11 @@ window.AuthSDK = (function () {
       payReq: '고유 사용자 이름을 등록하려면 먼저 결제가 필요합니다.',
       checkoutFail: '결제 주문 생성에 실패했습니다. 잠시 후 다시 시도하세요.',
       adminSecretReq: 'ADMIN_SECRET를 입력하세요',
-      pollTimeout: '결제 확인 시간이 초과되었습니다. 상태 새로고침을 눌러주세요.'
+      pollTimeout: '결제 확인 시간이 초과되었습니다. 상태 새로고침을 눌러주세요.',
+      badEmail: '유효한 이메일 주소를 입력하세요.',
+      badCode: '6자리 숫자 인증 코드를 입력하세요.',
+      badHandle: '사용자 이름은 영문 소문자로 시작하며 소문자·숫자·밑줄만 사용(3~20자, 마침표 제외)할 수 있습니다.',
+      reservedHandle: '이 사용자 이름은 예약어이므로 사용할 수 없습니다.'
     },
     'fr': {
       net: 'Échec de la requête réseau. Vérifiez votre connexion ou CORS.',
@@ -94,7 +114,11 @@ window.AuthSDK = (function () {
       payReq: 'Un paiement est requis pour enregistrer un pseudo unique.',
       checkoutFail: 'Impossible de créer la commande. Veuillez réessayer.',
       adminSecretReq: 'Veuillez saisir ADMIN_SECRET',
-      pollTimeout: 'Délai de confirmation expiré. Actualisez le statut.'
+      pollTimeout: 'Délai de confirmation expiré. Actualisez le statut.',
+      badEmail: 'Veuillez saisir une adresse e-mail valide.',
+      badCode: 'Veuillez saisir le code de vérification à 6 chiffres.',
+      badHandle: 'Le pseudo doit commencer par une lettre et contenir uniquement des lettres minuscules, chiffres ou tirets bas (3-20 caractères, sans point).',
+      reservedHandle: 'Ce pseudo est réservé. Veuillez en choisir un autre.'
     },
     'es': {
       net: 'Error de red. Revisa tu conexión o la configuración CORS.',
@@ -107,7 +131,11 @@ window.AuthSDK = (function () {
       payReq: 'Se requiere pago para registrar un nombre de usuario único.',
       checkoutFail: 'No se pudo crear la orden de pago. Inténtalo de nuevo.',
       adminSecretReq: 'Ingresa ADMIN_SECRET',
-      pollTimeout: 'Tiempo de espera agotado. Pulsa actualizar para reintentar.'
+      pollTimeout: 'Tiempo de espera agotado. Pulsa actualizar para reintentar.',
+      badEmail: 'Ingresa un correo electrónico válido.',
+      badCode: 'Ingresa el código de verificación de 6 dígitos.',
+      badHandle: 'El usuario debe empezar con letra y usar solo minúsculas, números o guion bajo (3-20 caracteres, sin punto).',
+      reservedHandle: 'Este nombre de usuario está reservado. Elige otro.'
     }
   };
 
@@ -139,6 +167,37 @@ window.AuthSDK = (function () {
 
   const bytesToHex = (bytes) =>
     Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+
+  const HANDLE_RE = /^[a-z][a-z0-9_]{2,19}$/;
+  const RESERVED_HANDLES = new Set([
+    'admin', 'support', 'system', 'ayuni', 'ayn', 'root', 'official', 'api', 'help'
+  ]);
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  function normalizeEmail(raw) {
+    return String(raw || '').trim().toLowerCase();
+  }
+
+  function normalizeCode(raw, len = 6) {
+    return String(raw || '').replace(/\D+/g, '').slice(0, len);
+  }
+
+  function validationError(key, code) {
+    const err = new Error(sdkMsg(key));
+    err.code = code;
+    return err;
+  }
+
+  function validateHandle(raw) {
+    const value = String(raw || '').trim().toLowerCase();
+    if (!HANDLE_RE.test(value)) {
+      throw validationError('badHandle', 'HANDLE_FORMAT');
+    }
+    if (RESERVED_HANDLES.has(value)) {
+      throw validationError('reservedHandle', 'HANDLE_RESERVED');
+    }
+    return value;
+  }
 
   function buildUrl(path) {
     let base = String(cfg.apiBase || '').trim().replace(/\/+$/, '');
@@ -323,13 +382,19 @@ window.AuthSDK = (function () {
 
     sendCode(provider, target) {
       if (provider !== 'email') return Promise.reject(new Error(sdkMsg('badProvider')));
-      return req('/api/auth/email/send', 'POST', { email: target });
+      const email = normalizeEmail(target);
+      if (!EMAIL_RE.test(email)) return Promise.reject(validationError('badEmail', 'INVALID_EMAIL'));
+      return req('/api/auth/email/send', 'POST', { email });
     },
 
     async login(provider, payload) {
       let res;
       if (provider === 'email') {
-        res = await req('/api/auth/email/verify', 'POST', payload);
+        const email = normalizeEmail(payload && payload.email);
+        const code = normalizeCode(payload && payload.code, 6);
+        if (!EMAIL_RE.test(email)) throw validationError('badEmail', 'INVALID_EMAIL');
+        if (code.length !== 6) throw validationError('badCode', 'INVALID_CODE');
+        res = await req('/api/auth/email/verify', 'POST', { ...payload, email, code });
       } else if (WALLETS[provider]) {
         const proof = await WALLETS[provider]();
         res = await req('/api/auth/wallet/verify', 'POST', proof);
@@ -340,8 +405,9 @@ window.AuthSDK = (function () {
     },
 
     async bindUsername(username) {
+      const cleanUsername = validateHandle(username);
       try {
-        const res = await req('/api/username/bind', 'POST', { username });
+        const res = await req('/api/username/bind', 'POST', { username: cleanUsername });
         return setState(res.user, undefined, res.billing !== undefined ? res.billing : state.billing);
       } catch (err) {
         if (err && (err.status === 403 || err.status === 402 || err.code === 'PAYMENT_REQUIRED')) {
@@ -358,7 +424,11 @@ window.AuthSDK = (function () {
     async link(provider, payload) {
       let body;
       if (provider === 'email') {
-        body = { provider: 'email', ...payload };
+        const email = normalizeEmail(payload && payload.email);
+        const code = normalizeCode(payload && payload.code, 6);
+        if (!EMAIL_RE.test(email)) throw validationError('badEmail', 'INVALID_EMAIL');
+        if (code.length !== 6) throw validationError('badCode', 'INVALID_CODE');
+        body = { provider: 'email', ...payload, email, code };
       } else if (WALLETS[provider]) {
         const proof = await WALLETS[provider]();
         body = { provider, ...proof };

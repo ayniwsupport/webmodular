@@ -221,7 +221,7 @@
 
       applySavedThemeOnBoot: function () {
         // 1. 定义常量，大幅简化后续的判断逻辑
-        const VALID_THEMES = ['dark', 'mono'];
+        const VALID_THEMES = ['light', 'dark', 'mono'];
         const DEFAULT_THEME = 'mono'; // 兜底默认皮肤
 
         let savedTheme = '';
@@ -678,13 +678,13 @@
           if (typeof UI !== 'undefined' && UI.renderWorkModeUI) UI.renderWorkModeUI();
           setText('topCheckConnLabel', t('topCheckConnBtn'));
           const _osNavMap = {
-            'zh-CN': { asst: '助手', read: '阅读', mem: '记忆', task: '任务', more: '更多', mono: '暖纸', dark: '暗黑', app: '形象定制', dlg: '当前对话' },
-            'zh-TW': { asst: '助手', read: '閱讀', mem: '記憶', task: '任務', more: '更多', mono: '暖紙', dark: '暗黑', app: '形象訂製', dlg: '目前對話' },
-            'en-US': { asst: 'Assistant', read: 'Reader', mem: 'Memory', task: 'Tasks', more: 'More', mono: 'Warm Paper', dark: 'Dark', app: 'Appearance', dlg: 'Current Dialog' },
-            'ja-JP': { asst: 'アシスタント', read: 'リーダー', mem: 'メモリ', task: 'タスク', more: 'その他', mono: 'ウォーム紙', dark: 'ダーク', app: '外観カスタム', dlg: '現在の会話' },
-            'ko-KR': { asst: '어시스턴트', read: '리더', mem: '메모리', task: '작업', more: '더보기', mono: '웜 페이퍼', dark: '다크', app: '외형 커스텀', dlg: '현재 대화' },
-            'fr-FR': { asst: 'Assistant', read: 'Lecteur', mem: 'Mémoire', task: 'Tâches', more: 'Plus', mono: 'Papier', dark: 'Sombre', app: 'Apparence', dlg: 'Dialogue actif' },
-            'es-ES': { asst: 'Asistente', read: 'Lector', mem: 'Memoria', task: 'Tareas', more: 'Más', mono: 'Papel', dark: 'Oscuro', app: 'Apariencia', dlg: 'Diálogo actual' }
+            'zh-CN': { asst: '助手', read: '阅读', mem: '记忆', task: '任务', more: '更多', light: '浅色', mono: '暖纸', dark: '暗黑', app: '形象定制', dlg: '当前对话' },
+            'zh-TW': { asst: '助手', read: '閱讀', mem: '記憶', task: '任務', more: '更多', light: '淺色', mono: '暖紙', dark: '暗黑', app: '形象訂製', dlg: '目前對話' },
+            'en-US': { asst: 'Assistant', read: 'Reader', mem: 'Memory', task: 'Tasks', more: 'More', light: 'Light', mono: 'Warm Paper', dark: 'Dark', app: 'Appearance', dlg: 'Current Dialog' },
+            'ja-JP': { asst: 'アシスタント', read: 'リーダー', mem: 'メモリ', task: 'タスク', more: 'その他', light: 'ライト', mono: 'ウォーム紙', dark: 'ダーク', app: '外観カスタム', dlg: '現在の会話' },
+            'ko-KR': { asst: '어시스턴트', read: '리더', mem: '메모리', task: '작업', more: '더보기', light: '라이트', mono: '웜 페이퍼', dark: '다크', app: '외형 커스텀', dlg: '현재 대화' },
+            'fr-FR': { asst: 'Assistant', read: 'Lecteur', mem: 'Mémoire', task: 'Tâches', more: 'Plus', light: 'Clair', mono: 'Papier', dark: 'Sombre', app: 'Apparence', dlg: 'Dialogue actif' },
+            'es-ES': { asst: 'Asistente', read: 'Lector', mem: 'Memoria', task: 'Tareas', more: 'Más', light: 'Claro', mono: 'Papel', dark: 'Oscuro', app: 'Apariencia', dlg: 'Diálogo actual' }
           };
           const _navTr = _osNavMap[getLangCode()] || _osNavMap['en-US'];
           setAttr('osNavAssistant', 'data-tip', _navTr.asst);
@@ -698,6 +698,10 @@
           setAttr('topMoreBtn', 'data-tip', _navTr.more);
           setAttr('topMoreBtn', 'aria-label', _navTr.more);
           setText('topOpenAppearanceLabel', _navTr.app);
+          document.querySelectorAll('[data-os-theme="light"], [data-wel-theme="light"]').forEach(function (el) {
+            el.setAttribute('data-tip', _navTr.light);
+            el.setAttribute('aria-label', _navTr.light);
+          });
           document.querySelectorAll('[data-os-theme="mono"], [data-wel-theme="mono"]').forEach(function (el) {
             el.setAttribute('data-tip', _navTr.mono);
             el.setAttribute('aria-label', _navTr.mono);
@@ -2837,7 +2841,17 @@
           }
         },
 
+        enterStageStandby: function () {
+          this._stageStandbyCollapsed = true;
+          const vp = document.getElementById('stageDialogueViewport');
+          if (vp) vp.classList.add('hidden');
+          if (document.body) document.body.classList.remove('has-stage-dialogue');
+          if (typeof this.renderStateUI === 'function') this.renderStateUI();
+          if (typeof this.updateChatHistoryBadge === 'function') this.updateChatHistoryBadge();
+        },
+
         beginStageStreamingTurn: function (userText) {
+          this._stageStandbyCollapsed = false;
           this._stageStreaming = {
             active: true,
             userText: String(userText || '').trim(),
@@ -2954,11 +2968,21 @@
           const turns = Array.isArray(AppState.turns) ? AppState.turns : [];
           const hasUserTurn = turns.some(function (x) { return x && x.role === 'user'; });
           const streaming = this._stageStreaming;
-          const hasAny = hasUserTurn || !!(streaming && streaming.active);
+          const hasAny = !this._stageStandbyCollapsed && (hasUserTurn || !!(streaming && streaming.active));
 
           vp.classList.toggle('hidden', !hasAny);
           if (document.body) {
             document.body.classList.toggle('has-stage-dialogue', hasAny);
+          }
+          if (hasAny && Store.hasActiveApiKey() && AppState.sessionInputMode !== 'voice') {
+            if (AppState.sessionInputMode !== 'text' || !AppState.textMode) {
+              AppState.sessionInputMode = 'text';
+              AppState.textMode = true;
+            }
+            const _ts = document.getElementById('textModeStageStack');
+            if (_ts) _ts.classList.remove('hidden');
+            const _cp = document.getElementById('modeChoicePair');
+            if (_cp) _cp.classList.add('hidden');
           }
           if (!hasAny) {
             listEl.innerHTML = '';
@@ -3260,8 +3284,13 @@
           if (!voiceFeatureOn && AppState.sessionInputMode === 'voice') {
             AppState.sessionInputMode = '';
           }
-          const isTextLocked = hasKey && (AppState.sessionInputMode === 'text' || !!AppState.textMode);
+          const _hasStageDlgNow = !!(document.body && document.body.classList.contains('has-stage-dialogue'));
           const isVoiceLocked = voiceFeatureOn && hasKey && AppState.sessionInputMode === 'voice';
+          const isTextLocked = hasKey && !isVoiceLocked && (AppState.sessionInputMode === 'text' || !!AppState.textMode || _hasStageDlgNow);
+          if (_hasStageDlgNow && isTextLocked && AppState.sessionInputMode !== 'text') {
+            AppState.sessionInputMode = 'text';
+            AppState.textMode = true;
+          }
           const listeningOn = voiceFeatureOn && hasKey && !isTextLocked && !!AppState.settings.alwaysListen;
 
           const choicePair = document.getElementById('modeChoicePair');
@@ -3306,8 +3335,9 @@
               masterBtn.removeAttribute('title');
             }
           }
+          const hasStageDlg = !!(document.body && document.body.classList.contains('has-stage-dialogue'));
           if (choicePair) {
-            choicePair.classList.toggle('hidden', inLockedSession);
+            choicePair.classList.toggle('hidden', inLockedSession || hasStageDlg);
           }
           if (voiceWrap) {
             voiceWrap.classList.toggle('hidden', !isVoiceLocked);
@@ -3503,6 +3533,8 @@
         updateIdleArchivePrompt: function () {
           if (typeof StageTaskSlot !== 'undefined') StageTaskSlot.sync(Date.now());
           const wrap = document.getElementById('stopArchiveWrap');
+          if (wrap) wrap.classList.add('hidden');
+          return;
           const roundsEl = document.getElementById('stopArchiveRounds');
           const countdownEl = document.getElementById('autoArchiveCountdown');
           if (!wrap) return;
@@ -3607,7 +3639,8 @@
         },
 
         syncWelcomeSkinButtons: function () {
-          const cur = (document.documentElement.getAttribute('data-theme') === 'dark') ? 'dark' : 'mono';
+          const _rawCur = document.documentElement.getAttribute('data-theme');
+          const cur = (_rawCur === 'dark' || _rawCur === 'light' || _rawCur === 'mono') ? _rawCur : 'mono';
           document.querySelectorAll('#welcomeSkinSwitcher [data-wel-theme]').forEach(function (btn) {
             btn.classList.toggle('is-active', btn.getAttribute('data-wel-theme') === cur);
           });
@@ -3687,6 +3720,7 @@
             const curTheme = document.documentElement.getAttribute('data-theme') || 'mono';
             const esc = this.escapeHtml.bind(this);
             const skins = [
+              { id: 'light', label: ayuniTr('ob2SkinLight') || 'Light', bg: '#FFFFFF', fg: '#0B7F58', border: 'rgba(17,24,39,0.12)' },
               { id: 'mono',  label: ayuniTr('ob2SkinMono'),  bg: '#F7F6F2', fg: '#141413', border: 'rgba(20,20,19,0.14)' },
               { id: 'dark',  label: ayuniTr('ob2SkinDark'),  bg: '#171F2A', fg: '#34D399', border: 'rgba(255,255,255,0.18)' }
             ];
@@ -3698,7 +3732,7 @@
               '</svg>';
             };
             const cardsHtml = skins.map(function (sk) {
-              const active = sk.id === (curTheme === 'dark' ? 'dark' : 'mono');
+              const active = sk.id === ((curTheme === 'dark' || curTheme === 'light' || curTheme === 'mono') ? curTheme : 'mono');
               const txtCol = sk.id === 'dark' ? '#F1F5F9' : '#141413';
               return (
                 '<button type="button" class="ob-skin-card' + (active ? ' is-active' : '') + '" data-ob-skin="' + sk.id + '" style="background:' + sk.bg + ';border-color:' + sk.border + ';">' +
@@ -3724,7 +3758,7 @@
                 '<h2 class="onboard-title">' + esc(ayuniTr('ob2Step1Title')) + '</h2>' +
                 '<p class="onboard-desc">' + esc(ayuniTr('ob2Step1Desc')) + '</p>' +
               '</div>' +
-              '<div class="ob-skin-grid is-two-skins">' + cardsHtml + '</div>' +
+              '<div class="ob-skin-grid">' + cardsHtml + '</div>' +
               '<div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">' +
                 '<label for="obLangSelect" style="font-size:12px;color:var(--text-secondary);">' + esc(ayuniTr('ob2LangLabel')) + '</label>' +
                 '<select id="obLangSelect" class="field-select">' + langOptions + '</select>' +
@@ -5083,10 +5117,10 @@
  if (skinSelectEl) {
    this.ensureSkinSelectHasMonoOption(skinSelectEl);
    const _bootTheme = (AppState.settings && AppState.settings.theme) || document.documentElement.getAttribute('data-theme') || 'mono';
-   skinSelectEl.value = (_bootTheme === 'dark') ? 'dark' : 'mono';
+   skinSelectEl.value = (_bootTheme === 'dark' || _bootTheme === 'light' || _bootTheme === 'mono') ? _bootTheme : 'mono';
    skinSelectEl.addEventListener('change', function (e) {
      const v = e.target.value;
-     const val = (v === 'dark') ? 'dark' : 'mono';
+     const val = (v === 'dark' || v === 'light' || v === 'mono') ? v : 'mono';
      try { if (window.localStorage) window.localStorage.setItem('ayn_preferred_theme_v1', val); } catch (_) { }
      AppState.settings = Store.saveSettings({ theme: val });
      document.documentElement.setAttribute('data-theme', val);
@@ -5187,7 +5221,8 @@
           }
           document.querySelectorAll('[data-os-theme]').forEach(function (btn) {
             btn.addEventListener('click', function () {
-              const val = btn.getAttribute('data-os-theme') === 'dark' ? 'dark' : 'mono';
+              const _rawOs = btn.getAttribute('data-os-theme');
+              const val = (_rawOs === 'dark' || _rawOs === 'light' || _rawOs === 'mono') ? _rawOs : 'mono';
               try { if (window.localStorage) window.localStorage.setItem('ayn_preferred_theme_v1', val); } catch (_) {}
               AppState.settings = Store.saveSettings({ theme: val });
               document.documentElement.setAttribute('data-theme', val);
@@ -7771,6 +7806,9 @@ const moreBtn = document.getElementById('topMoreBtn');
             LockScreen.pendingLockAfterSummary = false;
             LockScreen.pendingLockReason = '';
             self.closeSessionSummaryModal();
+            if (typeof self.enterStageStandby === 'function') {
+              self.enterStageStandby();
+            }
             if (shouldLock) LockScreen.lock(lockReason);
           });
           const _sumArchChkEl = document.getElementById('summaryArchiveCheckbox');
@@ -8104,7 +8142,7 @@ function syncAyuniFaviconAndSlots() {
     ? window.getBrandThemeColor()
     : ((document.documentElement.getAttribute('data-theme') || 'dark') === 'light'
       ? '#0b7f58'
-      : ((document.documentElement.getAttribute('data-theme') || 'dark') === 'mono' ? '#0a0a0a' : '#a7f3d0'));
+      : ((document.documentElement.getAttribute('data-theme') || 'dark') === 'mono' ? '#1c1917' : ((document.documentElement.getAttribute('data-theme') || 'dark') === 'light' ? '#0b7f58' : '#a7f3d0')));
   // Keep static /favicon.svg and /apple-touch-icon.png intact to prevent repeated browser network re-fetches.
   // Only fall back to dynamic data URI if no static favicon href exists in <head>.
   const existingFav = document.querySelector('link[rel="icon"]');
@@ -8177,7 +8215,7 @@ if (typeof window !== 'undefined') {
 /* ===== [theme-fix] runtime: mono-safe theme applier & boot re-assert ===== */
 (function () {
   if (typeof window === 'undefined') return;
-  var VALID = ['dark', 'mono'];
+  var VALID = ['light', 'dark', 'mono'];
   function norm(v) { return VALID.indexOf(v) >= 0 ? v : 'mono'; }
   function readStored() {
     try {
