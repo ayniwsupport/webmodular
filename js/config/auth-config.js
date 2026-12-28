@@ -13,8 +13,8 @@ window.AYN_AUTH_CONFIG = {
   apiBase: 'https://auth.ayniw.io',
   devDefaultTestAmount: 0.1,
   paymentProviders: {
-    creem: true,
-    nowpayments: true
+    creem: false,
+    nowpayments: false
   },
   allowUnknownProviders: false
 };
