@@ -27,5 +27,6 @@ window.AYN_SOCIAL_CONFIG = {
   apiBase: 'https://social.ayniw.io',
   activePollIntervalMs: 6000,
   pollIntervalMs: 20000,
-  pageSize: 50
+  pageSize: 50,
+  maxContacts: 1000
 };

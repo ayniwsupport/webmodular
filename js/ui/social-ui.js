@@ -66,7 +66,7 @@
       bannerBlockedByPeer: '对方已将你屏蔽或限制联系，暂时无法发送消息。',
       bannerDeletedByPeer: '对方已解除好友关系，无法继续发送消息。',
       removeAllBtn: '删除记录与联系人', confirmRemoveTitle: '删除联系人', confirmBlockTitle: '屏蔽联系人', confirmBlock: '确定屏蔽 {name}？屏蔽后双方将无法互相发送消息，你可随时解除屏蔽。', confirmClearConvTitle: '清空会话记录', confirmClearAllTitle: '清空本地社交缓存', deleteCta: '删除', clearCta: '清空',
-      friendsCountFooter: '共 {n} 位好友', friendsFilterFooter: '显示 {shown} / {total} 位好友',
+      friendsCountFooter: '共 {n} / {max} 位好友', friendsFilterFooter: '显示 {shown} / {total} 位好友', errContactLimit: '好友人数已达上限（{max} 人）', errPeerContactLimit: '对方好友人数已达上限（{max} 人）',
       errConfig: '尚未配置社交服务地址', errNetwork: '网络连接失败，请稍后重试', errUnauthorized: '登录已过期，请重新登录',
       errNotFound: '未找到该用户或记录', errSelfAdd: '不能添加自己为好友', errAlreadyFriends: '你们已经是好友了',
       errBlocked: '当前连接已被屏蔽，无法操作', errNotConnected: '双方已解除好友关系，无法发送消息',
@@ -125,7 +125,7 @@
       bannerBlockedByPeer: '對方已將你封鎖或限制聯絡，暫時無法發送訊息。',
       bannerDeletedByPeer: '對方已解除好友關係，無法繼續發送訊息。',
       removeAllBtn: '刪除記錄與聯絡人', confirmRemoveTitle: '刪除聯絡人', confirmBlockTitle: '封鎖聯絡人', confirmBlock: '確定封鎖 {name}？封鎖後雙方將無法互相傳送訊息，你可隨時解除封鎖。', confirmClearConvTitle: '清空會話記錄', confirmClearAllTitle: '清空本機社交快取', deleteCta: '刪除', clearCta: '清空',
-      friendsCountFooter: '共 {n} 位好友', friendsFilterFooter: '顯示 {shown} / {total} 位好友',
+      friendsCountFooter: '共 {n} / {max} 位好友', friendsFilterFooter: '顯示 {shown} / {total} 位好友', errContactLimit: '好友人數已達上限（{max} 人）', errPeerContactLimit: '對方好友人數已達上限（{max} 人）',
       errConfig: '尚未設定社交服務位址', errNetwork: '網路連線失敗，請稍後再試', errUnauthorized: '登入已過期，請重新登入',
       errNotFound: '找不到該使用者或記錄', errSelfAdd: '不能新增自己為好友', errAlreadyFriends: '你們已經是好友了',
       errBlocked: '目前連線已被封鎖，無法操作', errNotConnected: '雙方已解除好友關係，無法傳送訊息',
@@ -188,7 +188,7 @@
       bannerBlockedByPeer: 'You have been blocked by this contact and cannot send messages.',
       bannerDeletedByPeer: 'This contact has removed you. Messages can no longer be sent.',
       removeAllBtn: 'Delete All', confirmRemoveTitle: 'Remove Contact', confirmBlockTitle: 'Block Contact', confirmBlock: 'Block {name}? Neither of you will be able to send messages until unblocked.', confirmClearConvTitle: 'Clear Chat History', confirmClearAllTitle: 'Clear Social Cache', deleteCta: 'Delete', clearCta: 'Clear',
-      friendsCountFooter: '{n} Friends', friendsFilterFooter: 'Showing {shown} of {total} friends',
+      friendsCountFooter: '{n} / {max} Friends', friendsFilterFooter: 'Showing {shown} of {total} friends', errContactLimit: 'Contact limit reached ({max} max)', errPeerContactLimit: 'This user has reached the contact limit ({max} max)',
       errConfig: 'Social API URL is not configured', errNetwork: 'Network error. Please try again.', errUnauthorized: 'Session expired. Please sign in again.',
       errNotFound: 'User or record not found', errSelfAdd: 'You cannot add yourself', errAlreadyFriends: 'Already in your contacts',
       errBlocked: 'Action blocked by privacy settings', errNotConnected: 'Connection removed. Cannot send messages.',
@@ -251,7 +251,7 @@
       bannerBlockedByPeer: '相手にブロックされているため送信できません。',
       bannerDeletedByPeer: '相手が連絡先を削除したため送信できません。',
       removeAllBtn: '履歴と連絡先を削除', confirmRemoveTitle: '連絡先を削除', confirmBlockTitle: '連絡先をブロック', confirmBlock: '{name} をブロックしますか？解除するまで互いにメッセージを送信できません。', confirmClearConvTitle: '履歴を消去', confirmClearAllTitle: 'キャッシュを消去', deleteCta: '削除', clearCta: '消去',
-      friendsCountFooter: '友だち {n} 人', friendsFilterFooter: '{total} 人中 {shown} 人を表示',
+      friendsCountFooter: '友だち {n} / {max} 人', friendsFilterFooter: '{total} 人中 {shown} 人を表示', errContactLimit: '友だちの上限（{max}人）に達しました', errPeerContactLimit: '相手の友だち数が上限（{max}人）に達しています',
       errConfig: 'ソーシャル API が未設定です', errNetwork: 'ネットワークエラーが発生しました', errUnauthorized: '再ログインしてください',
       errNotFound: 'ユーザーまたはデータが見つかりません', errSelfAdd: '自分自身は追加できません', errAlreadyFriends: 'すでに連絡先に追加されています',
       errBlocked: 'ブロック中のため操作できません', errNotConnected: '連絡先が解除されているため送信できません',
@@ -314,7 +314,7 @@
       bannerBlockedByPeer: '상대방에게 차단되어 메시지를 보낼 수 없습니다.',
       bannerDeletedByPeer: '상대방이 친구 관계를 해제하여 전송할 수 없습니다.',
       removeAllBtn: '기록 및 연락처 삭제', confirmRemoveTitle: '연락처 삭제', confirmBlockTitle: '연락처 차단', confirmBlock: '{name}님을 차단할까요? 해제하기 전까지 서로 메시지를 보낼 수 없습니다.', confirmClearConvTitle: '대화 기록 삭제', confirmClearAllTitle: '소셜 캐시 초기화', deleteCta: '삭제', clearCta: '초기화',
-      friendsCountFooter: '친구 {n}명', friendsFilterFooter: '전체 {total}명 중 {shown}명 표시',
+      friendsCountFooter: '친구 {n} / {max}명', friendsFilterFooter: '전체 {total}명 중 {shown}명 표시', errContactLimit: '친구 최대 인원({max}명)에 도달했습니다', errPeerContactLimit: '상대방의 친구 수가 최대 인원({max}명)에 도달했습니다',
       errConfig: '소셜 API 주소가 설정되지 않았습니다', errNetwork: '네트워크 오류가 발생했습니다', errUnauthorized: '다시 로그인해 주세요',
       errNotFound: '사용자 또는 기록을 찾을 수 없습니다', errSelfAdd: '자신은 추가할 수 없습니다', errAlreadyFriends: '이미 등록된 연락처입니다',
       errBlocked: '차단 상태여서 진행할 수 없습니다', errNotConnected: '친구 관계가 해제되어 전송할 수 없습니다',
@@ -377,7 +377,7 @@
       bannerBlockedByPeer: 'Ce contact vous a bloqué. Envoi impossible.',
       bannerDeletedByPeer: 'Ce contact vous a retiré. Envoi impossible.',
       removeAllBtn: 'Tout supprimer', confirmRemoveTitle: 'Retirer le contact', confirmBlockTitle: 'Bloquer le contact', confirmBlock: 'Bloquer {name} ? Aucun message ne pourra être envoyé tant que le blocage est actif.', confirmClearConvTitle: 'Vider l’historique', confirmClearAllTitle: 'Vider le cache', deleteCta: 'Supprimer', clearCta: 'Vider',
-      friendsCountFooter: '{n} amis', friendsFilterFooter: '{shown} sur {total} amis',
+      friendsCountFooter: '{n} / {max} amis', friendsFilterFooter: '{shown} sur {total} amis', errContactLimit: 'Limite de contacts atteinte ({max} max)', errPeerContactLimit: 'Cet utilisateur a atteint sa limite de contacts ({max} max)',
       errConfig: 'API sociale non configurée', errNetwork: 'Erreur réseau. Réessayez.', errUnauthorized: 'Session expirée. Reconnectez-vous.',
       errNotFound: 'Utilisateur introuvable', errSelfAdd: 'Impossible de vous ajouter', errAlreadyFriends: 'Déjà dans vos contacts',
       errBlocked: 'Action bloquée', errNotConnected: 'Relation supprimée, envoi impossible',
@@ -440,7 +440,7 @@
       bannerBlockedByPeer: 'Este contacto te ha bloqueado. No puedes enviar mensajes.',
       bannerDeletedByPeer: 'Este contacto te eliminó. No puedes enviar mensajes.',
       removeAllBtn: 'Borrar todo', confirmRemoveTitle: 'Eliminar contacto', confirmBlockTitle: 'Bloquear contacto', confirmBlock: '¿Bloquear a {name}? No podrán enviarse mensajes hasta que lo desbloquees.', confirmClearConvTitle: 'Vaciar historial', confirmClearAllTitle: 'Vaciar caché', deleteCta: 'Eliminar', clearCta: 'Vaciar',
-      friendsCountFooter: '{n} amigos', friendsFilterFooter: 'Mostrando {shown} de {total} amigos',
+      friendsCountFooter: '{n} / {max} amigos', friendsFilterFooter: 'Mostrando {shown} de {total} amigos', errContactLimit: 'Límite de contactos alcanzado ({max} máx.)', errPeerContactLimit: 'Este usuario alcanzó el límite de contactos ({max} máx.)',
       errConfig: 'API social no configurada', errNetwork: 'Error de red. Inténtalo de nuevo.', errUnauthorized: 'Sesión caducada. Inicia sesión.',
       errNotFound: 'Usuario no encontrado', errSelfAdd: 'No puedes añadirte a ti mismo', errAlreadyFriends: 'Ya está en tus contactos',
       errBlocked: 'Acción bloqueada', errNotConnected: 'Conexión eliminada, envío imposible',
@@ -485,9 +485,11 @@
       INVALID_HANDLE: 'errInvalidHandle',
       STAGE_LOCKED: 'errStageLocked',
       KV_NOT_BOUND: 'errKvNotBound',
-      PAYLOAD_TOO_LARGE: 'errTooLarge'
+      PAYLOAD_TOO_LARGE: 'errTooLarge',
+      CONTACT_LIMIT_REACHED: 'errContactLimit',
+      PEER_CONTACT_LIMIT_REACHED: 'errPeerContactLimit'
     };
-    if (code && map[code]) return t(map[code]);
+    if (code && map[code]) return t(map[code], { max: (err && err.max_contacts) || state.maxContacts || 1000 });
     if (err && err.status === 413) return t('errTooLarge');
     if (err && err.status === 401) return t('errUnauthorized');
     return (err && err.message) || t('errGeneric');
@@ -524,6 +526,7 @@
 
   const state = {
     stage: 'dm_only',
+    maxContacts: 1000,
     activeSpace: null,
     viewMode: 'hub', // 'hub' (Profile + Requests + Contacts) | 'chat' (Single-Focus Chat)
     showReqPanel: null,
@@ -1585,7 +1588,7 @@
         if (totalFriends > 0) {
           footerEl.textContent = q
             ? t('friendsFilterFooter', { shown: 0, total: totalFriends })
-            : t('friendsCountFooter', { n: totalFriends });
+            : t('friendsCountFooter', { n: totalFriends, max: state.maxContacts });
           footerEl.classList.remove('ayn-soc-hidden');
         } else {
           footerEl.classList.add('ayn-soc-hidden');
@@ -1598,7 +1601,7 @@
       if (totalFriends > 0) {
         footerEl.textContent = q
           ? t('friendsFilterFooter', { shown: shownFriends, total: totalFriends })
-          : t('friendsCountFooter', { n: totalFriends });
+          : t('friendsCountFooter', { n: totalFriends, max: state.maxContacts });
         footerEl.classList.remove('ayn-soc-hidden');
       } else {
         footerEl.classList.add('ayn-soc-hidden');
@@ -2173,6 +2176,7 @@
     try {
       const h = await globalScope.SocialAPI.health();
       if (h && h.stage) state.stage = h.stage;
+      if (h && Number(h.max_contacts) > 0) state.maxContacts = Number(h.max_contacts);
       applySpaceVisibility();
     } catch (_) {}
   }
@@ -2226,6 +2230,7 @@
       state.requests = { incoming: reqs.incoming || [], outgoing: reqs.outgoing || [] };
       state.convs = convsRes.convs || [];
       state.notes = notesRes.notes || {};
+      if (contactsRes && Number(contactsRes.max_contacts) > 0) state.maxContacts = Number(contactsRes.max_contacts);
       if (contactsRes && Array.isArray(contactsRes.contacts)) {
         state.contacts = contactsRes.contacts;
         if (state.actorId && globalScope.SocialIDB) {
@@ -2369,6 +2374,10 @@
   // ---------- 8. 弹窗交互 ----------
   async function handleRespondRequest(reqObj, action) {
     if (!requireSocialReady()) return;
+    if (action === 'accept' && state.contacts.length >= state.maxContacts) {
+      toast(t('errContactLimit', { max: state.maxContacts }));
+      return;
+    }
     const reqId = typeof reqObj === 'string' ? reqObj : reqObj.req_id;
     await withGlobalBusy(action === 'accept' ? t('busyAccept') : t('busyIgnore'), async () => {
       try {
@@ -2851,6 +2860,10 @@
       await withContainerBusy(modal, label, async () => {
         try {
           if (currentNewTab === 'friend') {
+            if (state.contacts.length >= state.maxContacts) {
+              toast(t('errContactLimit', { max: state.maxContacts }));
+              return;
+            }
             await globalScope.SocialAPI.sendFriendRequest(
               document.getElementById('socAddHandle').value.trim(),
               document.getElementById('socAddNote').value.trim()
@@ -2937,6 +2950,7 @@
   function closeSocialSpaces() { openSpace(null); }
 
   function init() {
+    if (Number(cfg().maxContacts) > 0) state.maxContacts = Number(cfg().maxContacts);
     applySpaceVisibility();
     if (cfg().enabled === false) return;
 
