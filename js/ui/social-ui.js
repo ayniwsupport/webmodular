@@ -66,7 +66,7 @@
       bannerBlockedByPeer: '对方已将你屏蔽或限制联系，暂时无法发送消息。',
       bannerDeletedByPeer: '对方已解除好友关系，无法继续发送消息。',
       removeAllBtn: '删除记录与联系人', confirmRemoveTitle: '删除联系人', confirmBlockTitle: '屏蔽联系人', confirmBlock: '确定屏蔽 {name}？屏蔽后双方将无法互相发送消息，你可随时解除屏蔽。', confirmClearConvTitle: '清空会话记录', confirmClearAllTitle: '清空本地社交缓存', deleteCta: '删除', clearCta: '清空',
-      friendsCountFooter: '共 {n} / {max} 位好友', friendsFilterFooter: '显示 {shown} / {total} 位好友', errContactLimit: '好友人数已达上限（{max} 人）', errPeerContactLimit: '对方好友人数已达上限（{max} 人）',
+      friendsCountFooter: '共 {n} / {max} 位好友', friendsFilterFooter: '显示 {shown} / {total} 位好友', errContactLimit: '好友人数已达上限（{max} 人）', errPeerContactLimit: '对方好友人数已达上限（{max} 人）', paidHandleTip: '专属付费用户名', paidHandleTipAt: '专属付费用户名 · {date} 获得', paidUnlockedSub: '获得时间：{date}', paidPerkGate: '现在付费注册用户名，即可永久获得专属流金机器人标志', paidPerkSample: '@yourname',
       errConfig: '尚未配置社交服务地址', errNetwork: '网络连接失败，请稍后重试', errUnauthorized: '登录已过期，请重新登录',
       errNotFound: '未找到该用户或记录', errSelfAdd: '不能添加自己为好友', errAlreadyFriends: '你们已经是好友了',
       errBlocked: '当前连接已被屏蔽，无法操作', errNotConnected: '双方已解除好友关系，无法发送消息',
@@ -125,7 +125,7 @@
       bannerBlockedByPeer: '對方已將你封鎖或限制聯絡，暫時無法發送訊息。',
       bannerDeletedByPeer: '對方已解除好友關係，無法繼續發送訊息。',
       removeAllBtn: '刪除記錄與聯絡人', confirmRemoveTitle: '刪除聯絡人', confirmBlockTitle: '封鎖聯絡人', confirmBlock: '確定封鎖 {name}？封鎖後雙方將無法互相傳送訊息，你可隨時解除封鎖。', confirmClearConvTitle: '清空會話記錄', confirmClearAllTitle: '清空本機社交快取', deleteCta: '刪除', clearCta: '清空',
-      friendsCountFooter: '共 {n} / {max} 位好友', friendsFilterFooter: '顯示 {shown} / {total} 位好友', errContactLimit: '好友人數已達上限（{max} 人）', errPeerContactLimit: '對方好友人數已達上限（{max} 人）',
+      friendsCountFooter: '共 {n} / {max} 位好友', friendsFilterFooter: '顯示 {shown} / {total} 位好友', errContactLimit: '好友人數已達上限（{max} 人）', errPeerContactLimit: '對方好友人數已達上限（{max} 人）', paidHandleTip: '專屬付費使用者名稱', paidHandleTipAt: '專屬付費使用者名稱 · {date} 獲得', paidUnlockedSub: '獲得時間：{date}', paidPerkGate: '現在付費註冊使用者名稱，即可永久獲得專屬流金機器人標誌', paidPerkSample: '@yourname',
       errConfig: '尚未設定社交服務位址', errNetwork: '網路連線失敗，請稍後再試', errUnauthorized: '登入已過期，請重新登入',
       errNotFound: '找不到該使用者或記錄', errSelfAdd: '不能新增自己為好友', errAlreadyFriends: '你們已經是好友了',
       errBlocked: '目前連線已被封鎖，無法操作', errNotConnected: '雙方已解除好友關係，無法傳送訊息',
@@ -188,7 +188,7 @@
       bannerBlockedByPeer: 'You have been blocked by this contact and cannot send messages.',
       bannerDeletedByPeer: 'This contact has removed you. Messages can no longer be sent.',
       removeAllBtn: 'Delete All', confirmRemoveTitle: 'Remove Contact', confirmBlockTitle: 'Block Contact', confirmBlock: 'Block {name}? Neither of you will be able to send messages until unblocked.', confirmClearConvTitle: 'Clear Chat History', confirmClearAllTitle: 'Clear Social Cache', deleteCta: 'Delete', clearCta: 'Clear',
-      friendsCountFooter: '{n} / {max} Friends', friendsFilterFooter: 'Showing {shown} of {total} friends', errContactLimit: 'Contact limit reached ({max} max)', errPeerContactLimit: 'This user has reached the contact limit ({max} max)',
+      friendsCountFooter: '{n} / {max} Friends', friendsFilterFooter: 'Showing {shown} of {total} friends', errContactLimit: 'Contact limit reached ({max} max)', errPeerContactLimit: 'This user has reached the contact limit ({max} max)', paidHandleTip: 'Exclusive Paid Handle', paidHandleTipAt: 'Exclusive Paid Handle · Unlocked {date}', paidUnlockedSub: 'Unlocked: {date}', paidPerkGate: 'Register a paid username now to permanently unlock your exclusive gold bot badge.', paidPerkSample: '@yourname',
       errConfig: 'Social API URL is not configured', errNetwork: 'Network error. Please try again.', errUnauthorized: 'Session expired. Please sign in again.',
       errNotFound: 'User or record not found', errSelfAdd: 'You cannot add yourself', errAlreadyFriends: 'Already in your contacts',
       errBlocked: 'Action blocked by privacy settings', errNotConnected: 'Connection removed. Cannot send messages.',
@@ -251,7 +251,7 @@
       bannerBlockedByPeer: '相手にブロックされているため送信できません。',
       bannerDeletedByPeer: '相手が連絡先を削除したため送信できません。',
       removeAllBtn: '履歴と連絡先を削除', confirmRemoveTitle: '連絡先を削除', confirmBlockTitle: '連絡先をブロック', confirmBlock: '{name} をブロックしますか？解除するまで互いにメッセージを送信できません。', confirmClearConvTitle: '履歴を消去', confirmClearAllTitle: 'キャッシュを消去', deleteCta: '削除', clearCta: '消去',
-      friendsCountFooter: '友だち {n} / {max} 人', friendsFilterFooter: '{total} 人中 {shown} 人を表示', errContactLimit: '友だちの上限（{max}人）に達しました', errPeerContactLimit: '相手の友だち数が上限（{max}人）に達しています',
+      friendsCountFooter: '友だち {n} / {max} 人', friendsFilterFooter: '{total} 人中 {shown} 人を表示', errContactLimit: '友だちの上限（{max}人）に達しました', errPeerContactLimit: '相手の友だち数が上限（{max}人）に達しています', paidHandleTip: '専用プレミアムハンドル', paidHandleTipAt: '専用プレミアムハンドル · {date} 獲得', paidUnlockedSub: '獲得日：{date}', paidPerkGate: '今すぐ有料ユーザー名を登録すると、専用のゴールドボットバッジを永久獲得できます。', paidPerkSample: '@yourname',
       errConfig: 'ソーシャル API が未設定です', errNetwork: 'ネットワークエラーが発生しました', errUnauthorized: '再ログインしてください',
       errNotFound: 'ユーザーまたはデータが見つかりません', errSelfAdd: '自分自身は追加できません', errAlreadyFriends: 'すでに連絡先に追加されています',
       errBlocked: 'ブロック中のため操作できません', errNotConnected: '連絡先が解除されているため送信できません',
@@ -314,7 +314,7 @@
       bannerBlockedByPeer: '상대방에게 차단되어 메시지를 보낼 수 없습니다.',
       bannerDeletedByPeer: '상대방이 친구 관계를 해제하여 전송할 수 없습니다.',
       removeAllBtn: '기록 및 연락처 삭제', confirmRemoveTitle: '연락처 삭제', confirmBlockTitle: '연락처 차단', confirmBlock: '{name}님을 차단할까요? 해제하기 전까지 서로 메시지를 보낼 수 없습니다.', confirmClearConvTitle: '대화 기록 삭제', confirmClearAllTitle: '소셜 캐시 초기화', deleteCta: '삭제', clearCta: '초기화',
-      friendsCountFooter: '친구 {n} / {max}명', friendsFilterFooter: '전체 {total}명 중 {shown}명 표시', errContactLimit: '친구 최대 인원({max}명)에 도달했습니다', errPeerContactLimit: '상대방의 친구 수가 최대 인원({max}명)에 도달했습니다',
+      friendsCountFooter: '친구 {n} / {max}명', friendsFilterFooter: '전체 {total}명 중 {shown}명 표시', errContactLimit: '친구 최대 인원({max}명)에 도달했습니다', errPeerContactLimit: '상대방의 친구 수가 최대 인원({max}명)에 도달했습니다', paidHandleTip: '전용 프리미엄 핸들', paidHandleTipAt: '전용 프리미엄 핸들 · {date} 획득', paidUnlockedSub: '획득일: {date}', paidPerkGate: '지금 유료 사용자 이름을 등록하면 전용 골드 봇 배지를 영구 획득할 수 있습니다.', paidPerkSample: '@yourname',
       errConfig: '소셜 API 주소가 설정되지 않았습니다', errNetwork: '네트워크 오류가 발생했습니다', errUnauthorized: '다시 로그인해 주세요',
       errNotFound: '사용자 또는 기록을 찾을 수 없습니다', errSelfAdd: '자신은 추가할 수 없습니다', errAlreadyFriends: '이미 등록된 연락처입니다',
       errBlocked: '차단 상태여서 진행할 수 없습니다', errNotConnected: '친구 관계가 해제되어 전송할 수 없습니다',
@@ -377,7 +377,7 @@
       bannerBlockedByPeer: 'Ce contact vous a bloqué. Envoi impossible.',
       bannerDeletedByPeer: 'Ce contact vous a retiré. Envoi impossible.',
       removeAllBtn: 'Tout supprimer', confirmRemoveTitle: 'Retirer le contact', confirmBlockTitle: 'Bloquer le contact', confirmBlock: 'Bloquer {name} ? Aucun message ne pourra être envoyé tant que le blocage est actif.', confirmClearConvTitle: 'Vider l’historique', confirmClearAllTitle: 'Vider le cache', deleteCta: 'Supprimer', clearCta: 'Vider',
-      friendsCountFooter: '{n} / {max} amis', friendsFilterFooter: '{shown} sur {total} amis', errContactLimit: 'Limite de contacts atteinte ({max} max)', errPeerContactLimit: 'Cet utilisateur a atteint sa limite de contacts ({max} max)',
+      friendsCountFooter: '{n} / {max} amis', friendsFilterFooter: '{shown} sur {total} amis', errContactLimit: 'Limite de contacts atteinte ({max} max)', errPeerContactLimit: 'Cet utilisateur a atteint sa limite de contacts ({max} max)', paidHandleTip: 'Pseudo exclusif payant', paidHandleTipAt: 'Pseudo exclusif · Obtenu le {date}', paidUnlockedSub: 'Obtenu : {date}', paidPerkGate: 'Enregistrez un pseudo payant dès maintenant pour obtenir définitivement votre badge bot doré exclusif.', paidPerkSample: '@yourname',
       errConfig: 'API sociale non configurée', errNetwork: 'Erreur réseau. Réessayez.', errUnauthorized: 'Session expirée. Reconnectez-vous.',
       errNotFound: 'Utilisateur introuvable', errSelfAdd: 'Impossible de vous ajouter', errAlreadyFriends: 'Déjà dans vos contacts',
       errBlocked: 'Action bloquée', errNotConnected: 'Relation supprimée, envoi impossible',
@@ -440,7 +440,7 @@
       bannerBlockedByPeer: 'Este contacto te ha bloqueado. No puedes enviar mensajes.',
       bannerDeletedByPeer: 'Este contacto te eliminó. No puedes enviar mensajes.',
       removeAllBtn: 'Borrar todo', confirmRemoveTitle: 'Eliminar contacto', confirmBlockTitle: 'Bloquear contacto', confirmBlock: '¿Bloquear a {name}? No podrán enviarse mensajes hasta que lo desbloquees.', confirmClearConvTitle: 'Vaciar historial', confirmClearAllTitle: 'Vaciar caché', deleteCta: 'Eliminar', clearCta: 'Vaciar',
-      friendsCountFooter: '{n} / {max} amigos', friendsFilterFooter: 'Mostrando {shown} de {total} amigos', errContactLimit: 'Límite de contactos alcanzado ({max} máx.)', errPeerContactLimit: 'Este usuario alcanzó el límite de contactos ({max} máx.)',
+      friendsCountFooter: '{n} / {max} amigos', friendsFilterFooter: 'Mostrando {shown} de {total} amigos', errContactLimit: 'Límite de contactos alcanzado ({max} máx.)', errPeerContactLimit: 'Este usuario alcanzó el límite de contactos ({max} máx.)', paidHandleTip: 'Usuario exclusivo de pago', paidHandleTipAt: 'Usuario exclusivo · Obtenido el {date}', paidUnlockedSub: 'Obtenido: {date}', paidPerkGate: 'Registra un usuario de pago ahora para obtener permanentemente tu insignia dorada exclusiva.', paidPerkSample: '@yourname',
       errConfig: 'API social no configurada', errNetwork: 'Error de red. Inténtalo de nuevo.', errUnauthorized: 'Sesión caducada. Inicia sesión.',
       errNotFound: 'Usuario no encontrado', errSelfAdd: 'No puedes añadirte a ti mismo', errAlreadyFriends: 'Ya está en tus contactos',
       errBlocked: 'Acción bloqueada', errNotConnected: 'Conexión eliminada, envío imposible',
@@ -516,6 +516,60 @@
   const ICON_HEART = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
   const ICON_MORE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
   const ICON_BOT = '<svg width="15" height="15" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="var(--soc-accent)" stroke-width="12" stroke-linecap="round"/><ellipse cx="43.44" cy="86.72" rx="6.5" ry="11" transform="rotate(-13.5 43.44 86.72)" fill="currentColor"/><ellipse cx="77.77" cy="86.72" rx="6.5" ry="11" transform="rotate(13.5 77.77 86.72)" fill="currentColor"/></svg>';
+  const ICON_PAID_BOT = '<svg class="ayn-soc-paid-ico" width="14" height="14" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="currentColor" stroke-width="14" stroke-linecap="round"/><ellipse cx="43.44" cy="86.72" rx="7.5" ry="12" transform="rotate(-13.5 43.44 86.72)" fill="currentColor"/><ellipse cx="77.77" cy="86.72" rx="7.5" ry="12" transform="rotate(13.5 77.77 86.72)" fill="currentColor"/></svg>';
+
+  function isPaidHandleObj(obj) {
+    if (!obj || typeof obj !== 'object') return false;
+    if (obj.username_unlock_mode === 'paid') return true;
+    if (obj.acquisition && obj.acquisition.usernameUnlockMode === 'paid') return true;
+    return false;
+  }
+
+  function getPaidUnlockedAt(obj) {
+    if (!obj || typeof obj !== 'object') return null;
+    const ts = Number(obj.username_unlocked_at || (obj.acquisition && obj.acquisition.unlockedAt) || 0);
+    return ts > 0 ? ts : null;
+  }
+
+  function formatPaidDateStr(unlockedAt) {
+    if (!unlockedAt) return '';
+    try {
+      const d = new Date(unlockedAt);
+      if (isNaN(d.getTime())) return '';
+      const y = d.getFullYear();
+      const m = d.getMonth() + 1;
+      const day = d.getDate();
+      const lang = getLang();
+      if (lang === 'zh-CN' || lang === 'zh-TW' || lang === 'ja') return `${y}年${m}月${day}日`;
+      if (lang === 'ko') return `${y}년 ${m}월 ${day}일`;
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${months[m - 1]} ${day}, ${y}`;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function formatPaidTooltip(unlockedAt) {
+    const dateStr = formatPaidDateStr(unlockedAt);
+    return dateStr ? t('paidHandleTipAt', { date: dateStr }) : t('paidHandleTip');
+  }
+
+  function renderHandleHtml(handle, primaryObj, fallbackObj = null, extraClass = '') {
+    const h = String(handle || '').trim();
+    if (!h) return '';
+    const paid = isPaidHandleObj(primaryObj) || isPaidHandleObj(fallbackObj);
+    if (!paid) {
+      const cls = extraClass ? ` class="${esc(extraClass)}"` : ' style="font-size:12px;color:var(--soc-ink-3);white-space:nowrap;"';
+      return `<span${cls}>@${esc(h)}</span>`;
+    }
+    const unlockedAt = getPaidUnlockedAt(primaryObj) || getPaidUnlockedAt(fallbackObj);
+    const dateStr = formatPaidDateStr(unlockedAt);
+    const titleStr = t('paidHandleTip');
+    const subStr = dateStr ? t('paidUnlockedSub', { date: dateStr }) : '';
+    const aria = formatPaidTooltip(unlockedAt);
+    const cls = extraClass ? `ayn-soc-paid-handle is-interactive ${extraClass}` : 'ayn-soc-paid-handle is-interactive';
+    return `<span class="${esc(cls)}" role="button" tabindex="0" data-paid-title="${esc(titleStr)}" data-paid-sub="${esc(subStr)}" aria-label="${esc(aria)}">${ICON_PAID_BOT}<span class="ayn-soc-paid-handle-txt">@${esc(h)}</span></span>`;
+  }
   const ICON_LOCK = '<svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
   const ICON_PAPERCLIP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>';
   const ICON_FILE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
@@ -1160,6 +1214,7 @@
         </div>
       </div>
 
+      <div id="aynSocPaidTip" class="ayn-soc-paid-tip" role="tooltip" aria-hidden="true"></div>
       <div id="aynSocToast" class="ayn-soc-toast"></div>
     `;
     document.body.appendChild(root);
@@ -1173,12 +1228,19 @@
     if (isAuthLoading()) {
       return `<span class="ayn-soc-spin is-lg" aria-hidden="true"></span><h3>${esc(t('loadingAuthTitle'))}</h3><p>${esc(t('loadingAuthDesc'))}</p>`;
     }
+    const perkHtml = `
+      <div class="ayn-soc-gate-perk">
+        <span class="ayn-soc-paid-handle">${ICON_PAID_BOT}<span class="ayn-soc-paid-handle-txt">${esc(t('paidPerkSample'))}</span></span>
+        <span class="ayn-soc-gate-perk-text">${esc(t('paidPerkGate'))}</span>
+      </div>
+    `;
     if (!isLoggedIn()) {
       const spaceName = kind === 'public' ? t('navPublic') : t('navSocial');
       return `
         <div class="ayn-soc-gate-icon" aria-hidden="true">${ICON_GROUPS}</div>
         <h3>${esc(t('loginTitle', { space: spaceName }))}</h3>
         <p>${esc(t('loginDesc'))}</p>
+        ${perkHtml}
         <button type="button" class="ayn-soc-btn ayn-soc-btn-primary" data-soc-open-auth="1">${esc(t('loginCta'))}</button>
       `;
     }
@@ -1188,6 +1250,7 @@
       </div>
       <h3>${esc(t('needUserTitle'))}</h3>
       <p>${esc(t('needUserDesc'))}</p>
+      ${perkHtml}
       <button type="button" class="ayn-soc-btn ayn-soc-btn-primary" data-soc-open-auth="1">${esc(t('needUserCta'))}</button>
     `;
   }
@@ -1234,7 +1297,8 @@
     const reqCount = mergedReqs.incoming.length;
     const reqOpen = state.showReqPanel !== null ? state.showReqPanel : (reqCount > 0);
     const avSrc = resolveAvatarSrc(me.avatar, name, uidSeed);
-    const sig = JSON.stringify([avSrc, name, handle, me.status_text || '', me.bio || '', reqCount, reqOpen, state.showStoragePanel, getLang()]);
+    const mePaid = isPaidHandleObj(me) || isPaidHandleObj(authUser);
+    const sig = JSON.stringify([avSrc, name, handle, mePaid, me.status_text || '', me.bio || '', reqCount, reqOpen, state.showStoragePanel, getLang()]);
     if (card.dataset.renderSig === sig) return;
     card.dataset.renderSig = sig;
 
@@ -1244,7 +1308,7 @@
         <div style="min-width:0;flex:1;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span style="font-size:15.5px;font-weight:700;letter-spacing:-0.015em;">${esc(name)}</span>
-            <span style="font-size:12px;color:var(--soc-ink-3);">@${esc(handle)}</span>
+            ${renderHandleHtml(handle, me, authUser)}
             ${me.status_text ? `<span class="ayn-soc-tag-chip">${esc(me.status_text)}</span>` : ''}
           </div>
           <div style="font-size:12.5px;color:var(--soc-ink-2);margin-top:4px;line-height:1.45;">${esc(me.bio || t('noBio'))}</div>
@@ -1327,7 +1391,7 @@
         <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
           ${renderAvatarHtml(peer.avatar, peer.display_name || peer.handle, 'is-sm', peer.actor_id || r.from_actor || r.to_actor)}
           <div style="min-width:0;flex:1;">
-            <div style="display:flex;align-items:center;gap:6px;min-width:0;"><span style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(peer.display_name || peer.handle || r.from_actor)}</span><span style="font-size:12px;color:var(--soc-ink-3);white-space:nowrap;">@${esc(peer.handle || '')}</span></div>
+            <div style="display:flex;align-items:center;gap:6px;min-width:0;"><span style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(peer.display_name || peer.handle || r.from_actor)}</span>${renderHandleHtml(peer.handle || '', peer, null, 'is-compact')}</div>
             ${r.note ? `<div style="font-size:12px;color:var(--soc-ink-2);margin-top:2px;">${esc(r.note)}</div>` : ''}
           </div>
         </div>
@@ -1567,6 +1631,7 @@
           item.ct.actor_id,
           item.name,
           item.p.handle || '',
+          isPaidHandleObj(item.p),
           item.p.avatar || '',
           item.ct.status || 'active',
           item.n.tag || '',
@@ -1651,7 +1716,7 @@
           <div class="ayn-soc-dir-main">
             <div class="ayn-soc-dir-top">
               <span class="ayn-soc-dir-name">${esc(name)}</span>
-              <span class="ayn-soc-dir-handle">@${esc(p.handle || '')}</span>
+              ${renderHandleHtml(p.handle || '', p, null, 'ayn-soc-dir-handle')}
               ${statusChip}
             </div>
             <div class="ayn-soc-dir-sub">${esc(sub)}</div>
@@ -1664,7 +1729,7 @@
           </div>
         `;
         row.addEventListener('click', (e) => {
-          if (e.target.closest('[data-row-more]')) return;
+          if (e.target.closest('[data-row-more], .ayn-soc-paid-handle[data-paid-title]')) return;
           closeContactRowMenu();
           if (convId) enterChat(convId);
         });
@@ -1969,9 +2034,13 @@
     }
     titleEl.textContent = title;
     const note = c.peer ? state.notes[c.peer.actor_id] : null;
-    subEl.textContent = c.kind === 'group'
-      ? `${t('members', { n: c.participants.length })}${c.announcement ? ' · ' + c.announcement : ''}`
-      : `@${c.peer?.handle || ''}${note && note.tag ? ' · ' + note.tag : ''}`;
+    if (c.kind === 'group') {
+      subEl.textContent = `${t('members', { n: c.participants.length })}${c.announcement ? ' · ' + c.announcement : ''}`;
+    } else {
+      const peerObj = c.peer || (peerCt && peerCt.profile) || null;
+      const handleHtml = renderHandleHtml(peerObj?.handle || '', peerObj, null, 'is-compact');
+      subEl.innerHTML = `${handleHtml}${note && note.tag ? `<span class="ayn-soc-sub-sep"> · ${esc(note.tag)}</span>` : ''}`;
+    }
 
     const scroll = document.getElementById('socChatScroll');
     const prevHeight = scroll.scrollHeight;
@@ -1991,15 +2060,39 @@
       return;
     }
 
+    const authUserForChat = getAuthUser() || {};
+    const myChatAvatar = state.me?.avatar || '';
+    const myChatName = state.me?.display_name || authUserForChat.username || 'Me';
+    const myChatSeed = authUserForChat.uid || authUserForChat.id || authUserForChat.sub || state.actorId || '';
+    const peerProfileObj = c.peer || (peerCt && peerCt.profile) || null;
+
     state.activeMessages.forEach((m) => {
       const isMe = m.from_actor === state.actorId;
       const row = document.createElement('div');
       row.className = 'ayn-soc-msg ' + (isMe ? 'is-me' : 'is-peer');
+
+      // 双方头像
+      const avWrap = document.createElement('div');
+      avWrap.className = 'ayn-soc-msg-av';
+      if (isMe) {
+        avWrap.innerHTML = renderAvatarHtml(myChatAvatar, myChatName, 'is-msg', myChatSeed);
+      } else if (c.kind === 'group') {
+        const senderCt = state.contacts.find((x) => x.actor_id === m.from_actor);
+        const sProf = senderCt && senderCt.profile ? senderCt.profile : null;
+        avWrap.innerHTML = renderAvatarHtml(sProf?.avatar, m.sender_name || sProf?.display_name || m.from_actor, 'is-msg', m.from_actor);
+      } else {
+        avWrap.innerHTML = renderAvatarHtml(peerProfileObj?.avatar, title, 'is-msg', peerProfileObj?.actor_id || m.from_actor);
+      }
+      row.appendChild(avWrap);
+
+      const bodyCol = document.createElement('div');
+      bodyCol.className = 'ayn-soc-msg-body';
+
       if (c.kind === 'group' && !isMe) {
         const s = document.createElement('div');
         s.className = 'ayn-soc-msg-sender';
         s.textContent = m.sender_name || m.from_actor;
-        row.appendChild(s);
+        bodyCol.appendChild(s);
       }
       const b = document.createElement('div');
       b.className = 'ayn-soc-bubble';
@@ -2064,7 +2157,7 @@
         stream.querySelectorAll('.ayn-soc-msg.is-selected').forEach((el) => el.classList.remove('is-selected'));
         if (!already) row.classList.add('is-selected');
       });
-      row.appendChild(b);
+      bodyCol.appendChild(b);
 
       const foot = document.createElement('div');
       foot.className = 'ayn-soc-msg-foot';
@@ -2112,7 +2205,8 @@
         openAiAskModal(m);
       });
       foot.appendChild(aiBtn);
-      row.appendChild(foot);
+      bodyCol.appendChild(foot);
+      row.appendChild(bodyCol);
       stream.appendChild(row);
     });
 
@@ -2251,8 +2345,10 @@
         try {
           const myKeys = await globalScope.SocialAPI.ensureE2EEKeys(state.actorId);
           if (myKeys && myKeys.enc_pub_jwk && myKeys.sign_pub_jwk) {
+            const needPaidSync = isPaidHandleObj(authUser) && (!isPaidHandleObj(state.me) || (!getPaidUnlockedAt(state.me) && Boolean(getPaidUnlockedAt(authUser))));
             const needPub = !state.me.enc_pub_jwk || state.me.enc_pub_jwk.x !== myKeys.enc_pub_jwk.x
-              || !state.me.sign_pub_jwk || state.me.sign_pub_jwk.x !== myKeys.sign_pub_jwk.x;
+              || !state.me.sign_pub_jwk || state.me.sign_pub_jwk.x !== myKeys.sign_pub_jwk.x
+              || needPaidSync;
             if (needPub && state.me.handle) {
               const pubRes = await globalScope.SocialAPI.updateProfile({
                 handle: state.me.handle,
@@ -2591,6 +2687,101 @@
   }
 
   function bindDomEvents() {
+    // 付费专属标志高对比度悬浮/点击提示
+    let paidTipAnchor = null;
+    let paidTipPinned = false;
+    function hidePaidTip(force = false) {
+      if (paidTipPinned && !force) return;
+      paidTipPinned = false;
+      paidTipAnchor = null;
+      const tipEl = document.getElementById('aynSocPaidTip');
+      if (tipEl) {
+        tipEl.classList.remove('is-open', 'is-bottom');
+        tipEl.setAttribute('aria-hidden', 'true');
+      }
+    }
+    function showPaidTip(anchorEl, pin = false) {
+      const tipEl = document.getElementById('aynSocPaidTip');
+      if (!tipEl || !anchorEl) return;
+      const titleStr = anchorEl.getAttribute('data-paid-title') || '';
+      const subStr = anchorEl.getAttribute('data-paid-sub') || '';
+      if (!titleStr) return;
+      paidTipAnchor = anchorEl;
+      if (pin) paidTipPinned = true;
+      tipEl.innerHTML = `
+        <span class="ayn-soc-paid-tip-ico">${ICON_PAID_BOT}</span>
+        <span class="ayn-soc-paid-tip-body">
+          <span class="ayn-soc-paid-tip-title">${esc(titleStr)}</span>
+          ${subStr ? `<span class="ayn-soc-paid-tip-date ayn-soc-num">${esc(subStr)}</span>` : ''}
+        </span>
+      `;
+      tipEl.classList.remove('is-bottom');
+      tipEl.style.left = '-9999px';
+      tipEl.style.top = '-9999px';
+      tipEl.classList.add('is-open');
+      tipEl.setAttribute('aria-hidden', 'false');
+
+      const rect = anchorEl.getBoundingClientRect();
+      const tipRect = tipEl.getBoundingClientRect();
+      const margin = 10;
+      let placeBottom = rect.top - tipRect.height - 10 < margin;
+      let top = placeBottom ? (rect.bottom + 9) : (rect.top - tipRect.height - 9);
+      let left = rect.left + rect.width / 2 - tipRect.width / 2;
+      const maxLeft = window.innerWidth - tipRect.width - margin;
+      if (left < margin) left = margin;
+      if (left > maxLeft) left = Math.max(margin, maxLeft);
+      const arrowX = Math.max(14, Math.min(tipRect.width - 14, (rect.left + rect.width / 2) - left));
+      tipEl.style.setProperty('--tip-arrow-x', `${Math.round(arrowX)}px`);
+      tipEl.style.left = `${Math.round(left)}px`;
+      tipEl.style.top = `${Math.round(top)}px`;
+      tipEl.classList.toggle('is-bottom', placeBottom);
+    }
+
+    const rootEl = document.getElementById('aynSocRoot');
+    if (rootEl) {
+      rootEl.addEventListener('mouseover', (e) => {
+        const badge = e.target.closest('.ayn-soc-paid-handle[data-paid-title]');
+        if (badge && badge !== paidTipAnchor) showPaidTip(badge, false);
+      });
+      rootEl.addEventListener('mouseout', (e) => {
+        const badge = e.target.closest('.ayn-soc-paid-handle[data-paid-title]');
+        if (badge && (!e.relatedTarget || !badge.contains(e.relatedTarget))) hidePaidTip(false);
+      });
+      rootEl.addEventListener('focusin', (e) => {
+        const badge = e.target.closest('.ayn-soc-paid-handle[data-paid-title]');
+        if (badge) showPaidTip(badge, false);
+      });
+      rootEl.addEventListener('focusout', (e) => {
+        const badge = e.target.closest('.ayn-soc-paid-handle[data-paid-title]');
+        if (badge) hidePaidTip(true);
+      });
+      rootEl.addEventListener('click', (e) => {
+        const badge = e.target.closest('.ayn-soc-paid-handle[data-paid-title]');
+        if (badge) {
+          e.stopPropagation();
+          if (paidTipPinned && paidTipAnchor === badge) hidePaidTip(true);
+          else showPaidTip(badge, true);
+          return;
+        }
+        if (paidTipPinned) hidePaidTip(true);
+      });
+      rootEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { hidePaidTip(true); return; }
+        if (e.key === 'Enter' || e.key === ' ') {
+          const badge = e.target.closest('.ayn-soc-paid-handle[data-paid-title]');
+          if (badge) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (paidTipPinned && paidTipAnchor === badge) hidePaidTip(true);
+            else showPaidTip(badge, true);
+          }
+        }
+      });
+      rootEl.addEventListener('scroll', () => { if (paidTipAnchor) hidePaidTip(true); }, true);
+    }
+    window.addEventListener('resize', () => { if (paidTipAnchor) hidePaidTip(true); });
+
+
     document.addEventListener('click', (e) => {
       if (e.target.closest('[data-soc-open-auth]')) { openAuthModal(); return; }
     });

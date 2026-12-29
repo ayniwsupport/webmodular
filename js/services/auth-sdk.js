@@ -610,6 +610,32 @@ window.AuthSDK = (function () {
     syncAlpineStore();
   }
 
+
+  const PAID_PERK_I18N = {
+    'zh-CN': '现在付费注册用户名，即可永久获得专属流金机器人标志',
+    'zh-TW': '現在付費註冊使用者名稱，即可永久獲得專屬流金機器人標誌',
+    en: 'Register a paid username now to permanently unlock your exclusive gold bot badge.',
+    ja: '今すぐ有料ユーザー名を登録すると、専用のゴールドボットバッジを永久獲得できます。',
+    ko: '지금 유료 사용자 이름을 등록하면 전용 골드 봇 배지를 영구 획득할 수 있습니다.',
+    fr: 'Enregistrez un pseudo payant dès maintenant pour obtenir définitivement votre badge bot doré exclusif.',
+    es: 'Registra un usuario de pago ahora para obtener permanentemente tu insignia dorada exclusiva.'
+  };
+  window.aynPaidPerkText = function () {
+    let lang = 'en';
+    if (window.UI && typeof window.UI.getLangBucket5 === 'function') {
+      lang = window.UI.getLangBucket5();
+    } else {
+      const raw = String((document.documentElement && document.documentElement.lang) || 'en').toLowerCase();
+      if (raw.startsWith('zh-tw') || raw.startsWith('zh-hk') || raw.startsWith('zh-hant')) lang = 'zh-TW';
+      else if (raw.startsWith('zh')) lang = 'zh-CN';
+      else if (raw.startsWith('ja')) lang = 'ja';
+      else if (raw.startsWith('ko')) lang = 'ko';
+      else if (raw.startsWith('fr')) lang = 'fr';
+      else if (raw.startsWith('es')) lang = 'es';
+    }
+    return PAID_PERK_I18N[lang] || PAID_PERK_I18N.en;
+  };
+
   document.addEventListener('alpine:init', () => registerAlpineStore(window.Alpine));
   if (window.Alpine?.store) registerAlpineStore(window.Alpine);
 
