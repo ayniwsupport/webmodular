@@ -1470,3 +1470,10 @@ html[data-theme="dark"] .ayn-soc-msg-ai:hover {
   user-select: text;
   -webkit-user-select: text;
 }
+
+.ayn-soc-ai-note {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--soc-ink-3);
+  margin-top: -2px;
+}

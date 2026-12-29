@@ -48,11 +48,11 @@
       toastSynced: '已同步', copyTip: '複製', toastCopied: '已複製', attachTip: '傳送文件或圖片 (≤40KB)', moreMenuTip: '更多操作',
       e2eeTip: '端對端加密', e2eeToast: '此對話受端對端加密保護，訊息僅存於本機裝置。',
       aiAskTip: '問問助手', aiAskTitle: '問問助手', aiAskPh: '輸入問題，例如：翻譯、總結或幫我擬一則回覆…',
-      aiThinking: '助手思考中…', aiInsertBtn: '填入輸入框', aiNoModel: '尚未設定大模型 API Key，請先在右上角設定中配置。', aiFailed: '模型呼叫失敗，請稍後重試', downloadTip: '下載', previewTip: '預覽',
+      aiThinking: '助手思考中…', aiInsertBtn: '填入輸入框', aiNoModel: '尚未設定大模型 API Key，請先在右上角設定中配置。', aiFailed: '模型呼叫失敗，請稍後重試', aiPrivacyNote: '提示：選中內容將傳送至你目前設定的 AI 模型，不在端對端加密範圍內。', decryptFailedMsg: '[無法解密此訊息：目前裝置金鑰已變更]', downloadTip: '下載', previewTip: '預覽',
       errFileTooLarge: '文件不能超過 40 KB', errUnsupportedFile: '僅支援圖片及 MD / 文字類小文件 (≤40KB)', errImgCompressFail: '圖片處理失敗，請換一張重試', copyTip: '复制', toastCopied: '已复制', attachTip: '发送文档或图片 (≤40KB)', moreMenuTip: '更多操作',
       e2eeTip: '端到端加密', e2eeToast: '此对话受端到端加密保护，消息仅存于本地设备。',
       aiAskTip: '问问助手', aiAskTitle: '问问助手', aiAskPh: '输入问题，例如：翻译、总结或帮我拟一条回复…',
-      aiThinking: '助手思考中…', aiInsertBtn: '填入输入框', aiNoModel: '尚未配置大模型 API Key，请先在右上角设置中配置。', aiFailed: '模型调用失败，请稍后重试', downloadTip: '下载', previewTip: '预览',
+      aiThinking: '助手思考中…', aiInsertBtn: '填入输入框', aiNoModel: '尚未配置大模型 API Key，请先在右上角设置中配置。', aiFailed: '模型调用失败，请稍后重试', aiPrivacyNote: '提示：选中内容将发送至你当前配置的 AI 模型，不在端到端加密范围内。', decryptFailedMsg: '[无法解密此消息：当前设备密钥已变更]', downloadTip: '下载', previewTip: '预览',
       errFileTooLarge: '文档不能超过 40 KB', errUnsupportedFile: '仅支持图片及 MD / 文本类小文档 (≤40KB)', errImgCompressFail: '图片处理失败，请换一张重试', toastProfileSaved: '资料已保存', toastNoteSaved: '备注已保存',
       toastGroupUpdated: '群信息已更新', toastReqSent: '申请已发送', toastGroupCreated: '群聊已创建',
       toastAccepted: '已添加好友', toastIgnored: '已忽略', toastBlocked: '已屏蔽', toastUnblocked: '已解除屏蔽',
@@ -174,7 +174,7 @@
       toastSynced: 'Synced', copyTip: 'Copy', toastCopied: 'Copied', attachTip: 'Attach doc or image (≤40KB)', moreMenuTip: 'More',
       e2eeTip: 'End-to-End Encrypted', e2eeToast: 'Messages are end-to-end encrypted and stored locally on your device.',
       aiAskTip: 'Ask AI', aiAskTitle: 'Ask Assistant', aiAskPh: 'Ask to translate, summarize, or draft a reply…',
-      aiThinking: 'Thinking…', aiInsertBtn: 'Use in Chat', aiNoModel: 'No AI model configured yet. Please set an API Key in Settings.', aiFailed: 'AI request failed. Please try again.', downloadTip: 'Download', previewTip: 'Preview',
+      aiThinking: 'Thinking…', aiInsertBtn: 'Use in Chat', aiNoModel: 'No AI model configured yet. Please set an API Key in Settings.', aiFailed: 'AI request failed. Please try again.', aiPrivacyNote: 'Note: Selected text is sent to your configured AI model and leaves E2EE.', decryptFailedMsg: '[Unable to decrypt: device key changed]', downloadTip: 'Download', previewTip: 'Preview',
       errFileTooLarge: 'Document must be 40 KB or smaller', errUnsupportedFile: 'Only images and MD / text files (≤40KB) are supported', errImgCompressFail: 'Failed to process image', toastProfileSaved: 'Profile saved', toastNoteSaved: 'Note saved',
       toastGroupUpdated: 'Group updated', toastReqSent: 'Request sent', toastGroupCreated: 'Group created',
       toastAccepted: 'Contact added', toastIgnored: 'Ignored', toastBlocked: 'Blocked', toastUnblocked: 'Unblocked',
@@ -237,7 +237,7 @@
       toastSynced: '同期完了', copyTip: 'コピー', toastCopied: 'コピーしました', attachTip: 'ファイル・画像 (40KB以下)', moreMenuTip: 'その他',
       e2eeTip: 'エンドツーエンド暗号化', e2eeToast: 'この会話はエンドツーエンド暗号化で保護され、端末内に保存されます。',
       aiAskTip: 'AI に聞く', aiAskTitle: 'アシスタントに聞く', aiAskPh: '翻訳・要約・返信案の作成などを入力…',
-      aiThinking: '生成中…', aiInsertBtn: '入力欄へ挿入', aiNoModel: 'モデルが未設定です。右上の設定から API Key を設定してください。', aiFailed: 'AI の呼び出しに失敗しました', downloadTip: '保存', previewTip: 'プレビュー',
+      aiThinking: '生成中…', aiInsertBtn: '入力欄へ挿入', aiNoModel: 'モデルが未設定です。右上の設定から API Key を設定してください。', aiFailed: 'AI の呼び出しに失敗しました', aiPrivacyNote: '注：選択した内容は設定済みの AI モデルへ送信されます（E2EE 対象外）。', decryptFailedMsg: '[復号できません：端末の鍵が変更されました]', downloadTip: '保存', previewTip: 'プレビュー',
       errFileTooLarge: 'ファイルは 40 KB 以下にしてください', errUnsupportedFile: '画像または MD・テキスト (40KB以下) のみ対応', errImgCompressFail: '画像の処理に失敗しました', toastProfileSaved: '保存しました', toastNoteSaved: 'メモを保存しました',
       toastGroupUpdated: '更新しました', toastReqSent: '申請を送信しました', toastGroupCreated: 'グループ作成完了',
       toastAccepted: '連絡先に追加しました', toastIgnored: '無視しました', toastBlocked: 'ブロックしました', toastUnblocked: '解除しました',
@@ -300,7 +300,7 @@
       toastSynced: '동기화됨', copyTip: '복사', toastCopied: '복사됨', attachTip: '문서 또는 이미지 (≤40KB)', moreMenuTip: '더보기',
       e2eeTip: '종단간 암호화', e2eeToast: '이 대화는 종단간 암호화로 보호되며 기기에 로컬 저장됩니다.',
       aiAskTip: 'AI에게 묻기', aiAskTitle: '어시스턴트에게 묻기', aiAskPh: '번역, 요약 또는 답장 초안 등을 입력하세요…',
-      aiThinking: '생각 중…', aiInsertBtn: '입력창에 넣기', aiNoModel: '설정된 AI 모델이 없습니다. 설정에서 API Key를 먼저 입력하세요.', aiFailed: '모델 호출에 실패했습니다', downloadTip: '다운로드', previewTip: '미리보기',
+      aiThinking: '생각 중…', aiInsertBtn: '입력창에 넣기', aiNoModel: '설정된 AI 모델이 없습니다. 설정에서 API Key를 먼저 입력하세요.', aiFailed: '모델 호출에 실패했습니다', aiPrivacyNote: '참고: 선택한 내용은 설정된 AI 모델로 전송되며 종단간 암호화 범위를 벗어납니다.', decryptFailedMsg: '[복호화 불가: 기기 키가 변경되었습니다]', downloadTip: '다운로드', previewTip: '미리보기',
       errFileTooLarge: '문서는 40 KB 이하여야 합니다', errUnsupportedFile: '이미지 및 MD / 텍스트 문서(≤40KB)만 지원합니다', errImgCompressFail: '이미지 처리에 실패했습니다', toastProfileSaved: '저장됨', toastNoteSaved: '메모 저장됨',
       toastGroupUpdated: '그룹 업데이트됨', toastReqSent: '요청 보냄', toastGroupCreated: '그룹 생성됨',
       toastAccepted: '연락처 추가됨', toastIgnored: '무시됨', toastBlocked: '차단됨', toastUnblocked: '차단 해제됨',
@@ -363,7 +363,7 @@
       toastSynced: 'Synchronisé', copyTip: 'Copier', toastCopied: 'Copié', attachTip: 'Document ou image (≤40 Ko)', moreMenuTip: 'Plus',
       e2eeTip: 'Chiffré de bout en bout', e2eeToast: 'Messages chiffrés de bout en bout et stockés localement.',
       aiAskTip: 'Demander à l’IA', aiAskTitle: 'Assistant IA', aiAskPh: 'Traduire, résumer ou rédiger une réponse…',
-      aiThinking: 'Réflexion…', aiInsertBtn: 'Insérer', aiNoModel: 'Aucun modèle IA configuré. Ajoutez une clé API dans les paramètres.', aiFailed: 'Échec de l’appel IA', downloadTip: 'Télécharger', previewTip: 'Aperçu',
+      aiThinking: 'Réflexion…', aiInsertBtn: 'Insérer', aiNoModel: 'Aucun modèle IA configuré. Ajoutez une clé API dans les paramètres.', aiFailed: 'Échec de l’appel IA', aiPrivacyNote: 'Note : Le contenu sélectionné est envoyé à votre modèle IA (hors E2EE).', decryptFailedMsg: '[Déchiffrement impossible : clé locale modifiée]', downloadTip: 'Télécharger', previewTip: 'Aperçu',
       errFileTooLarge: 'Le document ne doit pas dépasser 40 Ko', errUnsupportedFile: 'Seuls les images et fichiers MD / texte (≤40 Ko) sont pris en charge', errImgCompressFail: 'Échec du traitement de l’image', toastProfileSaved: 'Profil enregistré', toastNoteSaved: 'Note enregistrée',
       toastGroupUpdated: 'Groupe mis à jour', toastReqSent: 'Demande envoyée', toastGroupCreated: 'Groupe créé',
       toastAccepted: 'Contact ajouté', toastIgnored: 'Ignoré', toastBlocked: 'Bloqué', toastUnblocked: 'Débloqué',
@@ -426,7 +426,7 @@
       toastSynced: 'Sincronizado', copyTip: 'Copiar', toastCopied: 'Copiado', attachTip: 'Documento o imagen (≤40 KB)', moreMenuTip: 'Más',
       e2eeTip: 'Cifrado de extremo a extremo', e2eeToast: 'Mensajes cifrados de extremo a extremo y guardados localmente.',
       aiAskTip: 'Preguntar a IA', aiAskTitle: 'Asistente IA', aiAskPh: 'Traducir, resumir o redactar una respuesta…',
-      aiThinking: 'Pensando…', aiInsertBtn: 'Usar en chat', aiNoModel: 'No hay modelo IA configurado. Configura tu API Key en Ajustes.', aiFailed: 'Error al llamar al modelo', downloadTip: 'Descargar', previewTip: 'Vista previa',
+      aiThinking: 'Pensando…', aiInsertBtn: 'Usar en chat', aiNoModel: 'No hay modelo IA configurado. Configura tu API Key en Ajustes.', aiFailed: 'Error al llamar al modelo', aiPrivacyNote: 'Nota: El texto seleccionado se envía a tu modelo de IA (fuera de E2EE).', decryptFailedMsg: '[No se pudo descifrar: la clave local cambió]', downloadTip: 'Descargar', previewTip: 'Vista previa',
       errFileTooLarge: 'El documento no puede superar los 40 KB', errUnsupportedFile: 'Solo se admiten imágenes y archivos MD / texto (≤40 KB)', errImgCompressFail: 'Error al procesar la imagen', toastProfileSaved: 'Perfil guardado', toastNoteSaved: 'Nota guardada',
       toastGroupUpdated: 'Grupo actualizado', toastReqSent: 'Solicitud enviada', toastGroupCreated: 'Grupo creado',
       toastAccepted: 'Contacto añadido', toastIgnored: 'Ignorado', toastBlocked: 'Bloqueado', toastUnblocked: 'Desbloqueado',
@@ -539,6 +539,7 @@
     postsLoading: false,
     sendingMsg: false,
     pendingFile: null,
+    peerKeyCache: {},
     me: null,
     actorId: null,
     search: '',
@@ -763,6 +764,7 @@
     setText('socAiCopyBtn', 'copyTip');
     setAttr('socAiCloseBtn', 'title', 'close');
     setAttr('socAiCloseBtn', 'aria-label', 'close');
+    setText('socAiPrivacyNote', 'aiPrivacyNote');
     setAttr('socChatInput', 'placeholder', 'msgPh');
     setAttr('socSendBtn', 'title', 'send');
     setAttr('socSendBtn', 'aria-label', 'send');
@@ -1122,6 +1124,7 @@
             <button id="socAiCloseBtn" type="button" class="ayn-soc-icon-btn is-sm" data-soc-close="socAiAskMask">${ICON_CLOSE}</button>
           </div>
           <div id="socAiQuoteBox" class="ayn-soc-ai-quote"></div>
+          <div id="socAiPrivacyNote" class="ayn-soc-ai-note"></div>
           <form id="socAiAskForm" style="display:flex;gap:8px;align-items:center;">
             <input id="socAiAskInput" class="ayn-soc-input" type="text" autocomplete="off" />
             <button id="socAiAskSendBtn" type="submit" class="ayn-soc-btn ayn-soc-btn-primary ayn-soc-btn-sm" style="height:36px;padding:0 14px;"></button>
@@ -1686,6 +1689,31 @@
     document.getElementById('socChatInput')?.focus();
   }
 
+  const SAFE_IMG_DATA_URL_RE = /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i;
+  function isSafeImageDataUrl(url) {
+    const s = String(url || '').trim();
+    return s.length > 0 && s.length <= 60000 && SAFE_IMG_DATA_URL_RE.test(s);
+  }
+
+  async function resolvePeerEncPubKey(convId) {
+    const c = state.convs.find((x) => x.conv_id === convId);
+    if (!c || c.kind !== 'dm') return null;
+    const peerId = (c.peer && c.peer.actor_id) || (Array.isArray(c.participants) ? c.participants.find((p) => p !== state.actorId) : '');
+    if (!peerId) return null;
+    if (c.peer && c.peer.enc_pub_jwk) return c.peer.enc_pub_jwk;
+    const ct = state.contacts.find((x) => x.actor_id === peerId);
+    if (ct && ct.profile && ct.profile.enc_pub_jwk) return ct.profile.enc_pub_jwk;
+    if (state.peerKeyCache[peerId]) return state.peerKeyCache[peerId];
+    try {
+      const res = await globalScope.SocialAPI.getProfileByActor(peerId);
+      const jwk = res && res.profile && res.profile.enc_pub_jwk ? res.profile.enc_pub_jwk : null;
+      if (jwk) state.peerKeyCache[peerId] = jwk;
+      return jwk;
+    } catch (_) {
+      return null;
+    }
+  }
+
   const MAX_DOC_BYTES = 40 * 1024;
   const MAX_IMG_DATAURL_LEN = 40000;
   const TEXT_EXT_RE = /\.(md|markdown|txt|json|csv|js|ts|jsx|tsx|py|css|html|htm|xml|yaml|yml|log|ini|conf|sh|sql)$/i;
@@ -1805,7 +1833,7 @@
   function triggerDownloadFile(fileObj) {
     if (!fileObj) return;
     const a = document.createElement('a');
-    if (fileObj.kind === 'image' && fileObj.data_url) {
+    if (fileObj.kind === 'image' && isSafeImageDataUrl(fileObj.data_url)) {
       a.href = fileObj.data_url;
       a.download = fileObj.name || 'image.jpg';
       a.click();
@@ -1833,7 +1861,7 @@
 
   let previewingImg = null;
   function openImgLightbox(fileObj) {
-    if (!fileObj || !fileObj.data_url) return;
+    if (!fileObj || !isSafeImageDataUrl(fileObj.data_url)) return;
     previewingImg = fileObj;
     document.getElementById('socLightboxImg').src = fileObj.data_url;
     document.getElementById('socLightboxName').textContent = fileObj.name || 'image.jpg';
@@ -1975,7 +2003,7 @@
       }
       const b = document.createElement('div');
       b.className = 'ayn-soc-bubble';
-      if (m.file && m.file.kind === 'image' && m.file.data_url) {
+      if (m.file && m.file.kind === 'image' && isSafeImageDataUrl(m.file.data_url)) {
         const imgEl = document.createElement('img');
         imgEl.className = 'ayn-soc-msg-img';
         imgEl.src = m.file.data_url;
@@ -2219,6 +2247,24 @@
         }
       }
 
+      if (state.actorId && state.me && globalScope.SocialAPI && typeof globalScope.SocialAPI.ensureE2EEKeys === 'function') {
+        try {
+          const myKeys = await globalScope.SocialAPI.ensureE2EEKeys(state.actorId);
+          if (myKeys && myKeys.enc_pub_jwk && myKeys.sign_pub_jwk) {
+            const needPub = !state.me.enc_pub_jwk || state.me.enc_pub_jwk.x !== myKeys.enc_pub_jwk.x
+              || !state.me.sign_pub_jwk || state.me.sign_pub_jwk.x !== myKeys.sign_pub_jwk.x;
+            if (needPub && state.me.handle) {
+              const pubRes = await globalScope.SocialAPI.updateProfile({
+                handle: state.me.handle,
+                enc_pub_jwk: myKeys.enc_pub_jwk,
+                sign_pub_jwk: myKeys.sign_pub_jwk
+              }).catch(() => null);
+              if (pubRes && pubRes.profile) state.me = pubRes.profile;
+            }
+          }
+        } catch (_) {}
+      }
+
       const [reqs, convsRes, contactsRes, notesRes, pulled] = await Promise.all([
         globalScope.SocialAPI.getFriendRequests().catch(() => ({ incoming: [], outgoing: [] })),
         globalScope.SocialAPI.getConversations().catch(() => ({ convs: [] })),
@@ -2242,14 +2288,14 @@
       if (pulled.messages && pulled.messages.length && state.actorId && globalScope.SocialIDB) {
         const ackIds = [];
         const byConv = {};
-        pulled.messages.forEach((envMsg) => {
-          const decoded = globalScope.SocialAPI.decodePayload(envMsg.ciphertext);
+        for (const envMsg of pulled.messages) {
+          const decoded = await globalScope.SocialAPI.decryptEnvelope(envMsg, state.actorId);
           if (!byConv[envMsg.conv_id]) byConv[envMsg.conv_id] = [];
           byConv[envMsg.conv_id].push({
             msg_id: envMsg.msg_id,
             from_actor: envMsg.from_actor,
             sender_name: decoded.sender_name || '',
-            text: decoded.text || '',
+            text: decoded._decrypt_failed ? t('decryptFailedMsg') : (decoded.text || ''),
             quote: decoded.quote || null,
             file: decoded.file || null,
             ts: envMsg.ts
@@ -2260,7 +2306,7 @@
             state.unreadByConv[envMsg.conv_id] = (state.unreadByConv[envMsg.conv_id] || 0) + 1;
           }
           ackIds.push(envMsg.msg_id || envMsg.key);
-        });
+        }
         await Promise.all(
           Object.keys(byConv).map((cid) => globalScope.SocialIDB.appendMessages(state.actorId, cid, byConv[cid]))
         );
@@ -2305,15 +2351,15 @@
       let hasUnknownConv = false;
       const knownConvs = new Set(state.convs.map((c) => c.conv_id));
 
-      pulled.messages.forEach((envMsg) => {
-        const decoded = globalScope.SocialAPI.decodePayload(envMsg.ciphertext);
+      for (const envMsg of pulled.messages) {
+        const decoded = await globalScope.SocialAPI.decryptEnvelope(envMsg, state.actorId);
         if (!byConv[envMsg.conv_id]) byConv[envMsg.conv_id] = [];
         if (!knownConvs.has(envMsg.conv_id)) hasUnknownConv = true;
         byConv[envMsg.conv_id].push({
           msg_id: envMsg.msg_id,
           from_actor: envMsg.from_actor,
           sender_name: decoded.sender_name || '',
-          text: decoded.text || '',
+          text: decoded._decrypt_failed ? t('decryptFailedMsg') : (decoded.text || ''),
           quote: decoded.quote || null,
           file: decoded.file || null,
           ts: envMsg.ts
@@ -2324,7 +2370,7 @@
           state.unreadByConv[envMsg.conv_id] = (state.unreadByConv[envMsg.conv_id] || 0) + 1;
         }
         ackIds.push(envMsg.msg_id || envMsg.key);
-      });
+      }
 
       if (globalScope.SocialIDB) {
         await Promise.all(
@@ -2523,7 +2569,8 @@
               text: t('sharedPost'),
               quote: { author: post.author_name || post.author_handle, handle: post.author_handle, text: post.text }
             };
-            const res = await globalScope.SocialAPI.sendMessage(c.conv_id, payload, 'post_quote');
+            const peerEncPubJwk = await resolvePeerEncPubKey(c.conv_id);
+        const res = await globalScope.SocialAPI.sendMessage(c.conv_id, payload, 'post_quote', { peerEncPubJwk, myActorId: state.actorId });
             await globalScope.SocialIDB.appendMessage(state.actorId, c.conv_id, {
               msg_id: res.msg_id,
               from_actor: state.actorId,
@@ -2731,7 +2778,8 @@
       sendBtn.disabled = true;
       sendBtn.innerHTML = '<span class="ayn-soc-spin"></span>';
       try {
-        const res = await globalScope.SocialAPI.sendMessage(state.activeConvId, payload, fileObj ? 'file_card' : 'text');
+        const peerEncPubJwk = await resolvePeerEncPubKey(state.activeConvId);
+        const res = await globalScope.SocialAPI.sendMessage(state.activeConvId, payload, fileObj ? 'file_card' : 'text', { peerEncPubJwk, myActorId: state.actorId });
         const msg = { msg_id: res.msg_id, from_actor: state.actorId, ...payload, ts: res.ts };
         await globalScope.SocialIDB.appendMessage(state.actorId, state.activeConvId, msg);
         state.convMetas[state.activeConvId] = { last_text: previewTxt, last_ts: res.ts };

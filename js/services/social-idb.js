@@ -520,6 +520,36 @@
     });
   }
 
+  async function getKeyPair(actorId) {
+    if (!actorId) return null;
+    const pk = 'e2ee_keys::' + String(actorId);
+    const db = await openDB();
+    if (!db) return memCache.get(pk) || null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(STORE_CACHE, 'readonly');
+        const req = tx.objectStore(STORE_CACHE).get(pk);
+        req.onsuccess = () => resolve(req.result ? req.result.value : null);
+        req.onerror = () => resolve(null);
+      } catch (_) { resolve(null); }
+    });
+  }
+
+  async function saveKeyPair(actorId, bundle) {
+    if (!actorId || !bundle) return;
+    const pk = 'e2ee_keys::' + String(actorId);
+    const db = await openDB();
+    if (!db) { memCache.set(pk, bundle); return; }
+    return new Promise((resolve, reject) => {
+      try {
+        const tx = db.transaction(STORE_CACHE, 'readwrite');
+        tx.objectStore(STORE_CACHE).put({ pk, value: bundle, updated_at: Date.now() });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      } catch (e) { reject(e); }
+    });
+  }
+
   globalScope.SocialIDB = {
     DB_NAME,
     isFallback: () => memoryFallback,
@@ -534,6 +564,8 @@
     pruneOlderThanDays,
     clearConversation,
     clearActorData,
-    getStats
+    getStats,
+    getKeyPair,
+    saveKeyPair
   };
 })(window);
