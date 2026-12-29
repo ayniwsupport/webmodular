@@ -652,6 +652,7 @@
             AppState.settings.language = code;
           }
           document.documentElement.lang = code;
+          try { window.dispatchEvent(new CustomEvent('ayn-lang-changed', { detail: { lang: code } })); } catch (_) {}
 
           ['topLangSelect', 'welcomeLangSelect', 'wsLangSelect'].forEach(function (id) {
             const el = document.getElementById(id);
@@ -2251,10 +2252,19 @@
             UnifiedStudio.close();
           }
 
+          const isSocialSpace = (target === 'messages' || target === 'public');
+          if (typeof AyuniSocialUI !== 'undefined' && AyuniSocialUI) {
+            if (isSocialSpace && typeof AyuniSocialUI.openSpace === 'function') {
+              AyuniSocialUI.openSpace(target);
+            } else if (!isSocialSpace && typeof AyuniSocialUI.closeSocialSpaces === 'function') {
+              AyuniSocialUI.closeSocialSpaces();
+            }
+          }
+
           if (stageMain) stageMain.classList.toggle('hidden', target !== 'assistant');
           if (memSec) memSec.classList.toggle('hidden', target !== 'memory');
           if (taskSec) taskSec.classList.toggle('hidden', target !== 'tasks');
-          if (footerBar) footerBar.classList.toggle('hidden', target === 'reader');
+          if (footerBar) footerBar.classList.toggle('hidden', target === 'reader' || isSocialSpace);
 
           this.syncOsNavActive(target);
 
@@ -5243,6 +5253,32 @@
           if (navAsst) navAsst.addEventListener('click', function () { self.switchOsSpace('assistant'); });
           if (navRead) navRead.addEventListener('click', function () { self.switchOsSpace('reader'); });
           if (navMem) navMem.addEventListener('click', function () { self.switchOsSpace('memory'); });
+          const navMsg = document.getElementById('osNavMessages');
+          const navPub = document.getElementById('osNavPublic');
+          if (navMsg) navMsg.addEventListener('click', function () {
+            self.switchOsSpace(self.activeOsSpace === 'messages' ? 'assistant' : 'messages');
+          });
+          if (navPub) navPub.addEventListener('click', function () {
+            self.switchOsSpace(self.activeOsSpace === 'public' ? 'assistant' : 'public');
+          });
+          window.addEventListener('ayn-social-save-memory', function (ev) {
+            try {
+              const post = ev && ev.detail;
+              if (!post || !post.text || typeof Store === 'undefined') return;
+              const mems = Store.getMemories() || [];
+              const nowTs = Date.now();
+              mems.unshift({
+                id: 'mem_soc_' + nowTs,
+                title: (post.author_name || post.author_handle || 'Social') + (post.topic ? (' · #' + post.topic) : ''),
+                category: 'social',
+                summary: String(post.text).slice(0, 180),
+                points: [String(post.text)],
+                createdAt: nowTs
+              });
+              Store.saveMemories(mems);
+              if (self.activeOsSpace === 'memory') self.renderOsMemorySpace();
+            } catch (_) {}
+          });
           if (navTask) {
             navTask.addEventListener('click', function (ev) {
               ev.stopImmediatePropagation();
@@ -6321,7 +6357,7 @@ const moreBtn = document.getElementById('topMoreBtn');
               if (typeof window !== 'undefined' && window.localStorage) {
                 for (let i = 0; i < window.localStorage.length; i++) {
                   const key = window.localStorage.key(i);
-                  if (!key || /^site_auth_/i.test(key)) continue;
+                  if (!key || /^(?:site_auth_|ayuni_social_)/i.test(key)) continue;
                   if (/^(ayn|ayuni)[_.-]/i.test(key) || Object.prototype.hasOwnProperty.call(storageDump, key)) {
                     const val = window.localStorage.getItem(key);
                     if (val !== null && val !== undefined) storageDump[key] = String(val);
@@ -6411,7 +6447,7 @@ const moreBtn = document.getElementById('topMoreBtn');
 
                   if (dumpObj && typeof dumpObj === 'object' && !Array.isArray(dumpObj)) {
                     Object.keys(dumpObj).forEach(function (k) {
-                      if (!k || /^site_auth_/i.test(k)) return;
+                      if (!k || /^(?:site_auth_|ayuni_social_)/i.test(k)) return;
                       const v = dumpObj[k];
                       if (v === null || v === undefined) return;
                       const strVal = typeof v === 'string' ? v : JSON.stringify(v);

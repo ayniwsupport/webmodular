@@ -263,6 +263,9 @@ window.AuthSDK = (function () {
 
     syncAlpineStore();
     cfg.onStateChange({ ...state });
+    try {
+      window.dispatchEvent(new CustomEvent('ayn-auth-changed', { detail: { ...state } }));
+    } catch (_) {}
     return { ...state };
   }
 

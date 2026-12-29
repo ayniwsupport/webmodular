@@ -10,3 +10,4 @@ package-cf.sh
 *.py
 *.zip
 admin.html
+*.sh
