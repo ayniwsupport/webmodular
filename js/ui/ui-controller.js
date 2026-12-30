@@ -549,6 +549,8 @@
           this.applyLanguage(getLangCode(), false);
           if (typeof this.ensureScheduleWorkbenchTab === 'function') this.ensureScheduleWorkbenchTab();
           if (typeof ReadingWritingStudio !== 'undefined') ReadingWritingStudio.mount();
+          if (typeof orb !== 'undefined' && orb && orb.resize) orb.resize();
+          if (typeof window.__aynMarkHydrated === 'function') window.__aynMarkHydrated();
           setTimeout(function () { if (typeof orb !== 'undefined' && orb && orb.resize) orb.resize(); }, 60);
         },
 

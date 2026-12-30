@@ -3347,30 +3347,9 @@ const AynAppearanceStore = (function () {
         }
       }
 
-      function updatePricingToZeroUsd(scope) {
-        const root = scope || document.body;
-        if (!root || typeof document.createTreeWalker !== 'function') return;
-
-        const pricePattern = /(?:US\s*)?\$+\s*\d+(?:[.,]\d{1,2})?(?:\s*USD)?(?:\s*\/\s*(?:mo(?:nth)?|yr|year|wk|week|day|月|年))?|\b\d+(?:[.,]\d{1,2})?\s*USD(?:\s*\/\s*(?:mo(?:nth)?|yr|year|wk|week|day|月|年))?/gi;
-        const containers = root.querySelectorAll(
-          '[id*="legal" i], [id*="policy" i], [id*="terms" i], [id*="pricing" i], [class*="legal" i], [class*="pricing" i], .modal-card, .dialog-card, .modal-body, .modal-content, [role="dialog"]'
-        );
-        containers.forEach(container => {
-          if (!container || container.closest('.ayn-cust-drawer')) return;
-          const fullTxt = container.textContent || '';
-          if (!/pric(e|ing)|plan|subscription|billing|tier|usd|\$/i.test(fullTxt)) return;
-
-          const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
-          let node;
-          while ((node = walker.nextNode())) {
-            const raw = node.nodeValue;
-            if (!raw || !/(?:\$|USD)/i.test(raw)) continue;
-            const updated = raw.replace(pricePattern, '$$0 USD');
-            if (updated !== raw) {
-              node.nodeValue = updated;
-            }
-          }
-        });
+      function updatePricingToZeroUsd() {
+        // Disabled: legacy DOM price scrubber overwrote real billing/order amounts (e.g. 5 USD -> $0 USD)
+        return;
       }
 
       function ensureConfirmModalsAboveWorkbench() {
