@@ -110,6 +110,7 @@
 
   function formatPreviewText(msg) {
     if (!msg) return '';
+    if (msg.recalled) return '[已撤回]';
     if (msg.file) {
       if (msg.file.kind === 'image') return msg.text ? `[🖼] ${msg.text}` : `[🖼] ${msg.file.name || 'Image'}`;
       return `[📄] ${msg.file.name || 'Document'}`;
@@ -131,7 +132,10 @@
         sender_name: String(m.sender_name || ''),
         text: String(m.text || ''),
         quote: m.quote || null,
+        reply_to: m.reply_to || null,
         file: m.file || null,
+        recalled: !!m.recalled,
+        recalled_by: m.recalled_by ? String(m.recalled_by) : '',
         ts
       };
       rec.approx_bytes = estimateBytes(rec);
@@ -550,12 +554,110 @@
     });
   }
 
+
+  async function deleteMessage(actorId, convId, msgId) {
+    if (!actorId || !convId || !msgId) return false;
+    const pk = msgPk(actorId, convId, msgId);
+    const mp = metaPk(actorId, convId);
+    const db = await openDB();
+    if (!db) {
+      const arr = (memMessages.get(mp) || []).filter((x) => x.msg_id !== String(msgId));
+      memMessages.set(mp, arr);
+      const last = arr[arr.length - 1];
+      if (last) {
+        memMeta.set(mp, { pk: mp, actor_id: actorId, conv_id: convId, last_text: formatPreviewText(last), last_ts: last.ts });
+      } else {
+        memMeta.delete(mp);
+      }
+      return true;
+    }
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction([STORE_MESSAGES, STORE_CONV_META], 'readwrite');
+      const ms = tx.objectStore(STORE_MESSAGES);
+      const cs = tx.objectStore(STORE_CONV_META);
+      ms.delete(pk);
+      const idx = ms.index('by_actor_conv_ts');
+      const range = IDBKeyRange.bound([String(actorId), String(convId), 0], [String(actorId), String(convId), Number.MAX_SAFE_INTEGER]);
+      const curReq = idx.openCursor(range, 'prev');
+      curReq.onsuccess = function (e) {
+        const cur = e.target.result;
+        if (cur && cur.value && cur.value.pk === pk) {
+          cur.continue();
+          return;
+        }
+        if (cur && cur.value) {
+          cs.put({ pk: mp, actor_id: String(actorId), conv_id: String(convId), last_text: formatPreviewText(cur.value), last_ts: cur.value.ts });
+        } else {
+          cs.delete(mp);
+        }
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    return true;
+  }
+
+  async function markMessageRecalled(actorId, convId, msgId, recalledBy) {
+    if (!actorId || !convId || !msgId) return false;
+    const pk = msgPk(actorId, convId, msgId);
+    const mp = metaPk(actorId, convId);
+    const db = await openDB();
+    if (!db) {
+      const arr = memMessages.get(mp) || [];
+      const target = arr.find((x) => x.msg_id === String(msgId));
+      if (!target) return false;
+      target.recalled = true;
+      target.recalled_by = String(recalledBy || target.from_actor || '');
+      target.text = '';
+      target.file = null;
+      target.reply_to = null;
+      target.quote = null;
+      const last = arr[arr.length - 1];
+      if (last && last.msg_id === target.msg_id) {
+        memMeta.set(mp, { pk: mp, actor_id: actorId, conv_id: convId, last_text: formatPreviewText(last), last_ts: last.ts });
+      }
+      return true;
+    }
+    let updated = false;
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction([STORE_MESSAGES, STORE_CONV_META], 'readwrite');
+      const ms = tx.objectStore(STORE_MESSAGES);
+      const cs = tx.objectStore(STORE_CONV_META);
+      const getReq = ms.get(pk);
+      getReq.onsuccess = function () {
+        const rec = getReq.result;
+        if (!rec) return;
+        updated = true;
+        rec.recalled = true;
+        rec.recalled_by = String(recalledBy || rec.from_actor || '');
+        rec.text = '';
+        rec.file = null;
+        rec.reply_to = null;
+        rec.quote = null;
+        rec.approx_bytes = estimateBytes(rec);
+        ms.put(rec);
+        const metaReq = cs.get(mp);
+        metaReq.onsuccess = function () {
+          const prev = metaReq.result;
+          if (prev && Number(prev.last_ts) <= Number(rec.ts)) {
+            cs.put({ pk: mp, actor_id: String(actorId), conv_id: String(convId), last_text: formatPreviewText(rec), last_ts: rec.ts });
+          }
+        };
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    return updated;
+  }
+
   globalScope.SocialIDB = {
     DB_NAME,
     isFallback: () => memoryFallback,
     open: openDB,
     appendMessage,
     appendMessages,
+    deleteMessage,
+    markMessageRecalled,
     getMessagesPage,
     getAllConvMetas,
     saveContacts,

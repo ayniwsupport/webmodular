@@ -1,9 +1,9 @@
 /* ============================================================================
  * Ayuni Ollama Allowed Origins (OLLAMA_ORIGINS) In-App Setup Helper
- * - 仅在「工作台 → 模型与密钥」选择 Ollama 时展示（引导页面不显示）
- * - 固定输出正式站点来源（https://www.ayniw.io,https://ayniw.io），不拼接 localhost 本地调试源
+ * - 仅在「工作台 → 模型与密钥」当前编辑/选中 Ollama 时展示（切到其他厂商立即隐藏）
+ * - 固定输出正式站点来源（https://www.ayniw.io,https://ayniw.io）
  * - 自动识别当前系统（macOS / Windows / Linux），提供一键复制命令与浏览器提示
- * - 完整支持 简体中文 / 繁體中文 / English / 日本語 / 한국어 五语切换
+ * - 完整支持 7 语种切换
  * ============================================================================ */
 (function initAyuniOllamaOriginsHelper(globalScope) {
   'use strict';
@@ -35,6 +35,8 @@
       if (raw.indexOf('zh') === 0) return 'zh-CN';
       if (raw.indexOf('ja') === 0) return 'ja';
       if (raw.indexOf('ko') === 0) return 'ko';
+      if (raw.indexOf('fr') === 0) return 'fr';
+      if (raw.indexOf('es') === 0) return 'es';
       return 'en';
     } catch (_) {
       return 'en';
@@ -110,6 +112,32 @@
       windowsNote: 'PowerShell에서 실행한 뒤 작업 표시줄의 Ollama를 종료하고 재시작하세요(시스템 환경 변수 OLLAMA_ORIGINS 직접 추가 가능).',
       linuxNote: 'sudo systemctl edit ollama.service에 아래 내용을 추가한 뒤 sudo systemctl daemon-reload && sudo systemctl restart ollama 실행:',
       browserTip: '브라우저 안내: Chrome / Edge는 HTTPS에서 http://localhost:11434 직접 연결을 지원합니다. Safari는 혼합 콘텐츠를 차단하므로 Chrome / Edge 사용을 권장합니다.'
+    },
+    'fr': {
+      title: 'Requis pour Ollama local : origines autorisées (OLLAMA_ORIGINS)',
+      badge: 'CORS',
+      lead: 'Les navigateurs bloquent les requêtes vers localhost:11434 si Ollama n’autorise pas explicitement ce site. Définissez OLLAMA_ORIGINS puis redémarrez complètement Ollama :',
+      originsLabel: 'Origines recommandées :',
+      copyBtn: 'Copier',
+      copiedBtn: 'Copié',
+      copyValBtn: 'Copier la valeur',
+      macosNote: 'Après cette commande, quittez complètement Ollama depuis la barre des menus (Quit Ollama) puis relancez-le. En ligne de commande :',
+      windowsNote: 'Exécutez dans PowerShell, puis quittez et relancez Ollama depuis la zone de notification (ou ajoutez la variable utilisateur OLLAMA_ORIGINS).',
+      linuxNote: 'Exécutez sudo systemctl edit ollama.service, collez le bloc ci-dessous, puis sudo systemctl daemon-reload && sudo systemctl restart ollama :',
+      browserTip: 'Navigateur : Chrome et Edge autorisent HTTPS vers http://localhost:11434. Safari bloque ces requêtes locales.'
+    },
+    'es': {
+      title: 'Requerido para Ollama local: orígenes permitidos (OLLAMA_ORIGINS)',
+      badge: 'CORS',
+      lead: 'Los navegadores bloquean las peticiones a localhost:11434 salvo que Ollama permita este dominio. Configura OLLAMA_ORIGINS y reinicia Ollama por completo:',
+      originsLabel: 'Orígenes recomendados:',
+      copyBtn: 'Copiar',
+      copiedBtn: 'Copiado',
+      copyValBtn: 'Copiar valor',
+      macosNote: 'Tras ejecutar el comando, cierra Ollama por completo desde la barra de menú (Quit Ollama) y vuelve a abrirlo. Desde terminal:',
+      windowsNote: 'Ejecuta en PowerShell, luego cierra y reinicia Ollama desde la bandeja del sistema (o añade la variable de usuario OLLAMA_ORIGINS).',
+      linuxNote: 'Ejecuta sudo systemctl edit ollama.service, añade lo siguiente y ejecuta sudo systemctl daemon-reload && sudo systemctl restart ollama:',
+      browserTip: 'Navegador: Chrome y Edge permiten conectar desde HTTPS a http://localhost:11434. Safari bloquea estas conexiones locales.'
     }
   };
 
@@ -243,11 +271,21 @@
     });
   }
 
+  function getEditingProviderId() {
+    const provSel = document.getElementById('msProviderSelect');
+    if (provSel && provSel.value) return String(provSel.value);
+    if (typeof UI !== 'undefined' && UI && UI._msEditingProviderId) return String(UI._msEditingProviderId);
+    if (typeof AppState !== 'undefined' && AppState.settings && AppState.settings.activeProvider) {
+      return String(AppState.settings.activeProvider);
+    }
+    return '';
+  }
+
   function syncWorkspaceOllamaCard() {
     const tabModel = document.getElementById('tab-model');
     if (!tabModel) return;
-    const activeId = (typeof AppState !== 'undefined' && AppState.settings && AppState.settings.activeProvider) || '';
-    const isOllama = String(activeId).toLowerCase() === 'ollama';
+    const editingId = getEditingProviderId();
+    const isOllama = editingId.toLowerCase() === 'ollama';
 
     let card = document.getElementById('msOllamaOriginsCard');
     if (!isOllama) {

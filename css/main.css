@@ -8606,7 +8606,7 @@ html:is([data-theme="mono"], [data-theme="light"]) .ayn-remote-md-card {
     padding: 2px 2px;
     font-family: var(--stage-chat-font, var(--font-sans));
     font-size: var(--stage-chat-fs, 15px);
-    line-height: var(--stage-chat-lh, 1.78);
+    line-height: var(--stage-chat-lh, 1.58);
     color: var(--text-primary);
     user-select: text;
     word-break: break-word;
@@ -8934,7 +8934,7 @@ html:is([data-theme="mono"], [data-theme="light"]) .ayn-remote-md-card {
   .ws-sd-preview-text {
     font-family: var(--stage-chat-font, var(--font-sans));
     font-size: var(--stage-chat-fs, 15px);
-    line-height: var(--stage-chat-lh, 1.78);
+    line-height: var(--stage-chat-lh, 1.58);
     color: var(--text-primary);
   }
 
@@ -10651,5 +10651,636 @@ html:is([data-theme="mono"], [data-theme="light"]) .ayn-remote-md-card {
   html[data-theme="mono"] .btn-primary:hover:not(:disabled) {
     background: #27272A !important;
     border-color: #27272A !important;
+  }
+}
+/* ==========================================================================
+   Patch v13: Fix #modeChoicePair 2-col legacy grid & @layer !important bleed
+   ========================================================================== */
+@layer components {
+  #modeChoicePair.mode-choice-pair:not(.hidden),
+  html[data-theme="dark"] #modeChoicePair.mode-choice-pair:not(.hidden),
+  html[data-theme="light"] #modeChoicePair.mode-choice-pair:not(.hidden),
+  html[data-theme="mono"] #modeChoicePair.mode-choice-pair:not(.hidden) {
+    display: inline-flex !important;
+    grid-template-columns: none !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  #modeChoicePair #enterSilentTextBtn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    min-width: 152px !important;
+    width: auto !important;
+    height: 44px !important;
+    padding: 0 24px !important;
+    border-radius: 999px !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+  }
+}
+/* ==========================================================================
+   Patch v14: AI Chat Ergonomics (Regenerate, Inline Edit, Quick Model Switcher)
+   ========================================================================== */
+@layer components {
+  /* User bubble hover action bar (Edit) */
+  .sd-user-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 4px;
+    min-height: 20px;
+    opacity: 0;
+    transition: opacity 0.16s ease;
+  }
+  .sd-row.is-user:hover .sd-user-foot,
+  .sd-row.is-user:focus-within .sd-user-foot {
+    opacity: 1;
+  }
+
+  /* Inline User Edit Box */
+  .sd-row.is-user.is-editing {
+    width: 100%;
+    max-width: 100%;
+    align-items: stretch;
+  }
+  .sd-user-edit-box {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: var(--surface-input, #F0F4F9);
+    border: 1px solid var(--accent-border, rgba(11, 127, 88, 0.35));
+  }
+  html[data-theme="dark"] .sd-user-edit-box {
+    background: #1E1F20;
+    border-color: rgba(138, 180, 248, 0.42);
+  }
+  html[data-theme="mono"] .sd-user-edit-box {
+    background: #F4F4F5;
+    border-color: rgba(24, 24, 27, 0.24);
+  }
+  .sd-user-edit-ta {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: var(--stage-chat-font, var(--font-sans));
+    font-size: var(--stage-chat-user-fs, 14.5px);
+    line-height: 1.6;
+    resize: none;
+    user-select: text;
+  }
+  .sd-user-edit-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .sd-edit-cancel-btn,
+  .sd-edit-send-btn {
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+  }
+  .sd-edit-cancel-btn {
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--hairline);
+  }
+  .sd-edit-cancel-btn:hover {
+    background: var(--control-bg-hover);
+    color: var(--text-primary);
+  }
+  .sd-edit-send-btn {
+    background: var(--accent);
+    color: var(--accent-ink, #FFFFFF);
+    border: none;
+  }
+  .sd-edit-send-btn:hover {
+    opacity: 0.92;
+  }
+
+  /* Balanced composer width & sleek uniform icon rhythm */
+  .text-session-capsule.is-single-line-composer {
+    width: min(620px, calc(100vw - 32px)) !important;
+    min-height: 50px !important;
+    padding: 6px 8px 6px 8px !important;
+    gap: 6px !important;
+  }
+  body.has-stage-dialogue .text-session-capsule {
+    width: min(var(--stage-chat-width, 680px), calc(100vw - 32px)) !important;
+    min-height: 50px !important;
+    padding: 6px 8px 6px 8px !important;
+    gap: 6px !important;
+  }
+  .text-session-capsule.is-single-line-composer .composer-actions-left,
+  .text-session-capsule.is-single-line-composer .composer-actions-right {
+    gap: 2px !important;
+    height: 34px !important;
+  }
+  /* Harmonize left upload button with model switcher & mic as subtle ghost icons */
+  .text-session-capsule .work-stage-upload-btn {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: var(--text-secondary) !important;
+    box-shadow: none !important;
+  }
+  .text-session-capsule .work-stage-upload-btn:hover {
+    background: var(--control-bg-hover) !important;
+    border-color: transparent !important;
+    color: var(--text-primary) !important;
+  }
+  html[data-theme="dark"] .text-session-capsule .work-stage-upload-btn:hover {
+    background: #2E3033 !important;
+    color: #E3E3E3 !important;
+  }
+
+  /* Compact Icon-Only Quick Model Switcher (32x32, zero squeeze on input area) */
+  .stage-model-quick-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    padding: 0;
+    border-radius: 999px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  }
+  .stage-model-quick-btn:hover {
+    background: var(--control-bg-hover);
+    color: var(--text-primary);
+  }
+  html[data-theme="dark"] .stage-model-quick-btn:hover {
+    background: #2E3033;
+    color: #E3E3E3;
+  }
+  .stage-model-quick-btn .smq-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
+  }
+  .smq-item-tag {
+    flex-shrink: 0;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-family: var(--font-sans);
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-muted);
+    background: var(--control-bg);
+  }
+  .smq-empty {
+    padding: 12px 10px;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+
+  /* Quick Model Popover Menu */
+  .stage-model-quick-menu {
+    position: fixed;
+    z-index: 9992;
+    width: min(268px, calc(100vw - 24px));
+    max-height: 340px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 14px;
+    background: #FFFFFF;
+    border: 1px solid rgba(31, 31, 31, 0.10);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+    animation: modalEnter 0.14s ease-out both;
+  }
+  .stage-model-quick-menu.hidden {
+    display: none !important;
+  }
+  html[data-theme="mono"] .stage-model-quick-menu {
+    background: #FFFFFF;
+    border-color: rgba(24, 24, 27, 0.12);
+  }
+  html[data-theme="dark"] .stage-model-quick-menu {
+    background: #282A2C;
+    border-color: rgba(255, 255, 255, 0.10);
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.50);
+  }
+  .smq-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .smq-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .smq-group-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px 3px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text-muted);
+  }
+  .smq-group-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .smq-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 9px;
+    border-radius: 9px;
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.13s ease, color 0.13s ease;
+  }
+  .smq-item:hover {
+    background: var(--control-bg-hover);
+  }
+  .smq-item.is-selected {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  html[data-theme="dark"] .smq-item:hover {
+    background: #33363A;
+  }
+  html[data-theme="dark"] .smq-item.is-selected {
+    background: rgba(138, 180, 248, 0.14);
+    color: #8AB4F8;
+  }
+  html[data-theme="mono"] .smq-item.is-selected {
+    background: #EFEFF1;
+    color: #18181B;
+  }
+  .smq-item-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .smq-check {
+    flex-shrink: 0;
+  }
+  .smq-footer {
+    padding: 6px;
+    border-top: 1px solid var(--hairline);
+  }
+  .smq-settings-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 9px;
+    border-radius: 9px;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.13s ease, color 0.13s ease;
+  }
+  .smq-settings-btn:hover {
+    background: var(--control-bg-hover);
+    color: var(--text-primary);
+  }
+  html[data-theme="dark"] .smq-settings-btn:hover {
+    background: #33363A;
+    color: #E3E3E3;
+  }
+}
+/* ==========================================================================
+   Patch v15: Crisp AI Dialogue Reading Cadence (Compact Line-Height & Lists)
+   ========================================================================== */
+@layer components {
+  .sd-assistant-body.md-content {
+    line-height: var(--stage-chat-lh, 1.58);
+  }
+  .sd-assistant-body.md-content p {
+    margin: 0 0 7px;
+  }
+  .sd-assistant-body.md-content h1,
+  .sd-assistant-body.md-content h2,
+  .sd-assistant-body.md-content h3,
+  .sd-assistant-body.md-content h4 {
+    margin: 12px 0 5px;
+    line-height: 1.38;
+  }
+  .sd-assistant-body.md-content ul,
+  .sd-assistant-body.md-content ol {
+    margin: 4px 0 9px;
+    padding-left: 22px;
+  }
+  .sd-assistant-body.md-content li {
+    margin-bottom: 3px;
+  }
+  .sd-assistant-body.md-content li > p {
+    margin: 0 0 3px;
+  }
+  .sd-assistant-body.md-content blockquote {
+    margin: 6px 0 8px;
+  }
+}
+/* ==========================================================================
+   Patch v21: Native LaTeX (KaTeX) & Mermaid Diagram Styling (Tri-Skin)
+   ========================================================================== */
+@layer components {
+  .sd-assistant-body .katex-display {
+    margin: 10px 0;
+    padding: 8px 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.028);
+  }
+  html[data-theme="dark"] .sd-assistant-body .katex-display {
+    background: rgba(255, 255, 255, 0.035);
+  }
+  .sd-assistant-body .katex {
+    font-size: 1.04em;
+    color: var(--text-primary);
+  }
+
+  .ayn-mermaid-card {
+    margin: 10px 0 12px;
+    border-radius: 12px;
+    border: 1px solid var(--hairline, rgba(31, 31, 31, 0.10));
+    background: var(--surface-card, #FFFFFF);
+    overflow: hidden;
+  }
+  html[data-theme="dark"] .ayn-mermaid-card {
+    background: #1A1C1E;
+    border-color: rgba(255, 255, 255, 0.09);
+  }
+  html[data-theme="mono"] .ayn-mermaid-card {
+    background: #FFFFFF;
+    border-color: rgba(24, 24, 27, 0.10);
+  }
+  .ayn-mermaid-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px 6px 12px;
+    border-bottom: 1px solid var(--hairline, rgba(31, 31, 31, 0.08));
+    background: rgba(0, 0, 0, 0.02);
+  }
+  html[data-theme="dark"] .ayn-mermaid-bar {
+    background: rgba(255, 255, 255, 0.025);
+    border-bottom-color: rgba(255, 255, 255, 0.07);
+  }
+  .ayn-mermaid-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.02em;
+  }
+  .ayn-mermaid-acts {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ayn-mermaid-btn {
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid var(--hairline, rgba(31, 31, 31, 0.10));
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+  .ayn-mermaid-btn:hover {
+    background: var(--control-bg-hover);
+    color: var(--text-primary);
+  }
+  .ayn-mermaid-svg {
+    padding: 14px 12px;
+    overflow-x: auto;
+    display: flex;
+    justify-content: center;
+  }
+  .ayn-mermaid-svg svg {
+    max-width: 100%;
+    height: auto;
+  }
+  .ayn-mermaid-src {
+    margin: 0;
+    padding: 12px;
+    overflow-x: auto;
+    font-size: 12px;
+    line-height: 1.55;
+    background: transparent;
+    border: none;
+  }
+}
+/* ==========================================================================
+   Patch v24: Mermaid Fullscreen Lightbox (Zoom / Pan / Export SVG)
+   ========================================================================== */
+@layer components {
+  .ayn-mermaid-svg {
+    cursor: zoom-in;
+  }
+  .ayn-mmd-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 9990;
+    background: rgba(15, 23, 42, 0.56);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .ayn-mmd-lightbox.hidden {
+    display: none !important;
+  }
+  .ayn-mmd-lb-panel {
+    width: min(1160px, 96vw);
+    height: min(86vh, 820px);
+    border-radius: 16px;
+    border: 1px solid var(--hairline, rgba(31, 31, 31, 0.12));
+    background: var(--surface-card, #FFFFFF);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  html[data-theme="dark"] .ayn-mmd-lb-panel {
+    background: #141618;
+    border-color: rgba(255, 255, 255, 0.10);
+  }
+  html[data-theme="mono"] .ayn-mmd-lb-panel {
+    background: #FFFFFF;
+    border-color: rgba(24, 24, 27, 0.14);
+  }
+  .ayn-mmd-lb-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--hairline, rgba(31, 31, 31, 0.08));
+    background: rgba(0, 0, 0, 0.02);
+    flex-shrink: 0;
+  }
+  html[data-theme="dark"] .ayn-mmd-lb-head {
+    background: rgba(255, 255, 255, 0.025);
+    border-bottom-color: rgba(255, 255, 255, 0.07);
+  }
+  .ayn-mmd-lb-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .ayn-mmd-lb-hint {
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+  .ayn-mmd-lb-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .ayn-mmd-lb-pct {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    min-width: 42px;
+    text-align: center;
+    color: var(--text-secondary);
+  }
+  .ayn-mmd-lb-stage {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    position: relative;
+  }
+  .ayn-mmd-lb-stage.is-dragging {
+    cursor: grabbing;
+  }
+  .ayn-mmd-lb-canvas {
+    transform-origin: center center;
+    padding: 24px;
+  }
+  .ayn-mmd-lb-canvas svg {
+    max-width: none !important;
+    height: auto;
+    display: block;
+  }
+}
+/* ==========================================================================
+   Patch v28: Clean Dropdown Model Selectors (No Manual Input)
+   ========================================================================== */
+@layer components {
+  .ms-model-select-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 640px) {
+    .ms-model-select-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .ms-model-select {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    width: 100%;
+    box-sizing: border-box;
+    cursor: pointer;
+  }
+}
+/* ==========================================================================
+   Patch v30: All-Providers Quick Model Switcher (Unconfigured State Cues)
+   ========================================================================== */
+@layer components {
+  .smq-group-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .smq-group-badge {
+    flex-shrink: 0;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--text-muted);
+    background: rgba(0, 0, 0, 0.05);
+  }
+  html[data-theme="dark"] .smq-group-badge {
+    background: rgba(255, 255, 255, 0.07);
+    color: #9AA0A6;
+  }
+  .smq-item.is-unconfigured {
+    opacity: 0.68;
+  }
+  .smq-item.is-unconfigured:hover {
+    opacity: 1;
   }
 }

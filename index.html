@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B7F58" />
-  <meta name="ayn-build" content="20261230_163622" />
+  <meta name="ayn-build" content="20261230_230559" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -77,11 +77,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="css/tokens.css?v=20261230_163622" />
-  <link rel="stylesheet" href="css/main.css?v=20261230_163622" />
-  <link rel="stylesheet" href="css/blocks.css?v=20261230_163622" />
+  <link rel="stylesheet" href="css/tokens.css?v=20261230_230559" />
+  <link rel="stylesheet" href="css/main.css?v=20261230_230559" />
+  <link rel="stylesheet" href="css/blocks.css?v=20261230_230559" />
   <!-- AYN-SOCIAL-CSS:START -->
-  <link rel="stylesheet" href="css/social.css?v=20261230_163622" />
+  <link rel="stylesheet" href="css/social.css?v=20261230_230559" />
   <!-- AYN-SOCIAL-CSS:END -->
   <style id="aynStageScrollbarStyle">
     #stageDialogueScroll,
@@ -96,7 +96,7 @@
       height: 0 !important;
     }
   </style>
-  <script src="js/vendor/tailwindcss-browser.js?v=20261230_163622"></script>
+  <script src="js/vendor/tailwindcss-browser.js?v=20261230_230559"></script>
   <style type="text/tailwindcss">
     @theme {
       --color-bg: var(--ayn-bg);
@@ -342,48 +342,76 @@
       </div>
       <div class="top-actions">
         <!-- AYN-AUTH-TOPBAR:START -->
-        <div id="topAuthSlot" class="ayn-auth-top-slot" x-data x-show="window.AYN_AUTH_CONFIG?.enabled !== false" x-cloak>
+        <div id="topAuthSlot" class="ayn-auth-top-slot" x-data="{
+            authBooting: (function () {
+              try {
+                if (window.SocialAPI && typeof window.SocialAPI.getToken === 'function' && window.SocialAPI.getToken()) return true;
+                var ks = ['ayn_auth_token', 'ayn_auth_access_token', 'ayuni_auth_token', 'ayn_access_token'];
+                for (var i = 0; i < ks.length; i++) {
+                  if (window.localStorage && window.localStorage.getItem(ks[i])) return true;
+                }
+              } catch (_) {}
+              return false;
+            })(),
+            isAuthBusy() {
+              var s = this.$store && this.$store.auth;
+              if (!s) return this.authBooting;
+              if (s.loading || s.isLoading || s.booting) return true;
+              return this.authBooting && !s.isAuthenticated;
+            },
+            loadingLabel() {
+              var lg = (document.documentElement.lang || '').toLowerCase();
+              if (lg.indexOf('zh-tw') === 0 || lg.indexOf('zh-hk') === 0) return '載入中…';
+              if (lg.indexOf('zh') === 0) return '加载中…';
+              if (lg.indexOf('ja') === 0) return '読み込み中…';
+              if (lg.indexOf('ko') === 0) return '불러오는 중…';
+              if (lg.indexOf('fr') === 0) return 'Chargement…';
+              if (lg.indexOf('es') === 0) return 'Cargando…';
+              return 'Loading…';
+            }
+          }" x-init="
+            window.addEventListener('ayn-auth-changed', () => { authBooting = false; });
+            setTimeout(() => { authBooting = false; }, 6000);
+          " x-show="window.AYN_AUTH_CONFIG?.enabled !== false" x-cloak>
           <button
             id="topAuthTriggerBtn"
             type="button"
             class="ayn-auth-top-btn"
             :class="[
-              $store.auth.isAuthenticated ? 'is-authed' : 'is-guest',
+              isAuthBusy() ? 'is-loading' : ($store.auth.isAuthenticated ? 'is-authed' : 'is-guest'),
               $store.auth.hasUsername ? 'has-handle' : ''
             ]"
-            @click="window.dispatchEvent(new CustomEvent('ayn-auth-open'))"
-            :data-tip="$store.auth.isAuthenticated ? $store.authI18n.menuAccountLabel($store.auth.user) : $store.authI18n.t('menuSignIn')"
-            :aria-label="$store.auth.isAuthenticated ? $store.authI18n.menuAccountLabel($store.auth.user) : $store.authI18n.t('menuSignIn')"
+            @click="if (!isAuthBusy()) window.dispatchEvent(new CustomEvent('ayn-auth-open'))"
+            :data-tip="isAuthBusy() ? loadingLabel() : ($store.auth.isAuthenticated ? $store.authI18n.menuAccountLabel($store.auth.user) : $store.authI18n.t('menuSignIn'))"
+            :aria-label="isAuthBusy() ? loadingLabel() : ($store.auth.isAuthenticated ? $store.authI18n.menuAccountLabel($store.auth.user) : $store.authI18n.t('menuSignIn'))"
           >
-            <!-- Left Medallion: Brand Identity Arc (Guest) / Personal Monogram Avatar + Live Dot (Authed) -->
+            <!-- Left Medallion: Loading Spinner / Brand Identity Arc (Guest) / Personal Monogram Avatar (Authed) -->
             <span class="ayn-auth-top-medallion" aria-hidden="true">
-              <template x-if="!$store.auth.isAuthenticated">
+              <template x-if="isAuthBusy()">
+                <span class="ayn-auth-top-spin"></span>
+              </template>
+              <template x-if="!isAuthBusy() && !$store.auth.isAuthenticated">
                 <svg width="15" height="15" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>
                   <ellipse cx="43.44" cy="86.72" rx="6.2" ry="10.8" transform="rotate(-13.5 43.44 86.72)" fill="currentColor"/>
                   <ellipse cx="77.77" cy="86.72" rx="6.2" ry="10.8" transform="rotate(13.5 77.77 86.72)" fill="currentColor"/>
                 </svg>
               </template>
-              <template x-if="$store.auth.isAuthenticated">
+              <template x-if="!isAuthBusy() && $store.auth.isAuthenticated">
                 <span class="ayn-auth-top-initial" x-text="$store.authI18n.avatarLetter($store.auth.user)"></span>
               </template>
-              <span class="ayn-auth-top-presence" x-show="$store.auth.isAuthenticated"></span>
+              <span class="ayn-auth-top-presence" x-show="!isAuthBusy() && $store.auth.isAuthenticated"></span>
             </span>
 
             <!-- Center Identity Copy -->
-            <span class="ayn-auth-top-copy">
+            <span class="ayn-auth-top-copy" x-show="!isAuthBusy()">
               <span class="ayn-auth-top-label" x-show="!$store.auth.isAuthenticated" x-text="$store.authI18n.t('topBtnSignIn')"></span>
-              <span class="ayn-auth-top-label" x-show="$store.auth.isAuthenticated" x-text="$store.authI18n.menuAccountLabel($store.auth.user)"></span>
+              <span class="ayn-auth-top-label" x-show="!isAuthBusy() && $store.auth.isAuthenticated" x-text="$store.authI18n.menuAccountLabel($store.auth.user)"></span>
             </span>
 
-            <!-- Right Cue: Action Tag (Guest) / Verified Sparkle or Chevron (Authed) -->
-            <span class="ayn-auth-top-tag" x-show="!$store.auth.isAuthenticated" x-text="$store.authI18n.t('topBtnGuestTag')"></span>
-            <span class="ayn-auth-top-verified" x-show="$store.auth.hasUsername" aria-hidden="true">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2l2.35 5.45L20 9.24l-4.2 3.92 1.15 5.84L12 16.05 7.05 19l1.15-5.84L4 9.24l5.65-1.79L12 2z"/>
-              </svg>
-            </span>
-            <span class="ayn-auth-top-chev" x-show="$store.auth.isAuthenticated" aria-hidden="true">
+            <!-- Right Cue: Action Tag (Guest) / Chevron (Authed) -->
+            <span class="ayn-auth-top-tag" x-show="!isAuthBusy() && !$store.auth.isAuthenticated" x-text="$store.authI18n.t('topBtnGuestTag')"></span>
+            <span class="ayn-auth-top-chev" x-show="!isAuthBusy() && $store.auth.isAuthenticated" aria-hidden="true">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="6 9 12 15 18 9"/>
               </svg>
@@ -527,7 +555,7 @@
           </div>
           <div id="textModeStageStack" class="text-mode-stage-stack hidden">
             <div id="textSessionCapsule" class="text-session-capsule" role="group" aria-label="文字静音输入">
-              <input id="textSessionInput" type="text" class="text-session-input" placeholder="输入想法或关键词，回车发送（静音）…" autocomplete="off" />
+              <input id="textSessionInput" type="text" class="text-session-input" placeholder="问点什么…" autocomplete="off" />
               <button id="textSessionMicBtn" type="button" class="composer-icon-btn composer-mic-btn" data-tip="语音输入转文字" data-tip-pos="top" aria-label="语音输入转文字" aria-pressed="false">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
               </button>
@@ -907,7 +935,10 @@
         <!-- Tab 3: 模型与密钥 -->
         <section id="tab-model" class="ws-panel hidden">
           <div style="display:flex;flex-direction:column;gap:8px;">
-            <label id="msSelectProviderTitle" for="msProviderSelect" style="font-size:13px;font-weight:600;color:var(--text-primary);">选择大模型服务商</label>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <label id="msSelectProviderTitle" for="msProviderSelect" style="font-size:13px;font-weight:600;color:var(--text-primary);">选择大模型服务商</label>
+              <span id="msActiveProviderHint" style="font-size:11.5px;color:var(--text-secondary);"></span>
+            </div>
             <select id="msProviderSelect" class="field-select" aria-label="Model Provider"></select>
           </div>
 
@@ -917,7 +948,10 @@
                 <div id="msProviderTitle" style="font-size:15px;font-weight:600;color:var(--text-primary);"></div>
                 <div id="msProviderDesc" style="font-size:12px;color:var(--text-secondary);margin-top:3px;"></div>
               </div>
-              <span id="msProviderStatusChip" class="status-pill"></span>
+              <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <button id="msSetActiveProviderBtn" type="button" class="btn-ghost hidden" style="min-height:28px;padding:0 10px;font-size:11.5px;"></button>
+                <span id="msProviderStatusChip" class="status-pill"></span>
+              </div>
             </div>
 
             <div style="display:flex;flex-direction:column;gap:6px;">
@@ -928,8 +962,27 @@
               <input id="msApiKeyInput" type="text" class="field-input masked-pwd-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" />
             </div>
 
+            <!-- Directly visible Fast/Slow Model Dropdowns -->
+            <div class="ms-model-select-grid ms-model-sep">
+              <div class="ms-model-block">
+                <div class="ms-model-head">
+                  <label id="msFastBrainTitle" for="msModelCustomInput" class="ms-model-title"><span style="color:var(--accent);">⚡</span> <span id="msFastBrainTitleText">Chat 模型</span></label>
+                  <span id="msFastBrainDesc" class="ms-model-sub">日常对话 · 快速响应</span>
+                </div>
+                <select id="msModelCustomInput" class="field-select ms-model-select" aria-label="Chat Model"></select>
+              </div>
+
+              <div class="ms-model-block">
+                <div class="ms-model-head">
+                  <label id="msSlowBrainTitle" for="msTaskModelInput" class="ms-model-title"><span style="color:var(--sky);">🧠</span> <span id="msSlowBrainTitleText">性能模型</span></label>
+                  <span id="msSlowBrainDesc" class="ms-model-sub">深度分析 · 后台任务 · 记忆整理</span>
+                </div>
+                <select id="msTaskModelInput" class="field-select ms-model-select" aria-label="Performance Model"></select>
+              </div>
+            </div>
+
             <div
-              style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:4px;">
+              style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--hairline);">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <button id="msSaveVerifyBtn" type="button" class="btn-primary">保存并测试连通</button>
                 <button id="msSaveOnlyBtn" type="button" class="btn-ghost">仅保存配置</button>
@@ -941,31 +994,11 @@
 
           <details id="msAdvancedDetails" class="glass-soft ms-adv-panel">
             <summary id="msAdvancedSummary" class="ms-adv-summary">
-              <span id="msAdvancedToggleText">高级模型与接口设置（Chat / 性能 / 自定义 Base URL）</span>
+              <span id="msAdvancedToggleText">高级接口设置（自定义 Base URL）</span>
               <svg class="ms-adv-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </summary>
             <div class="ms-adv-body">
               <div class="ms-model-block">
-                <div class="ms-model-head">
-                  <span id="msFastBrainTitle" class="ms-model-title"><span style="color:var(--accent);">⚡</span> <span id="msFastBrainTitleText">Chat 模型</span></span>
-                  <span id="msFastBrainDesc" class="ms-model-sub">日常对话 · 快速响应</span>
-                </div>
-                <input id="msModelCustomInput" type="text" class="field-input ms-model-input" placeholder="输入或选择 Chat 模型 ID"
-                  spellcheck="false" />
-                <div id="msPresetChips" class="ms-chip-wrap"></div>
-              </div>
-
-              <div class="ms-model-block ms-model-sep">
-                <div class="ms-model-head">
-                  <span id="msSlowBrainTitle" class="ms-model-title"><span style="color:var(--sky);">🧠</span> <span id="msSlowBrainTitleText">性能模型</span></span>
-                  <span id="msSlowBrainDesc" class="ms-model-sub">深度分析 · 后台任务 · 记忆整理</span>
-                </div>
-                <input id="msTaskModelInput" type="text" class="field-input ms-model-input" placeholder="输入或选择性能模型 ID"
-                  spellcheck="false" />
-                <div id="msTaskPresetChips" class="ms-chip-wrap"></div>
-              </div>
-
-              <div class="ms-model-block ms-model-sep">
                 <label id="msBaseUrlLabel" for="msBaseUrlInput" class="ms-model-title" style="font-size:12.5px;">自定义接口地址 Base URL（留空则使用官方默认地址）</label>
                 <input id="msBaseUrlInput" type="text" class="field-input ms-model-input" spellcheck="false" />
               </div>
@@ -1949,44 +1982,84 @@
   <!-- ==================== Toast 提示容器 ==================== -->
   <div id="toastStack" class="fixed left-1/2 -translate-x-1/2 z-[95] pointer-events-none flex flex-col items-center gap-1.5 w-[min(440px,calc(100vw-32px))]" style="top:calc(64px + env(safe-area-inset-top, 0px));" aria-live="polite"></div>
 
-  <script src="js/config/app-config.js?v=20261230_163622"></script>
-  <script src="js/config/share-config.js?v=20261230_163622"></script>
-  <script src="js/config/voice-config.js?v=20261230_163622"></script>
-  <script src="js/config/models-config.js?v=20261230_163622"></script>
-  <script src="js/config/app-download-config.js?v=20261230_163622"></script>
-  <script src="js/config/adsense-config.js?v=20261230_163622"></script>
-  <script defer src="js/services/adsense.js?v=20261230_163622"></script>
-  <script src="js/config/services.js?v=20261230_163622"></script>
-  <script src="js/config/i18n.js?v=20261230_163622"></script>
-  <script src="js/config/i18n-patch.js?v=20261230_163622"></script>
-  <script src="js/core/storage.js?v=20261230_163622"></script>
-  <script src="js/core/idb-store.js?v=20261230_163622"></script>
-  <script src="js/core/brand.js?v=20261230_163622"></script>
-  <script src="js/config/constants.js?v=20261230_163622"></script>
-  <script src="js/core/store-and-state.js?v=20261230_163622"></script>
-  <script src="js/core/orb-renderer.js?v=20261230_163622"></script>
-  <script src="js/audio/voice-io.js?v=20261230_163622"></script>
-  <script src="js/services/llm.js?v=20261230_163622"></script>
-  <script src="js/services/realtime-data.js?v=20261230_163622"></script>
-  <script src="js/services/profile.js?v=20261230_163622"></script>
-  <script src="js/services/lock-screen.js?v=20261230_163622"></script>
-  <script src="js/services/task-brain.js?v=20261230_163622"></script>
-  <script src="js/services/intent-router.js?v=20261230_163622"></script>
-  <script src="js/ui/ayuni-blocks.js?v=20261230_163622"></script>
-  <script src="js/services/blocks-tools.js?v=20261230_163622"></script>
-  <script src="js/ui/blocks-bridge.js?v=20261230_163622"></script>
-  <script src="js/services/tool-protocol.js?v=20261230_163622"></script>
-  <script src="js/services/conversation.js?v=20261230_163622"></script>
-  <script src="js/services/social-share.js?v=20261230_163622"></script>
-  <script src="js/services/remote-md.js?v=20261230_163622"></script>
-  <script src="js/ui/unified-studio.js?v=20261230_163622"></script>
-  <script src="js/ui/ui-controller.js?v=20261230_163622"></script>
-  <script src="js/ui/onboarding-loop-guard.js?v=20261230_163622"></script>
-  <script src="js/ui/brand-and-app-sync.js?v=20261230_163622"></script>
-  <script src="js/ui/ollama-origins-helper.js?v=20261230_163622"></script>
-  <script src="js/ui/bootstrap.js?v=20261230_163622"></script>
-  <script src="js/services/help-guide.js?v=20261230_163622"></script>
-  <script src="js/services/compliance.js?v=20261230_163622"></script>
+  <script src="js/config/app-config.js?v=20261230_230559"></script>
+  <script src="js/config/share-config.js?v=20261230_230559"></script>
+  <script src="js/config/voice-config.js?v=20261230_230559"></script>
+  <script src="js/config/models-config.js?v=20261230_230559"></script>
+  <script src="js/config/app-download-config.js?v=20261230_230559"></script>
+  <script src="js/config/adsense-config.js?v=20261230_230559"></script>
+  <script defer src="js/services/adsense.js?v=20261230_230559"></script>
+  <script src="js/config/services.js?v=20261230_230559"></script>
+  <script src="js/config/i18n.js?v=20261230_230559"></script>
+  <script src="js/config/i18n-patch.js?v=20261230_230559"></script>
+  <script src="js/core/storage.js?v=20261230_230559"></script>
+  <script src="js/core/idb-store.js?v=20261230_230559"></script>
+  <script src="js/core/brand.js?v=20261230_230559"></script>
+  <script src="js/config/constants.js?v=20261230_230559"></script>
+  <script src="js/core/store-and-state.js?v=20261230_230559"></script>
+  <script src="js/core/orb-renderer.js?v=20261230_230559"></script>
+  <script src="js/audio/voice-io.js?v=20261230_230559"></script>
+  <script src="js/services/llm.js?v=20261230_230559"></script>
+  <script src="js/services/realtime-data.js?v=20261230_230559"></script>
+  <script src="js/services/profile.js?v=20261230_230559"></script>
+  <script src="js/services/lock-screen.js?v=20261230_230559"></script>
+  <script src="js/services/task-brain.js?v=20261230_230559"></script>
+  <script src="js/services/intent-router.js?v=20261230_230559"></script>
+  <script src="js/ui/ayuni-blocks.js?v=20261230_230559"></script>
+  <script src="js/services/blocks-tools.js?v=20261230_230559"></script>
+  <script src="js/ui/blocks-bridge.js?v=20261230_230559"></script>
+  <script>
+    /* Temporarily hide ONLY AyuniBlocks flowchart (visual kind="flow") so flowcharts use native Mermaid;
+       all other AyuniBlocks (simulator, table, checklist, tabs, steps, choice, form, etc.) remain active. */
+    (function () {
+      function isFlowchartSpec(spec) {
+        if (!spec || typeof spec !== 'object') return false;
+        var t = String(spec.type || '').toLowerCase();
+        if (t !== 'visual') return false;
+        var k = String(spec.kind || spec.chartType || '').toLowerCase();
+        return k === 'flow' || k === 'flowchart' || (Array.isArray(spec.nodes) && spec.nodes.length > 0);
+      }
+      if (window.AyuniBlockTools) {
+        if (typeof window.AyuniBlockTools.getSystemPromptAddendum === 'function') {
+          var _origPrompt = window.AyuniBlockTools.getSystemPromptAddendum.bind(window.AyuniBlockTools);
+          window.AyuniBlockTools.getSystemPromptAddendum = function () {
+            var s = String(_origPrompt() || '');
+            s = s.replace(/workflow\/architecture diagrams \(kind="flow"\) or /gi, '');
+            s += '\n  • For flowcharts, sequence diagrams, or architecture diagrams, ALWAYS use standard ```mermaid fenced code blocks (NEVER use ayn-ui visual kind="flow").';
+            s += '\n  • For math equations, use standard LaTeX ($...$ inline or $$...$$ display).';
+            return s;
+          };
+        }
+        if (typeof window.AyuniBlockTools.parseFenceSpec === 'function') {
+          var _origParse = window.AyuniBlockTools.parseFenceSpec.bind(window.AyuniBlockTools);
+          window.AyuniBlockTools.parseFenceSpec = function (parsed, prefix) {
+            if (isFlowchartSpec(parsed)) return null;
+            return _origParse(parsed, prefix);
+          };
+        }
+      }
+      if (window.AyuniBlocksBridge && typeof window.AyuniBlocksBridge.renderTurnBlock === 'function') {
+        var _origRender = window.AyuniBlocksBridge.renderTurnBlock.bind(window.AyuniBlocksBridge);
+        window.AyuniBlocksBridge.renderTurnBlock = function (turn) {
+          var spec = turn && turn.block && (turn.block.spec || turn.block);
+          if (isFlowchartSpec(spec)) return null;
+          return _origRender(turn);
+        };
+      }
+    })();
+  </script>
+  <script src="js/services/tool-protocol.js?v=20261230_230559"></script>
+  <script src="js/services/conversation.js?v=20261230_230559"></script>
+  <script src="js/services/social-share.js?v=20261230_230559"></script>
+  <script src="js/services/remote-md.js?v=20261230_230559"></script>
+  <script src="js/ui/unified-studio.js?v=20261230_230559"></script>
+  <script src="js/ui/ui-controller.js?v=20261230_230559"></script>
+  <script src="js/ui/onboarding-loop-guard.js?v=20261230_230559"></script>
+  <script src="js/ui/brand-and-app-sync.js?v=20261230_230559"></script>
+  <script src="js/ui/ollama-origins-helper.js?v=20261230_230559"></script>
+  <script src="js/ui/bootstrap.js?v=20261230_230559"></script>
+  <script src="js/services/help-guide.js?v=20261230_230559"></script>
+  <script src="js/services/compliance.js?v=20261230_230559"></script>
   <script>
     (function () {
       var done = false;
@@ -2077,18 +2150,18 @@
   </noscript>
   <!-- AYN-SEO-NOSCRIPT-END -->
   <!-- AYN-AUTH-SCRIPTS:START -->
-  <script src="js/config/auth-config.js?v=20261230_163622"></script>
-  <script src="js/services/auth-sdk.js?v=20261230_163622"></script>
-  <script src="js/ui/auth-ui.js?v=20261230_163622"></script>
+  <script src="js/config/auth-config.js?v=20261230_230559"></script>
+  <script src="js/services/auth-sdk.js?v=20261230_230559"></script>
+  <script src="js/ui/auth-ui.js?v=20261230_230559"></script>
   <!-- AYN-SOCIAL-SCRIPTS:START -->
-  <script src="js/config/social-config.js?v=20261230_163622"></script>
-  <script src="js/services/social-idb.js?v=20261230_163622"></script>
-  <script src="js/services/social-api.js?v=20261230_163622"></script>
-  <script src="js/ui/social-ui.js?v=20261230_163622"></script>
+  <script src="js/config/social-config.js?v=20261230_230559"></script>
+  <script src="js/services/social-idb.js?v=20261230_230559"></script>
+  <script src="js/services/social-api.js?v=20261230_230559"></script>
+  <script src="js/ui/social-ui.js?v=20261230_230559"></script>
   <!-- AYN-SOCIAL-SCRIPTS:END -->
   <!-- AYN-AUTH-SCRIPTS:END -->
-  <script src="js/core/alpine-store.js?v=20261230_163622"></script>
-  <script defer src="js/vendor/alpine.min.js?v=20261230_163622"></script>
+  <script src="js/core/alpine-store.js?v=20261230_230559"></script>
+  <script defer src="js/vendor/alpine.min.js?v=20261230_230559"></script>
   <style id="aynModelSettingsStyle">
     #tab-model {
       height: auto !important;
@@ -2529,49 +2602,49 @@
       color: #041F15;
     }
 
-    /* ---- State B: Authenticated — Personal Identity Passport Badge ---- */
-    #topAuthTriggerBtn.ayn-auth-top-btn.is-authed {
-      border: 1px solid rgba(11, 127, 88, 0.34);
-      background: #FFFFFF;
-      color: #141413;
-      box-shadow: 0 3px 12px -2px rgba(11, 127, 88, 0.14), 0 1px 2px rgba(20, 20, 19, 0.05);
-    }
-
+    /* ---- State B: Authenticated — Matched to Guest Color Palette (Unified Primary Pill) ---- */
+    #topAuthTriggerBtn.ayn-auth-top-btn.is-authed,
     #topAuthTriggerBtn.ayn-auth-top-btn.is-authed.has-handle {
-      border-color: rgba(11, 127, 88, 0.52);
-      background: linear-gradient(135deg, #FFFFFF 0%, #F0FBF6 100%);
+      border: 1px solid #141413;
+      background: linear-gradient(135deg, #1E1E1C 0%, #111110 100%);
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px -2px rgba(20, 20, 19, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
     }
 
     #topAuthTriggerBtn.ayn-auth-top-btn.is-authed:hover {
       transform: translateY(-1px);
+      background: linear-gradient(135deg, #272724 0%, #141413 100%);
       border-color: #0B7F58;
-      box-shadow: 0 6px 18px -3px rgba(11, 127, 88, 0.22), 0 0 0 2px rgba(11, 127, 88, 0.12);
+      box-shadow: 0 6px 20px -3px rgba(11, 127, 88, 0.32), 0 0 0 2px rgba(11, 127, 88, 0.16);
     }
 
     #topAuthTriggerBtn.is-authed .ayn-auth-top-medallion {
-      background: linear-gradient(135deg, #10B981 0%, #059669 100%);
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      color: #FFFFFF;
-      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.30);
+      background: rgba(52, 211, 153, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      color: #34D399;
+      box-shadow: none;
     }
 
-    /* Dark theme — Authenticated: Glassy Emerald-Lit Identity Card */
-    html[data-theme="dark"] #topAuthTriggerBtn.ayn-auth-top-btn.is-authed {
-      border: 1px solid rgba(52, 211, 153, 0.38);
-      background: linear-gradient(135deg, rgba(18, 34, 32, 0.94) 0%, rgba(12, 24, 26, 0.94) 100%);
-      color: #F1F5F9;
-      box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.45), 0 0 14px rgba(16, 185, 129, 0.16);
-    }
-
+    /* Dark theme — Authenticated: Matched to Guest Luminous Emerald-Mint Pill */
+    html[data-theme="dark"] #topAuthTriggerBtn.ayn-auth-top-btn.is-authed,
     html[data-theme="dark"] #topAuthTriggerBtn.ayn-auth-top-btn.is-authed.has-handle {
-      border-color: rgba(52, 211, 153, 0.58);
-      box-shadow: 0 4px 18px -2px rgba(0, 0, 0, 0.50), 0 0 18px rgba(52, 211, 153, 0.24);
+      border: 1px solid rgba(110, 231, 183, 0.65);
+      background: linear-gradient(135deg, #34D399 0%, #10B981 100%);
+      color: #041F15;
+      box-shadow: 0 4px 18px -2px rgba(16, 185, 129, 0.42), 0 1px 0 rgba(255, 255, 255, 0.32) inset;
     }
 
     html[data-theme="dark"] #topAuthTriggerBtn.ayn-auth-top-btn.is-authed:hover {
       transform: translateY(-1px);
-      border-color: #34D399;
-      box-shadow: 0 6px 22px -2px rgba(16, 185, 129, 0.32), 0 0 0 2px rgba(52, 211, 153, 0.16);
+      background: linear-gradient(135deg, #6EE7B7 0%, #34D399 100%);
+      box-shadow: 0 6px 24px -2px rgba(52, 211, 153, 0.56), 0 0 0 2px rgba(52, 211, 153, 0.22);
+    }
+
+    html[data-theme="dark"] #topAuthTriggerBtn.is-authed .ayn-auth-top-medallion {
+      background: rgba(4, 31, 21, 0.16);
+      border: 1px solid rgba(4, 31, 21, 0.22);
+      color: #041F15;
+      box-shadow: none;
     }
 
     /* ---- Inner Elements ---- */
@@ -2622,19 +2695,6 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-    }
-
-    #topAuthTriggerBtn .ayn-auth-top-verified {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: #0B7F58;
-      flex-shrink: 0;
-      margin-left: -3px;
-    }
-
-    html[data-theme="dark"] #topAuthTriggerBtn .ayn-auth-top-verified {
-      color: #34D399;
     }
 
     #topAuthTriggerBtn .ayn-auth-top-chev {
@@ -3587,6 +3647,114 @@
       background: rgba(255, 255, 255, 0.035) !important;
       border-color: rgba(255, 255, 255, 0.08) !important;
       color: #9AA0A6 !important;
+    }
+
+    /* Top-right User Info Loading Spinner */
+    @keyframes aynAuthTopSpin {
+      to { transform: rotate(360deg); }
+    }
+    .ayn-auth-top-btn.is-loading {
+      cursor: wait;
+      opacity: 0.86;
+      width: 38px;
+      padding: 0;
+      gap: 0;
+      justify-content: center;
+    }
+    .ayn-auth-top-spin {
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 1.8px solid currentColor;
+      border-right-color: transparent;
+      opacity: 0.72;
+      animation: aynAuthTopSpin 0.75s linear infinite;
+    }
+
+    /* Tri-Skin Subtle Colored Gradient for #topAuthTriggerBtn (Zero ::after collision) */
+    @layer components {
+      :is(html, body)[data-theme="light"] #topAuthTriggerBtn.ayn-auth-top-btn,
+      :is(html, body)[data-theme="dark"] #topAuthTriggerBtn.ayn-auth-top-btn,
+      :is(html, body)[data-theme="mono"] #topAuthTriggerBtn.ayn-auth-top-btn {
+        --auth-grad: linear-gradient(125deg, rgba(11, 127, 88, 0.55) 0%, rgba(2, 132, 199, 0.52) 52%, rgba(79, 70, 229, 0.50) 100%);
+        --auth-bg: linear-gradient(125deg, #F6FBF8 0%, #F5F9FC 55%, #F7F7FC 100%);
+        position: relative;
+        overflow: hidden;
+        background: var(--auth-bg) padding-box, var(--auth-grad) border-box !important;
+        color: #10231b !important;
+        border: 1px solid transparent !important;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06) !important;
+      }
+
+      :is(html, body)[data-theme="light"] #topAuthTriggerBtn.ayn-auth-top-btn:hover,
+      :is(html, body)[data-theme="mono"] #topAuthTriggerBtn.ayn-auth-top-btn:hover {
+        --auth-grad: linear-gradient(125deg, #0b7f58 0%, #0284c7 52%, #4f46e5 100%);
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10) !important;
+      }
+
+      :is(html, body)[data-theme="dark"] #topAuthTriggerBtn.ayn-auth-top-btn {
+        --auth-grad: linear-gradient(125deg, rgba(52, 211, 153, 0.55) 0%, rgba(56, 189, 248, 0.52) 52%, rgba(129, 140, 248, 0.50) 100%);
+        --auth-bg: linear-gradient(125deg, #162221 0%, #151E28 55%, #191B29 100%);
+        background: var(--auth-bg) padding-box, var(--auth-grad) border-box !important;
+        color: #eef6f4 !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35) !important;
+      }
+
+      :is(html, body)[data-theme="dark"] #topAuthTriggerBtn.ayn-auth-top-btn:hover {
+        --auth-grad: linear-gradient(125deg, #34d399 0%, #38bdf8 52%, #818cf8 100%);
+      }
+
+      :is(html, body)[data-theme="mono"] #topAuthTriggerBtn.ayn-auth-top-btn {
+        --auth-grad: linear-gradient(125deg, rgba(13, 122, 102, 0.38) 0%, rgba(59, 110, 140, 0.36) 55%, rgba(180, 83, 9, 0.34) 100%);
+        --auth-bg: linear-gradient(125deg, #FCFCFB 0%, #FBFBFB 55%, #FCFBFA 100%);
+        background: var(--auth-bg) padding-box, var(--auth-grad) border-box !important;
+        color: #0a0a0a !important;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05) !important;
+      }
+
+      :is(html, body)[data-theme="light"] #topAuthTriggerBtn .ayn-auth-top-medallion,
+      :is(html, body)[data-theme="mono"] #topAuthTriggerBtn .ayn-auth-top-medallion {
+        background: rgba(11, 127, 88, 0.10) !important;
+        border: 1px solid rgba(11, 127, 88, 0.24) !important;
+        color: #0b6b4b !important;
+        box-shadow: none !important;
+      }
+
+      :is(html, body)[data-theme="dark"] #topAuthTriggerBtn .ayn-auth-top-medallion {
+        background: rgba(52, 211, 153, 0.14) !important;
+        border: 1px solid rgba(52, 211, 153, 0.28) !important;
+        color: #a7f3d0 !important;
+        box-shadow: none !important;
+      }
+
+      :is(html, body)[data-theme="light"] #topAuthTriggerBtn .ayn-auth-top-tag,
+      :is(html, body)[data-theme="mono"] #topAuthTriggerBtn .ayn-auth-top-tag {
+        background: rgba(2, 132, 199, 0.10) !important;
+        color: #0369a1 !important;
+      }
+
+      :is(html, body)[data-theme="dark"] #topAuthTriggerBtn .ayn-auth-top-tag {
+        background: rgba(56, 189, 248, 0.16) !important;
+        color: #bae6fd !important;
+      }
+
+      :is(html, body)[data-theme="light"] #topAuthTriggerBtn .ayn-auth-top-chev,
+      :is(html, body)[data-theme="mono"] #topAuthTriggerBtn .ayn-auth-top-chev {
+        color: inherit !important;
+        opacity: 0.62;
+      }
+
+      :is(html, body)[data-theme="dark"] #topAuthTriggerBtn .ayn-auth-top-chev {
+        color: #eef6f4 !important;
+        opacity: 0.72;
+      }
+
+      :is(html, body)[data-theme="light"] #topAuthTriggerBtn:hover .ayn-auth-top-chev,
+      :is(html, body)[data-theme="mono"] #topAuthTriggerBtn:hover .ayn-auth-top-chev,
+      :is(html, body)[data-theme="dark"] #topAuthTriggerBtn:hover .ayn-auth-top-chev {
+        opacity: 1;
+      }
     }
   </style>
 </body>

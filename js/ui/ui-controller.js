@@ -297,10 +297,10 @@
 
         STAGE_DISPLAY_KEY: 'ayn_stage_display_v1',
         STAGE_FONT_SIZES: {
-          sm: { fs: '13.5px', userFs: '13px',   lh: '1.68' },
-          md: { fs: '15px',   userFs: '14.5px', lh: '1.78' },
-          lg: { fs: '16.5px', userFs: '16px',   lh: '1.82' },
-          xl: { fs: '18px',   userFs: '17px',   lh: '1.85' }
+          sm: { fs: '13.5px', userFs: '13px',   lh: '1.52' },
+          md: { fs: '15px',   userFs: '14.5px', lh: '1.58' },
+          lg: { fs: '16.5px', userFs: '16px',   lh: '1.62' },
+          xl: { fs: '18px',   userFs: '17px',   lh: '1.66' }
         },
         STAGE_FONT_FAMILIES: {
           system:  'var(--font-sans)',
@@ -1132,13 +1132,13 @@
             'es': 'Ayuni Web está diseñado para lectura, escritura y almacenamiento local en escritorio. Ábrelo desde un navegador de escritorio.'
           }));
           setText('msAdvancedToggleText', this.tr5({
-            'zh-CN': '高级模型与接口设置（Chat / 性能 / 自定义 Base URL）',
-            'zh-TW': '進階模型與介面設定（Chat / 效能 / 自訂 Base URL）',
-            'en': 'Advanced Model & Endpoint Settings (Chat / Performance / Base URL)',
-            'ja': '高度なモデル・エンドポイント設定（Chat / パフォーマンス / Base URL）',
-            'ko': '고급 모델 및 엔드포인트 설정 (Chat / 성능 / Base URL)',
-            'fr': 'Paramètres avancés (Chat / Performance / Base URL)',
-            'es': 'Configuración avanzada (Chat / Rendimiento / Base URL)'
+            'zh-CN': '高级接口设置（自定义 Base URL）',
+            'zh-TW': '進階介面設定（自訂 Base URL）',
+            'en': 'Advanced Endpoint Settings (Custom Base URL)',
+            'ja': '高度なエンドポイント設定（カスタム Base URL）',
+            'ko': '고급 엔드포인트 설정 (사용자 지정 Base URL)',
+            'fr': 'Paramètres avancés (Base URL personnalisée)',
+            'es': 'Configuración avanzada (Base URL personalizada)'
           }));
           setText('offlineBannerText', ayuniTr('offlineBannerText'));
           setText('stageGalleryHeadline', ayuniTr('homeGalleryHeadline'));
@@ -1180,7 +1180,7 @@
             'es': 'Iniciar conversación'
           }));
           setAttr('textSessionCapsule', 'aria-label', t('textSessionCapsuleAria'));
-          setAttr('textSessionInput', 'placeholder', t('textInputPlaceholder'));
+          setAttr('textSessionInput', 'placeholder', this.getShortComposerPlaceholder());
           setText('composerRwBtnLabel', t('composerRwBtn'));
           setAttr('composerEnterWorkHoldBtn', 'title', t('composerRwTitle'));
           setText('composerShiftEnterHint', t('composerShiftEnterHint'));
@@ -2065,6 +2065,9 @@
           if (mDot && pDot) mDot.className = pDot.className;
           if (typeof TaskBrain !== 'undefined') {
             TaskBrain.renderUI();
+          }
+          if (typeof this.syncStageModelQuickBtn === 'function') {
+            this.syncStageModelQuickBtn();
           }
 
           const _topPersonaTagEl = document.getElementById('topPersonaTag');
@@ -2966,6 +2969,808 @@
           this.renderStageDialogueStream({ preserveHeadOfLast: true });
         },
 
+        getShortComposerPlaceholder: function () {
+          return this.tr5({
+            'zh-CN': '问点什么…',
+            'zh-TW': '問點什麼…',
+            'en': 'Ask anything…',
+            'ja': '何でも聞いて…',
+            'ko': '무엇이든 물어보세요…',
+            'fr': 'Demandez…',
+            'es': 'Pregunta algo…'
+          });
+        },
+
+        getShortBusyPlaceholder: function () {
+          return this.tr5({
+            'zh-CN': '回复中…',
+            'zh-TW': '回覆中…',
+            'en': 'Replying…',
+            'ja': '回答中…',
+            'ko': '답변 중…',
+            'fr': 'Réponse…',
+            'es': 'Respondiendo…'
+          });
+        },
+
+        STAGE_DRAFT_KEY: 'ayn_stage_draft_v1',
+        _stageDraftTimer: 0,
+        _quickModelMenuOpen: false,
+        _quickOllamaFetchedAt: 0,
+
+        saveStageDraft: function (val) {
+          try {
+            if (!window.localStorage) return;
+            const s = String(val == null ? '' : val);
+            if (s.trim()) window.localStorage.setItem(this.STAGE_DRAFT_KEY, s);
+            else window.localStorage.removeItem(this.STAGE_DRAFT_KEY);
+          } catch (_) {}
+        },
+
+        loadStageDraft: function () {
+          try {
+            return (window.localStorage && window.localStorage.getItem(this.STAGE_DRAFT_KEY)) || '';
+          } catch (_) {
+            return '';
+          }
+        },
+
+        clearStageDraft: function () {
+          clearTimeout(this._stageDraftTimer);
+          try {
+            if (window.localStorage) window.localStorage.removeItem(this.STAGE_DRAFT_KEY);
+          } catch (_) {}
+        },
+
+        isStageConversationBusy: function () {
+          const readerBusy = (typeof UnifiedStudio !== 'undefined' && typeof UnifiedStudio.isFloatingBusy === 'function' && UnifiedStudio.isFloatingBusy());
+          return !!(
+            (this._stageStreaming && this._stageStreaming.active) ||
+            AppState.convState === 'thinking' ||
+            AppState.convState === 'speaking' ||
+            AppState.convState === 'speaking_thinking' ||
+            readerBusy
+          );
+        },
+
+        regenerateStageTurn: function (assistantIdx) {
+          if (this.isStageConversationBusy()) {
+            this.toast(this.tr5({
+              'zh-CN': '当前正在生成回复，请稍候再试',
+              'zh-TW': '目前正在產生回覆，請稍後再試',
+              'en': 'Still generating a reply, please wait…',
+              'ja': '応答を生成中です。少々お待ちください…',
+              'ko': '답변을 생성 중입니다. 잠시만 기다려 주세요…',
+              'fr': 'Génération en cours, veuillez patienter…',
+              'es': 'Generando respuesta, espera un momento…'
+            }), 'info');
+            return;
+          }
+          const turns = Array.isArray(AppState.turns) ? AppState.turns : [];
+          let userIdx = -1;
+          for (let i = Math.min(Number(assistantIdx) - 1, turns.length - 1); i >= 0; i--) {
+            if (turns[i] && turns[i].role === 'user' && turns[i].type !== 'pdf_upload' && String(turns[i].text || '').trim()) {
+              userIdx = i;
+              break;
+            }
+          }
+          if (userIdx < 0) return;
+          const userText = String(turns[userIdx].text || '').trim();
+          if (!userText) return;
+          if (!Store.hasActiveApiKey()) {
+            this.toast(t('toastNeedKeyListen'), 'warn');
+            this.openWorkspace('model');
+            return;
+          }
+          AppState.turns = turns.slice(0, userIdx);
+          Store.saveTurns(AppState.turns);
+          AppState.sessionInputMode = 'text';
+          AppState.textMode = true;
+          this.updateChatHistoryBadge({ skipStreamRender: true });
+          if (typeof Conversation !== 'undefined' && typeof Conversation.runTurn === 'function') {
+            Conversation.runTurn(userText);
+          }
+        },
+
+        openStageUserEdit: function (userIdx, rowNode) {
+          if (this.isStageConversationBusy()) {
+            this.toast(this.tr5({
+              'zh-CN': '当前正在生成回复，请稍候再编辑',
+              'zh-TW': '目前正在產生回覆，請稍後再編輯',
+              'en': 'Wait until the current reply finishes before editing',
+              'ja': '生成完了後に編集してください',
+              'ko': '현재 답변이 끝난 뒤 편집해 주세요',
+              'fr': 'Attendez la fin de la réponse avant de modifier',
+              'es': 'Espera a que termine la respuesta antes de editar'
+            }), 'info');
+            return;
+          }
+          const turns = Array.isArray(AppState.turns) ? AppState.turns : [];
+          const target = turns[userIdx];
+          if (!target || target.role !== 'user' || !rowNode) return;
+          if (rowNode.classList.contains('is-editing')) return;
+
+          const self = this;
+          const origText = String(target.text || '');
+          rowNode.classList.add('is-editing');
+          const cancelLbl = this.tr5({ 'zh-CN': '取消', 'zh-TW': '取消', 'en': 'Cancel', 'ja': 'キャンセル', 'ko': '취소', 'fr': 'Annuler', 'es': 'Cancelar' });
+          const sendLbl = this.tr5({ 'zh-CN': '保存并发送', 'zh-TW': '儲存並傳送', 'en': 'Save & Send', 'ja': '保存して送信', 'ko': '저장 후 전송', 'fr': 'Enregistrer et envoyer', 'es': 'Guardar y enviar' });
+
+          rowNode.innerHTML =
+            '<div class="sd-user-edit-box">' +
+              '<textarea class="sd-user-edit-ta" rows="2"></textarea>' +
+              '<div class="sd-user-edit-actions">' +
+                '<button type="button" class="sd-edit-cancel-btn">' + this.escapeHtml(cancelLbl) + '</button>' +
+                '<button type="button" class="sd-edit-send-btn">' + this.escapeHtml(sendLbl) + '</button>' +
+              '</div>' +
+            '</div>';
+
+          const ta = rowNode.querySelector('.sd-user-edit-ta');
+          const cancelBtn = rowNode.querySelector('.sd-edit-cancel-btn');
+          const sendBtn = rowNode.querySelector('.sd-edit-send-btn');
+
+          const resizeTa = function () {
+            if (!ta) return;
+            ta.style.height = 'auto';
+            ta.style.height = Math.min(200, Math.max(44, ta.scrollHeight)) + 'px';
+          };
+
+          const cancelEdit = function () {
+            self.renderStageDialogueStream({ preserveHeadOfLast: false });
+          };
+
+          const submitEdit = function () {
+            if (!ta) return;
+            const nextText = String(ta.value || '').trim();
+            if (!nextText) {
+              cancelEdit();
+              return;
+            }
+            if (!Store.hasActiveApiKey()) {
+              self.toast(t('toastNeedKeyListen'), 'warn');
+              self.openWorkspace('model');
+              return;
+            }
+            AppState.turns = (Array.isArray(AppState.turns) ? AppState.turns : []).slice(0, userIdx);
+            Store.saveTurns(AppState.turns);
+            AppState.sessionInputMode = 'text';
+            AppState.textMode = true;
+            self.updateChatHistoryBadge({ skipStreamRender: true });
+            if (typeof Conversation !== 'undefined' && typeof Conversation.runTurn === 'function') {
+              Conversation.runTurn(nextText);
+            }
+          };
+
+          if (ta) {
+            ta.value = origText;
+            resizeTa();
+            ta.addEventListener('input', resizeTa);
+            ta.addEventListener('keydown', function (ev) {
+              if (ev.key === 'Escape') {
+                ev.preventDefault();
+                cancelEdit();
+                return;
+              }
+              if ((window.AynImeGuard ? window.AynImeGuard.isComposingEvent(ev) : (ev.isComposing || ev.keyCode === 229 || ev.which === 229 || ev.key === 'Process'))) return;
+              if (ev.key === 'Enter' && !ev.shiftKey) {
+                ev.preventDefault();
+                submitEdit();
+              }
+            });
+            setTimeout(function () {
+              try {
+                ta.focus();
+                ta.setSelectionRange(ta.value.length, ta.value.length);
+              } catch (_) {}
+            }, 20);
+          }
+          if (cancelBtn) cancelBtn.addEventListener('click', cancelEdit);
+          if (sendBtn) sendBtn.addEventListener('click', submitEdit);
+        },
+
+        formatQuickModelShortName: function (modelId) {
+          const s = String(modelId || '').trim();
+          if (!s) return 'Model';
+          const tail = s.indexOf('/') !== -1 ? s.split('/').pop() : s;
+          return tail.length > 22 ? (tail.slice(0, 20) + '…') : tail;
+        },
+
+        syncStageModelQuickBtn: function () {
+          const btn = document.getElementById('stageModelQuickBtn');
+          if (!btn) return;
+          const active = Store.getActiveProviderConfig();
+          const pid = (active && active.providerId) || AppState.settings.activeProvider || 'gemini';
+          const modelId = (active && active.config && active.config.model) || (active && active.meta && active.meta.defaultModel) || '';
+          const provName = (active && active.meta) ? this.getProviderDisplayName(active.meta) : pid;
+          const icoSlot = btn.querySelector('.smq-ico');
+          if (icoSlot) {
+            const logoSvg = (typeof getProviderLogoSvg === 'function') ? getProviderLogoSvg(pid, 16) : '';
+            icoSlot.innerHTML = logoSvg || '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>';
+          }
+          const tip = this.tr5({
+            'zh-CN': '切换模型',
+            'zh-TW': '切換模型',
+            'en': 'Switch model',
+            'ja': 'モデル切替',
+            'ko': '모델 전환',
+            'fr': 'Changer de modèle',
+            'es': 'Cambiar modelo'
+          }) + (modelId ? (' · ' + provName + ' / ' + modelId) : '');
+          btn.setAttribute('data-tip', tip);
+          btn.setAttribute('aria-label', tip);
+        },
+
+        closeStageModelQuickMenu: function () {
+          const menu = document.getElementById('stageModelQuickMenu');
+          if (menu) menu.classList.add('hidden');
+          const btn = document.getElementById('stageModelQuickBtn');
+          if (btn) btn.setAttribute('aria-expanded', 'false');
+          this._quickModelMenuOpen = false;
+        },
+
+        _msEditingProviderId: null,
+        _workspaceReturnSpace: 'assistant',
+
+        getProviderAllModels: function (pid) {
+          const meta = (typeof PROVIDERS_META !== 'undefined' && PROVIDERS_META && PROVIDERS_META[pid]) || {};
+          const cfg = (AppState.providers && AppState.providers[pid]) || {};
+          const seen = Object.create(null);
+          const out = [];
+          const push = function (m) {
+            const s = String(m || '').trim();
+            if (!s || seen[s]) return;
+            seen[s] = true;
+            out.push(s);
+          };
+          if (meta.defaultModel) push(meta.defaultModel);
+          if (meta.defaultTaskModel) push(meta.defaultTaskModel);
+          (meta.presets || []).forEach(push);
+          (meta.fastPresets || []).forEach(push);
+          (meta.slowPresets || []).forEach(push);
+          if (pid === 'ollama' && Array.isArray(this._quickOllamaDetected)) {
+            this._quickOllamaDetected.forEach(push);
+          }
+          if (cfg.model) push(cfg.model);
+          if (cfg.taskModel) push(cfg.taskModel);
+          return out;
+        },
+
+        findConfiguredFallbackProvider: function (excludePid) {
+          const ordered = this.getOrderedProviders();
+          for (let i = 0; i < ordered.length; i++) {
+            const m = ordered[i];
+            if (!m || m.id === excludePid) continue;
+            const c = (AppState.providers && AppState.providers[m.id]) || {};
+            if (!m.noKeyRequired && c.apiKey && String(c.apiKey).trim()) return m.id;
+          }
+          return null;
+        },
+
+        renderStageModelQuickMenuItems: function (menuEl) {
+          if (!menuEl) return;
+          const self = this;
+          const activeId = AppState.settings.activeProvider || 'gemini';
+          const activeCfg = (AppState.providers && AppState.providers[activeId]) || {};
+          const activeModel = activeCfg.model || ((PROVIDERS_META && PROVIDERS_META[activeId]) ? PROVIDERS_META[activeId].defaultModel : '');
+          const ordered = this.getOrderedProviders();
+          const perfTag = this.tr5({ 'zh-CN': '性能', 'zh-TW': '效能', 'en': 'Pro', 'ja': '高性能', 'ko': '성능', 'fr': 'Pro', 'es': 'Pro' });
+          const uncfgTag = this.tr5({
+            'zh-CN': '未配置', 'zh-TW': '未設定', 'en': 'No Key',
+            'ja': '未設定', 'ko': '미설정', 'fr': 'Non configuré', 'es': 'Sin clave'
+          });
+
+          // Show ALL providers & models: configured providers first, unconfigured providers below
+          const configuredGroups = [];
+          const unconfiguredGroups = [];
+
+          ordered.forEach(function (meta) {
+            if (!meta) return;
+            const cfg = (AppState.providers && AppState.providers[meta.id]) || {};
+            const isOllama = !!meta.noKeyRequired;
+            const hasKey = isOllama || !!(cfg.apiKey && String(cfg.apiKey).trim());
+
+            const allModels = self.getProviderAllModels(meta.id);
+            if (!allModels.length) return;
+            const taskM = String(cfg.taskModel || '').trim();
+
+            const provName = self.getProviderDisplayName(meta);
+            const itemsHtml = allModels.map(function (mId) {
+              const isSelected = hasKey && (meta.id === activeId && mId === activeModel);
+              const isTaskRole = (taskM && mId === taskM);
+              const tagText = isTaskRole ? perfTag : '';
+              return (
+                '<button type="button" class="smq-item' + (isSelected ? ' is-selected' : '') + (!hasKey ? ' is-unconfigured' : '') + '" data-smq-pid="' + self.escapeHtml(meta.id) + '" data-smq-model="' + self.escapeHtml(mId) + '" data-smq-configured="' + (hasKey ? '1' : '0') + '">' +
+                  '<span class="smq-item-name">' + self.escapeHtml(mId) + '</span>' +
+                  (tagText ? '<span class="smq-item-tag">' + self.escapeHtml(tagText) + '</span>' : '') +
+                  (isSelected ? '<svg class="smq-check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>' : '') +
+                '</button>'
+              );
+            }).join('');
+
+            const groupHtml =
+              '<div class="smq-group' + (!hasKey ? ' is-unconfigured' : '') + '">' +
+                '<div class="smq-group-head">' +
+                  '<span class="smq-group-logo">' + (typeof getProviderLogoSvg === 'function' ? getProviderLogoSvg(meta.id, 13) : '') + '</span>' +
+                  '<span class="smq-group-name">' + self.escapeHtml(provName) + '</span>' +
+                  (!hasKey ? ('<span class="smq-group-badge">' + self.escapeHtml(uncfgTag) + '</span>') : '') +
+                '</div>' +
+                itemsHtml +
+              '</div>';
+
+            if (hasKey) configuredGroups.push(groupHtml);
+            else unconfiguredGroups.push(groupHtml);
+          });
+
+          const groupsHtml = configuredGroups.concat(unconfiguredGroups);
+
+          const settingsLbl = this.tr5({
+            'zh-CN': '模型与密钥设置…',
+            'zh-TW': '模型與金鑰設定…',
+            'en': 'Model & API Key Settings…',
+            'ja': 'モデルと API キー設定…',
+            'ko': '모델 및 API 키 설정…',
+            'fr': 'Paramètres des modèles…',
+            'es': 'Configuración de modelos…'
+          });
+
+          menuEl.innerHTML =
+            '<div class="smq-scroll">' + groupsHtml.join('') + '</div>' +
+            '<div class="smq-footer">' +
+              '<button type="button" class="smq-settings-btn" data-smq-open-settings="1">' +
+                '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>' +
+                '<span>' + this.escapeHtml(settingsLbl) + '</span>' +
+              '</button>' +
+            '</div>';
+
+          menuEl.querySelectorAll('[data-smq-pid]').forEach(function (btn) {
+            btn.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              const pid = btn.getAttribute('data-smq-pid');
+              const mId = btn.getAttribute('data-smq-model');
+              if (!pid || !mId) return;
+              const meta = (typeof PROVIDERS_META !== 'undefined' && PROVIDERS_META && PROVIDERS_META[pid]) || {};
+              const cfg = (AppState.providers && AppState.providers[pid]) || {};
+              const hasKey = !!(meta.noKeyRequired || (cfg.apiKey && String(cfg.apiKey).trim()));
+
+              if (!hasKey) {
+                const provName = meta.id ? self.getProviderDisplayName(meta) : pid;
+                self.closeStageModelQuickMenu();
+                self.toast(self.tr5({
+                  'zh-CN': '请先为 ' + provName + ' 配置 API Key（目标模型：' + mId + '）',
+                  'zh-TW': '請先為 ' + provName + ' 設定 API Key（目標模型：' + mId + '）',
+                  'en': 'Please configure an API Key for ' + provName + ' first (' + mId + ')',
+                  'ja': '先に ' + provName + ' の API キーを設定してください（' + mId + '）',
+                  'ko': '먼저 ' + provName + '의 API 키를 설정하세요 (' + mId + ')',
+                  'fr': 'Veuillez d’abord configurer une clé API pour ' + provName + ' (' + mId + ')',
+                  'es': 'Primero configura una clave API para ' + provName + ' (' + mId + ')'
+                }), 'warn');
+                self.openWorkspace('model', { providerId: pid, modelId: mId });
+                return;
+              }
+
+              AppState.settings = Store.saveSettings({ activeProvider: pid });
+              AppState.providers = Store.saveProviderConfig(pid, { model: mId });
+              AppState.providerStatus = Store.hasActiveApiKey() ? 'ok' : 'unconfigured';
+              self._msEditingProviderId = pid;
+              self.renderStatusPills();
+              self.syncStageModelQuickBtn();
+              self.closeStageModelQuickMenu();
+              self.toast(self.tr5({
+                'zh-CN': '已切换模型：' + mId,
+                'zh-TW': '已切換模型：' + mId,
+                'en': 'Switched model: ' + mId,
+                'ja': 'モデル切替：' + mId,
+                'ko': '모델 전환: ' + mId,
+                'fr': 'Modèle activé : ' + mId,
+                'es': 'Modelo activo: ' + mId
+              }), 'success');
+            });
+          });
+
+          const openSetBtn = menuEl.querySelector('[data-smq-open-settings]');
+          if (openSetBtn) {
+            openSetBtn.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              self.closeStageModelQuickMenu();
+              self.openWorkspace('model');
+            });
+          }
+        },
+
+        toggleStageModelQuickMenu: function (anchorBtn) {
+          if (!anchorBtn) return;
+          let menu = document.getElementById('stageModelQuickMenu');
+          if (!menu) {
+            menu = document.createElement('div');
+            menu.id = 'stageModelQuickMenu';
+            menu.className = 'stage-model-quick-menu hidden';
+            menu.setAttribute('role', 'menu');
+            document.body.appendChild(menu);
+          }
+          const willOpen = menu.classList.contains('hidden');
+          if (!willOpen) {
+            this.closeStageModelQuickMenu();
+            return;
+          }
+          this.renderStageModelQuickMenuItems(menu);
+          menu.classList.remove('hidden');
+          this._quickModelMenuOpen = true;
+          anchorBtn.setAttribute('aria-expanded', 'true');
+
+          const rect = anchorBtn.getBoundingClientRect();
+          const menuW = Math.min(268, window.innerWidth - 24);
+          const menuH = Math.min(340, menu.scrollHeight || 260);
+          const leftPos = Math.max(12, Math.min(window.innerWidth - menuW - 12, Math.round(rect.left)));
+          const topPos = Math.max(12, Math.round(rect.top - menuH - 8));
+          menu.style.left = leftPos + 'px';
+          menu.style.top = topPos + 'px';
+
+          // Silent auto-probe for local Ollama models (refresh at most once per 45s)
+          const now = Date.now();
+          if (typeof LLM !== 'undefined' && typeof LLM.fetchOllamaModels === 'function' && (now - this._quickOllamaFetchedAt > 45000)) {
+            this._quickOllamaFetchedAt = now;
+            const oMeta = PROVIDERS_META && PROVIDERS_META.ollama;
+            const oCfg = (AppState.providers && AppState.providers.ollama) || {};
+            if (oMeta) {
+              const self = this;
+              LLM.fetchOllamaModels(oCfg.baseUrl || oMeta.defaultBaseUrl, oCfg.apiKey || '').then(function (models) {
+                if (!Array.isArray(models) || !models.length) return;
+                const chatModels = models.filter(function (m) {
+                  return !/(embed|bge|nomic-embed|rerank|mxbai)/i.test(String(m || ''));
+                });
+                const list = chatModels.length ? chatModels : models;
+                self._quickOllamaDetected = list.slice(0, 12);
+                if (self._quickModelMenuOpen && !menu.classList.contains('hidden')) {
+                  self.renderStageModelQuickMenuItems(menu);
+                  const newH = Math.min(340, menu.scrollHeight || 260);
+                  menu.style.top = Math.max(12, Math.round(rect.top - newH - 8)) + 'px';
+                }
+              }).catch(function () {});
+            }
+          }
+        },
+
+        _katexPromise: null,
+        _mermaidPromise: null,
+        _mermaidSeq: 0,
+
+        _loadExternalScript: function (src, testFn) {
+          if (testFn && testFn()) return Promise.resolve();
+          return new Promise(function (resolve, reject) {
+            const exist = document.querySelector('script[data-ayn-lazy="' + src + '"]');
+            if (exist) {
+              if (testFn && testFn()) { resolve(); return; }
+              exist.addEventListener('load', () => resolve(), { once: true });
+              exist.addEventListener('error', () => reject(new Error('load_failed')), { once: true });
+              return;
+            }
+            const s = document.createElement('script');
+            s.src = src;
+            s.async = true;
+            s.setAttribute('data-ayn-lazy', src);
+            s.onload = () => resolve();
+            s.onerror = () => reject(new Error('load_failed'));
+            document.head.appendChild(s);
+          });
+        },
+
+        _ensureKatexLoaded: function () {
+          if (window.katex && window.renderMathInElement) return Promise.resolve();
+          if (this._katexPromise) return this._katexPromise;
+          const self = this;
+          const cssHref = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css';
+          if (!document.querySelector('link[data-ayn-lazy="katex-css"]')) {
+            const lk = document.createElement('link');
+            lk.rel = 'stylesheet';
+            lk.href = cssHref;
+            lk.setAttribute('data-ayn-lazy', 'katex-css');
+            document.head.appendChild(lk);
+          }
+          this._katexPromise = self._loadExternalScript(
+            'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js',
+            () => !!window.katex
+          ).then(function () {
+            return self._loadExternalScript(
+              'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js',
+              () => !!window.renderMathInElement
+            );
+          }).catch(function () {
+            self._katexPromise = null;
+          });
+          return this._katexPromise;
+        },
+
+        _ensureMermaidLoaded: function () {
+          if (window.mermaid && typeof window.mermaid.render === 'function') return Promise.resolve();
+          if (this._mermaidPromise) return this._mermaidPromise;
+          const self = this;
+          this._mermaidPromise = self._loadExternalScript(
+            'https://cdn.jsdelivr.net/npm/mermaid@10.9.3/dist/mermaid.min.js',
+            () => !!(window.mermaid && typeof window.mermaid.render === 'function')
+          ).catch(function () {
+            self._mermaidPromise = null;
+          });
+          return this._mermaidPromise;
+        },
+
+        openMermaidLightbox: function (svgStr, rawCode) {
+          const self = this;
+          let modal = document.getElementById('aynMermaidLightbox');
+          if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'aynMermaidLightbox';
+            modal.className = 'ayn-mmd-lightbox hidden';
+            modal.setAttribute('role', 'dialog');
+            modal.setAttribute('aria-modal', 'true');
+            const dlLbl = self.tr5({ 'zh-CN': '导出 SVG', 'zh-TW': '匯出 SVG', 'en': 'Export SVG', 'ja': 'SVG 保存', 'ko': 'SVG 저장', 'fr': 'Exporter SVG', 'es': 'Exportar SVG' });
+            const resetLbl = self.tr5({ 'zh-CN': '重置', 'zh-TW': '重設', 'en': 'Reset', 'ja': 'リセット', 'ko': '초기화', 'fr': 'Réinitialiser', 'es': 'Restablecer' });
+            const closeLbl = self.tr5({ 'zh-CN': '关闭', 'zh-TW': '關閉', 'en': 'Close', 'ja': '閉じる', 'ko': '닫기', 'fr': 'Fermer', 'es': 'Cerrar' });
+            const hintLbl = self.tr5({ 'zh-CN': '滚轮缩放 · 拖拽平移 · 双击重置 · Esc 关闭', 'zh-TW': '滾輪縮放 · 拖曳平移 · 雙擊重設 · Esc 關閉', 'en': 'Scroll to zoom · Drag to pan · Double-click to reset · Esc to close', 'ja': 'ホイールで拡大縮小 · ドラッグで移動 · Esc で閉じる', 'ko': '휠 확대/축소 · 드래그 이동 · Esc 닫기', 'fr': 'Molette pour zoomer · Glisser pour déplacer · Échap pour fermer', 'es': 'Rueda para zoom · Arrastrar para mover · Esc para cerrar' });
+            modal.innerHTML =
+              '<div class="ayn-mmd-lb-panel">' +
+                '<div class="ayn-mmd-lb-head">' +
+                  '<div class="ayn-mmd-lb-title">Mermaid <span class="ayn-mmd-lb-hint">' + self.escapeHtml(hintLbl) + '</span></div>' +
+                  '<div class="ayn-mmd-lb-tools">' +
+                    '<button type="button" class="ayn-mermaid-btn" data-mmd-zout="1">−</button>' +
+                    '<span class="ayn-mmd-lb-pct" id="aynMmdLbPct">100%</span>' +
+                    '<button type="button" class="ayn-mermaid-btn" data-mmd-zin="1">+</button>' +
+                    '<button type="button" class="ayn-mermaid-btn" data-mmd-zreset="1">' + self.escapeHtml(resetLbl) + '</button>' +
+                    '<button type="button" class="ayn-mermaid-btn" data-mmd-dl="1">' + self.escapeHtml(dlLbl) + '</button>' +
+                    '<button type="button" class="ayn-mermaid-btn is-close" data-mmd-close="1">' + self.escapeHtml(closeLbl) + '</button>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="ayn-mmd-lb-stage" id="aynMmdLbStage">' +
+                  '<div class="ayn-mmd-lb-canvas" id="aynMmdLbCanvas"></div>' +
+                '</div>' +
+              '</div>';
+            document.body.appendChild(modal);
+
+            modal._zoom = 1;
+            modal._tx = 0;
+            modal._ty = 0;
+            const stage = modal.querySelector('#aynMmdLbStage');
+            const canvas = modal.querySelector('#aynMmdLbCanvas');
+            const pctEl = modal.querySelector('#aynMmdLbPct');
+
+            const applyTx = function () {
+              const svgEl = canvas.querySelector('svg');
+              if (svgEl && modal._baseW > 0 && modal._baseH > 0) {
+                svgEl.style.width = Math.round(modal._baseW * modal._zoom) + 'px';
+                svgEl.style.height = Math.round(modal._baseH * modal._zoom) + 'px';
+              }
+              canvas.style.transform = 'translate(' + Math.round(modal._tx) + 'px, ' + Math.round(modal._ty) + 'px)';
+              if (pctEl) pctEl.textContent = Math.round(modal._zoom * 100) + '%';
+            };
+            modal._applyTx = applyTx;
+
+            const closeModal = function () {
+              modal.classList.add('hidden');
+            };
+            modal._closeModal = closeModal;
+
+            modal.addEventListener('click', function (e) {
+              if (e.target === modal) closeModal();
+            });
+            modal.querySelector('[data-mmd-close]').addEventListener('click', closeModal);
+            modal.querySelector('[data-mmd-zout]').addEventListener('click', function () {
+              modal._zoom = Math.max(0.35, modal._zoom - 0.2);
+              applyTx();
+            });
+            modal.querySelector('[data-mmd-zin]').addEventListener('click', function () {
+              modal._zoom = Math.min(3.2, modal._zoom + 0.2);
+              applyTx();
+            });
+            modal.querySelector('[data-mmd-zreset]').addEventListener('click', function () {
+              modal._zoom = 1; modal._tx = 0; modal._ty = 0;
+              applyTx();
+            });
+            modal.querySelector('[data-mmd-dl]').addEventListener('click', function () {
+              const svgText = modal._currentSvg || '';
+              if (!svgText) return;
+              const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(blob);
+              a.download = 'ayuni-diagram-' + Date.now() + '.svg';
+              a.click();
+              setTimeout(function () { try { URL.revokeObjectURL(a.href); } catch (_) {} }, 1000);
+            });
+
+            stage.addEventListener('wheel', function (e) {
+              e.preventDefault();
+              const delta = e.deltaY < 0 ? 0.14 : -0.14;
+              modal._zoom = Math.max(0.35, Math.min(3.2, modal._zoom + delta));
+              applyTx();
+            }, { passive: false });
+
+            stage.addEventListener('dblclick', function () {
+              modal._zoom = 1; modal._tx = 0; modal._ty = 0;
+              applyTx();
+            });
+
+            let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+            stage.addEventListener('pointerdown', function (e) {
+              if (e.button !== 0) return;
+              dragging = true;
+              sx = e.clientX; sy = e.clientY;
+              ox = modal._tx; oy = modal._ty;
+              stage.classList.add('is-dragging');
+              try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+            });
+            stage.addEventListener('pointermove', function (e) {
+              if (!dragging) return;
+              modal._tx = ox + (e.clientX - sx);
+              modal._ty = oy + (e.clientY - sy);
+              applyTx();
+            });
+            const endDrag = function (e) {
+              if (!dragging) return;
+              dragging = false;
+              stage.classList.remove('is-dragging');
+              try { stage.releasePointerCapture(e.pointerId); } catch (_) {}
+            };
+            stage.addEventListener('pointerup', endDrag);
+            stage.addEventListener('pointercancel', endDrag);
+
+            document.addEventListener('keydown', function (e) {
+              if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+            });
+          }
+
+          modal._currentSvg = svgStr || '';
+          modal._zoom = 1;
+          modal._tx = 0;
+          modal._ty = 0;
+          const canvas = modal.querySelector('#aynMmdLbCanvas');
+          if (canvas) {
+            canvas.innerHTML = svgStr || '';
+            const svgEl = canvas.querySelector('svg');
+            if (svgEl) {
+              svgEl.style.maxWidth = 'none';
+              svgEl.style.maxHeight = 'none';
+              const vb = (svgEl.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+              let bw = (vb.length === 4 && vb[2] > 0) ? vb[2] : (parseFloat(svgEl.getAttribute('width')) || 0);
+              let bh = (vb.length === 4 && vb[3] > 0) ? vb[3] : (parseFloat(svgEl.getAttribute('height')) || 0);
+              if (!bw || !bh) {
+                modal.classList.remove('hidden');
+                const r = svgEl.getBoundingClientRect();
+                bw = r.width || 640;
+                bh = r.height || 360;
+              }
+              modal._baseW = bw;
+              modal._baseH = bh;
+              svgEl.setAttribute('width', String(Math.round(bw)));
+              svgEl.setAttribute('height', String(Math.round(bh)));
+            }
+          }
+          modal.classList.remove('hidden');
+          if (modal._applyTx) modal._applyTx();
+        },
+
+        enhanceStageRichContent: function (rootEl) {
+          if (!rootEl) return;
+          const self = this;
+          const bodies = rootEl.querySelectorAll('.sd-assistant-body.md-content');
+          if (!bodies.length) return;
+
+          const mermaidTargets = [];
+          bodies.forEach(function (bodyEl) {
+            bodyEl.querySelectorAll('pre > code').forEach(function (codeEl) {
+              if (codeEl.dataset.aynMermaidDone) return;
+              const cls = String(codeEl.className || '');
+              const raw = String(codeEl.textContent || '').trim();
+              const isMermaid = /\blanguage-mermaid\b/i.test(cls) || /\bmermaid\b/i.test(cls)
+                || (/^(graph|flowchart|sequenceDiagram|classDiagram|stateDiagram|erDiagram|gantt|pie|mindmap|timeline)\b/.test(raw) && raw.length < 6000);
+              if (!isMermaid || !raw) return;
+              codeEl.dataset.aynMermaidDone = '1';
+              mermaidTargets.push({ pre: codeEl.parentElement, code: raw });
+            });
+          });
+
+          if (mermaidTargets.length) {
+            this._ensureMermaidLoaded().then(function () {
+              if (!window.mermaid || typeof window.mermaid.render !== 'function') return;
+              const themeAttr = (document.documentElement.getAttribute('data-theme') || '').toLowerCase();
+              const isDark = themeAttr === 'dark';
+              try {
+                window.mermaid.initialize({
+                  startOnLoad: false,
+                  securityLevel: 'strict',
+                  theme: isDark ? 'dark' : 'neutral',
+                  fontFamily: 'var(--font-sans, system-ui, sans-serif)'
+                });
+              } catch (_) {}
+
+              const zoomLbl = self.tr5({ 'zh-CN': '放大', 'zh-TW': '放大', 'en': 'Zoom', 'ja': '拡大', 'ko': '확대', 'fr': 'Agrandir', 'es': 'Ampliar' });
+              const srcLbl = self.tr5({ 'zh-CN': '源码', 'zh-TW': '原始碼', 'en': 'Source', 'ja': 'ソース', 'ko': '소스', 'fr': 'Source', 'es': 'Código' });
+              const chartLbl = self.tr5({ 'zh-CN': '图表', 'zh-TW': '圖表', 'en': 'Diagram', 'ja': '図', 'ko': '다이어그램', 'fr': 'Diagramme', 'es': 'Diagrama' });
+              const copyLbl = self.tr5({ 'zh-CN': '复制', 'zh-TW': '複製', 'en': 'Copy', 'ja': 'コピー', 'ko': '복사', 'fr': 'Copier', 'es': 'Copiar' });
+
+              mermaidTargets.forEach(function (item) {
+                if (!item.pre || !item.pre.parentNode) return;
+                const renderId = 'ayn_mmd_' + (++self._mermaidSeq) + '_' + Math.random().toString(36).slice(2, 6);
+                Promise.resolve(window.mermaid.render(renderId, item.code)).then(function (res) {
+                  const svgStr = (res && typeof res === 'object') ? res.svg : String(res || '');
+                  if (!svgStr || !item.pre.parentNode) return;
+                  const wrap = document.createElement('div');
+                  wrap.className = 'ayn-mermaid-card';
+                  wrap.innerHTML =
+                    '<div class="ayn-mermaid-bar">' +
+                      '<span class="ayn-mermaid-tag">Mermaid</span>' +
+                      '<div class="ayn-mermaid-acts">' +
+                        '<button type="button" class="ayn-mermaid-btn" data-mmd-zoom="1">' + self.escapeHtml(zoomLbl) + '</button>' +
+                        '<button type="button" class="ayn-mermaid-btn" data-mmd-toggle="1">' + self.escapeHtml(srcLbl) + '</button>' +
+                        '<button type="button" class="ayn-mermaid-btn" data-mmd-copy="1">' + self.escapeHtml(copyLbl) + '</button>' +
+                      '</div>' +
+                    '</div>' +
+                    '<div class="ayn-mermaid-svg">' + svgStr + '</div>' +
+                    '<pre class="ayn-mermaid-src hidden"><code>' + self.escapeHtml(item.code) + '</code></pre>';
+                  const svgBox = wrap.querySelector('.ayn-mermaid-svg');
+                  const srcBox = wrap.querySelector('.ayn-mermaid-src');
+                  const zoomBtn = wrap.querySelector('[data-mmd-zoom]');
+                  const togBtn = wrap.querySelector('[data-mmd-toggle]');
+                  const cpBtn = wrap.querySelector('[data-mmd-copy]');
+                  if (zoomBtn) {
+                    zoomBtn.addEventListener('click', function () { self.openMermaidLightbox(svgStr, item.code); });
+                  }
+                  if (svgBox) {
+                    svgBox.title = zoomLbl;
+                    svgBox.addEventListener('click', function () { self.openMermaidLightbox(svgStr, item.code); });
+                  }
+                  if (togBtn && svgBox && srcBox) {
+                    togBtn.addEventListener('click', function () {
+                      const showSrc = srcBox.classList.contains('hidden');
+                      srcBox.classList.toggle('hidden', !showSrc);
+                      svgBox.classList.toggle('hidden', showSrc);
+                      togBtn.textContent = showSrc ? chartLbl : srcLbl;
+                    });
+                  }
+                  if (cpBtn) {
+                    cpBtn.addEventListener('click', function () {
+                      if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(item.code).then(function () {
+                          self.toast(self.tr5({ 'zh-CN': '已复制 Mermaid 代码', 'zh-TW': '已複製 Mermaid 程式碼', 'en': 'Copied Mermaid source', 'ja': 'コピーしました', 'ko': '복사되었습니다', 'fr': 'Copié', 'es': 'Copiado' }), 'success');
+                        }).catch(function () {});
+                      }
+                    });
+                  }
+                  item.pre.parentNode.replaceChild(wrap, item.pre);
+                }).catch(function () {});
+              });
+            });
+          }
+
+          const mathBodies = [];
+          bodies.forEach(function (bodyEl) {
+            if (bodyEl.dataset.aynKatexDone) return;
+            const txt = bodyEl.textContent || '';
+            if (/(\$\$[\s\S]+?\$\$|\$[^$\n]{1,180}\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\])/.test(txt)) {
+              mathBodies.push(bodyEl);
+            }
+          });
+
+          if (mathBodies.length) {
+            this._ensureKatexLoaded().then(function () {
+              if (typeof window.renderMathInElement !== 'function') return;
+              mathBodies.forEach(function (bodyEl) {
+                if (!bodyEl.isConnected || bodyEl.dataset.aynKatexDone) return;
+                bodyEl.dataset.aynKatexDone = '1';
+                try {
+                  window.renderMathInElement(bodyEl, {
+                    delimiters: [
+                      { left: '$$', right: '$$', display: true },
+                      { left: '\[', right: '\]', display: true },
+                      { left: '$', right: '$', display: false },
+                      { left: '\(', right: '\)', display: false }
+                    ],
+                    ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'option'],
+                    throwOnError: false
+                  });
+                } catch (_) {}
+              });
+            });
+          }
+        },
+
         renderStageDialogueStream: function (opts) {
           const vp = document.getElementById('stageDialogueViewport');
           const scrollEl = document.getElementById('stageDialogueScroll');
@@ -3048,6 +3853,8 @@
           }
 
           const copyTip = this.tr5({ 'zh-CN': '复制', 'zh-TW': '複製', 'en': 'Copy', 'ja': 'コピー', 'ko': '복사', 'fr': 'Copier', 'es': 'Copiar' });
+          const regenTip = this.tr5({ 'zh-CN': '重新生成', 'zh-TW': '重新產生', 'en': 'Regenerate', 'ja': '再生成', 'ko': '다시 생성', 'fr': 'Régénérer', 'es': 'Regenerar' });
+          const editTip = this.tr5({ 'zh-CN': '编辑', 'zh-TW': '編輯', 'en': 'Edit', 'ja': '編集', 'ko': '편집', 'fr': 'Modifier', 'es': 'Editar' });
           const rowsHtml = visibleTurns.map(function (turn, vIdx) {
             if (!turn) return '';
             const realIdx = startIdx + vIdx;
@@ -3073,6 +3880,12 @@
               return (
                 '<div class="sd-row is-user" data-sd-idx="' + realIdx + '">' +
                   '<div class="sd-user-bubble">' + self.escapeHtml(turn.text || '') + '</div>' +
+                  '<div class="sd-user-foot">' +
+                    '<button type="button" class="sd-copy-btn" data-sd-edit-idx="' + realIdx + '" aria-label="' + self.escapeHtml(editTip) + '">' +
+                      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
+                      '<span>' + self.escapeHtml(editTip) + '</span>' +
+                    '</button>' +
+                  '</div>' +
                 '</div>'
               );
             }
@@ -3082,6 +3895,19 @@
                 '</button>'
               : '';
             const bodyTextHtml = (turn.block && turn.blockOnlyFallbackText) ? '' : self.renderMarkdown(turn.text || '');
+            let hasPrevUser = false;
+            for (let pi = realIdx - 1; pi >= 0; pi--) {
+              if (turns[pi] && turns[pi].role === 'user' && turns[pi].type !== 'pdf_upload' && String(turns[pi].text || '').trim()) {
+                hasPrevUser = true;
+                break;
+              }
+            }
+            const regenBtnHtml = hasPrevUser
+              ? ('<button type="button" class="sd-copy-btn" data-sd-regen-idx="' + realIdx + '" aria-label="' + self.escapeHtml(regenTip) + '">' +
+                  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>' +
+                  '<span>' + self.escapeHtml(regenTip) + '</span>' +
+                '</button>')
+              : '';
             return (
               '<div class="sd-row is-assistant" data-sd-idx="' + realIdx + '">' +
                 '<div class="sd-assistant-body md-content selectable">' + bodyTextHtml + '</div>' +
@@ -3091,6 +3917,7 @@
                     '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
                     '<span>' + self.escapeHtml(copyTip) + '</span>' +
                   '</button>' +
+                  regenBtnHtml +
                 '</div>' +
               '</div>'
             );
@@ -3141,6 +3968,22 @@
             });
           });
 
+          listEl.querySelectorAll('[data-sd-regen-idx]').forEach(function (rgBtn) {
+            rgBtn.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              self.regenerateStageTurn(Number(rgBtn.getAttribute('data-sd-regen-idx')));
+            });
+          });
+
+          listEl.querySelectorAll('[data-sd-edit-idx]').forEach(function (edBtn) {
+            edBtn.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              const idx = Number(edBtn.getAttribute('data-sd-edit-idx'));
+              const rowNode = edBtn.closest('.sd-row.is-user');
+              self.openStageUserEdit(idx, rowNode);
+            });
+          });
+
           listEl.querySelectorAll('[data-sd-open-pdf]').forEach(function (btn) {
             btn.addEventListener('click', function () {
               const targetDocId = btn.getAttribute('data-sd-open-pdf');
@@ -3162,6 +4005,8 @@
               }
             });
           });
+
+          this.enhanceStageRichContent(listEl);
 
           // Scroll positioning: head-anchor long latest assistant reply (Plan B), else scroll to bottom
           requestAnimationFrame(function () {
@@ -3348,14 +4193,16 @@
             }
           }
           const hasStageDlg = !!(document.body && document.body.classList.contains('has-stage-dialogue'));
+          // Production UI invariant: while in dialogue stream view, keep bottom composer visible even if active key becomes empty
+          const keepTextComposerVisible = isTextLocked || (hasStageDlg && !isVoiceLocked);
           if (choicePair) {
-            choicePair.classList.toggle('hidden', inLockedSession || hasStageDlg);
+            choicePair.classList.toggle('hidden', inLockedSession || hasStageDlg || keepTextComposerVisible);
           }
           if (voiceWrap) {
             voiceWrap.classList.toggle('hidden', !isVoiceLocked);
           }
           if (textStack) {
-            textStack.classList.toggle('hidden', !isTextLocked);
+            textStack.classList.toggle('hidden', !keepTextComposerVisible);
           }
           if (uploadBtnEl) {
             uploadBtnEl.classList.toggle('hidden', !(isTextLocked || isVoiceLocked || AppState.workMode));
@@ -3409,7 +4256,7 @@
           const pSend = document.getElementById('pdfTextSelectionSendBtn');
           if (tInp) {
             tInp.disabled = !!isBotReplyingInText;
-            tInp.placeholder = isBotReplyingInText ? t('textInputBusyPlaceholder') : t('textInputPlaceholder');
+            tInp.placeholder = isBotReplyingInText ? this.getShortBusyPlaceholder() : this.getShortComposerPlaceholder();
           }
           if (tSend) {
             const isStageGenerating = isTextLocked && (AppState.convState === 'thinking' || AppState.convState === 'speaking' || AppState.convState === 'speaking_thinking');
@@ -3929,7 +4776,7 @@
         },
 
         /* ---------- 工作台控制 ---------- */
-        openWorkspace: function (tabName) {
+        openWorkspace: function (tabName, opts) {
           let tab = tabName || 'model';
           if (tab === 'vault' || tab === 'bookmarks') {
             this.osMemSubTab = (tab === 'bookmarks') ? 'bookmarks' : 'timeline';
@@ -3937,17 +4784,56 @@
             return;
           }
           if (tab === 'logs' && !DEBUG_MODE) tab = 'model';
+          this._workspaceReturnSpace = this.activeOsSpace || 'assistant';
+          // Initialize editing provider from explicit opts.providerId or real active runtime provider
+          const optPid = opts && opts.providerId && typeof PROVIDERS_META !== 'undefined' && PROVIDERS_META && PROVIDERS_META[opts.providerId]
+            ? opts.providerId
+            : null;
+          this._msEditingProviderId = optPid || AppState.settings.activeProvider || 'gemini';
           AppState.activeWorkspaceTab = tab;
           if (this.syncComplianceFooterHeight) this.syncComplianceFooterHeight();
           document.getElementById('workspaceModal').classList.remove('hidden');
           this.switchWorkspaceTab(tab);
+          if (tab === 'model' && opts) {
+            if (opts.modelId) {
+              const mSel = document.getElementById('msModelCustomInput');
+              if (mSel) {
+                const exists = Array.from(mSel.options || []).some(function (o) { return o.value === opts.modelId; });
+                if (exists) {
+                  mSel.value = opts.modelId;
+                  if (typeof mSel.onchange === 'function') mSel.onchange();
+                }
+              }
+            }
+            if (optPid) {
+              const keyInp = document.getElementById('msApiKeyInput');
+              if (keyInp) setTimeout(function () { try { keyInp.focus(); } catch (_) {} }, 60);
+            }
+          }
         },
 
         closeWorkspace: function () {
-          document.getElementById('workspaceModal').classList.add('hidden');
+          const ws = document.getElementById('workspaceModal');
+          if (ws) ws.classList.add('hidden');
+          // Reset editing cursor so unsaved provider browsing never leaks
+          this._msEditingProviderId = AppState.settings.activeProvider || 'gemini';
+          const readerOpen = typeof UnifiedStudio !== 'undefined' && UnifiedStudio.isOpen && UnifiedStudio.isOpen();
+          const returnSpace = readerOpen ? 'reader' : (this._workspaceReturnSpace || this.activeOsSpace || 'assistant');
           if (typeof this.syncOsNavActive === 'function') {
-            const readerOpen = typeof UnifiedStudio !== 'undefined' && UnifiedStudio.isOpen && UnifiedStudio.isOpen();
-            this.syncOsNavActive(readerOpen ? 'reader' : 'assistant');
+            this.syncOsNavActive(returnSpace);
+          }
+          if (returnSpace === 'assistant') {
+            const stageMain = document.querySelector('main.main-stage');
+            if (stageMain) stageMain.classList.remove('hidden');
+            if (typeof this.renderStageDialogueStream === 'function') {
+              this.renderStageDialogueStream({ preserveHeadOfLast: true });
+            }
+            if (typeof this.renderStateUI === 'function') {
+              this.renderStateUI();
+            }
+          }
+          if (typeof this.syncStageModelQuickBtn === 'function') {
+            this.syncStageModelQuickBtn();
           }
         },
 
@@ -4652,7 +5538,26 @@
 
         renderModelTab: function () {
           const self = this;
-          const activeId = AppState.settings.activeProvider || 'ollama';
+          const runtimeActiveId = AppState.settings.activeProvider || 'gemini';
+          const editId = (this._msEditingProviderId && PROVIDERS_META && PROVIDERS_META[this._msEditingProviderId])
+            ? this._msEditingProviderId
+            : runtimeActiveId;
+          this._msEditingProviderId = editId;
+          const isEditingActive = (editId === runtimeActiveId);
+
+          const activeTagTxt = this.tr5({ 'zh-CN': '当前使用', 'zh-TW': '目前使用', 'en': 'Active', 'ja': '使用中', 'ko': '사용 중', 'fr': 'Actif', 'es': 'Activo' });
+          const useNowLbl = this.tr5({ 'zh-CN': '设为当前默认', 'zh-TW': '設為目前預設', 'en': 'Set as Active', 'ja': 'デフォルトに設定', 'ko': '기본으로 설정', 'fr': 'Définir actif', 'es': 'Usar como activo' });
+          const curActivePrefix = this.tr5({ 'zh-CN': '当前对话使用：', 'zh-TW': '目前對話使用：', 'en': 'Active for chat: ', 'ja': '現在使用中：', 'ko': '현재 대화 사용: ', 'fr': 'Actif : ', 'es': 'Activo: ' });
+
+          const runtimeMeta = (PROVIDERS_META && PROVIDERS_META[runtimeActiveId]) || {};
+          const runtimeCfg = (AppState.providers && AppState.providers[runtimeActiveId]) || {};
+          const activeHintEl = document.getElementById('msActiveProviderHint');
+          if (activeHintEl) {
+            const rtName = runtimeMeta.id ? this.getProviderDisplayName(runtimeMeta) : runtimeActiveId;
+            const rtModel = runtimeCfg.model || runtimeMeta.defaultModel || '';
+            activeHintEl.textContent = curActivePrefix + rtName + (rtModel ? (' · ' + rtModel) : '');
+          }
+
           const provSel = document.getElementById('msProviderSelect');
           if (provSel) {
             const ordered = this.getOrderedProviders();
@@ -4660,46 +5565,70 @@
               const hasK = !!(m.noKeyRequired || ((AppState.providers[m.id] && AppState.providers[m.id].apiKey) || '').trim());
               const label = self.getProviderDisplayName(m);
               const mark = hasK ? ' ✓' : '';
-              return '<option value="' + self.escapeHtml(m.id) + '"' + (m.id === activeId ? ' selected' : '') + '>' + self.escapeHtml(label + mark) + '</option>';
+              const actMark = (m.id === runtimeActiveId) ? (' · ' + activeTagTxt) : '';
+              return '<option value="' + self.escapeHtml(m.id) + '"' + (m.id === editId ? ' selected' : '') + '>' + self.escapeHtml(label + mark + actMark) + '</option>';
             }).join('');
-            provSel.value = activeId;
+            provSel.value = editId;
             provSel.onchange = function () {
-              const nextId = provSel.value;
-              AppState.settings = Store.saveSettings({ activeProvider: nextId });
-              const nextHasKey = Store.hasActiveApiKey();
-              AppState.providerStatus = nextHasKey ? 'unknown' : 'unconfigured';
-              AppState.providerError = '';
+              // Strictly switch ONLY the editing view; NEVER overwrite runtime activeProvider just by browsing!
+              self._msEditingProviderId = provSel.value;
               const msgEl = document.getElementById('msSaveMsg');
               if (msgEl) msgEl.textContent = '';
-              Conversation.enforceApiKeyGate();
               self.renderModelTab();
-              self.renderStatusPills();
             };
           }
 
-          const pInfo = getLocalizedProviderInfo(activeId);
+          const pInfo = getLocalizedProviderInfo(editId);
           const meta = pInfo.meta;
-          const cfg = AppState.providers[activeId] || { apiKey: '', model: meta.defaultModel, taskModel: meta.defaultTaskModel || meta.defaultModel, baseUrl: '' };
+          const cfg = AppState.providers[editId] || { apiKey: '', model: meta.defaultModel, taskModel: meta.defaultTaskModel || meta.defaultModel, baseUrl: '' };
+          const hasKey = !!((meta && meta.noKeyRequired) || (cfg.apiKey && cfg.apiKey.trim()));
 
           const pTitleEl = document.getElementById('msProviderTitle');
           pTitleEl.style.display = 'inline-flex';
           pTitleEl.style.alignItems = 'center';
           pTitleEl.style.gap = '8px';
-          pTitleEl.innerHTML = '<span class="provider-logo-icon">' + getProviderLogoSvg(activeId, 18) + '</span><span>' + this.escapeHtml(this.getProviderDisplayName(meta)) + '</span>';
+          pTitleEl.innerHTML = '<span class="provider-logo-icon">' + getProviderLogoSvg(editId, 18) + '</span><span>' + this.escapeHtml(this.getProviderDisplayName(meta)) + '</span>';
+
+          const setActBtn = document.getElementById('msSetActiveProviderBtn');
+          if (setActBtn) {
+            const canActivate = hasKey && !isEditingActive;
+            setActBtn.classList.toggle('hidden', !canActivate);
+            setActBtn.textContent = useNowLbl;
+            setActBtn.onclick = function () {
+              if (!hasKey) return;
+              AppState.settings = Store.saveSettings({ activeProvider: editId });
+              AppState.providerStatus = 'unknown';
+              AppState.providerError = '';
+              Conversation.enforceApiKeyGate();
+              self.renderModelTab();
+              self.renderStatusPills();
+              self.syncStageModelQuickBtn();
+              self.toast(self.tr5({
+                'zh-CN': '已切换默认服务商：' + self.getProviderDisplayName(meta),
+                'zh-TW': '已切換預設服務商：' + self.getProviderDisplayName(meta),
+                'en': 'Active provider set to ' + self.getProviderDisplayName(meta),
+                'ja': 'デフォルト切替：' + self.getProviderDisplayName(meta),
+                'ko': '기본 공급자 변경: ' + self.getProviderDisplayName(meta),
+                'fr': 'Fournisseur actif : ' + self.getProviderDisplayName(meta),
+                'es': 'Proveedor activo: ' + self.getProviderDisplayName(meta)
+              }), 'success');
+            };
+          }
+
           const sumPill = document.getElementById('msActiveModelSummary');
           if (sumPill) {
             sumPill.textContent = ayuniTr('msDefaultModelBadge', { model: cfg.model || meta.defaultModel });
           }
           const advDet = document.getElementById('msAdvancedDetails');
-          if (advDet && activeId === 'ollama') {
-            advDet.open = true;
+          if (advDet) {
+            advDet.open = (editId === 'ollama') || !!(cfg.baseUrl && String(cfg.baseUrl).trim());
           }
           const descEl = document.getElementById('msProviderDesc');
           if (descEl) {
             descEl.textContent = pInfo.desc;
             const oldFetchBtn = document.getElementById('msOllamaFetchModelsBtn');
             if (oldFetchBtn) oldFetchBtn.remove();
-            if (activeId === 'ollama' && typeof LLM !== 'undefined' && LLM.fetchOllamaModels) {
+            if (editId === 'ollama' && typeof LLM !== 'undefined' && LLM.fetchOllamaModels) {
               const fBtn = document.createElement('button');
               fBtn.id = 'msOllamaFetchModelsBtn';
               fBtn.type = 'button';
@@ -4720,10 +5649,11 @@
                   if (!models.length) {
                     self.toast(t('ollamaEmptyToast'), 'warn');
                   } else {
-                    const merged = Array.from(new Set(models.concat(meta.presets || []))).slice(0, 12);
+                    const merged = Array.from(new Set(models.concat(meta.presets || []))).slice(0, 16);
                     PROVIDERS_META.ollama.presets = merged;
-                    PROVIDERS_META.ollama.fastPresets = merged.slice(0, 6);
-                    PROVIDERS_META.ollama.slowPresets = merged.slice(0, 6);
+                    PROVIDERS_META.ollama.fastPresets = merged.slice(0, 8);
+                    PROVIDERS_META.ollama.slowPresets = merged.slice(0, 8);
+                    self._quickOllamaDetected = models.slice(0, 16);
                     self.renderModelTab();
                     self.toast(t('ollamaLoadedToast', { n: models.length }), 'success');
                   }
@@ -4739,12 +5669,11 @@
           }
 
           const chip = document.getElementById('msProviderStatusChip');
-          const hasKey = !!((meta && meta.noKeyRequired) || (cfg.apiKey && cfg.apiKey.trim()));
           if (!hasKey) {
             chip.innerHTML = '<span class="dot dot-amber"></span><span>' + this.escapeHtml(t('statusChipUnconfigured')) + '</span>';
-          } else if (AppState.providerStatus === 'ok') {
+          } else if (isEditingActive && AppState.providerStatus === 'ok') {
             chip.innerHTML = '<span class="dot dot-mint"></span><span>' + this.escapeHtml(t('statusChipOk')) + '</span>';
-          } else if (AppState.providerStatus === 'error') {
+          } else if (isEditingActive && AppState.providerStatus === 'error') {
             chip.innerHTML = '<span class="dot dot-rose"></span><span>' + this.escapeHtml(t('statusChipError')) + '</span>';
           } else {
             chip.innerHTML = '<span class="dot dot-mint"></span><span>' + this.escapeHtml(t('statusChipSaved')) + '</span>';
@@ -4752,84 +5681,65 @@
 
           const keyInput = document.getElementById('msApiKeyInput');
           keyInput.value = cfg.apiKey || '';
-          keyInput.placeholder = this.getLocalizedKeyPlaceholder(activeId, meta);
+          keyInput.placeholder = this.getLocalizedKeyPlaceholder(editId, meta);
 
-          const modelInput = document.getElementById('msModelCustomInput');
-          modelInput.value = cfg.model || meta.defaultModel;
-
-          const taskModelInput = document.getElementById('msTaskModelInput');
-          taskModelInput.value = cfg.taskModel || meta.defaultTaskModel || meta.defaultModel;
-
+          const modelSel = document.getElementById('msModelCustomInput');
+          const taskModelSel = document.getElementById('msTaskModelInput');
           const urlInput = document.getElementById('msBaseUrlInput');
           urlInput.value = cfg.baseUrl || '';
           urlInput.placeholder = meta.defaultBaseUrl;
 
-          const fastList = meta.fastPresets || meta.presets;
-          const chipsEl = document.getElementById('msPresetChips');
-          chipsEl.innerHTML = fastList.map(function (id, idx) {
-            const tag = idx === 0 ? t('fastRecommendTag') : '';
-            return (
-              '<button type="button" class="ms-chip ' + (modelInput.value.trim() === id ? 'is-active' : '') + '" data-ms-preset="' + self.escapeHtml(id) + '">' +
-              '<span>' + self.escapeHtml(id) + '</span>' +
-              (tag ? '<span class="ms-chip-tag">' + self.escapeHtml(tag) + '</span>' : '') +
-              '</button>'
-            );
-          }).join('');
+          // Full unified model list for this provider (all models available to both Fast & Slow dropdowns)
+          const allModels = this.getProviderAllModels(editId);
+          const curChatModel = cfg.model || meta.defaultModel || allModels[0] || '';
+          const curTaskModel = cfg.taskModel || meta.defaultTaskModel || curChatModel;
+          const recFast = (meta.fastPresets && meta.fastPresets[0]) || meta.defaultModel || '';
+          const recSlow = (meta.slowPresets && meta.slowPresets[0]) || meta.defaultTaskModel || '';
 
-          chipsEl.querySelectorAll('[data-ms-preset]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-              modelInput.value = btn.dataset.msPreset;
-              chipsEl.querySelectorAll('[data-ms-preset]').forEach(function (b) {
-                b.classList.toggle('is-active', b === btn);
-              });
-            });
-          });
+          const fastRecTag = t('fastRecommendTag');
+          const slowRecTag = t('slowRecommendTag');
 
-          modelInput.oninput = function () {
-            const val = modelInput.value.trim();
-            chipsEl.querySelectorAll('[data-ms-preset]').forEach(function (b) {
-              b.classList.toggle('is-active', b.dataset.msPreset === val);
-            });
-          };
+          if (modelSel) {
+            modelSel.innerHTML = allModels.map(function (id) {
+              const suffix = (id === recFast && fastRecTag) ? (' · ' + fastRecTag) : '';
+              return '<option value="' + self.escapeHtml(id) + '"' + (id === curChatModel ? ' selected' : '') + '>' + self.escapeHtml(id + suffix) + '</option>';
+            }).join('');
+            modelSel.value = curChatModel;
+            modelSel.onchange = function () {
+              if (sumPill) {
+                sumPill.textContent = ayuniTr('msDefaultModelBadge', { model: String(modelSel.value || '').trim() || meta.defaultModel });
+              }
+            };
+          }
 
-          const slowList = meta.slowPresets || meta.presets;
-          const taskChipsEl = document.getElementById('msTaskPresetChips');
-          taskChipsEl.innerHTML = slowList.map(function (id, idx) {
-            const tag = idx === 0 ? t('slowRecommendTag') : '';
-            return (
-              '<button type="button" class="ms-chip ' + (taskModelInput.value.trim() === id ? 'is-active' : '') + '" data-ms-task-preset="' + self.escapeHtml(id) + '">' +
-              '<span>' + self.escapeHtml(id) + '</span>' +
-              (tag ? '<span class="ms-chip-tag">' + self.escapeHtml(tag) + '</span>' : '') +
-              '</button>'
-            );
-          }).join('');
-
-          taskChipsEl.querySelectorAll('[data-ms-task-preset]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-              taskModelInput.value = btn.dataset.msTaskPreset;
-              taskChipsEl.querySelectorAll('[data-ms-task-preset]').forEach(function (b) {
-                b.classList.toggle('is-active', b === btn);
-              });
-            });
-          });
-
-          taskModelInput.oninput = function () {
-            const val = taskModelInput.value.trim();
-            taskChipsEl.querySelectorAll('[data-ms-task-preset]').forEach(function (b) {
-              b.classList.toggle('is-active', b.dataset.msTaskPreset === val);
-            });
-          };
+          if (taskModelSel) {
+            taskModelSel.innerHTML = allModels.map(function (id) {
+              const suffix = (id === recSlow && slowRecTag) ? (' · ' + slowRecTag) : '';
+              return '<option value="' + self.escapeHtml(id) + '"' + (id === curTaskModel ? ' selected' : '') + '>' + self.escapeHtml(id + suffix) + '</option>';
+            }).join('');
+            taskModelSel.value = curTaskModel;
+            taskModelSel.onchange = null;
+          }
         },
 
-        verifyActiveProvider: async function (overrideCfg) {
+        verifyActiveProvider: async function (overrideCfg, overrideProviderId) {
           const active = Store.getActiveProviderConfig();
-          const testCfg = overrideCfg ? Object.assign({}, active.config, overrideCfg) : active.config;
-          AppState.providerStatus = 'checking';
-          this.renderStatusPills();
-          const res = await LLM.verify({ providerId: active.providerId, config: testCfg });
-          AppState.providerStatus = res.ok ? 'ok' : 'error';
-          AppState.providerError = res.error || '';
-          this.renderStatusPills();
+          const targetPid = (overrideProviderId && PROVIDERS_META && PROVIDERS_META[overrideProviderId])
+            ? overrideProviderId
+            : active.providerId;
+          const baseCfg = (AppState.providers && AppState.providers[targetPid]) || active.config;
+          const testCfg = overrideCfg ? Object.assign({}, baseCfg, overrideCfg) : baseCfg;
+          const isTestingRuntime = (targetPid === active.providerId);
+          if (isTestingRuntime) {
+            AppState.providerStatus = 'checking';
+            this.renderStatusPills();
+          }
+          const res = await LLM.verify({ providerId: targetPid, config: testCfg });
+          if (isTestingRuntime || res.ok) {
+            AppState.providerStatus = res.ok ? 'ok' : 'error';
+            AppState.providerError = res.error || '';
+            this.renderStatusPills();
+          }
           return res;
         },
 
@@ -5805,7 +6715,7 @@ const moreBtn = document.getElementById('topMoreBtn');
             ta.id = textSessInput.id;
             ta.className = (textSessInput.className || 'text-session-input') + ' text-session-textarea';
             ta.rows = 1;
-            ta.placeholder = textSessInput.placeholder || ayuniTr('textInputPlaceholderFallback');
+            ta.placeholder = self.getShortComposerPlaceholder();
             ta.value = textSessInput.value || '';
             ta.disabled = !!textSessInput.disabled;
             if (textSessInput.getAttribute('aria-label')) ta.setAttribute('aria-label', textSessInput.getAttribute('aria-label'));
@@ -5830,6 +6740,19 @@ const moreBtn = document.getElementById('topMoreBtn');
             rightGrp.className = 'composer-actions-right';
 
             if (workWrap) leftGrp.appendChild(workWrap);
+            const quickModelBtn = document.createElement('button');
+            quickModelBtn.id = 'stageModelQuickBtn';
+            quickModelBtn.type = 'button';
+            quickModelBtn.className = 'stage-model-quick-btn';
+            quickModelBtn.setAttribute('data-tip-pos', 'top');
+            quickModelBtn.setAttribute('aria-expanded', 'false');
+            quickModelBtn.innerHTML = '<span class="smq-ico" aria-hidden="true"></span>';
+            quickModelBtn.addEventListener('click', function (ev) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              self.toggleStageModelQuickMenu(quickModelBtn);
+            });
+            leftGrp.appendChild(quickModelBtn);
             if (textSessMic) rightGrp.appendChild(textSessMic);
             if (textSessSend) rightGrp.appendChild(textSessSend);
 
@@ -5837,6 +6760,18 @@ const moreBtn = document.getElementById('topMoreBtn');
             textSessCapsule.appendChild(leftGrp);
             textSessCapsule.appendChild(textSessInput);
             textSessCapsule.appendChild(rightGrp);
+            self.syncStageModelQuickBtn();
+
+            document.addEventListener('pointerdown', function (ev) {
+              if (!self._quickModelMenuOpen) return;
+              if (ev.target && ev.target.closest && (ev.target.closest('#stageModelQuickMenu') || ev.target.closest('#stageModelQuickBtn'))) return;
+              self.closeStageModelQuickMenu();
+            });
+            document.addEventListener('keydown', function (ev) {
+              if (ev.key === 'Escape' && self._quickModelMenuOpen) {
+                self.closeStageModelQuickMenu();
+              }
+            });
             textSessCapsule.addEventListener('dragover', function (ev) {
               ev.preventDefault();
               textSessCapsule.classList.add('is-drag-over');
@@ -5917,6 +6852,7 @@ const moreBtn = document.getElementById('topMoreBtn');
             AppState.textMode = true;
             AppState.forcedNextInputIntent = shouldForceTask ? 'task' : '';
             textSessInput.value = '';
+            self.clearStageDraft();
             autoResizeTextSessionInput();
             closeCapsuleModeMenu();
             if (/书签/.test(q) && /https?:\/\//i.test(q) && typeof UI !== 'undefined' && typeof UI.importBookmarksFromText === 'function') {
@@ -6174,9 +7110,18 @@ const moreBtn = document.getElementById('topMoreBtn');
           };
 
           if (textSessInput) {
+            const restoredDraft = self.loadStageDraft();
+            if (restoredDraft && !textSessInput.value) {
+              textSessInput.value = restoredDraft;
+            }
             textSessInput.addEventListener('input', function () {
               autoResizeTextSessionInput();
               touchTextTypingActivity();
+              clearTimeout(self._stageDraftTimer);
+              const curVal = textSessInput.value;
+              self._stageDraftTimer = setTimeout(function () {
+                self.saveStageDraft(curVal);
+              }, 200);
             });
             textSessInput.addEventListener('keydown', function (e) {
               if ((window.AynImeGuard ? window.AynImeGuard.isComposingEvent(e) : (e.isComposing || e.keyCode === 229 || e.which === 229 || e.key === 'Process'))) return;
@@ -6657,35 +7602,58 @@ const moreBtn = document.getElementById('topMoreBtn');
 
           // 模型与密钥
           document.getElementById('msSaveOnlyBtn').addEventListener('click', function () {
-            const pId = AppState.settings.activeProvider || 'gemini';
+            const pId = self._msEditingProviderId || AppState.settings.activeProvider || 'gemini';
+            const meta = PROVIDERS_META[pId] || {};
             const keyVal = document.getElementById('msApiKeyInput').value.trim();
-            const modelVal = document.getElementById('msModelCustomInput').value.trim() || PROVIDERS_META[pId].defaultModel;
-            const taskModelVal = document.getElementById('msTaskModelInput').value.trim() || PROVIDERS_META[pId].defaultTaskModel || modelVal;
+            const modelVal = document.getElementById('msModelCustomInput').value.trim() || meta.defaultModel;
+            const taskModelVal = document.getElementById('msTaskModelInput').value.trim() || meta.defaultTaskModel || modelVal;
             const urlVal = document.getElementById('msBaseUrlInput').value.trim();
+            const hasValidCred = !!(keyVal || meta.noKeyRequired);
             AppState.providers = Store.saveProviderConfig(pId, { apiKey: keyVal, model: modelVal, taskModel: taskModelVal, baseUrl: urlVal });
-            AppState.providerStatus = keyVal ? 'unknown' : 'unconfigured';
+
+            if (hasValidCred) {
+              AppState.settings = Store.saveSettings({ activeProvider: pId });
+              AppState.providerStatus = 'unknown';
+            } else if (AppState.settings.activeProvider === pId) {
+              const fb = self.findConfiguredFallbackProvider(pId);
+              if (fb) {
+                AppState.settings = Store.saveSettings({ activeProvider: fb });
+                AppState.providerStatus = 'unknown';
+              } else {
+                AppState.providerStatus = 'unconfigured';
+              }
+            }
             Conversation.enforceApiKeyGate();
             self.renderModelTab();
             self.renderStatusPills();
+            self.syncStageModelQuickBtn();
             const msgEl = document.getElementById('msSaveMsg');
-            msgEl.style.color = keyVal ? 'var(--text-mint)' : 'var(--text-amber)';
-            msgEl.textContent = keyVal ? t('msgSavedLocal') : t('msgClearedKey');
+            msgEl.style.color = hasValidCred ? 'var(--text-mint)' : 'var(--text-amber)';
+            msgEl.textContent = hasValidCred ? t('msgSavedLocal') : t('msgClearedKey');
           });
 
           document.getElementById('msSaveVerifyBtn').addEventListener('click', async function () {
-            const pId = AppState.settings.activeProvider || 'gemini';
+            const pId = self._msEditingProviderId || AppState.settings.activeProvider || 'gemini';
+            const meta = PROVIDERS_META[pId] || {};
             const keyVal = document.getElementById('msApiKeyInput').value.trim();
-            const modelVal = document.getElementById('msModelCustomInput').value.trim() || PROVIDERS_META[pId].defaultModel;
-            const taskModelVal = document.getElementById('msTaskModelInput').value.trim() || PROVIDERS_META[pId].defaultTaskModel || modelVal;
+            const modelVal = document.getElementById('msModelCustomInput').value.trim() || meta.defaultModel;
+            const taskModelVal = document.getElementById('msTaskModelInput').value.trim() || meta.defaultTaskModel || modelVal;
             const urlVal = document.getElementById('msBaseUrlInput').value.trim();
             const msgEl = document.getElementById('msSaveMsg');
 
-            const activeMetaForSave = PROVIDERS_META[pId] || {};
-            if (!keyVal && !activeMetaForSave.noKeyRequired) {
+            if (!keyVal && !meta.noKeyRequired) {
               AppState.providers = Store.saveProviderConfig(pId, { apiKey: '', model: modelVal, taskModel: taskModelVal, baseUrl: urlVal });
-              AppState.providerStatus = 'unconfigured';
+              if (AppState.settings.activeProvider === pId) {
+                const fb = self.findConfiguredFallbackProvider(pId);
+                if (fb) {
+                  AppState.settings = Store.saveSettings({ activeProvider: fb });
+                } else {
+                  AppState.providerStatus = 'unconfigured';
+                }
+              }
               Conversation.enforceApiKeyGate();
               self.renderModelTab();
+              self.syncStageModelQuickBtn();
               msgEl.style.color = 'var(--text-amber)';
               msgEl.textContent = t('msgEnterApiKey');
               return;
@@ -6693,18 +7661,20 @@ const moreBtn = document.getElementById('topMoreBtn');
 
             msgEl.style.color = 'var(--text-sky)';
             msgEl.textContent = t('msgVerifying');
-            const res = await self.verifyActiveProvider({ apiKey: keyVal, model: modelVal, taskModel: taskModelVal, baseUrl: urlVal });
+            const res = await self.verifyActiveProvider({ apiKey: keyVal, model: modelVal, taskModel: taskModelVal, baseUrl: urlVal }, pId);
             if (res.ok) {
               AppState.providers = Store.saveProviderConfig(pId, { apiKey: keyVal, model: modelVal, taskModel: taskModelVal, baseUrl: urlVal });
+              AppState.settings = Store.saveSettings({ activeProvider: pId });
               Conversation.enforceApiKeyGate();
               self.renderModelTab();
               self.renderStatusPills();
+              self.syncStageModelQuickBtn();
               msgEl.style.color = 'var(--text-mint)';
               const timingInfo = (res.fastMs && res.slowMs)
                 ? t('verifyDualTiming', { fast: res.fastMs, slow: res.slowMs })
                 : '';
               msgEl.textContent = t('msgVerifiedSaved') + timingInfo;
-              self.toast(t('toastModelConnected', { name: PROVIDERS_META[pId].shortName }), 'success');
+              self.toast(t('toastModelConnected', { name: meta.shortName || pId }), 'success');
             } else {
               msgEl.style.color = 'var(--text-rose)';
               msgEl.textContent = res.error || t('msgVerifyFailed');
@@ -6712,13 +7682,22 @@ const moreBtn = document.getElementById('topMoreBtn');
           });
 
           document.getElementById('msClearKeyBtn').addEventListener('click', function () {
-            const pId = AppState.settings.activeProvider || 'gemini';
+            const pId = self._msEditingProviderId || AppState.settings.activeProvider || 'gemini';
             AppState.providers = Store.saveProviderConfig(pId, { apiKey: '' });
-            AppState.providerStatus = 'unconfigured';
             document.getElementById('msApiKeyInput').value = '';
+            if (AppState.settings.activeProvider === pId) {
+              const fb = self.findConfiguredFallbackProvider(pId);
+              if (fb) {
+                AppState.settings = Store.saveSettings({ activeProvider: fb });
+                AppState.providerStatus = 'unknown';
+              } else {
+                AppState.providerStatus = 'unconfigured';
+              }
+            }
             Conversation.enforceApiKeyGate();
             self.renderModelTab();
             self.renderStatusPills();
+            self.syncStageModelQuickBtn();
             const msgEl = document.getElementById('msSaveMsg');
             msgEl.style.color = 'var(--text-amber)';
             msgEl.textContent = t('msgClearedAndStopped');

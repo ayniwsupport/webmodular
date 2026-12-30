@@ -1755,3 +1755,264 @@ html[data-theme="dark"] .ayn-soc-paid-tip-title {
 html[data-theme="dark"] .ayn-soc-paid-tip-date {
   color: #9AA0A6;
 }
+/* ==========================================================================
+   Social DM Loop: Reply Quote, Recall, Local Delete, Pin/Mute, Drafts
+   ========================================================================== */
+/* Native IM Reply Bar above Composer (Zero vertical accent stripe) */
+.ayn-soc-reply-bar {
+  width: min(640px, 100%);
+  margin: 0 auto 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px 5px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.045);
+  border: none;
+  color: var(--soc-ink-2, #5F6368);
+  font-size: 12px;
+}
+html[data-theme="dark"] .ayn-soc-reply-bar {
+  background: #1E1F20;
+  color: #9AA0A6;
+}
+.ayn-soc-reply-bar-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+.ayn-soc-reply-bar-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 0.14s ease, background-color 0.14s ease;
+}
+.ayn-soc-reply-bar-close:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.07);
+}
+html[data-theme="dark"] .ayn-soc-reply-bar-close:hover {
+  background: rgba(255, 255, 255, 0.10);
+}
+
+.ayn-soc-msg-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Native IM External Reference Chip below Bubble (WeChat-style, clean & human) */
+.ayn-soc-reply-ref {
+  display: inline-block;
+  max-width: min(320px, 100%);
+  margin-top: 4px;
+  padding: 4px 10px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.045);
+  color: var(--soc-ink-3, #6B7280);
+  font-size: 11.5px;
+  line-height: 1.45;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.ayn-soc-reply-ref:hover {
+  background: rgba(0, 0, 0, 0.075);
+  color: var(--soc-ink-2, #374151);
+}
+html[data-theme="dark"] .ayn-soc-reply-ref {
+  background: #1E1F20;
+  color: #8E9196;
+}
+html[data-theme="dark"] .ayn-soc-reply-ref:hover {
+  background: #282A2C;
+  color: #C4C7C5;
+}
+
+@keyframes aynSocMsgFlash {
+  0%, 100% { filter: none; }
+  30% { filter: brightness(1.18); }
+}
+.ayn-soc-msg.is-flash .ayn-soc-bubble {
+  animation: aynSocMsgFlash 1.2s ease;
+  box-shadow: 0 0 0 2px var(--soc-accent, #0B7F58);
+}
+
+.ayn-soc-recalled-row {
+  align-self: center;
+  margin: 4px auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: var(--soc-ink-3, #80868B);
+  background: transparent;
+  user-select: none;
+}
+
+.ayn-soc-msg-act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--soc-ink-3, #80868B);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+.ayn-soc-msg:hover .ayn-soc-msg-act,
+.ayn-soc-msg.is-selected .ayn-soc-msg-act,
+.ayn-soc-msg:focus-within .ayn-soc-msg-act {
+  opacity: 1;
+}
+.ayn-soc-msg-act:hover {
+  background: var(--soc-surface-2, rgba(0, 0, 0, 0.06));
+  color: var(--soc-ink-1, #1F1F1F);
+}
+.ayn-soc-msg-act.is-danger:hover {
+  color: var(--soc-danger, #D93025);
+}
+html[data-theme="dark"] .ayn-soc-msg-act:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #E3E3E3;
+}
+html[data-theme="dark"] .ayn-soc-msg-act.is-danger:hover {
+  color: #F28B82;
+}
+
+/* Directory Pin / Mute / Draft / Muted Unread Dot */
+.ayn-soc-dir-row.is-pinned {
+  background: rgba(31, 31, 31, 0.028);
+}
+html[data-theme="dark"] .ayn-soc-dir-row.is-pinned {
+  background: rgba(255, 255, 255, 0.032);
+}
+.ayn-soc-pin-ico,
+.ayn-soc-mute-ico {
+  display: inline-flex;
+  align-items: center;
+  color: var(--soc-ink-3, #80868B);
+  flex-shrink: 0;
+}
+.ayn-soc-pin-ico svg,
+.ayn-soc-mute-ico svg {
+  width: 12px;
+  height: 12px;
+}
+.ayn-soc-muted-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--soc-ink-3, #9AA0A6);
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+.ayn-soc-draft-tag {
+  color: var(--soc-danger, #D93025);
+  font-weight: 600;
+  margin-right: 2px;
+}
+html[data-theme="dark"] .ayn-soc-draft-tag {
+  color: #F28B82;
+}
+/* ==========================================================================
+   Chat Top Loading / Offline Status Banner (Minimal, Low-Glare)
+   ========================================================================== */
+.ayn-soc-chat-top-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 14px;
+  font-size: 12px;
+  line-height: 1.4;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--soc-border, rgba(31, 31, 31, 0.08));
+  background: var(--soc-surface-2, rgba(31, 31, 31, 0.03));
+  color: var(--soc-ink-2, #5F6368);
+}
+.ayn-soc-chat-top-banner.is-offline {
+  background: rgba(217, 48, 37, 0.06);
+  color: #B3261E;
+  border-bottom-color: rgba(217, 48, 37, 0.14);
+}
+html[data-theme="dark"] .ayn-soc-chat-top-banner {
+  background: #1E1F20;
+  color: #9AA0A6;
+  border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+html[data-theme="dark"] .ayn-soc-chat-top-banner.is-offline {
+  background: rgba(242, 139, 130, 0.10);
+  color: #F28B82;
+  border-bottom-color: rgba(242, 139, 130, 0.18);
+}
+.ayn-soc-chat-banner-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.ayn-soc-chat-banner-dot.is-warn {
+  background: currentColor;
+  opacity: 0.85;
+}
+.ayn-soc-chat-banner-txt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ayn-soc-chat-banner-retry {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0.85;
+  flex-shrink: 0;
+  transition: opacity 0.14s ease, background-color 0.14s ease;
+}
+.ayn-soc-chat-banner-retry:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.05);
+}
+html[data-theme="dark"] .ayn-soc-chat-banner-retry:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.ayn-soc-bubble.is-decrypt-failed {
+  background: rgba(0, 0, 0, 0.04) !important;
+  color: var(--soc-ink-3, #6B7280) !important;
+  border: 1px dashed rgba(0, 0, 0, 0.14) !important;
+  font-size: 12.5px !important;
+  line-height: 1.5 !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .ayn-soc-bubble.is-decrypt-failed {
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: #9AA0A6 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}

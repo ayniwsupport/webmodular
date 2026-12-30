@@ -48,11 +48,11 @@
       toastSynced: '已同步', copyTip: '複製', toastCopied: '已複製', attachTip: '傳送文件或圖片 (≤40KB)', moreMenuTip: '更多操作',
       e2eeTip: '端對端加密', e2eeToast: '此對話受端對端加密保護，訊息僅存於本機裝置。',
       aiAskTip: '問問助手', aiAskTitle: '問問助手', aiAskPh: '輸入問題，例如：翻譯、總結或幫我擬一則回覆…',
-      aiThinking: '助手思考中…', aiInsertBtn: '填入輸入框', aiNoModel: '尚未設定大模型 API Key，請先在右上角設定中配置。', aiFailed: '模型呼叫失敗，請稍後重試', aiPrivacyNote: '提示：選中內容將傳送至你目前設定的 AI 模型，不在端對端加密範圍內。', decryptFailedMsg: '[無法解密此訊息：目前裝置金鑰已變更]', downloadTip: '下載', previewTip: '預覽',
+      aiThinking: '助手思考中…', aiInsertBtn: '填入輸入框', aiNoModel: '尚未設定大模型 API Key，請先在右上角設定中配置。', aiFailed: '模型呼叫失敗，請稍後重試', aiPrivacyNote: '提示：選中內容將傳送至你目前設定的 AI 模型，不在端對端加密範圍內。', decryptFailedMsg: '此訊息由舊裝置金鑰加密，目前裝置無法解密（不影響後續新訊息）', downloadTip: '下載', previewTip: '預覽',
       errFileTooLarge: '文件不能超過 40 KB', errUnsupportedFile: '僅支援圖片及 MD / 文字類小文件 (≤40KB)', errImgCompressFail: '圖片處理失敗，請換一張重試', copyTip: '复制', toastCopied: '已复制', attachTip: '发送文档或图片 (≤40KB)', moreMenuTip: '更多操作',
       e2eeTip: '端到端加密', e2eeToast: '此对话受端到端加密保护，消息仅存于本地设备。',
       aiAskTip: '问问助手', aiAskTitle: '问问助手', aiAskPh: '输入问题，例如：翻译、总结或帮我拟一条回复…',
-      aiThinking: '助手思考中…', aiInsertBtn: '填入输入框', aiNoModel: '尚未配置大模型 API Key，请先在右上角设置中配置。', aiFailed: '模型调用失败，请稍后重试', aiPrivacyNote: '提示：选中内容将发送至你当前配置的 AI 模型，不在端到端加密范围内。', decryptFailedMsg: '[无法解密此消息：当前设备密钥已变更]', downloadTip: '下载', previewTip: '预览',
+      aiThinking: '助手思考中…', aiInsertBtn: '填入输入框', aiNoModel: '尚未配置大模型 API Key，请先在右上角设置中配置。', aiFailed: '模型调用失败，请稍后重试', aiPrivacyNote: '提示：选中内容将发送至你当前配置的 AI 模型，不在端到端加密范围内。', decryptFailedMsg: '此消息由旧设备密钥加密，当前设备无法解密（不影响后续新消息）', downloadTip: '下载', previewTip: '预览',
       errFileTooLarge: '文档不能超过 40 KB', errUnsupportedFile: '仅支持图片及 MD / 文本类小文档 (≤40KB)', errImgCompressFail: '图片处理失败，请换一张重试', toastProfileSaved: '资料已保存', toastNoteSaved: '备注已保存',
       toastGroupUpdated: '群信息已更新', toastReqSent: '申请已发送', toastGroupCreated: '群聊已创建',
       toastAccepted: '已添加好友', toastIgnored: '已忽略', toastBlocked: '已屏蔽', toastUnblocked: '已解除屏蔽',
@@ -66,7 +66,7 @@
       bannerBlockedByPeer: '对方已将你屏蔽或限制联系，暂时无法发送消息。',
       bannerDeletedByPeer: '对方已解除好友关系，无法继续发送消息。',
       removeAllBtn: '删除记录与联系人', confirmRemoveTitle: '删除联系人', confirmBlockTitle: '屏蔽联系人', confirmBlock: '确定屏蔽 {name}？屏蔽后双方将无法互相发送消息，你可随时解除屏蔽。', confirmClearConvTitle: '清空会话记录', confirmClearAllTitle: '清空本地社交缓存', deleteCta: '删除', clearCta: '清空',
-      friendsCountFooter: '共 {n} / {max} 位好友', friendsFilterFooter: '显示 {shown} / {total} 位好友', errContactLimit: '好友人数已达上限（{max} 人）', errPeerContactLimit: '对方好友人数已达上限（{max} 人）', paidHandleTip: '专属用户名', paidHandleTipAt: '专属用户名 · {date}', paidUnlockedSub: '{date} 解锁', paidPerkGate: '注册用户名即可启用专属微标', paidPerkSample: '@yourname',
+      friendsCountFooter: '共 {n} / {max} 位好友', friendsFilterFooter: '显示 {shown} / {total} 位好友', errContactLimit: '好友人数已达上限（{max} 人）', errPeerContactLimit: '对方好友人数已达上限（{max} 人）', paidHandleTip: '专属用户名', paidHandleTipAt: '专属用户名 · {date}', paidUnlockedSub: '{date} 解锁', paidPerkGate: '注册用户名即可启用专属微标', paidPerkSample: '@yourname', replyTip: '引用回复', replyingTo: '回复 {name}', recallTip: '撤回', recallConfirmTitle: '撤回消息', recallConfirmMsg: '确定要撤回这条消息吗？对方也将无法再查看。', recalledByMe: '你撤回了一条消息', recalledByPeer: '对方撤回了一条消息', recallExpired: '发送超过 2 分钟的消息无法撤回', toastRecalled: '已撤回消息', deleteMsgTip: '删除', deleteMsgConfirmTitle: '删除消息', deleteMsgConfirmMsg: '仅从本机删除这条消息，对方记录不受影响。', toastMsgDeleted: '已删除消息', pinConv: '置顶会话', unpinConv: '取消置顶', muteConv: '消息免打扰', unmuteConv: '取消免打扰', draftPrefix: '[草稿]', chatLoadingBanner: '正在載入訊息…', chatOfflineBanner: '網路已中斷，無法接收新訊息', chatDisconnectedBanner: '連線中斷，訊息可能未同步', chatRetryBtn: '重試', chatLoadingBanner: '正在加载消息…', chatOfflineBanner: '网络已断开，无法接收新消息', chatDisconnectedBanner: '连接中断，消息可能未同步', chatRetryBtn: '重试',
       errConfig: '尚未配置社交服务地址', errNetwork: '网络连接失败，请稍后重试', errUnauthorized: '登录已过期，请重新登录',
       errNotFound: '未找到该用户或记录', errSelfAdd: '不能添加自己为好友', errAlreadyFriends: '你们已经是好友了',
       errBlocked: '当前连接已被屏蔽，无法操作', errNotConnected: '双方已解除好友关系，无法发送消息',
@@ -125,7 +125,7 @@
       bannerBlockedByPeer: '對方已將你封鎖或限制聯絡，暫時無法發送訊息。',
       bannerDeletedByPeer: '對方已解除好友關係，無法繼續發送訊息。',
       removeAllBtn: '刪除記錄與聯絡人', confirmRemoveTitle: '刪除聯絡人', confirmBlockTitle: '封鎖聯絡人', confirmBlock: '確定封鎖 {name}？封鎖後雙方將無法互相傳送訊息，你可隨時解除封鎖。', confirmClearConvTitle: '清空會話記錄', confirmClearAllTitle: '清空本機社交快取', deleteCta: '刪除', clearCta: '清空',
-      friendsCountFooter: '共 {n} / {max} 位好友', friendsFilterFooter: '顯示 {shown} / {total} 位好友', errContactLimit: '好友人數已達上限（{max} 人）', errPeerContactLimit: '對方好友人數已達上限（{max} 人）', paidHandleTip: '專屬使用者名稱', paidHandleTipAt: '專屬使用者名稱 · {date}', paidUnlockedSub: '{date} 解鎖', paidPerkGate: '註冊使用者名稱即可啟用專屬微標', paidPerkSample: '@yourname',
+      friendsCountFooter: '共 {n} / {max} 位好友', friendsFilterFooter: '顯示 {shown} / {total} 位好友', errContactLimit: '好友人數已達上限（{max} 人）', errPeerContactLimit: '對方好友人數已達上限（{max} 人）', paidHandleTip: '專屬使用者名稱', paidHandleTipAt: '專屬使用者名稱 · {date}', paidUnlockedSub: '{date} 解鎖', paidPerkGate: '註冊使用者名稱即可啟用專屬微標', paidPerkSample: '@yourname', replyTip: '引用回覆', replyingTo: '回覆 {name}', recallTip: '收回', recallConfirmTitle: '收回訊息', recallConfirmMsg: '確定要收回這則訊息嗎？對方也將無法再檢視。', recalledByMe: '你收回了一則訊息', recalledByPeer: '對方收回了一則訊息', recallExpired: '傳送超過 2 分鐘的訊息無法收回', toastRecalled: '已收回訊息', deleteMsgTip: '刪除', deleteMsgConfirmTitle: '刪除訊息', deleteMsgConfirmMsg: '僅從本機刪除這則訊息，對方記錄不受影響。', toastMsgDeleted: '已刪除訊息', pinConv: '置頂對話', unpinConv: '取消置頂', muteConv: '訊息免打擾', unmuteConv: '取消免打擾', draftPrefix: '[草稿]',
       errConfig: '尚未設定社交服務位址', errNetwork: '網路連線失敗，請稍後再試', errUnauthorized: '登入已過期，請重新登入',
       errNotFound: '找不到該使用者或記錄', errSelfAdd: '不能新增自己為好友', errAlreadyFriends: '你們已經是好友了',
       errBlocked: '目前連線已被封鎖，無法操作', errNotConnected: '雙方已解除好友關係，無法傳送訊息',
@@ -174,7 +174,7 @@
       toastSynced: 'Synced', copyTip: 'Copy', toastCopied: 'Copied', attachTip: 'Attach doc or image (≤40KB)', moreMenuTip: 'More',
       e2eeTip: 'End-to-End Encrypted', e2eeToast: 'Messages are end-to-end encrypted and stored locally on your device.',
       aiAskTip: 'Ask AI', aiAskTitle: 'Ask Assistant', aiAskPh: 'Ask to translate, summarize, or draft a reply…',
-      aiThinking: 'Thinking…', aiInsertBtn: 'Use in Chat', aiNoModel: 'No AI model configured yet. Please set an API Key in Settings.', aiFailed: 'AI request failed. Please try again.', aiPrivacyNote: 'Note: Selected text is sent to your configured AI model and leaves E2EE.', decryptFailedMsg: '[Unable to decrypt: device key changed]', downloadTip: 'Download', previewTip: 'Preview',
+      aiThinking: 'Thinking…', aiInsertBtn: 'Use in Chat', aiNoModel: 'No AI model configured yet. Please set an API Key in Settings.', aiFailed: 'AI request failed. Please try again.', aiPrivacyNote: 'Note: Selected text is sent to your configured AI model and leaves E2EE.', decryptFailedMsg: 'Encrypted with a previous device key and cannot be decrypted here (new messages work normally).', downloadTip: 'Download', previewTip: 'Preview',
       errFileTooLarge: 'Document must be 40 KB or smaller', errUnsupportedFile: 'Only images and MD / text files (≤40KB) are supported', errImgCompressFail: 'Failed to process image', toastProfileSaved: 'Profile saved', toastNoteSaved: 'Note saved',
       toastGroupUpdated: 'Group updated', toastReqSent: 'Request sent', toastGroupCreated: 'Group created',
       toastAccepted: 'Contact added', toastIgnored: 'Ignored', toastBlocked: 'Blocked', toastUnblocked: 'Unblocked',
@@ -188,7 +188,7 @@
       bannerBlockedByPeer: 'You have been blocked by this contact and cannot send messages.',
       bannerDeletedByPeer: 'This contact has removed you. Messages can no longer be sent.',
       removeAllBtn: 'Delete All', confirmRemoveTitle: 'Remove Contact', confirmBlockTitle: 'Block Contact', confirmBlock: 'Block {name}? Neither of you will be able to send messages until unblocked.', confirmClearConvTitle: 'Clear Chat History', confirmClearAllTitle: 'Clear Social Cache', deleteCta: 'Delete', clearCta: 'Clear',
-      friendsCountFooter: '{n} / {max} Friends', friendsFilterFooter: 'Showing {shown} of {total} friends', errContactLimit: 'Contact limit reached ({max} max)', errPeerContactLimit: 'This user has reached the contact limit ({max} max)', paidHandleTip: 'Reserved Handle', paidHandleTipAt: 'Reserved Handle · {date}', paidUnlockedSub: 'Since {date}', paidPerkGate: 'Claim a unique username to enable your reserved handle mark.', paidPerkSample: '@yourname',
+      friendsCountFooter: '{n} / {max} Friends', friendsFilterFooter: 'Showing {shown} of {total} friends', errContactLimit: 'Contact limit reached ({max} max)', errPeerContactLimit: 'This user has reached the contact limit ({max} max)', paidHandleTip: 'Reserved Handle', paidHandleTipAt: 'Reserved Handle · {date}', paidUnlockedSub: 'Since {date}', paidPerkGate: 'Claim a unique username to enable your reserved handle mark.', paidPerkSample: '@yourname', replyTip: 'Reply', replyingTo: 'Replying to {name}', recallTip: 'Recall', recallConfirmTitle: 'Recall Message', recallConfirmMsg: 'Recall this message for both you and the recipient?', recalledByMe: 'You recalled a message', recalledByPeer: 'Message was recalled', recallExpired: 'Messages older than 2 minutes cannot be recalled', toastRecalled: 'Message recalled', deleteMsgTip: 'Delete', deleteMsgConfirmTitle: 'Delete Message', deleteMsgConfirmMsg: 'Delete this message from your device only?', toastMsgDeleted: 'Message deleted', pinConv: 'Pin chat', unpinConv: 'Unpin chat', muteConv: 'Mute notifications', unmuteConv: 'Unmute notifications', draftPrefix: '[Draft]', chatLoadingBanner: 'Loading messages…', chatOfflineBanner: 'Offline — unable to receive new messages', chatDisconnectedBanner: 'Connection lost — messages may not be synced', chatRetryBtn: 'Retry',
       errConfig: 'Social API URL is not configured', errNetwork: 'Network error. Please try again.', errUnauthorized: 'Session expired. Please sign in again.',
       errNotFound: 'User or record not found', errSelfAdd: 'You cannot add yourself', errAlreadyFriends: 'Already in your contacts',
       errBlocked: 'Action blocked by privacy settings', errNotConnected: 'Connection removed. Cannot send messages.',
@@ -237,7 +237,7 @@
       toastSynced: '同期完了', copyTip: 'コピー', toastCopied: 'コピーしました', attachTip: 'ファイル・画像 (40KB以下)', moreMenuTip: 'その他',
       e2eeTip: 'エンドツーエンド暗号化', e2eeToast: 'この会話はエンドツーエンド暗号化で保護され、端末内に保存されます。',
       aiAskTip: 'AI に聞く', aiAskTitle: 'アシスタントに聞く', aiAskPh: '翻訳・要約・返信案の作成などを入力…',
-      aiThinking: '生成中…', aiInsertBtn: '入力欄へ挿入', aiNoModel: 'モデルが未設定です。右上の設定から API Key を設定してください。', aiFailed: 'AI の呼び出しに失敗しました', aiPrivacyNote: '注：選択した内容は設定済みの AI モデルへ送信されます（E2EE 対象外）。', decryptFailedMsg: '[復号できません：端末の鍵が変更されました]', downloadTip: '保存', previewTip: 'プレビュー',
+      aiThinking: '生成中…', aiInsertBtn: '入力欄へ挿入', aiNoModel: 'モデルが未設定です。右上の設定から API Key を設定してください。', aiFailed: 'AI の呼び出しに失敗しました', aiPrivacyNote: '注：選択した内容は設定済みの AI モデルへ送信されます（E2EE 対象外）。', decryptFailedMsg: '以前の端末キーで暗号化されたため復号できません（新しいメッセージには影響しません）', downloadTip: '保存', previewTip: 'プレビュー',
       errFileTooLarge: 'ファイルは 40 KB 以下にしてください', errUnsupportedFile: '画像または MD・テキスト (40KB以下) のみ対応', errImgCompressFail: '画像の処理に失敗しました', toastProfileSaved: '保存しました', toastNoteSaved: 'メモを保存しました',
       toastGroupUpdated: '更新しました', toastReqSent: '申請を送信しました', toastGroupCreated: 'グループ作成完了',
       toastAccepted: '連絡先に追加しました', toastIgnored: '無視しました', toastBlocked: 'ブロックしました', toastUnblocked: '解除しました',
@@ -251,7 +251,7 @@
       bannerBlockedByPeer: '相手にブロックされているため送信できません。',
       bannerDeletedByPeer: '相手が連絡先を削除したため送信できません。',
       removeAllBtn: '履歴と連絡先を削除', confirmRemoveTitle: '連絡先を削除', confirmBlockTitle: '連絡先をブロック', confirmBlock: '{name} をブロックしますか？解除するまで互いにメッセージを送信できません。', confirmClearConvTitle: '履歴を消去', confirmClearAllTitle: 'キャッシュを消去', deleteCta: '削除', clearCta: '消去',
-      friendsCountFooter: '友だち {n} / {max} 人', friendsFilterFooter: '{total} 人中 {shown} 人を表示', errContactLimit: '友だちの上限（{max}人）に達しました', errPeerContactLimit: '相手の友だち数が上限（{max}人）に達しています', paidHandleTip: '専用ハンドル', paidHandleTipAt: '専用ハンドル · {date}', paidUnlockedSub: '{date} 登録', paidPerkGate: 'ユーザー名を登録すると専用マークが表示されます。', paidPerkSample: '@yourname',
+      friendsCountFooter: '友だち {n} / {max} 人', friendsFilterFooter: '{total} 人中 {shown} 人を表示', errContactLimit: '友だちの上限（{max}人）に達しました', errPeerContactLimit: '相手の友だち数が上限（{max}人）に達しています', paidHandleTip: '専用ハンドル', paidHandleTipAt: '専用ハンドル · {date}', paidUnlockedSub: '{date} 登録', paidPerkGate: 'ユーザー名を登録すると専用マークが表示されます。', paidPerkSample: '@yourname', replyTip: '引用返信', replyingTo: '{name} へ返信', recallTip: '送信取消', recallConfirmTitle: '送信を取り消す', recallConfirmMsg: 'このメッセージの送信を取り消しますか？相手からも見えなくなります。', recalledByMe: 'メッセージの送信を取り消しました', recalledByPeer: '相手が送信を取り消しました', recallExpired: '送信から2分を超えたメッセージは取り消せません', toastRecalled: '送信を取り消しました', deleteMsgTip: '削除', deleteMsgConfirmTitle: 'メッセージを削除', deleteMsgConfirmMsg: 'この端末からのみ削除します。相手の履歴には残ります。', toastMsgDeleted: '削除しました', pinConv: 'ピン留め', unpinConv: 'ピン留め解除', muteConv: '通知をミュート', unmuteConv: 'ミュート解除', draftPrefix: '[下書き]', chatLoadingBanner: 'メッセージを読み込み中…', chatOfflineBanner: 'オフライン — 新着メッセージを受信できません', chatDisconnectedBanner: '接続が切れました — 同期されていない可能性があります', chatRetryBtn: '再試行',
       errConfig: 'ソーシャル API が未設定です', errNetwork: 'ネットワークエラーが発生しました', errUnauthorized: '再ログインしてください',
       errNotFound: 'ユーザーまたはデータが見つかりません', errSelfAdd: '自分自身は追加できません', errAlreadyFriends: 'すでに連絡先に追加されています',
       errBlocked: 'ブロック中のため操作できません', errNotConnected: '連絡先が解除されているため送信できません',
@@ -300,7 +300,7 @@
       toastSynced: '동기화됨', copyTip: '복사', toastCopied: '복사됨', attachTip: '문서 또는 이미지 (≤40KB)', moreMenuTip: '더보기',
       e2eeTip: '종단간 암호화', e2eeToast: '이 대화는 종단간 암호화로 보호되며 기기에 로컬 저장됩니다.',
       aiAskTip: 'AI에게 묻기', aiAskTitle: '어시스턴트에게 묻기', aiAskPh: '번역, 요약 또는 답장 초안 등을 입력하세요…',
-      aiThinking: '생각 중…', aiInsertBtn: '입력창에 넣기', aiNoModel: '설정된 AI 모델이 없습니다. 설정에서 API Key를 먼저 입력하세요.', aiFailed: '모델 호출에 실패했습니다', aiPrivacyNote: '참고: 선택한 내용은 설정된 AI 모델로 전송되며 종단간 암호화 범위를 벗어납니다.', decryptFailedMsg: '[복호화 불가: 기기 키가 변경되었습니다]', downloadTip: '다운로드', previewTip: '미리보기',
+      aiThinking: '생각 중…', aiInsertBtn: '입력창에 넣기', aiNoModel: '설정된 AI 모델이 없습니다. 설정에서 API Key를 먼저 입력하세요.', aiFailed: '모델 호출에 실패했습니다', aiPrivacyNote: '참고: 선택한 내용은 설정된 AI 모델로 전송되며 종단간 암호화 범위를 벗어납니다.', decryptFailedMsg: '이전 기기 키로 암호화되어 현재 기기에서 복호화할 수 없습니다 (새 메시지는 정상 작동).', downloadTip: '다운로드', previewTip: '미리보기',
       errFileTooLarge: '문서는 40 KB 이하여야 합니다', errUnsupportedFile: '이미지 및 MD / 텍스트 문서(≤40KB)만 지원합니다', errImgCompressFail: '이미지 처리에 실패했습니다', toastProfileSaved: '저장됨', toastNoteSaved: '메모 저장됨',
       toastGroupUpdated: '그룹 업데이트됨', toastReqSent: '요청 보냄', toastGroupCreated: '그룹 생성됨',
       toastAccepted: '연락처 추가됨', toastIgnored: '무시됨', toastBlocked: '차단됨', toastUnblocked: '차단 해제됨',
@@ -314,7 +314,7 @@
       bannerBlockedByPeer: '상대방에게 차단되어 메시지를 보낼 수 없습니다.',
       bannerDeletedByPeer: '상대방이 친구 관계를 해제하여 전송할 수 없습니다.',
       removeAllBtn: '기록 및 연락처 삭제', confirmRemoveTitle: '연락처 삭제', confirmBlockTitle: '연락처 차단', confirmBlock: '{name}님을 차단할까요? 해제하기 전까지 서로 메시지를 보낼 수 없습니다.', confirmClearConvTitle: '대화 기록 삭제', confirmClearAllTitle: '소셜 캐시 초기화', deleteCta: '삭제', clearCta: '초기화',
-      friendsCountFooter: '친구 {n} / {max}명', friendsFilterFooter: '전체 {total}명 중 {shown}명 표시', errContactLimit: '친구 최대 인원({max}명)에 도달했습니다', errPeerContactLimit: '상대방의 친구 수가 최대 인원({max}명)에 도달했습니다', paidHandleTip: '전용 핸들', paidHandleTipAt: '전용 핸들 · {date}', paidUnlockedSub: '{date} 등록', paidPerkGate: '사용자 이름을 등록하면 전용 마크가 표시됩니다.', paidPerkSample: '@yourname',
+      friendsCountFooter: '친구 {n} / {max}명', friendsFilterFooter: '전체 {total}명 중 {shown}명 표시', errContactLimit: '친구 최대 인원({max}명)에 도달했습니다', errPeerContactLimit: '상대방의 친구 수가 최대 인원({max}명)에 도달했습니다', paidHandleTip: '전용 핸들', paidHandleTipAt: '전용 핸들 · {date}', paidUnlockedSub: '{date} 등록', paidPerkGate: '사용자 이름을 등록하면 전용 마크가 표시됩니다.', paidPerkSample: '@yourname', replyTip: '답장', replyingTo: '{name}님에게 답장', recallTip: '전송 취소', recallConfirmTitle: '메시지 전송 취소', recallConfirmMsg: '이 메시지의 전송을 취소할까요? 상대방에게도 표시되지 않습니다.', recalledByMe: '메시지 전송을 취소했습니다', recalledByPeer: '상대방이 메시지를 취소했습니다', recallExpired: '전송 후 2분이 지난 메시지는 취소할 수 없습니다', toastRecalled: '전송 취소됨', deleteMsgTip: '삭제', deleteMsgConfirmTitle: '메시지 삭제', deleteMsgConfirmMsg: '내 기기에서만 이 메시지를 삭제합니다.', toastMsgDeleted: '삭제됨', pinConv: '상단 고정', unpinConv: '고정 해제', muteConv: '알림 끄기', unmuteConv: '알림 켜기', draftPrefix: '[임시저장]', chatLoadingBanner: '메시지 불러오는 중…', chatOfflineBanner: '오프라인 — 새 메시지를 받을 수 없습니다', chatDisconnectedBanner: '연결이 끊어졌습니다 — 동기화되지 않았을 수 있습니다', chatRetryBtn: '재시도',
       errConfig: '소셜 API 주소가 설정되지 않았습니다', errNetwork: '네트워크 오류가 발생했습니다', errUnauthorized: '다시 로그인해 주세요',
       errNotFound: '사용자 또는 기록을 찾을 수 없습니다', errSelfAdd: '자신은 추가할 수 없습니다', errAlreadyFriends: '이미 등록된 연락처입니다',
       errBlocked: '차단 상태여서 진행할 수 없습니다', errNotConnected: '친구 관계가 해제되어 전송할 수 없습니다',
@@ -363,7 +363,7 @@
       toastSynced: 'Synchronisé', copyTip: 'Copier', toastCopied: 'Copié', attachTip: 'Document ou image (≤40 Ko)', moreMenuTip: 'Plus',
       e2eeTip: 'Chiffré de bout en bout', e2eeToast: 'Messages chiffrés de bout en bout et stockés localement.',
       aiAskTip: 'Demander à l’IA', aiAskTitle: 'Assistant IA', aiAskPh: 'Traduire, résumer ou rédiger une réponse…',
-      aiThinking: 'Réflexion…', aiInsertBtn: 'Insérer', aiNoModel: 'Aucun modèle IA configuré. Ajoutez une clé API dans les paramètres.', aiFailed: 'Échec de l’appel IA', aiPrivacyNote: 'Note : Le contenu sélectionné est envoyé à votre modèle IA (hors E2EE).', decryptFailedMsg: '[Déchiffrement impossible : clé locale modifiée]', downloadTip: 'Télécharger', previewTip: 'Aperçu',
+      aiThinking: 'Réflexion…', aiInsertBtn: 'Insérer', aiNoModel: 'Aucun modèle IA configuré. Ajoutez une clé API dans les paramètres.', aiFailed: 'Échec de l’appel IA', aiPrivacyNote: 'Note : Le contenu sélectionné est envoyé à votre modèle IA (hors E2EE).', decryptFailedMsg: 'Chiffré avec une ancienne clé d’appareil et illisible ici (les nouveaux messages fonctionnent normalement).', downloadTip: 'Télécharger', previewTip: 'Aperçu',
       errFileTooLarge: 'Le document ne doit pas dépasser 40 Ko', errUnsupportedFile: 'Seuls les images et fichiers MD / texte (≤40 Ko) sont pris en charge', errImgCompressFail: 'Échec du traitement de l’image', toastProfileSaved: 'Profil enregistré', toastNoteSaved: 'Note enregistrée',
       toastGroupUpdated: 'Groupe mis à jour', toastReqSent: 'Demande envoyée', toastGroupCreated: 'Groupe créé',
       toastAccepted: 'Contact ajouté', toastIgnored: 'Ignoré', toastBlocked: 'Bloqué', toastUnblocked: 'Débloqué',
@@ -377,7 +377,7 @@
       bannerBlockedByPeer: 'Ce contact vous a bloqué. Envoi impossible.',
       bannerDeletedByPeer: 'Ce contact vous a retiré. Envoi impossible.',
       removeAllBtn: 'Tout supprimer', confirmRemoveTitle: 'Retirer le contact', confirmBlockTitle: 'Bloquer le contact', confirmBlock: 'Bloquer {name} ? Aucun message ne pourra être envoyé tant que le blocage est actif.', confirmClearConvTitle: 'Vider l’historique', confirmClearAllTitle: 'Vider le cache', deleteCta: 'Supprimer', clearCta: 'Vider',
-      friendsCountFooter: '{n} / {max} amis', friendsFilterFooter: '{shown} sur {total} amis', errContactLimit: 'Limite de contacts atteinte ({max} max)', errPeerContactLimit: 'Cet utilisateur a atteint sa limite de contacts ({max} max)', paidHandleTip: 'Pseudo réservé', paidHandleTipAt: 'Pseudo réservé · {date}', paidUnlockedSub: 'Depuis le {date}', paidPerkGate: 'Enregistrez un pseudo unique pour activer votre marque dédiée.', paidPerkSample: '@yourname',
+      friendsCountFooter: '{n} / {max} amis', friendsFilterFooter: '{shown} sur {total} amis', errContactLimit: 'Limite de contacts atteinte ({max} max)', errPeerContactLimit: 'Cet utilisateur a atteint sa limite de contacts ({max} max)', paidHandleTip: 'Pseudo réservé', paidHandleTipAt: 'Pseudo réservé · {date}', paidUnlockedSub: 'Depuis le {date}', paidPerkGate: 'Enregistrez un pseudo unique pour activer votre marque dédiée.', paidPerkSample: '@yourname', replyTip: 'Répondre', replyingTo: 'Réponse à {name}', recallTip: 'Retirer', recallConfirmTitle: 'Retirer le message', recallConfirmMsg: 'Retirer ce message pour vous et le destinataire ?', recalledByMe: 'Vous avez retiré un message', recalledByPeer: 'Message retiré', recallExpired: 'Impossible de retirer après 2 minutes', toastRecalled: 'Message retiré', deleteMsgTip: 'Supprimer', deleteMsgConfirmTitle: 'Supprimer le message', deleteMsgConfirmMsg: 'Supprimer ce message uniquement sur cet appareil ?', toastMsgDeleted: 'Message supprimé', pinConv: 'Épingler', unpinConv: 'Désépingler', muteConv: 'Couper le son', unmuteConv: 'Rétablir le son', draftPrefix: '[Brouillon]', chatLoadingBanner: 'Chargement des messages…', chatOfflineBanner: 'Hors ligne — impossible de recevoir de nouveaux messages', chatDisconnectedBanner: 'Connexion interrompue — synchronisation en attente', chatRetryBtn: 'Réessayer',
       errConfig: 'API sociale non configurée', errNetwork: 'Erreur réseau. Réessayez.', errUnauthorized: 'Session expirée. Reconnectez-vous.',
       errNotFound: 'Utilisateur introuvable', errSelfAdd: 'Impossible de vous ajouter', errAlreadyFriends: 'Déjà dans vos contacts',
       errBlocked: 'Action bloquée', errNotConnected: 'Relation supprimée, envoi impossible',
@@ -426,7 +426,7 @@
       toastSynced: 'Sincronizado', copyTip: 'Copiar', toastCopied: 'Copiado', attachTip: 'Documento o imagen (≤40 KB)', moreMenuTip: 'Más',
       e2eeTip: 'Cifrado de extremo a extremo', e2eeToast: 'Mensajes cifrados de extremo a extremo y guardados localmente.',
       aiAskTip: 'Preguntar a IA', aiAskTitle: 'Asistente IA', aiAskPh: 'Traducir, resumir o redactar una respuesta…',
-      aiThinking: 'Pensando…', aiInsertBtn: 'Usar en chat', aiNoModel: 'No hay modelo IA configurado. Configura tu API Key en Ajustes.', aiFailed: 'Error al llamar al modelo', aiPrivacyNote: 'Nota: El texto seleccionado se envía a tu modelo de IA (fuera de E2EE).', decryptFailedMsg: '[No se pudo descifrar: la clave local cambió]', downloadTip: 'Descargar', previewTip: 'Vista previa',
+      aiThinking: 'Pensando…', aiInsertBtn: 'Usar en chat', aiNoModel: 'No hay modelo IA configurado. Configura tu API Key en Ajustes.', aiFailed: 'Error al llamar al modelo', aiPrivacyNote: 'Nota: El texto seleccionado se envía a tu modelo de IA (fuera de E2EE).', decryptFailedMsg: 'Cifrado con una clave de dispositivo anterior; no se puede descifrar aquí (los nuevos mensajes funcionan con normalidad).', downloadTip: 'Descargar', previewTip: 'Vista previa',
       errFileTooLarge: 'El documento no puede superar los 40 KB', errUnsupportedFile: 'Solo se admiten imágenes y archivos MD / texto (≤40 KB)', errImgCompressFail: 'Error al procesar la imagen', toastProfileSaved: 'Perfil guardado', toastNoteSaved: 'Nota guardada',
       toastGroupUpdated: 'Grupo actualizado', toastReqSent: 'Solicitud enviada', toastGroupCreated: 'Grupo creado',
       toastAccepted: 'Contacto añadido', toastIgnored: 'Ignorado', toastBlocked: 'Bloqueado', toastUnblocked: 'Desbloqueado',
@@ -440,7 +440,7 @@
       bannerBlockedByPeer: 'Este contacto te ha bloqueado. No puedes enviar mensajes.',
       bannerDeletedByPeer: 'Este contacto te eliminó. No puedes enviar mensajes.',
       removeAllBtn: 'Borrar todo', confirmRemoveTitle: 'Eliminar contacto', confirmBlockTitle: 'Bloquear contacto', confirmBlock: '¿Bloquear a {name}? No podrán enviarse mensajes hasta que lo desbloquees.', confirmClearConvTitle: 'Vaciar historial', confirmClearAllTitle: 'Vaciar caché', deleteCta: 'Eliminar', clearCta: 'Vaciar',
-      friendsCountFooter: '{n} / {max} amigos', friendsFilterFooter: 'Mostrando {shown} de {total} amigos', errContactLimit: 'Límite de contactos alcanzado ({max} máx.)', errPeerContactLimit: 'Este usuario alcanzó el límite de contactos ({max} máx.)', paidHandleTip: 'Usuario reservado', paidHandleTipAt: 'Usuario reservado · {date}', paidUnlockedSub: 'Desde {date}', paidPerkGate: 'Registra un usuario único para activar tu marca reservada.', paidPerkSample: '@yourname',
+      friendsCountFooter: '{n} / {max} amigos', friendsFilterFooter: 'Mostrando {shown} de {total} amigos', errContactLimit: 'Límite de contactos alcanzado ({max} máx.)', errPeerContactLimit: 'Este usuario alcanzó el límite de contactos ({max} máx.)', paidHandleTip: 'Usuario reservado', paidHandleTipAt: 'Usuario reservado · {date}', paidUnlockedSub: 'Desde {date}', paidPerkGate: 'Registra un usuario único para activar tu marca reservada.', paidPerkSample: '@yourname', replyTip: 'Responder', replyingTo: 'Respondiendo a {name}', recallTip: 'Retirar', recallConfirmTitle: 'Retirar mensaje', recallConfirmMsg: '¿Retirar este mensaje para ambos?', recalledByMe: 'Retiraste un mensaje', recalledByPeer: 'Mensaje retirado', recallExpired: 'No se puede retirar tras 2 minutos', toastRecalled: 'Mensaje retirado', deleteMsgTip: 'Eliminar', deleteMsgConfirmTitle: 'Eliminar mensaje', deleteMsgConfirmMsg: '¿Eliminar este mensaje solo en este dispositivo?', toastMsgDeleted: 'Mensaje eliminado', pinConv: 'Fijar chat', unpinConv: 'Desfijar chat', muteConv: 'Silenciar', unmuteConv: 'Activar notificaciones', draftPrefix: '[Borrador]', chatLoadingBanner: 'Cargando mensajes…', chatOfflineBanner: 'Sin conexión — no se pueden recibir mensajes nuevos', chatDisconnectedBanner: 'Conexión perdida — los mensajes pueden no estar sincronizados', chatRetryBtn: 'Reintentar',
       errConfig: 'API social no configurada', errNetwork: 'Error de red. Inténtalo de nuevo.', errUnauthorized: 'Sesión caducada. Inicia sesión.',
       errNotFound: 'Usuario no encontrado', errSelfAdd: 'No puedes añadirte a ti mismo', errAlreadyFriends: 'Ya está en tus contactos',
       errBlocked: 'Acción bloqueada', errNotConnected: 'Conexión eliminada, envío imposible',
@@ -516,6 +516,10 @@
   const ICON_HEART = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
   const ICON_MORE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
   const ICON_BOT = '<svg width="15" height="15" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="var(--soc-accent)" stroke-width="12" stroke-linecap="round"/><ellipse cx="43.44" cy="86.72" rx="6.5" ry="11" transform="rotate(-13.5 43.44 86.72)" fill="currentColor"/><ellipse cx="77.77" cy="86.72" rx="6.5" ry="11" transform="rotate(13.5 77.77 86.72)" fill="currentColor"/></svg>';
+  const ICON_REPLY = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>';
+  const ICON_RECALL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>';
+  const ICON_PIN = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>';
+  const ICON_MUTE = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
   const ICON_PAID_BOT = '<svg class="ayn-soc-paid-ico" width="14" height="14" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M 18.92 62.56 A 49.18 49.18 0 0 1 108.24 57.49" stroke="currentColor" stroke-width="14" stroke-linecap="round"/><ellipse cx="43.44" cy="86.72" rx="7.5" ry="12" transform="rotate(-13.5 43.44 86.72)" fill="currentColor"/><ellipse cx="77.77" cy="86.72" rx="7.5" ry="12" transform="rotate(13.5 77.77 86.72)" fill="currentColor"/></svg>';
 
   function isPaidHandleObj(obj) {
@@ -587,6 +591,8 @@
     showStoragePanel: false,
     authBootTimeout: false,
     initialSyncing: false,
+    chatInitialLoading: false,
+    networkError: false,
     syncInFlight: false,
     syncPromise: null,
     hasSyncedOnce: false,
@@ -613,9 +619,201 @@
     postTopic: 'product',
     filterTopic: '',
     editAvatarDraft: '',
+    replyTarget: null,
+    prefsLoadedActor: '',
+    pinnedConvs: {},
+    mutedConvs: {},
+    draftsByConv: {},
     storageStats: null,
     pollTimer: null
   };
+
+  const RECALL_WINDOW_MS = 2 * 60 * 1000;
+  let socDraftTimer = 0;
+
+  function prefsStorageKey(actorId) {
+    return 'ayn_soc_prefs_v1:' + String(actorId || 'anon');
+  }
+
+  function ensurePrefsLoaded() {
+    const aid = String(state.actorId || '');
+    if (!aid) return;
+    if (state.prefsLoadedActor === aid) return;
+    state.prefsLoadedActor = aid;
+    try {
+      const raw = globalScope.localStorage && globalScope.localStorage.getItem(prefsStorageKey(aid));
+      const parsed = raw ? JSON.parse(raw) : null;
+      state.pinnedConvs = (parsed && parsed.pinned && typeof parsed.pinned === 'object') ? parsed.pinned : {};
+      state.mutedConvs = (parsed && parsed.muted && typeof parsed.muted === 'object') ? parsed.muted : {};
+      state.draftsByConv = (parsed && parsed.drafts && typeof parsed.drafts === 'object') ? parsed.drafts : {};
+    } catch (_) {
+      state.pinnedConvs = {};
+      state.mutedConvs = {};
+      state.draftsByConv = {};
+    }
+  }
+
+  function persistSocialPrefs() {
+    const aid = String(state.actorId || '');
+    if (!aid) return;
+    try {
+      if (globalScope.localStorage) {
+        globalScope.localStorage.setItem(prefsStorageKey(aid), JSON.stringify({
+          pinned: state.pinnedConvs || {},
+          muted: state.mutedConvs || {},
+          drafts: state.draftsByConv || {}
+        }));
+      }
+    } catch (_) {}
+  }
+
+  function isConvPinned(convId) {
+    ensurePrefsLoaded();
+    return !!(convId && state.pinnedConvs && state.pinnedConvs[convId]);
+  }
+
+  function isConvMuted(convId) {
+    ensurePrefsLoaded();
+    return !!(convId && state.mutedConvs && state.mutedConvs[convId]);
+  }
+
+  function togglePinConv(convId) {
+    if (!convId) return;
+    ensurePrefsLoaded();
+    if (state.pinnedConvs[convId]) delete state.pinnedConvs[convId];
+    else state.pinnedConvs[convId] = Date.now();
+    persistSocialPrefs();
+    renderDirectory();
+  }
+
+  function toggleMuteConv(convId) {
+    if (!convId) return;
+    ensurePrefsLoaded();
+    if (state.mutedConvs[convId]) delete state.mutedConvs[convId];
+    else state.mutedConvs[convId] = true;
+    persistSocialPrefs();
+    updateBadges();
+    renderDirectory();
+  }
+
+  function getConvDraft(convId) {
+    ensurePrefsLoaded();
+    return (convId && state.draftsByConv && typeof state.draftsByConv[convId] === 'string') ? state.draftsByConv[convId] : '';
+  }
+
+  function setConvDraft(convId, text) {
+    if (!convId) return;
+    ensurePrefsLoaded();
+    const val = String(text == null ? '' : text);
+    if (val.trim()) state.draftsByConv[convId] = val;
+    else delete state.draftsByConv[convId];
+    persistSocialPrefs();
+  }
+
+  function clearReplyTarget() {
+    state.replyTarget = null;
+    const bar = document.getElementById('socReplyBar');
+    if (bar) {
+      bar.classList.add('ayn-soc-hidden');
+      bar.innerHTML = '';
+    }
+  }
+
+  function setReplyTarget(msgObj, senderLabel) {
+    if (!msgObj || !msgObj.msg_id || msgObj.recalled) return;
+    let snip = String(msgObj.text || '').trim();
+    if (!snip && msgObj.file) {
+      snip = msgObj.file.kind === 'image' ? `[🖼] ${msgObj.file.name || 'Image'}` : `[📄] ${msgObj.file.name || 'Document'}`;
+    }
+    if (snip.length > 84) snip = snip.slice(0, 82) + '…';
+    state.replyTarget = {
+      msg_id: String(msgObj.msg_id),
+      sender: String(senderLabel || msgObj.sender_name || ''),
+      snippet: snip
+    };
+    const bar = document.getElementById('socReplyBar');
+    if (bar) {
+      const senderPrefix = state.replyTarget.sender ? `${state.replyTarget.sender}: ` : '';
+      bar.innerHTML = `
+        <span class="ayn-soc-reply-bar-text">${esc(senderPrefix + state.replyTarget.snippet)}</span>
+        <button type="button" class="ayn-soc-reply-bar-close" id="socReplyCancelBtn" aria-label="Cancel">${ICON_CLOSE}</button>
+      `;
+      bar.classList.remove('ayn-soc-hidden');
+      bar.querySelector('#socReplyCancelBtn')?.addEventListener('click', clearReplyTarget);
+    }
+    document.getElementById('socChatInput')?.focus();
+  }
+
+  function jumpToMessageById(msgId) {
+    if (!msgId) return;
+    const stream = document.getElementById('socChatStream');
+    if (!stream) return;
+    const targetEl = stream.querySelector(`[data-msg-id="${CSS.escape(String(msgId))}"]`);
+    if (!targetEl) return;
+    targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    targetEl.classList.remove('is-flash');
+    void targetEl.offsetWidth;
+    targetEl.classList.add('is-flash');
+    setTimeout(() => targetEl.classList.remove('is-flash'), 1400);
+  }
+
+  async function deleteLocalMessage(msgObj) {
+    if (!msgObj || !msgObj.msg_id || !state.activeConvId || !state.actorId) return;
+    const ok = await openConfirmDialog({
+      title: t('deleteMsgConfirmTitle'),
+      message: t('deleteMsgConfirmMsg'),
+      confirmText: t('deleteMsgTip'),
+      icon: ICON_TRASH,
+      destructive: true
+    });
+    if (!ok) return;
+    if (globalScope.SocialIDB && typeof globalScope.SocialIDB.deleteMessage === 'function') {
+      await globalScope.SocialIDB.deleteMessage(state.actorId, state.activeConvId, msgObj.msg_id);
+      state.convMetas = await globalScope.SocialIDB.getAllConvMetas(state.actorId).catch(() => state.convMetas);
+    }
+    state.activeMessages = state.activeMessages.filter((x) => x.msg_id !== msgObj.msg_id);
+    if (state.replyTarget && state.replyTarget.msg_id === msgObj.msg_id) clearReplyTarget();
+    renderChat('preserve');
+    renderDirectory();
+    toast(t('toastMsgDeleted'));
+  }
+
+  async function recallOwnMessage(msgObj) {
+    if (!msgObj || !msgObj.msg_id || !state.activeConvId || !state.actorId) return;
+    if (Date.now() - Number(msgObj.ts || 0) > RECALL_WINDOW_MS) {
+      toast(t('recallExpired'));
+      return;
+    }
+    // One-click recall: no confirmation modal for smooth IM flow
+    try {
+      const peerEncPubJwk = await resolvePeerEncPubKey(state.activeConvId);
+      const ctrlPayload = {
+        type: 'recall',
+        target_msg_id: String(msgObj.msg_id),
+        sender_name: state.me?.display_name || state.me?.handle || ''
+      };
+      await globalScope.SocialAPI.sendMessage(state.activeConvId, ctrlPayload, 'text', { peerEncPubJwk, myActorId: state.actorId });
+      if (globalScope.SocialIDB && typeof globalScope.SocialIDB.markMessageRecalled === 'function') {
+        await globalScope.SocialIDB.markMessageRecalled(state.actorId, state.activeConvId, msgObj.msg_id, state.actorId);
+        state.convMetas = await globalScope.SocialIDB.getAllConvMetas(state.actorId).catch(() => state.convMetas);
+      }
+      const target = state.activeMessages.find((x) => x.msg_id === msgObj.msg_id);
+      if (target) {
+        target.recalled = true;
+        target.recalled_by = state.actorId;
+        target.text = '';
+        target.file = null;
+        target.reply_to = null;
+        target.quote = null;
+      }
+      if (state.replyTarget && state.replyTarget.msg_id === msgObj.msg_id) clearReplyTarget();
+      renderChat('preserve');
+      renderDirectory();
+      toast(t('toastRecalled'));
+    } catch (err) {
+      toast(errText(err));
+    }
+  }
 
   function getConvStatus(conv) {
     if (!conv || conv.kind !== 'dm') return 'active';
@@ -1000,11 +1198,14 @@
               </div>
             </header>
 
+            <div id="socChatTopBanner" class="ayn-soc-chat-top-banner ayn-soc-hidden" role="status" aria-live="polite"></div>
+
             <div id="socChatScroll" class="ayn-soc-chat-scroll">
               <div id="socChatStream" class="ayn-soc-stream"></div>
             </div>
 
             <div id="socChatDock" class="ayn-soc-dock">
+              <div id="socReplyBar" class="ayn-soc-reply-bar ayn-soc-hidden"></div>
               <div id="socPendingFileBar" class="ayn-soc-pending-bar ayn-soc-hidden"></div>
               <form id="socChatForm" class="ayn-soc-inline-composer">
                 <button type="button" id="socAttachBtn" class="ayn-soc-attach-btn">${ICON_PAPERCLIP}</button>
@@ -1523,7 +1724,11 @@
     }
     activeMenuAnchor = anchorBtn;
     const { ct, convId, name, st, isBlockedByMe, row } = ctx;
+    const pinnedNow = isConvPinned(convId);
+    const mutedNow = isConvMuted(convId);
     pop.innerHTML = `
+      ${convId ? `<button type="button" class="ayn-soc-row-menu-item" data-menu-act="pin">${ICON_PIN}<span>${esc(pinnedNow ? t('unpinConv') : t('pinConv'))}</span></button>` : ''}
+      ${convId ? `<button type="button" class="ayn-soc-row-menu-item" data-menu-act="mute">${ICON_MUTE}<span>${esc(mutedNow ? t('unmuteConv') : t('muteConv'))}</span></button>` : ''}
       <button type="button" class="ayn-soc-row-menu-item" data-menu-act="note">${ICON_EDIT}<span>${esc(t('note'))}</span></button>
       ${st !== 'deleted_by_peer' ? `<button type="button" class="ayn-soc-row-menu-item" data-menu-act="block">${isBlockedByMe ? ICON_UNBLOCK : ICON_BLOCK}<span>${esc(isBlockedByMe ? t('unblock') : t('block'))}</span></button>` : ''}
       <button type="button" class="ayn-soc-row-menu-item is-danger" data-menu-act="remove">${ICON_TRASH}<span>${esc(t('remove'))}</span></button>
@@ -1539,6 +1744,14 @@
     pop.style.left = left + 'px';
     pop.style.top = top + 'px';
 
+    pop.querySelector('[data-menu-act="pin"]')?.addEventListener('click', () => {
+      closeContactRowMenu();
+      togglePinConv(convId);
+    });
+    pop.querySelector('[data-menu-act="mute"]')?.addEventListener('click', () => {
+      closeContactRowMenu();
+      toggleMuteConv(convId);
+    });
     pop.querySelector('[data-menu-act="note"]')?.addEventListener('click', () => {
       closeContactRowMenu();
       openContactNoteModal(ct);
@@ -1617,16 +1830,30 @@
     const totalFriends = allContacts.length;
     const shownFriends = entries.filter((e) => e.kind === 'contact').length;
 
+    ensurePrefsLoaded();
+    entries.sort((a, b) => {
+      const pa = isConvPinned(a.convId) ? (Number(state.pinnedConvs[a.convId]) || 1) : 0;
+      const pb = isConvPinned(b.convId) ? (Number(state.pinnedConvs[b.convId]) || 1) : 0;
+      if (pa !== pb) return pb - pa;
+      const ta = (a.convId && state.convMetas[a.convId] && state.convMetas[a.convId].last_ts) ? Number(state.convMetas[a.convId].last_ts) : 0;
+      const tb = (b.convId && state.convMetas[b.convId] && state.convMetas[b.convId].last_ts) ? Number(state.convMetas[b.convId].last_ts) : 0;
+      return tb - ta;
+    });
+
     const dirSig = JSON.stringify([
       getLang(),
       q,
       entries.map((item) => {
         const meta = item.convId ? state.convMetas[item.convId] : null;
         const unread = item.convId ? (state.unreadByConv[item.convId] || 0) : 0;
+        const pinFlag = isConvPinned(item.convId) ? 1 : 0;
+        const muteFlag = isConvMuted(item.convId) ? 1 : 0;
+        const draftStr = getConvDraft(item.convId);
         if (item.kind === 'group') {
-          return ['g', item.g.conv_id, item.g.title, item.g.announcement || '', item.g.participants.length, meta ? meta.last_text : '', unread];
+          return ['g', item.g.conv_id, item.g.title, item.g.announcement || '', item.g.participants.length, meta ? meta.last_text : '', unread, pinFlag, muteFlag, draftStr];
         }
         return [
+          pinFlag, muteFlag, draftStr,
           'c',
           item.ct.actor_id,
           item.name,
@@ -1679,8 +1906,16 @@
     entries.forEach((item) => {
       const meta = item.convId ? state.convMetas[item.convId] : null;
       const unread = item.convId ? (state.unreadByConv[item.convId] || 0) : 0;
+      const pinned = isConvPinned(item.convId);
+      const muted = isConvMuted(item.convId);
+      const draftTxt = getConvDraft(item.convId);
+      const unreadHtml = unread > 0
+        ? (muted
+            ? `<span class="ayn-soc-muted-dot" aria-label="Unread"></span>`
+            : `<span class="ayn-soc-unread-pill ayn-soc-num">${unread > 99 ? '99+' : unread}</span>`)
+        : '';
       const row = document.createElement('div');
-      row.className = 'ayn-soc-dir-row';
+      row.className = 'ayn-soc-dir-row' + (pinned ? ' is-pinned' : '');
 
       if (item.kind === 'group') {
         const g = item.g;
@@ -1711,18 +1946,23 @@
               ? `<span class="ayn-soc-blocked-chip">${esc(t('deletedByPeerChip'))}</span>`
               : (n.tag ? `<span class="ayn-soc-tag-chip">${esc(n.tag)}</span>` : '');
         const sub = meta ? meta.last_text : (p.status_text || p.bio || ('@' + (p.handle || '')));
+        const subHtml = draftTxt
+          ? `<span class="ayn-soc-draft-tag">${esc(t('draftPrefix'))}</span> ${esc(draftTxt)}`
+          : esc(sub);
         row.innerHTML = `
           ${renderAvatarHtml(p.avatar, name, '', ct.actor_id)}
           <div class="ayn-soc-dir-main">
             <div class="ayn-soc-dir-top">
+              ${pinned ? `<span class="ayn-soc-pin-ico" title="${esc(t('pinConv'))}">${ICON_PIN}</span>` : ''}
               <span class="ayn-soc-dir-name">${esc(name)}</span>
               ${renderHandleHtml(p.handle || '', p, null, 'ayn-soc-dir-handle')}
               ${statusChip}
+              ${muted ? `<span class="ayn-soc-mute-ico" title="${esc(t('muteConv'))}">${ICON_MUTE}</span>` : ''}
             </div>
-            <div class="ayn-soc-dir-sub">${esc(sub)}</div>
+            <div class="ayn-soc-dir-sub">${subHtml}</div>
           </div>
           <div class="ayn-soc-dir-right">
-            ${unread > 0 ? `<span class="ayn-soc-unread-pill ayn-soc-num">${unread > 99 ? '99+' : unread}</span>` : ''}
+            ${unreadHtml}
             <div class="ayn-soc-row-acts">
               <button type="button" class="ayn-soc-icon-btn is-sm" data-row-more="1" title="${esc(t('moreMenuTip'))}" aria-label="${esc(t('moreMenuTip'))}">${ICON_MORE}</button>
             </div>
@@ -1743,15 +1983,72 @@
   }
 
   // ---------- 5. 单焦点聊天窗体 & 返回通讯录 ----------
+  function renderChatTopBanner() {
+    const el = document.getElementById('socChatTopBanner');
+    if (!el) return;
+    const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+    if (isOffline) {
+      el.className = 'ayn-soc-chat-top-banner is-offline';
+      el.innerHTML = `
+        <span class="ayn-soc-chat-banner-dot is-warn" aria-hidden="true"></span>
+        <span class="ayn-soc-chat-banner-txt">${esc(t('chatOfflineBanner'))}</span>
+        <button type="button" class="ayn-soc-chat-banner-retry" data-chat-retry="1">${esc(t('chatRetryBtn'))}</button>
+      `;
+      el.querySelector('[data-chat-retry]')?.addEventListener('click', () => {
+        syncAuthedData({ forceReloadChat: true });
+      });
+      return;
+    }
+    if (state.networkError) {
+      el.className = 'ayn-soc-chat-top-banner is-offline';
+      el.innerHTML = `
+        <span class="ayn-soc-chat-banner-dot is-warn" aria-hidden="true"></span>
+        <span class="ayn-soc-chat-banner-txt">${esc(t('chatDisconnectedBanner'))}</span>
+        <button type="button" class="ayn-soc-chat-banner-retry" data-chat-retry="1">${esc(t('chatRetryBtn'))}</button>
+      `;
+      el.querySelector('[data-chat-retry]')?.addEventListener('click', () => {
+        state.networkError = false;
+        state.chatInitialLoading = true;
+        renderChatTopBanner();
+        syncAuthedData({ forceReloadChat: true }).finally(() => {
+          state.chatInitialLoading = false;
+          renderChatTopBanner();
+        });
+      });
+      return;
+    }
+    if (state.chatInitialLoading || state.initialSyncing) {
+      el.className = 'ayn-soc-chat-top-banner is-loading';
+      el.innerHTML = `
+        <span class="ayn-soc-spin" aria-hidden="true"></span>
+        <span class="ayn-soc-chat-banner-txt">${esc(t('chatLoadingBanner'))}</span>
+      `;
+      return;
+    }
+    el.className = 'ayn-soc-chat-top-banner ayn-soc-hidden';
+    el.innerHTML = '';
+  }
+
   async function enterChat(convId) {
     if (!convId) return;
+    clearReplyTarget();
     state.activeConvId = convId;
     state.viewMode = 'chat';
     state.unreadByConv[convId] = 0;
     updateBadges();
     renderSocialShell();
-    await loadActiveConversationPage(true);
-    document.getElementById('socChatInput')?.focus();
+    const inp = document.getElementById('socChatInput');
+    if (inp) inp.value = getConvDraft(convId);
+    state.chatInitialLoading = true;
+    renderChatTopBanner();
+    try {
+      resolvePeerEncPubKey(convId, { forceRefresh: true }).catch(() => {});
+      await loadActiveConversationPage(true);
+    } finally {
+      state.chatInitialLoading = false;
+      renderChatTopBanner();
+    }
+    inp?.focus();
   }
 
   const SAFE_IMG_DATA_URL_RE = /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i;
@@ -1760,23 +2057,42 @@
     return s.length > 0 && s.length <= 60000 && SAFE_IMG_DATA_URL_RE.test(s);
   }
 
-  async function resolvePeerEncPubKey(convId) {
+  const PEER_KEY_TTL_MS = 30 * 1000;
+  async function resolvePeerEncPubKey(convId, opts = {}) {
     const c = state.convs.find((x) => x.conv_id === convId);
     if (!c || c.kind !== 'dm') return null;
     const peerId = (c.peer && c.peer.actor_id) || (Array.isArray(c.participants) ? c.participants.find((p) => p !== state.actorId) : '');
     if (!peerId) return null;
-    if (c.peer && c.peer.enc_pub_jwk) return c.peer.enc_pub_jwk;
+
+    const now = Date.now();
+    const cached = state.peerKeyCache[peerId];
+    const cachedJwk = cached && cached.jwk ? cached.jwk : null;
+    if (!opts.forceRefresh && cachedJwk && (now - (cached.fetchedAt || 0) < PEER_KEY_TTL_MS)) {
+      return cachedJwk;
+    }
+
     const ct = state.contacts.find((x) => x.actor_id === peerId);
-    if (ct && ct.profile && ct.profile.enc_pub_jwk) return ct.profile.enc_pub_jwk;
-    if (state.peerKeyCache[peerId]) return state.peerKeyCache[peerId];
     try {
       const res = await globalScope.SocialAPI.getProfileByActor(peerId);
-      const jwk = res && res.profile && res.profile.enc_pub_jwk ? res.profile.enc_pub_jwk : null;
-      if (jwk) state.peerKeyCache[peerId] = jwk;
-      return jwk;
+      const freshJwk = res && res.profile && res.profile.enc_pub_jwk ? res.profile.enc_pub_jwk : null;
+      if (freshJwk) {
+        const prevX = (c.peer && c.peer.enc_pub_jwk && c.peer.enc_pub_jwk.x) || '';
+        state.peerKeyCache[peerId] = { jwk: freshJwk, fetchedAt: Date.now() };
+        if (c.peer) c.peer.enc_pub_jwk = freshJwk;
+        if (ct && ct.profile) ct.profile.enc_pub_jwk = freshJwk;
+        if (prevX && prevX !== freshJwk.x && state.actorId && globalScope.SocialIDB && typeof globalScope.SocialIDB.saveContacts === 'function') {
+          globalScope.SocialIDB.saveContacts(state.actorId, state.contacts).catch(() => {});
+        }
+        return freshJwk;
+      }
     } catch (_) {
-      return null;
+      // Network failure: fall back to last known key
     }
+
+    return cachedJwk
+      || (c.peer && c.peer.enc_pub_jwk)
+      || (ct && ct.profile && ct.profile.enc_pub_jwk)
+      || null;
   }
 
   const MAX_DOC_BYTES = 40 * 1024;
@@ -1935,6 +2251,11 @@
   }
 
   function backToHub() {
+    if (state.activeConvId) {
+      const inp = document.getElementById('socChatInput');
+      if (inp) setConvDraft(state.activeConvId, inp.value);
+    }
+    clearReplyTarget();
     state.viewMode = 'hub';
     state.activeConvId = '';
     state.activeMessages = [];
@@ -2044,6 +2365,7 @@
 
     const scroll = document.getElementById('socChatScroll');
     const prevHeight = scroll.scrollHeight;
+    const prevScrollTop = scroll.scrollTop;
     stream.innerHTML = '';
 
     if (state.hasMoreMessages) {
@@ -2068,8 +2390,18 @@
 
     state.activeMessages.forEach((m) => {
       const isMe = m.from_actor === state.actorId;
+      if (m.recalled) {
+        const recRow = document.createElement('div');
+        recRow.className = 'ayn-soc-recalled-row';
+        recRow.setAttribute('data-msg-id', String(m.msg_id || ''));
+        const recByMe = (m.recalled_by || m.from_actor) === state.actorId;
+        recRow.textContent = recByMe ? t('recalledByMe') : t('recalledByPeer');
+        stream.appendChild(recRow);
+        return;
+      }
       const row = document.createElement('div');
       row.className = 'ayn-soc-msg ' + (isMe ? 'is-me' : 'is-peer');
+      if (m.msg_id) row.setAttribute('data-msg-id', String(m.msg_id));
 
       // 双方头像
       const avWrap = document.createElement('div');
@@ -2094,8 +2426,14 @@
         s.textContent = m.sender_name || m.from_actor;
         bodyCol.appendChild(s);
       }
+      const isDecryptErr = Boolean(
+        m.text && (
+          m.text === t('decryptFailedMsg') ||
+          /^\[(?:Unable to decrypt|无法解密|無法解密|復号できません|복호화 불가|Déchiffrement impossible|No se pudo descifrar).*\]$/i.test(String(m.text))
+        )
+      );
       const b = document.createElement('div');
-      b.className = 'ayn-soc-bubble';
+      b.className = 'ayn-soc-bubble' + (isDecryptErr ? ' is-decrypt-failed' : '');
       if (m.file && m.file.kind === 'image' && isSafeImageDataUrl(m.file.data_url)) {
         const imgEl = document.createElement('img');
         imgEl.className = 'ayn-soc-msg-img';
@@ -2142,7 +2480,10 @@
           b.appendChild(cap);
         }
       } else {
-        b.textContent = m.text || '';
+        const txtEl = document.createElement('div');
+        txtEl.className = 'ayn-soc-msg-text';
+        txtEl.textContent = m.text || '';
+        b.appendChild(txtEl);
       }
       if (m.quote) {
         const q = document.createElement('div');
@@ -2158,6 +2499,19 @@
         if (!already) row.classList.add('is-selected');
       });
       bodyCol.appendChild(b);
+
+      if (m.reply_to && m.reply_to.snippet) {
+        const rq = document.createElement('button');
+        rq.type = 'button';
+        rq.className = 'ayn-soc-reply-ref';
+        const rSender = m.reply_to.sender ? `${m.reply_to.sender}: ` : '';
+        rq.textContent = rSender + m.reply_to.snippet;
+        rq.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          jumpToMessageById(m.reply_to.msg_id);
+        });
+        bodyCol.appendChild(rq);
+      }
 
       const foot = document.createElement('div');
       foot.className = 'ayn-soc-msg-foot';
@@ -2205,13 +2559,58 @@
         openAiAskModal(m);
       });
       foot.appendChild(aiBtn);
+
+      const senderNameForReply = isMe ? myChatName : (c.kind === 'group' ? (m.sender_name || m.from_actor) : title);
+      const replyBtn = document.createElement('button');
+      replyBtn.type = 'button';
+      replyBtn.className = 'ayn-soc-msg-act';
+      replyBtn.title = t('replyTip');
+      replyBtn.setAttribute('aria-label', t('replyTip'));
+      replyBtn.innerHTML = ICON_REPLY;
+      replyBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        setReplyTarget(m, senderNameForReply);
+      });
+      foot.appendChild(replyBtn);
+
+      if (isMe && m.ts && (Date.now() - Number(m.ts) <= RECALL_WINDOW_MS)) {
+        const recallBtn = document.createElement('button');
+        recallBtn.type = 'button';
+        recallBtn.className = 'ayn-soc-msg-act';
+        recallBtn.title = t('recallTip');
+        recallBtn.setAttribute('aria-label', t('recallTip'));
+        recallBtn.innerHTML = ICON_RECALL;
+        recallBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          recallOwnMessage(m);
+        });
+        foot.appendChild(recallBtn);
+      }
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'ayn-soc-msg-act is-danger';
+      delBtn.title = t('deleteMsgTip');
+      delBtn.setAttribute('aria-label', t('deleteMsgTip'));
+      delBtn.innerHTML = ICON_TRASH;
+      delBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        deleteLocalMessage(m);
+      });
+      foot.appendChild(delBtn);
+
       bodyCol.appendChild(foot);
       row.appendChild(bodyCol);
       stream.appendChild(row);
     });
 
-    if (scrollToBottom) scroll.scrollTop = scroll.scrollHeight;
-    else scroll.scrollTop = Math.max(0, scroll.scrollHeight - prevHeight);
+    if (scrollToBottom === 'preserve') {
+      scroll.scrollTop = Math.min(prevScrollTop, Math.max(0, scroll.scrollHeight - scroll.clientHeight));
+    } else if (scrollToBottom) {
+      scroll.scrollTop = scroll.scrollHeight;
+    } else {
+      scroll.scrollTop = Math.max(0, prevScrollTop + (scroll.scrollHeight - prevHeight));
+    }
   }
 
   // ---------- 6. 公共空间渲染 ----------
@@ -2278,7 +2677,10 @@
   function updateBadges() {
     const reqCount = isSocialReady() ? state.requests.incoming.length : 0;
     const msgUnread = isSocialReady()
-      ? Object.values(state.unreadByConv).reduce((sum, n) => sum + (Number(n) || 0), 0)
+      ? Object.keys(state.unreadByConv).reduce((sum, cid) => {
+          if (isConvMuted(cid)) return sum;
+          return sum + (Number(state.unreadByConv[cid]) || 0);
+        }, 0)
       : 0;
     const dot = document.getElementById('socMsgNavDot');
     if (dot) dot.classList.toggle('hidden', reqCount === 0 && msgUnread === 0);
@@ -2386,6 +2788,16 @@
         const byConv = {};
         for (const envMsg of pulled.messages) {
           const decoded = await globalScope.SocialAPI.decryptEnvelope(envMsg, state.actorId);
+          if (decoded && decoded.type === 'recall' && decoded.target_msg_id) {
+            if (typeof globalScope.SocialIDB.markMessageRecalled === 'function') {
+              await globalScope.SocialIDB.markMessageRecalled(state.actorId, envMsg.conv_id, decoded.target_msg_id, envMsg.from_actor);
+            }
+            if (envMsg.conv_id === state.activeConvId && state.activeSpace === 'messages' && state.viewMode === 'chat') {
+              gotNewForActive = true;
+            }
+            ackIds.push(envMsg.msg_id || envMsg.key);
+            continue;
+          }
           if (!byConv[envMsg.conv_id]) byConv[envMsg.conv_id] = [];
           byConv[envMsg.conv_id].push({
             msg_id: envMsg.msg_id,
@@ -2393,6 +2805,7 @@
             sender_name: decoded.sender_name || '',
             text: decoded._decrypt_failed ? t('decryptFailedMsg') : (decoded.text || ''),
             quote: decoded.quote || null,
+            reply_to: decoded.reply_to || null,
             file: decoded.file || null,
             ts: envMsg.ts
           });
@@ -2413,18 +2826,22 @@
         state.convMetas = await globalScope.SocialIDB.getAllConvMetas(state.actorId).catch(() => ({}));
       }
 
+      state.networkError = false;
       state.hasSyncedOnce = true;
       state.initialSyncing = false;
       syncUnifiedProfileAvatar();
       updateBadges();
       renderSocialShell();
+      renderChatTopBanner();
 
       if (state.activeSpace === 'messages' && state.viewMode === 'chat' && state.activeConvId && (gotNewForActive || opts.forceReloadChat)) {
         await loadActiveConversationPage(true);
       }
     } catch (_) {
+      state.networkError = true;
       state.initialSyncing = false;
       renderSocialShell();
+      renderChatTopBanner();
     } finally {
       state.syncInFlight = false;
       state.syncPromise = null;
@@ -2438,7 +2855,20 @@
     if (!isSocialReady() || state.syncInFlight || !state.actorId) return;
     state.syncInFlight = true;
     try {
-      const pulled = await globalScope.SocialAPI.pullInbox().catch(() => null);
+      let pulled = null;
+      try {
+        pulled = await globalScope.SocialAPI.pullInbox();
+        if (state.networkError) {
+          state.networkError = false;
+          renderChatTopBanner();
+        }
+      } catch (_) {
+        if (!state.networkError) {
+          state.networkError = true;
+          renderChatTopBanner();
+        }
+        return;
+      }
       if (!pulled || !Array.isArray(pulled.messages) || !pulled.messages.length) return;
 
       const ackIds = [];
@@ -2449,6 +2879,16 @@
 
       for (const envMsg of pulled.messages) {
         const decoded = await globalScope.SocialAPI.decryptEnvelope(envMsg, state.actorId);
+        if (decoded && decoded.type === 'recall' && decoded.target_msg_id) {
+          if (globalScope.SocialIDB && typeof globalScope.SocialIDB.markMessageRecalled === 'function') {
+            await globalScope.SocialIDB.markMessageRecalled(state.actorId, envMsg.conv_id, decoded.target_msg_id, envMsg.from_actor);
+          }
+          if (envMsg.conv_id === state.activeConvId && state.activeSpace === 'messages' && state.viewMode === 'chat') {
+            gotNewForActive = true;
+          }
+          ackIds.push(envMsg.msg_id || envMsg.key);
+          continue;
+        }
         if (!byConv[envMsg.conv_id]) byConv[envMsg.conv_id] = [];
         if (!knownConvs.has(envMsg.conv_id)) hasUnknownConv = true;
         byConv[envMsg.conv_id].push({
@@ -2457,6 +2897,7 @@
           sender_name: decoded.sender_name || '',
           text: decoded._decrypt_failed ? t('decryptFailedMsg') : (decoded.text || ''),
           quote: decoded.quote || null,
+          reply_to: decoded.reply_to || null,
           file: decoded.file || null,
           ts: envMsg.ts
         });
@@ -2780,6 +3221,12 @@
       rootEl.addEventListener('scroll', () => { if (paidTipAnchor) hidePaidTip(true); }, true);
     }
     window.addEventListener('resize', () => { if (paidTipAnchor) hidePaidTip(true); });
+    window.addEventListener('offline', () => { renderChatTopBanner(); });
+    window.addEventListener('online', () => {
+      state.networkError = false;
+      renderChatTopBanner();
+      if (isSocialReady()) pollInboxOnly();
+    });
 
 
     document.addEventListener('click', (e) => {
@@ -2906,6 +3353,13 @@
       if (f) await prepareAttachmentFile(f);
       e.target.value = '';
     });
+    document.getElementById('socChatInput')?.addEventListener('input', (e) => {
+      if (!state.activeConvId) return;
+      const val = e.target.value;
+      const cid = state.activeConvId;
+      clearTimeout(socDraftTimer);
+      socDraftTimer = setTimeout(() => setConvDraft(cid, val), 180);
+    });
     document.getElementById('socChatInput')?.addEventListener('paste', async (e) => {
       const items = e.clipboardData && e.clipboardData.items;
       if (!items) return;
@@ -2959,6 +3413,7 @@
       const payload = {
         sender_name: state.me?.display_name || state.me?.handle || '',
         text,
+        reply_to: state.replyTarget ? { ...state.replyTarget } : null,
         file: fileObj || null
       };
       const previewTxt = fileObj
@@ -2976,6 +3431,8 @@
         state.convMetas[state.activeConvId] = { last_text: previewTxt, last_ts: res.ts };
         state.activeMessages.push(msg);
         input.value = '';
+        setConvDraft(state.activeConvId, '');
+        clearReplyTarget();
         clearPendingFile();
         renderChat(true);
         if (res.delivered_to === 0) toast(t('toastNoPeer'));
@@ -3217,6 +3674,7 @@
       state.me = null;
       state.hasSyncedOnce = false;
       state.unreadByConv = {};
+      state.peerKeyCache = {};
       state.viewMode = 'hub';
       if (isSocialReady()) {
         syncAuthedData({ forceReloadChat: false });
