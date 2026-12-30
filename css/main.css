@@ -10262,3 +10262,394 @@ html:is([data-theme="mono"], [data-theme="light"]) .ayn-remote-md-card {
     100% { transform: translate3d(4%, 3%, 0) rotate(24deg) scale(1.06); }
   }
 }
+/* ==========================================================================
+   Patch v12: Google Gemini Material 3 Tri-Skin System (Inside @layer components)
+   Dark (#131314 / #1E1F20 / #282A2C / #8AB4F8)
+   Light (#FFFFFF / #F0F4F9 / #E9EEF6 / Emerald #0B7F58)
+   Mono (#FFFFFF / #F4F4F5 / #EFEFF1 / #18181B)
+   ========================================================================== */
+@layer components {
+  /* ---- 1. DARK SKIN (Google Gemini Material 3 Dark) ---- */
+  :root[data-theme="dark"],
+  html[data-theme="dark"],
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg-deep: #131314;
+    --bg-base: #131314;
+    --bg-subtle: #1E1F20;
+    --bg-lift: #282A2C;
+    --glass-bg: rgba(30, 31, 32, 0.96);
+    --glass-soft: #1E1F20;
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --glass-border-strong: rgba(255, 255, 255, 0.16);
+    --text-primary: #E3E3E3;
+    --text-secondary: #9AA0A6;
+    --text-muted: #75797F;
+    --accent: #8AB4F8;
+    --accent-soft: rgba(138, 180, 248, 0.14);
+    --accent-border: rgba(138, 180, 248, 0.34);
+    --hairline: rgba(255, 255, 255, 0.07);
+    --control-bg: #1E1F20;
+    --control-bg-hover: #2E3033;
+    --control-border: rgba(255, 255, 255, 0.08);
+    --surface-card: #1E1F20;
+    --surface-card-sub: #1E1F20;
+    --surface-input: #1E1F20;
+    --surface-popover: #282A2C;
+  }
+
+  html[data-theme="dark"],
+  html[data-theme="dark"] body,
+  html[data-theme="dark"] .main-stage,
+  html[data-theme="dark"] body.has-stage-dialogue .main-stage,
+  html[data-theme="dark"] #welcomeScreen,
+  html[data-theme="dark"] .lock-screen-overlay,
+  html[data-theme="dark"] #rwStudioOverlay.rw-studio-overlay.is-fullscreen,
+  html[data-theme="dark"] #rwStudioOverlay .rw-studio-dialog.us-fullscreen-dialog,
+  html[data-theme="dark"] #usMainScroll.us-scroll-anchor {
+    background-color: #131314 !important;
+    background-image: none !important;
+    color: #E3E3E3 !important;
+  }
+
+  html[data-theme="dark"] .top-bar {
+    background: transparent !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  html[data-theme="dark"] .os-nav-pill {
+    background: #1E1F20 !important;
+    border: 1px solid rgba(255, 255, 255, 0.07) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html[data-theme="dark"] .os-nav-btn {
+    color: #9AA0A6 !important;
+  }
+  html[data-theme="dark"] .os-nav-btn:hover {
+    background: #2E3033 !important;
+    color: #E3E3E3 !important;
+  }
+  html[data-theme="dark"] .os-nav-btn.is-active,
+  html[data-theme="dark"] .os-nav-pill #providerTaskPill.os-nav-btn.is-active {
+    background: #282A2C !important;
+    color: #E3E3E3 !important;
+    box-shadow: none !important;
+  }
+
+  html[data-theme="dark"] .sd-assistant-body,
+  html[data-theme="dark"] .task-reader-prose,
+  html[data-theme="dark"] .rw-read-content,
+  html[data-theme="dark"] .md-content {
+    color: #E3E3E3 !important;
+  }
+  html[data-theme="dark"] .sd-user-bubble {
+    background: #282A2C !important;
+    color: #E3E3E3 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Dark Input Capsule: Solid High-Opacity #1E1F20 (Eliminates Text Bleed-Through) */
+  html[data-theme="dark"] .text-session-capsule,
+  html[data-theme="dark"] .text-session-capsule.is-single-line-composer,
+  html[data-theme="dark"] body.has-stage-dialogue .text-session-capsule {
+    background: #1E1F20 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38) !important;
+  }
+  html[data-theme="dark"] .text-session-capsule:focus-within,
+  html[data-theme="dark"] .text-session-capsule.is-single-line-composer:focus-within,
+  html[data-theme="dark"] body.has-stage-dialogue .text-session-capsule:focus-within {
+    background: #232426 !important;
+    border-color: rgba(138, 180, 248, 0.42) !important;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.44), 0 0 0 2px rgba(138, 180, 248, 0.14) !important;
+  }
+
+  html[data-theme="dark"] .glass-panel,
+  html[data-theme="dark"] .top-menu-popover,
+  html[data-theme="dark"] .task-island-popover,
+  html[data-theme="dark"] .task-result-window-card,
+  html[data-theme="dark"] .persona-bubble,
+  html[data-theme="dark"] .persona-bubble.is-text-reply,
+  html[data-theme="dark"] .toast-item {
+    background: #1E1F20 !important;
+    border-color: rgba(255, 255, 255, 0.09) !important;
+    color: #E3E3E3 !important;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.52) !important;
+  }
+  html[data-theme="dark"] .os-card,
+  html[data-theme="dark"] .task-card,
+  html[data-theme="dark"] .vault-item,
+  html[data-theme="dark"] .glass-soft,
+  html[data-theme="dark"] .ws-sidebar,
+  html[data-theme="dark"] .md-code-block {
+    background: #1E1F20 !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+  }
+  html[data-theme="dark"] .md-code-head {
+    background: #282A2C !important;
+    border-bottom-color: rgba(255, 255, 255, 0.07) !important;
+  }
+  html[data-theme="dark"] .os-dd-item:hover,
+  html[data-theme="dark"] .os-card.is-clickable:hover,
+  html[data-theme="dark"] .task-card:hover,
+  html[data-theme="dark"] .vault-item:hover {
+    background: #2E3033 !important;
+  }
+  html[data-theme="dark"] .silent-text-choice-btn {
+    background: #1E1F20 !important;
+    border-color: rgba(255, 255, 255, 0.10) !important;
+    color: #E3E3E3 !important;
+  }
+  html[data-theme="dark"] .silent-text-choice-btn:hover:not(:disabled) {
+    background: #282A2C !important;
+    border-color: rgba(138, 180, 248, 0.40) !important;
+    color: #FFFFFF !important;
+  }
+  html[data-theme="dark"] .btn-primary {
+    background: #8AB4F8 !important;
+    border-color: #8AB4F8 !important;
+    color: #062E6F !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="dark"] .btn-primary:hover:not(:disabled) {
+    background: #A8C7FA !important;
+    border-color: #A8C7FA !important;
+  }
+  html[data-theme="dark"] body.has-stage-dialogue #stageCurrentDialogBtn {
+    background: #1E1F20 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #9AA0A6 !important;
+  }
+  html[data-theme="dark"] body.has-stage-dialogue #stageCurrentDialogBtn:hover {
+    background: #282A2C !important;
+    color: #E3E3E3 !important;
+  }
+  html[data-theme="dark"] #complianceFooterBar,
+  html[data-theme="dark"] #welcomeComplianceFooterBar {
+    background: #131314 !important;
+    border-top-color: rgba(255, 255, 255, 0.06) !important;
+  }
+
+  /* ---- 2. LIGHT SKIN (Google Gemini Material 3 Light + Ayuni Emerald #0B7F58) ---- */
+  :root[data-theme="light"],
+  html[data-theme="light"],
+  [data-theme="light"] {
+    color-scheme: light;
+    --bg-deep: #E9EEF6;
+    --bg-base: #FFFFFF;
+    --bg-subtle: #F0F4F9;
+    --bg-lift: #FFFFFF;
+    --glass-bg: rgba(255, 255, 255, 0.97);
+    --glass-soft: #F0F4F9;
+    --glass-border: rgba(31, 31, 31, 0.08);
+    --glass-border-strong: rgba(31, 31, 31, 0.16);
+    --text-primary: #1F1F1F;
+    --text-secondary: #5F6368;
+    --text-muted: #80868B;
+    --accent: #0B7F58;
+    --accent-soft: #E6F4EE;
+    --accent-border: rgba(11, 127, 88, 0.30);
+    --hairline: rgba(31, 31, 31, 0.08);
+    --control-bg: #F0F4F9;
+    --control-bg-hover: #E3E9F2;
+    --control-border: transparent;
+  }
+
+  html[data-theme="light"],
+  html[data-theme="light"] body,
+  html[data-theme="light"] .main-stage,
+  html[data-theme="light"] body.has-stage-dialogue .main-stage,
+  html[data-theme="light"] #welcomeScreen,
+  html[data-theme="light"] .lock-screen-overlay {
+    background-color: #FFFFFF !important;
+    background-image: none !important;
+    color: #1F1F1F !important;
+  }
+
+  html[data-theme="light"] .os-nav-pill {
+    background: #F0F4F9 !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html[data-theme="light"] .os-nav-btn.is-active,
+  html[data-theme="light"] .os-nav-pill #providerTaskPill.os-nav-btn.is-active {
+    background: #FFFFFF !important;
+    color: #0B7F58 !important;
+    box-shadow: 0 1px 4px rgba(31, 31, 31, 0.08) !important;
+  }
+
+  html[data-theme="light"] .sd-user-bubble {
+    background: #E9EEF6 !important;
+    color: #1F1F1F !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="light"] .sd-assistant-body {
+    color: #1F1F1F !important;
+  }
+
+  html[data-theme="light"] .text-session-capsule,
+  html[data-theme="light"] .text-session-capsule.is-single-line-composer,
+  html[data-theme="light"] body.has-stage-dialogue .text-session-capsule {
+    background: #F0F4F9 !important;
+    border: 1px solid transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="light"] .text-session-capsule:focus-within,
+  html[data-theme="light"] .text-session-capsule.is-single-line-composer:focus-within,
+  html[data-theme="light"] body.has-stage-dialogue .text-session-capsule:focus-within {
+    background: #E9EEF6 !important;
+    border-color: rgba(11, 127, 88, 0.34) !important;
+    box-shadow: 0 0 0 2px rgba(11, 127, 88, 0.10) !important;
+  }
+  html[data-theme="light"] .md-code-block {
+    background: #F0F4F9 !important;
+    border-color: rgba(31, 31, 31, 0.08) !important;
+  }
+  html[data-theme="light"] .md-code-head {
+    background: #E9EEF6 !important;
+    border-bottom-color: rgba(31, 31, 31, 0.07) !important;
+  }
+  html[data-theme="light"] .silent-text-choice-btn {
+    background: #F0F4F9 !important;
+    border-color: transparent !important;
+    color: #1F1F1F !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="light"] .silent-text-choice-btn:hover:not(:disabled) {
+    background: #E3E9F2 !important;
+    color: #0B7F58 !important;
+  }
+
+  /* ---- 3. MONO SKIN (Google-Style Pure Monochrome: #FFFFFF / #F4F4F5 / #EFEFF1 / #18181B) ---- */
+  :root[data-theme="mono"],
+  html[data-theme="mono"],
+  [data-theme="mono"] {
+    color-scheme: light;
+    --bg-deep: #EFEFF1;
+    --bg-base: #FFFFFF;
+    --bg-subtle: #F4F4F5;
+    --bg-lift: #FFFFFF;
+    --glass-bg: rgba(255, 255, 255, 0.97);
+    --glass-soft: #F4F4F5;
+    --glass-border: rgba(24, 24, 27, 0.08);
+    --glass-border-strong: rgba(24, 24, 27, 0.18);
+    --text-primary: #18181B;
+    --text-secondary: #52525B;
+    --text-muted: #71717A;
+    --accent: #18181B;
+    --accent-soft: #F4F4F5;
+    --accent-border: rgba(24, 24, 27, 0.22);
+    --hairline: rgba(24, 24, 27, 0.08);
+    --control-bg: #F4F4F5;
+    --control-bg-hover: #E4E4E7;
+    --control-border: transparent;
+  }
+
+  html[data-theme="mono"],
+  html[data-theme="mono"] body,
+  html[data-theme="mono"] .main-stage,
+  html[data-theme="mono"] body.has-stage-dialogue .main-stage,
+  html[data-theme="mono"] #welcomeScreen,
+  html[data-theme="mono"] .lock-screen-overlay,
+  html[data-theme="mono"] #rwStudioOverlay.rw-studio-overlay.is-fullscreen,
+  html[data-theme="mono"] #rwStudioOverlay .rw-studio-dialog.us-fullscreen-dialog,
+  html[data-theme="mono"] #usMainScroll.us-scroll-anchor,
+  html[data-theme="mono"] .us-write-canvas {
+    background-color: #FFFFFF !important;
+    background-image: none !important;
+    color: #18181B !important;
+  }
+  html[data-theme="mono"] .main-stage::before {
+    opacity: 0 !important;
+  }
+
+  html[data-theme="mono"] .os-nav-pill {
+    background: #F4F4F5 !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html[data-theme="mono"] .os-nav-btn.is-active,
+  html[data-theme="mono"] .os-nav-pill #providerTaskPill.os-nav-btn.is-active {
+    background: #FFFFFF !important;
+    color: #18181B !important;
+    box-shadow: 0 1px 4px rgba(24, 24, 27, 0.08) !important;
+  }
+
+  html[data-theme="mono"] .sd-user-bubble {
+    background: #EFEFF1 !important;
+    color: #18181B !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="mono"] .sd-assistant-body,
+  html[data-theme="mono"] .md-content {
+    color: #18181B !important;
+  }
+
+  html[data-theme="mono"] .text-session-capsule,
+  html[data-theme="mono"] .text-session-capsule.is-single-line-composer,
+  html[data-theme="mono"] body.has-stage-dialogue .text-session-capsule {
+    background: #F4F4F5 !important;
+    border: 1px solid transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="mono"] .text-session-capsule:focus-within,
+  html[data-theme="mono"] .text-session-capsule.is-single-line-composer:focus-within,
+  html[data-theme="mono"] body.has-stage-dialogue .text-session-capsule:focus-within {
+    background: #EFEFF1 !important;
+    border-color: rgba(24, 24, 27, 0.24) !important;
+    box-shadow: 0 0 0 2px rgba(24, 24, 27, 0.08) !important;
+  }
+  html[data-theme="mono"] .glass-panel,
+  html[data-theme="mono"] .top-menu-popover,
+  html[data-theme="mono"] .task-result-window-card {
+    background: #FFFFFF !important;
+    border-color: rgba(24, 24, 27, 0.10) !important;
+    color: #18181B !important;
+  }
+  html[data-theme="mono"] .md-code-block {
+    background: #F4F4F5 !important;
+    border-color: rgba(24, 24, 27, 0.09) !important;
+  }
+  html[data-theme="mono"] .md-code-head {
+    background: #EFEFF1 !important;
+    border-bottom-color: rgba(24, 24, 27, 0.08) !important;
+  }
+  html[data-theme="mono"] .silent-text-choice-btn {
+    background: #F4F4F5 !important;
+    border-color: transparent !important;
+    color: #18181B !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="mono"] .silent-text-choice-btn:hover:not(:disabled) {
+    background: #E4E4E7 !important;
+    color: #18181B !important;
+  }
+  html[data-theme="mono"] .btn-primary {
+    background: #18181B !important;
+    border-color: #18181B !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="mono"] .btn-primary:hover:not(:disabled) {
+    background: #27272A !important;
+    border-color: #27272A !important;
+  }
+}

@@ -1565,3 +1565,23 @@
   left: auto;
   right: 0;
 }
+/* ==========================================================================
+   Google Gemini Material 3 Tri-Skin Calibration for Ayuni Blocks
+   ========================================================================== */
+[data-theme="dark"] .ayn-blk-card {
+  background: #1E1F20 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #E3E3E3 !important;
+}
+[data-theme="light"] .ayn-blk-card {
+  background: #F8FAFD !important;
+  border-color: rgba(31, 31, 31, 0.08) !important;
+  color: #1F1F1F !important;
+  box-shadow: none !important;
+}
+[data-theme="mono"] .ayn-blk-card {
+  background: #FAFAFA !important;
+  border-color: rgba(24, 24, 27, 0.09) !important;
+  color: #18181B !important;
+  box-shadow: none !important;
+}
