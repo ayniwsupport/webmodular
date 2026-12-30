@@ -1502,44 +1502,27 @@ html[data-theme="dark"] .ayn-soc-msg-ai:hover {
   margin-top: -2px;
 }
 
-/* 方案 F：付费解锁用户名 · 经典 Ayuni 机器人流金 @handle 专属铭牌 */
-@keyframes aynPaidShimmer {
-  0%, 72% { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
-  82% { opacity: 0.55; }
-  100% { transform: translateX(240%) skewX(-22deg); opacity: 0; }
-}
+/* 方案 A：哑光香槟微标 · 低调克制专属用户名与悬浮提示 */
 .ayn-soc-paid-handle {
   position: relative;
-  overflow: hidden;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 9px 2px 6px;
+  gap: 4px;
+  padding: 1.5px 7.5px 1.5px 6px;
   border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 700;
-  line-height: 1.45;
-  letter-spacing: 0.01em;
-  color: #78350F;
-  background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 55%, #FCD34D 100%);
-  border: 1px solid rgba(217, 119, 6, 0.62);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 1px 3px rgba(180, 83, 9, 0.14);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.005em;
+  color: #7D6234;
+  background: rgba(154, 123, 70, 0.09);
+  border: 1px solid rgba(154, 123, 70, 0.22);
+  box-shadow: none;
   white-space: nowrap;
   max-width: 100%;
   flex-shrink: 0;
   vertical-align: middle;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
-}
-.ayn-soc-paid-handle::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 42%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
-  pointer-events: none;
-  animation: aynPaidShimmer 4.8s ease-in-out infinite;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 .ayn-soc-paid-handle.is-interactive {
   cursor: pointer;
@@ -1549,22 +1532,16 @@ html[data-theme="dark"] .ayn-soc-msg-ai:hover {
 .ayn-soc-paid-handle.is-interactive:hover,
 .ayn-soc-paid-handle.is-interactive:focus-visible {
   outline: none;
-  border-color: #B45309;
-  transform: translateY(-0.5px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 3px 10px rgba(217, 119, 6, 0.28);
+  background: rgba(154, 123, 70, 0.15);
+  border-color: rgba(154, 123, 70, 0.36);
+  box-shadow: none;
 }
-.ayn-soc-paid-handle.is-interactive:active {
-  transform: translateY(0) scale(0.98);
-}
-.ayn-soc-paid-handle.is-compact {
-  padding: 1px 8px 1px 5px;
-  font-size: 11px;
-  gap: 4px;
-}
+.ayn-soc-paid-handle.is-compact,
 .ayn-soc-paid-handle.ayn-soc-dir-handle {
-  color: #78350F;
-  font-size: 11px;
-  padding: 1.5px 8px 1.5px 5px;
+  padding: 1px 6.5px 1px 5px;
+  font-size: 10.5px;
+  gap: 3.5px;
+  color: #7D6234;
 }
 .ayn-soc-paid-handle-txt {
   position: relative;
@@ -1575,86 +1552,109 @@ html[data-theme="dark"] .ayn-soc-msg-ai:hover {
 .ayn-soc-paid-ico {
   position: relative;
   z-index: 1;
-  width: 14px;
-  height: 14px;
-  color: #B45309;
+  width: 13px;
+  height: 13px;
+  color: #9A7B46;
   flex-shrink: 0;
 }
 .ayn-soc-paid-handle.is-compact .ayn-soc-paid-ico,
 .ayn-soc-paid-handle.ayn-soc-dir-handle .ayn-soc-paid-ico {
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
 }
 .ayn-soc-sub-sep {
   color: var(--soc-ink-3);
   font-size: 11.5px;
 }
-html[data-theme="dark"] .ayn-soc-paid-handle,
-html[data-theme="dark"] .ayn-soc-paid-handle.ayn-soc-dir-handle {
-  color: #FEF3C7;
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.32) 0%, rgba(217, 119, 6, 0.18) 100%);
-  border-color: rgba(251, 191, 36, 0.68);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 6px rgba(245, 158, 11, 0.20);
+
+html[data-theme="mono"] .ayn-soc-paid-handle,
+html[data-theme="mono"] .ayn-soc-paid-handle.ayn-soc-dir-handle {
+  color: #5C4B2C;
+  background: rgba(133, 108, 63, 0.08);
+  border-color: rgba(133, 108, 63, 0.20);
 }
-html[data-theme="dark"] .ayn-soc-paid-handle::after {
-  background: linear-gradient(90deg, transparent, rgba(254, 243, 199, 0.34), transparent);
+html[data-theme="mono"] .ayn-soc-paid-handle.is-interactive:hover,
+html[data-theme="mono"] .ayn-soc-paid-handle.is-interactive:focus-visible {
+  background: rgba(133, 108, 63, 0.14);
+  border-color: rgba(133, 108, 63, 0.34);
 }
-html[data-theme="dark"] .ayn-soc-paid-handle:hover {
-  border-color: #FCD34D;
-  box-shadow: 0 2px 12px rgba(251, 191, 36, 0.30);
-}
-html[data-theme="dark"] .ayn-soc-paid-ico {
-  color: #FBBF24;
+html[data-theme="mono"] .ayn-soc-paid-ico {
+  color: #856C3F;
 }
 
-/* 社交未登录页 / 未注册用户名引导页：永久专属标志提示卡 */
+html[data-theme="dark"] .ayn-soc-paid-handle,
+html[data-theme="dark"] .ayn-soc-paid-handle.ayn-soc-dir-handle {
+  color: #D8C5A0;
+  background: rgba(212, 185, 138, 0.11);
+  border-color: rgba(212, 185, 138, 0.24);
+  box-shadow: none;
+}
+html[data-theme="dark"] .ayn-soc-paid-handle.is-interactive:hover,
+html[data-theme="dark"] .ayn-soc-paid-handle.is-interactive:focus-visible {
+  background: rgba(212, 185, 138, 0.17);
+  border-color: rgba(212, 185, 138, 0.38);
+  box-shadow: none;
+}
+html[data-theme="dark"] .ayn-soc-paid-ico {
+  color: #C7AD7F;
+}
+
+/* 社交未登录页 / 未注册用户名引导页：低调专属微标提示条 */
 .ayn-soc-gate-perk {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   margin: 2px 0 14px;
-  padding: 10px 14px;
-  border-radius: 14px;
+  padding: 9px 13px;
+  border-radius: 12px;
   max-width: 340px;
-  background: linear-gradient(135deg, rgba(254, 243, 199, 0.55), rgba(253, 230, 138, 0.22));
-  border: 1px solid rgba(217, 119, 6, 0.28);
+  background: rgba(31, 31, 31, 0.03);
+  border: 1px solid rgba(31, 31, 31, 0.08);
+  box-shadow: none;
 }
 .ayn-soc-gate-perk-text {
-  font-size: 12px;
+  font-size: 11.5px;
   line-height: 1.5;
-  color: #92400E;
-  font-weight: 500;
+  color: var(--soc-ink-2, #5F6368);
+  font-weight: 450;
+}
+html[data-theme="mono"] .ayn-soc-gate-perk {
+  background: #F4F4F5;
+  border-color: rgba(24, 24, 27, 0.09);
+}
+html[data-theme="mono"] .ayn-soc-gate-perk-text {
+  color: #52525B;
 }
 html[data-theme="dark"] .ayn-soc-gate-perk {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(217, 119, 6, 0.06));
-  border-color: rgba(251, 191, 36, 0.30);
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(255, 255, 255, 0.08);
 }
 html[data-theme="dark"] .ayn-soc-gate-perk-text {
-  color: #FDE68A;
+  color: #9AA0A6;
 }
 
-/* 高对比度专属标志获得时间悬浮提示卡 */
+/* 专属微标悬浮/点击提示（极简哑光中性浮层，无亮金边框与重阴影） */
 .ayn-soc-paid-tip {
   position: fixed;
   z-index: 2147483646;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  padding: 9px 13px;
-  border-radius: 12px;
-  background: #1C1917;
-  color: #FAFAF9;
-  border: 1px solid rgba(251, 191, 36, 0.48);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28), 0 2px 8px rgba(0, 0, 0, 0.16);
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #1F1F1F;
+  border: 1px solid rgba(31, 31, 31, 0.10);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
   pointer-events: none;
   opacity: 0;
-  transform: translateY(4px) scale(0.98);
-  transition: opacity 0.14s ease, transform 0.14s ease;
-  max-width: min(300px, calc(100vw - 24px));
+  transform: translateY(3px) scale(0.985);
+  transition: opacity 0.13s ease, transform 0.13s ease;
+  max-width: min(260px, calc(100vw - 24px));
 }
 .ayn-soc-paid-tip.is-bottom {
-  transform: translateY(-4px) scale(0.98);
+  transform: translateY(-3px) scale(0.985);
 }
 .ayn-soc-paid-tip.is-open {
   opacity: 1;
@@ -1664,65 +1664,94 @@ html[data-theme="dark"] .ayn-soc-gate-perk-text {
   content: '';
   position: absolute;
   left: var(--tip-arrow-x, 50%);
-  bottom: -5px;
-  width: 8px;
-  height: 8px;
-  margin-left: -4px;
-  background: #1C1917;
-  border-right: 1px solid rgba(251, 191, 36, 0.48);
-  border-bottom: 1px solid rgba(251, 191, 36, 0.48);
+  bottom: -4.5px;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  background: #FFFFFF;
+  border-right: 1px solid rgba(31, 31, 31, 0.10);
+  border-bottom: 1px solid rgba(31, 31, 31, 0.10);
   transform: rotate(45deg);
 }
 .ayn-soc-paid-tip.is-bottom::before {
   bottom: auto;
-  top: -5px;
+  top: -4.5px;
   border-right: none;
   border-bottom: none;
-  border-left: 1px solid rgba(251, 191, 36, 0.48);
-  border-top: 1px solid rgba(251, 191, 36, 0.48);
+  border-left: 1px solid rgba(31, 31, 31, 0.10);
+  border-top: 1px solid rgba(31, 31, 31, 0.10);
 }
 .ayn-soc-paid-tip-ico {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: rgba(245, 158, 11, 0.18);
-  border: 1px solid rgba(251, 191, 36, 0.35);
+  width: auto;
+  height: auto;
+  background: transparent;
+  border: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 .ayn-soc-paid-tip-ico .ayn-soc-paid-ico {
-  width: 15px;
-  height: 15px;
-  color: #FBBF24;
+  width: 13px;
+  height: 13px;
+  color: #9A7B46;
 }
 .ayn-soc-paid-tip-body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 .ayn-soc-paid-tip-title {
-  font-size: 12.5px;
-  font-weight: 700;
-  line-height: 1.3;
-  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #1F1F1F;
   white-space: nowrap;
 }
 .ayn-soc-paid-tip-date {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 400;
   line-height: 1.35;
-  color: #FCD34D;
+  color: #5F6368;
   white-space: nowrap;
 }
+
+html[data-theme="mono"] .ayn-soc-paid-tip {
+  background: #FFFFFF;
+  color: #18181B;
+  border-color: rgba(24, 24, 27, 0.11);
+}
+html[data-theme="mono"] .ayn-soc-paid-tip::before {
+  background: #FFFFFF;
+  border-color: rgba(24, 24, 27, 0.11);
+}
+html[data-theme="mono"] .ayn-soc-paid-tip-ico .ayn-soc-paid-ico {
+  color: #856C3F;
+}
+html[data-theme="mono"] .ayn-soc-paid-tip-title {
+  color: #18181B;
+}
+html[data-theme="mono"] .ayn-soc-paid-tip-date {
+  color: #71717A;
+}
+
 html[data-theme="dark"] .ayn-soc-paid-tip {
-  background: #0F172A;
-  border-color: rgba(251, 191, 36, 0.62);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(251, 191, 36, 0.16);
+  background: #282A2C;
+  color: #E3E3E3;
+  border-color: rgba(255, 255, 255, 0.10);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
 }
 html[data-theme="dark"] .ayn-soc-paid-tip::before {
-  background: #0F172A;
-  border-color: rgba(251, 191, 36, 0.62);
+  background: #282A2C;
+  border-color: rgba(255, 255, 255, 0.10);
+}
+html[data-theme="dark"] .ayn-soc-paid-tip-ico .ayn-soc-paid-ico {
+  color: #C7AD7F;
+}
+html[data-theme="dark"] .ayn-soc-paid-tip-title {
+  color: #E3E3E3;
+}
+html[data-theme="dark"] .ayn-soc-paid-tip-date {
+  color: #9AA0A6;
 }
