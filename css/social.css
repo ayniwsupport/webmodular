@@ -2016,3 +2016,495 @@ html[data-theme="dark"] .ayn-soc-bubble.is-decrypt-failed {
   color: #9AA0A6 !important;
   border-color: rgba(255, 255, 255, 0.14) !important;
 }
+/* ==========================================================================
+   Patch v31: Outgoing Timestamp Right-Align & Selected Top Floating Action Bar
+   ========================================================================== */
+.ayn-soc-scroll {
+  padding-top: 38px;
+}
+
+.ayn-soc-msg {
+  position: relative;
+}
+
+.ayn-soc-msg.is-selected {
+  z-index: 12;
+}
+
+/* Outgoing messages: timestamp flush on the right edge under bubble, actions expand left */
+.ayn-soc-msg.is-me .ayn-soc-msg-foot {
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+}
+
+.ayn-soc-msg.is-peer .ayn-soc-msg-foot {
+  flex-direction: row;
+  justify-content: flex-start;
+}
+
+.ayn-soc-msg-time {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ayn-soc-bubble-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  max-width: 100%;
+}
+
+/* Floating toolbar above bubble: shown ONLY when message is selected */
+.ayn-soc-msg-top-acts {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px;
+  border-radius: 10px;
+  background: var(--soc-surface-solid, #FFFFFF);
+  border: 1px solid var(--soc-line, rgba(20, 20, 19, 0.10));
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.06);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px) scale(0.96);
+  transition: opacity 0.15s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 15;
+}
+
+.ayn-soc-msg.is-me .ayn-soc-msg-top-acts {
+  right: 0;
+  transform-origin: bottom right;
+}
+
+.ayn-soc-msg.is-peer .ayn-soc-msg-top-acts {
+  left: 0;
+  transform-origin: bottom left;
+}
+
+.ayn-soc-msg.is-selected .ayn-soc-msg-top-acts {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+html[data-theme="dark"] .ayn-soc-msg-top-acts {
+  background: #23262A;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+}
+
+html[data-theme="mono"] .ayn-soc-msg-top-acts {
+  background: #FFFFFF;
+  border-color: rgba(24, 24, 27, 0.12);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.09);
+}
+
+/* Inside top floating bar, keep buttons crisp and visible only when bar is selected */
+.ayn-soc-msg-top-acts .ayn-soc-msg-ai,
+.ayn-soc-msg-top-acts .ayn-soc-msg-act {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.ayn-soc-msg:not(.is-selected) .ayn-soc-msg-top-acts .ayn-soc-msg-ai,
+.ayn-soc-msg:not(.is-selected) .ayn-soc-msg-top-acts .ayn-soc-msg-act {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ayn-soc-msg-top-acts .ayn-soc-msg-ai:hover {
+  transform: none;
+  background: var(--soc-hover, rgba(0, 0, 0, 0.06));
+  border-color: transparent;
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .ayn-soc-msg-top-acts .ayn-soc-msg-ai:hover {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: transparent;
+  box-shadow: none;
+}
+/* ==========================================================================
+   Patch v40: Social UX Upgrade (Multiline Composer, Date Dividers, Links,
+   Optimistic Status, New-Msg Pill, In-Chat Search, Decrypt Retry & Visual Sync)
+   ========================================================================== */
+.ayn-soc-chat-view {
+  position: relative;
+}
+
+/* Multiline auto-resizing textarea inside composer */
+.ayn-soc-inline-composer {
+  align-items: flex-end;
+  padding: 10px 10px 10px 14px;
+  border-radius: 24px;
+}
+.ayn-soc-inline-composer textarea#socChatInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 24px;
+  max-height: 120px;
+  padding: 5px 4px;
+  margin: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.48;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.ayn-soc-inline-composer .ayn-soc-attach-btn,
+.ayn-soc-inline-composer .ayn-soc-send-circle {
+  flex-shrink: 0;
+  margin-bottom: 1px;
+}
+
+/* Calm dark focus ring aligned with main site v34 */
+html[data-theme="dark"] .ayn-soc-inline-composer {
+  background: #1E1F20;
+  border-color: rgba(255, 255, 255, 0.10);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+}
+html[data-theme="dark"] .ayn-soc-inline-composer:focus-within {
+  background: #232426;
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* Cross-day date divider */
+.ayn-soc-date-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 10px 0 4px;
+  user-select: none;
+}
+.ayn-soc-date-divider span {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--soc-ink-3, #71717A);
+  background: rgba(0, 0, 0, 0.04);
+}
+html[data-theme="dark"] .ayn-soc-date-divider span {
+  background: rgba(255, 255, 255, 0.06);
+  color: #9AA0A6;
+}
+
+/* Safe clickable URLs inside bubbles */
+.ayn-soc-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-all;
+}
+.ayn-soc-msg.is-peer .ayn-soc-link {
+  color: var(--soc-accent, #0B7F58);
+}
+html[data-theme="dark"] .ayn-soc-msg.is-peer .ayn-soc-link {
+  color: #8AB4F8;
+}
+
+/* Optimistic sending / failed / retry states */
+.ayn-soc-msg.is-pending .ayn-soc-bubble {
+  opacity: 0.72;
+}
+.ayn-soc-msg-status {
+  font-size: 10.5px;
+  color: var(--soc-ink-3, #71717A);
+  white-space: nowrap;
+}
+.ayn-soc-msg-status.is-failed {
+  color: #D93025;
+}
+html[data-theme="dark"] .ayn-soc-msg-status.is-failed {
+  color: #F28B82;
+}
+.ayn-soc-msg-retry-btn {
+  padding: 1px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(217, 48, 37, 0.35);
+  background: transparent;
+  color: #D93025;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+.ayn-soc-msg-retry-btn:hover {
+  background: rgba(217, 48, 37, 0.10);
+}
+html[data-theme="dark"] .ayn-soc-msg-retry-btn {
+  border-color: rgba(242, 139, 130, 0.38);
+  color: #F28B82;
+}
+
+/* E2EE decrypt error recovery bar */
+.ayn-soc-decrypt-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(128, 128, 128, 0.22);
+  font-size: 11.5px;
+  color: var(--soc-ink-3, #71717A);
+}
+.ayn-soc-decrypt-retry {
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--soc-line, rgba(24, 24, 27, 0.14));
+  background: transparent;
+  color: var(--soc-ink, #18181B);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+.ayn-soc-decrypt-retry:hover {
+  background: var(--soc-hover, rgba(0, 0, 0, 0.06));
+}
+html[data-theme="dark"] .ayn-soc-decrypt-retry {
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #E5E7EB;
+}
+html[data-theme="dark"] .ayn-soc-decrypt-retry:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Floating "↓ N new messages" pill when scrolled up */
+.ayn-soc-new-msg-pill {
+  position: absolute;
+  right: 28px;
+  bottom: 88px;
+  z-index: 18;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--soc-line, rgba(24, 24, 27, 0.12));
+  background: var(--soc-surface-solid, #FFFFFF);
+  color: var(--soc-ink, #18181B);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+.ayn-soc-new-msg-pill:hover {
+  transform: translateY(-1px);
+}
+html[data-theme="dark"] .ayn-soc-new-msg-pill {
+  background: #23262A;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #F3F4F6;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+
+/* Expandable in-chat search bar */
+.ayn-soc-chat-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-bottom: 1px solid var(--soc-line, rgba(24, 24, 27, 0.08));
+  background: var(--soc-surface-solid, #FFFFFF);
+  flex-shrink: 0;
+}
+html[data-theme="dark"] .ayn-soc-chat-search-bar {
+  background: #16181A;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+.ayn-soc-chat-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--soc-line, rgba(24, 24, 27, 0.12));
+  background: transparent;
+  color: var(--soc-ink, #18181B);
+  font-size: 12.5px;
+  outline: none;
+}
+.ayn-soc-chat-search-input:focus {
+  border-color: rgba(24, 24, 27, 0.28);
+}
+html[data-theme="dark"] .ayn-soc-chat-search-input {
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #E5E7EB;
+}
+html[data-theme="dark"] .ayn-soc-chat-search-input:focus {
+  border-color: rgba(255, 255, 255, 0.26);
+}
+.ayn-soc-chat-search-count {
+  font-size: 11.5px;
+  color: var(--soc-ink-3, #71717A);
+  white-space: nowrap;
+  min-width: 36px;
+  text-align: right;
+}
+
+/* Visual alignment with main site v33-v39 solid hairline modals & restrained radii */
+.ayn-soc-modal,
+.ayn-soc-row-menu {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-theme="dark"] .ayn-soc-modal,
+html[data-theme="dark"] .ayn-soc-row-menu {
+  background: #16181A !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.54) !important;
+}
+html[data-theme="light"] .ayn-soc-modal,
+html[data-theme="mono"] .ayn-soc-modal,
+html[data-theme="light"] .ayn-soc-row-menu,
+html[data-theme="mono"] .ayn-soc-row-menu {
+  background: #FFFFFF !important;
+  border-color: rgba(24, 24, 27, 0.10) !important;
+}
+.ayn-soc-btn {
+  border-radius: 9px !important;
+}
+/* ==========================================================================
+   Patch v41: 1:1 Visual Parity with AI Composer (.text-session-capsule)
+   ========================================================================== */
+.ayn-soc-inline-composer {
+  width: min(var(--stage-chat-width, 680px), 100%);
+  min-height: 50px;
+  padding: 6px 8px 6px 8px;
+  gap: 6px;
+  border-radius: 26px;
+  align-items: flex-end;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Light skin parity */
+html[data-theme="light"] .ayn-soc-inline-composer {
+  background: #F0F4F9;
+  border: 1px solid transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+html[data-theme="light"] .ayn-soc-inline-composer:focus-within {
+  background: #E9EEF6;
+  border-color: rgba(11, 127, 88, 0.34);
+  box-shadow: 0 0 0 2px rgba(11, 127, 88, 0.10);
+}
+
+/* Mono skin parity */
+html[data-theme="mono"] .ayn-soc-inline-composer {
+  background: #F4F4F5;
+  border: 1px solid transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+html[data-theme="mono"] .ayn-soc-inline-composer:focus-within {
+  background: #EFEFF1;
+  border-color: rgba(24, 24, 27, 0.24);
+  box-shadow: 0 0 0 2px rgba(24, 24, 27, 0.08);
+}
+
+/* Dark skin parity */
+html[data-theme="dark"] .ayn-soc-inline-composer {
+  background: #1E1F20;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38);
+}
+html[data-theme="dark"] .ayn-soc-inline-composer:focus-within {
+  background: #232426;
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* Multiline textarea aligned cleanly at 34px single-line height */
+.ayn-soc-inline-composer textarea#socChatInput {
+  min-height: 34px;
+  max-height: 120px;
+  padding: 7px 4px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Left attach button parity with AI .work-stage-upload-btn */
+.ayn-soc-inline-composer .ayn-soc-attach-btn {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  margin-bottom: 1px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-secondary, var(--soc-ink-2));
+  box-shadow: none;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+.ayn-soc-inline-composer .ayn-soc-attach-btn:hover:not(:disabled) {
+  background: var(--control-bg-hover, rgba(0, 0, 0, 0.06));
+  color: var(--text-primary, var(--soc-ink));
+}
+html[data-theme="dark"] .ayn-soc-inline-composer .ayn-soc-attach-btn:hover:not(:disabled) {
+  background: #2E3033;
+  color: #E3E3E3;
+}
+
+/* Right send circle parity with AI #textSessionSendBtn */
+.ayn-soc-inline-composer .ayn-soc-send-circle {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  margin-bottom: 0;
+  border-radius: 999px;
+  box-shadow: none;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+html[data-theme="dark"] .ayn-soc-inline-composer .ayn-soc-send-circle {
+  background: #8AB4F8;
+  border: 1px solid transparent;
+  color: #062E6F;
+}
+html[data-theme="dark"] .ayn-soc-inline-composer .ayn-soc-send-circle:hover:not(:disabled) {
+  background: #A8C7FA;
+  color: #062E6F;
+  opacity: 1;
+}
+html[data-theme="mono"] .ayn-soc-inline-composer .ayn-soc-send-circle {
+  background: #18181B;
+  border: 1px solid #18181B;
+  color: #FFFFFF;
+}
+html[data-theme="mono"] .ayn-soc-inline-composer .ayn-soc-send-circle:hover:not(:disabled) {
+  background: #27272A;
+  color: #FFFFFF;
+  opacity: 1;
+}
+html[data-theme="light"] .ayn-soc-inline-composer .ayn-soc-send-circle {
+  background: #0B7F58;
+  border: 1px solid #0B7F58;
+  color: #FFFFFF;
+}
+html[data-theme="light"] .ayn-soc-inline-composer .ayn-soc-send-circle:hover:not(:disabled) {
+  background: #096A49;
+  color: #FFFFFF;
+  opacity: 1;
+}

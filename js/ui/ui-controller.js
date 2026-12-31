@@ -1014,31 +1014,31 @@
 
           setText('msSelectProviderTitle', t('selectProviderTitle'));
           setText('msFastBrainTitleText', this.tr5({
-            'zh-CN': 'Chat 模型',
-            'zh-TW': 'Chat 模型',
-            'en': 'Chat Model',
-            'ja': 'Chat モデル',
-            'ko': 'Chat 모델',
-            'fr': 'Modèle Chat',
-            'es': 'Modelo Chat'
+            'zh-CN': '日常对话',
+            'zh-TW': '日常對話',
+            'en': 'Daily Chat',
+            'ja': '通常チャット',
+            'ko': '일반 대화',
+            'fr': 'Conversation',
+            'es': 'Chat diario'
           }));
           setText('msFastBrainDesc', this.tr5({
-            'zh-CN': '日常对话 · 快速响应',
-            'zh-TW': '日常對話 · 快速回應',
-            'en': 'Daily conversation · Fast response',
-            'ja': '日常会話 · 高速応答',
-            'ko': '일상 대화 · 빠른 응답',
-            'fr': 'Conversation quotidienne · Réponse rapide',
-            'es': 'Conversación diaria · Respuesta rápida'
+            'zh-CN': '首页对话与常规问答',
+            'zh-TW': '首頁對話與一般問答',
+            'en': 'Homepage dialogue and everyday questions',
+            'ja': 'ホーム画面での通常会話',
+            'ko': '홈 대화 및 일반 질문',
+            'fr': 'Dialogues et questions courantes',
+            'es': 'Conversaciones y consultas diarias'
           }));
           setText('msSlowBrainTitleText', this.tr5({
-            'zh-CN': '性能模型',
-            'zh-TW': '效能模型',
-            'en': 'Performance Model',
-            'ja': 'パフォーマンスモデル',
-            'ko': '성능 모델',
-            'fr': 'Modèle Performance',
-            'es': 'Modelo de Rendimiento'
+            'zh-CN': '深度任务',
+            'zh-TW': '深度任務',
+            'en': 'Deep Tasks',
+            'ja': 'バックグラウンド処理',
+            'ko': '심층 작업',
+            'fr': 'Tâches approfondies',
+            'es': 'Tareas complejas'
           }));
           setText('msSlowBrainDesc', this.tr5({
             'zh-CN': '深度分析 · 后台任务 · 记忆整理',
@@ -1095,13 +1095,13 @@
           }
 
           setText('welcomeSubText', this.tr5({
-            'zh-CN': '本地隐私优先 · 桌面深度阅读与写作',
-            'zh-TW': '本機隱私優先 · 桌面深度閱讀與寫作',
-            'en': 'Local-First Privacy · Focused Desktop Reading & Writing',
-            'ja': 'ローカルプライバシー優先 · デスクトップ読書・執筆ワークスペース',
-            'ko': '로컬 프라이버시 우선 · 데스크톱 집중 읽기 및 글쓰기',
-            'fr': 'Confidentialité locale · Lecture et écriture sur ordinateur',
-            'es': 'Privacidad local · Lectura y escritura enfocadas en escritorio'
+            'zh-CN': '本地桌面阅读、写作与对话',
+            'zh-TW': '本機桌面閱讀、寫作與對話',
+            'en': 'Local desktop workspace for reading, writing & chat',
+            'ja': 'ローカルで動く読書・執筆・会話ワークスペース',
+            'ko': '로컬 데스크톱 읽기·쓰기·대화 워크스페이스',
+            'fr': 'Espace local de lecture, d’écriture et de discussion',
+            'es': 'Espacio local de lectura, escritura y conversación'
           }));
           setText('welcomeBackBtnLabel', ayuniTr('welBackBtn'));
           setAttr('topBrandHomeBtn', 'title', this.tr5({
@@ -1375,7 +1375,7 @@
               '<div class="chat-media-card" data-media-kind="video" data-media-url="' + safeUrl + '">' +
                 '<video class="chat-media-video" controls playsinline preload="metadata" src="' + safeUrl + '"></video>' +
                 '<div class="chat-media-bar">' +
-                  '<span class="chat-media-cap">🎬 ' + safeAlt + '</span>' +
+                  '<span class="chat-media-cap"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px;opacity:0.7;" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>' + safeAlt + '</span>' +
                   openLinkHtml +
                 '</div>' +
               '</div>'
@@ -1386,7 +1386,7 @@
               '<div class="chat-media-card" style="padding:6px 10px;" data-media-kind="audio" data-media-url="' + safeUrl + '">' +
                 '<audio class="chat-media-audio" controls preload="metadata" src="' + safeUrl + '"></audio>' +
                 '<div class="chat-media-bar" style="padding:4px 2px 0;background:transparent;">' +
-                  '<span class="chat-media-cap">🎵 ' + safeAlt + '</span>' +
+                  '<span class="chat-media-cap"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px;opacity:0.7;" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>' + safeAlt + '</span>' +
                   openLinkHtml +
                 '</div>' +
               '</div>'
@@ -2811,6 +2811,7 @@
         },
 
         STAGE_DIALOGUE_WINDOW_LIMIT: 15,
+        _stageStandbyCollapsed: true,
         _stageStreaming: { active: false, userText: '', rawText: '', headAnchored: false, userScrolledUp: false, lastPaintAt: 0, rafId: 0 },
         _stageDialogueBound: false,
 
@@ -2878,6 +2879,7 @@
           };
           if (typeof this.setPersonaCaption === 'function') this.setPersonaCaption('');
           this.renderStageDialogueStream({ scrollToBottom: true });
+          if (typeof this.updateChatHistoryBadge === 'function') this.updateChatHistoryBadge({ skipStreamRender: true });
         },
 
         updateStageStreamingReply: function (cleanText, opts) {
@@ -2971,13 +2973,13 @@
 
         getShortComposerPlaceholder: function () {
           return this.tr5({
-            'zh-CN': '问点什么…',
-            'zh-TW': '問點什麼…',
-            'en': 'Ask anything…',
-            'ja': '何でも聞いて…',
-            'ko': '무엇이든 물어보세요…',
-            'fr': 'Demandez…',
-            'es': 'Pregunta algo…'
+            'zh-CN': '输入内容，Enter 发送',
+            'zh-TW': '輸入內容，Enter 傳送',
+            'en': 'Type a message, Enter to send',
+            'ja': 'メッセージを入力（Enter で送信）',
+            'ko': '메시지 입력 (Enter로 전송)',
+            'fr': 'Écrivez un message (Entrée pour envoyer)',
+            'es': 'Escribe un mensaje (Enter para enviar)'
           });
         },
 
@@ -3253,7 +3255,7 @@
           const activeCfg = (AppState.providers && AppState.providers[activeId]) || {};
           const activeModel = activeCfg.model || ((PROVIDERS_META && PROVIDERS_META[activeId]) ? PROVIDERS_META[activeId].defaultModel : '');
           const ordered = this.getOrderedProviders();
-          const perfTag = this.tr5({ 'zh-CN': '性能', 'zh-TW': '效能', 'en': 'Pro', 'ja': '高性能', 'ko': '성능', 'fr': 'Pro', 'es': 'Pro' });
+          // Quick menu switches Chat model only; omit task-model tags to avoid confusion
           const uncfgTag = this.tr5({
             'zh-CN': '未配置', 'zh-TW': '未設定', 'en': 'No Key',
             'ja': '未設定', 'ko': '미설정', 'fr': 'Non configuré', 'es': 'Sin clave'
@@ -3271,17 +3273,12 @@
 
             const allModels = self.getProviderAllModels(meta.id);
             if (!allModels.length) return;
-            const taskM = String(cfg.taskModel || '').trim();
-
             const provName = self.getProviderDisplayName(meta);
             const itemsHtml = allModels.map(function (mId) {
               const isSelected = hasKey && (meta.id === activeId && mId === activeModel);
-              const isTaskRole = (taskM && mId === taskM);
-              const tagText = isTaskRole ? perfTag : '';
               return (
                 '<button type="button" class="smq-item' + (isSelected ? ' is-selected' : '') + (!hasKey ? ' is-unconfigured' : '') + '" data-smq-pid="' + self.escapeHtml(meta.id) + '" data-smq-model="' + self.escapeHtml(mId) + '" data-smq-configured="' + (hasKey ? '1' : '0') + '">' +
                   '<span class="smq-item-name">' + self.escapeHtml(mId) + '</span>' +
-                  (tagText ? '<span class="smq-item-tag">' + self.escapeHtml(tagText) + '</span>' : '') +
                   (isSelected ? '<svg class="smq-check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>' : '') +
                 '</button>'
               );
@@ -3791,6 +3788,10 @@
           if (document.body) {
             document.body.classList.toggle('has-stage-dialogue', hasAny);
           }
+          if (hasAny) {
+            const _dlgBtn = document.getElementById('stageCurrentDialogBtn');
+            if (_dlgBtn) _dlgBtn.classList.remove('hidden');
+          }
           if (hasAny && Store.hasActiveApiKey() && AppState.sessionInputMode !== 'voice') {
             if (AppState.sessionInputMode !== 'text' || !AppState.textMode) {
               AppState.sessionInputMode = 'text';
@@ -4046,9 +4047,12 @@
           const stageDlgBtn = document.getElementById('stageCurrentDialogBtn');
           const stageDlgTxt = document.getElementById('stageCurrentDialogText');
           const winLimit = this.STAGE_DIALOGUE_WINDOW_LIMIT || 15;
+          const isStreamingNow = !!(this._stageStreaming && this._stageStreaming.active);
+          const inStageDialogue = !!(document.body && document.body.classList.contains('has-stage-dialogue')) || isStreamingNow;
+          const displayCount = Math.max(turns.length, isStreamingNow ? 1 : 0);
           const hasOverflow = turns.length > winLimit;
           if (stageDlgBtn) {
-            stageDlgBtn.classList.toggle('hidden', userCount <= 0);
+            stageDlgBtn.classList.toggle('hidden', !(inStageDialogue || userCount > 0));
             stageDlgBtn.classList.toggle('has-overflow', hasOverflow);
             if (stageDlgTxt) {
               const baseDlgLabel = this.tr5({ 'zh-CN': '当前对话', 'zh-TW': '目前對話', 'en': 'Current Dialog', 'ja': '現在の会話', 'ko': '현재 대화', 'fr': 'Dialogue actif', 'es': 'Diálogo actual' });
@@ -4062,9 +4066,9 @@
                   'fr': ' · ' + winLimit + ' derniers',
                   'es': ' · últimos ' + winLimit
                 });
-                stageDlgTxt.textContent = baseDlgLabel + ' (' + turns.length + suffix + ')';
+                stageDlgTxt.textContent = baseDlgLabel + ' (' + displayCount + suffix + ')';
               } else {
-                stageDlgTxt.textContent = baseDlgLabel + ' (' + turns.length + ')';
+                stageDlgTxt.textContent = baseDlgLabel + ' (' + displayCount + ')';
               }
             }
           }
@@ -4143,8 +4147,9 @@
           }
           const _hasStageDlgNow = !!(document.body && document.body.classList.contains('has-stage-dialogue'));
           const isVoiceLocked = voiceFeatureOn && hasKey && AppState.sessionInputMode === 'voice';
-          const isTextLocked = hasKey && !isVoiceLocked && (AppState.sessionInputMode === 'text' || !!AppState.textMode || _hasStageDlgNow);
-          if (_hasStageDlgNow && isTextLocked && AppState.sessionInputMode !== 'text') {
+          // Homepage composer is directly ready whenever !isVoiceLocked; auto-activate text mode & light up orb
+          const isTextLocked = hasKey && !isVoiceLocked;
+          if (isTextLocked && (AppState.sessionInputMode !== 'text' || !AppState.textMode)) {
             AppState.sessionInputMode = 'text';
             AppState.textMode = true;
           }
@@ -4164,7 +4169,7 @@
           const inLockedSession = hasKey && (isVoiceLocked || isTextLocked);
           const galleryHeadline = document.getElementById('stageGalleryHeadline');
           if (galleryHeadline) {
-            galleryHeadline.classList.toggle('hidden', inLockedSession);
+            galleryHeadline.classList.add('hidden');
           }
           const statusWrapEl = document.querySelector('.stage-status-wrap');
           if (statusWrapEl) {
@@ -4193,10 +4198,10 @@
             }
           }
           const hasStageDlg = !!(document.body && document.body.classList.contains('has-stage-dialogue'));
-          // Production UI invariant: while in dialogue stream view, keep bottom composer visible even if active key becomes empty
-          const keepTextComposerVisible = isTextLocked || (hasStageDlg && !isVoiceLocked);
+          // Direct-ready desktop tool UX: keep composer directly accessible whenever not in voice mode
+          const keepTextComposerVisible = !isVoiceLocked;
           if (choicePair) {
-            choicePair.classList.toggle('hidden', inLockedSession || hasStageDlg || keepTextComposerVisible);
+            choicePair.classList.toggle('hidden', true);
           }
           if (voiceWrap) {
             voiceWrap.classList.toggle('hidden', !isVoiceLocked);
@@ -4205,12 +4210,12 @@
             textStack.classList.toggle('hidden', !keepTextComposerVisible);
           }
           if (uploadBtnEl) {
-            uploadBtnEl.classList.toggle('hidden', !(isTextLocked || isVoiceLocked || AppState.workMode));
+            uploadBtnEl.classList.toggle('hidden', !(keepTextComposerVisible || isVoiceLocked || AppState.workMode));
             uploadBtnEl.style.position = '';
             uploadBtnEl.style.left = '';
             uploadBtnEl.style.top = '';
             uploadBtnEl.style.transform = '';
-            if (isTextLocked && capsuleEl) {
+            if (keepTextComposerVisible && capsuleEl) {
               const targetSlot = capsuleEl.querySelector('.composer-actions-left') || capsuleEl;
               if (uploadBtnEl.parentElement !== targetSlot) {
                 targetSlot.appendChild(uploadBtnEl);
@@ -4329,6 +4334,11 @@
             if (label) label.textContent = t('stateNoKey');
             this.setSubHint(t('hintNoKey'));
             return;
+          }
+
+          if (isTextLocked) {
+            if (typeof orb !== 'undefined' && orb && typeof orb.setMuted === 'function') orb.setMuted(false);
+            if (typeof pdfReaderOrb !== 'undefined' && pdfReaderOrb && typeof pdfReaderOrb.setMuted === 'function') pdfReaderOrb.setMuted(false);
           }
 
           if (masterBtn) {
@@ -4830,6 +4840,9 @@
             }
             if (typeof this.renderStateUI === 'function') {
               this.renderStateUI();
+            }
+            if (typeof this.updateChatHistoryBadge === 'function') {
+              this.updateChatHistoryBadge({ skipStreamRender: true });
             }
           }
           if (typeof this.syncStageModelQuickBtn === 'function') {
@@ -7124,9 +7137,16 @@ const moreBtn = document.getElementById('topMoreBtn');
               }, 200);
             });
             textSessInput.addEventListener('keydown', function (e) {
-              if ((window.AynImeGuard ? window.AynImeGuard.isComposingEvent(e) : (e.isComposing || e.keyCode === 229 || e.which === 229 || e.key === 'Process'))) return;
+              const imeActive = window.AynImeGuard && typeof window.AynImeGuard.isActiveComposing === 'function'
+                ? window.AynImeGuard.isActiveComposing(e)
+                : (e.isComposing || e.keyCode === 229 || e.which === 229 || e.key === 'Process');
+              if (imeActive) return;
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
+                // Prevent stray newline even if Safari fires a same-tick post-composition Enter
+                if (window.AynImeGuard && typeof window.AynImeGuard.isRecentComposition === 'function' && window.AynImeGuard.isRecentComposition(e.target)) {
+                  return;
+                }
                 if (dictation.active) self.stopComposerDictation(true);
                 sendSilentText(false);
               }
@@ -8898,12 +8918,13 @@ const moreBtn = document.getElementById('topMoreBtn');
               AppState.currentSentence = '';
               AppState.lastSpokenReply = '';
               AppState.convState = 'idle';
+              const _keepOrbLit = !!(typeof Store !== 'undefined' && Store.hasActiveApiKey && Store.hasActiveApiKey());
               if (typeof orb !== 'undefined' && orb) {
-                orb.setMuted(true);
+                orb.setMuted(!_keepOrbLit);
                 orb.setState('idle');
               }
               if (typeof pdfReaderOrb !== 'undefined' && pdfReaderOrb) {
-                pdfReaderOrb.setMuted(true);
+                pdfReaderOrb.setMuted(!_keepOrbLit);
                 pdfReaderOrb.setState('idle');
               }
               if (typeof UI !== 'undefined' && UI.setPersonaCaption) UI.setPersonaCaption('');
@@ -9193,9 +9214,9 @@ function syncAyuniFaviconAndSlots() {
   if (welcomeSlot) {
     welcomeSlot.classList.add('ayn-pure-mark');
     welcomeSlot.style.color = markCol;
-    welcomeSlot.style.width = '104px';
-    welcomeSlot.style.height = '104px';
-    const expectedW = getAyuniPureLogoSvg(104);
+    welcomeSlot.style.width = '92px';
+    welcomeSlot.style.height = '92px';
+    const expectedW = getAyuniPureLogoSvg(92);
     if (expectedW && welcomeSlot.innerHTML !== expectedW) welcomeSlot.innerHTML = expectedW;
   }
   const lockSlot = document.querySelector('#lockScreenModal .brand-logo-slot, #ayuniLockLogoSlot');
@@ -9211,14 +9232,14 @@ function syncAyuniFaviconAndSlots() {
   const welcomeTitleEl = document.querySelector('#welcomeScreen .welcome-title');
   if (welcomeTitleEl) {
     welcomeTitleEl.setAttribute('data-ayn-headline', 'ayuni_v3');
-    const expectedWelTitle = '<span class="welcome-ayuni-wordmark"><span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i</span>';
+    const expectedWelTitle = '<span class="welcome-ayuni-wordmark">Ayuni</span>';
     if (welcomeTitleEl.innerHTML !== expectedWelTitle) {
       welcomeTitleEl.innerHTML = expectedWelTitle;
     }
   }
 
   document.querySelectorAll('.brand-name').forEach(function (bn) {
-    const expectedBrandHtml = '<span class="ayuni-ayn-green">Ay</span>u<span class="ayuni-ayn-green">n</span>i';
+    const expectedBrandHtml = 'Ayuni';
     if (bn.innerHTML !== expectedBrandHtml) {
       bn.innerHTML = expectedBrandHtml;
     }
@@ -9269,5 +9290,15 @@ if (typeof window !== 'undefined') {
   window.AynThemeFix = { readStored: readStored, apply: applyThemeSkin, normalize: norm, reassert: reassert };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', reassert, { once: true });
   else reassert();
-  window.addEventListener('load', function () { reassert(); setTimeout(reassert, 60); setTimeout(reassert, 500); }, { once: true });
+  function syncReadyOrbLit() {
+    try {
+      if (typeof Store !== 'undefined' && Store.hasActiveApiKey && Store.hasActiveApiKey()) {
+        if (typeof AppState !== 'undefined' && AppState.sessionInputMode !== 'voice') {
+          if (typeof orb !== 'undefined' && orb && typeof orb.setMuted === 'function') orb.setMuted(false);
+          if (typeof pdfReaderOrb !== 'undefined' && pdfReaderOrb && typeof pdfReaderOrb.setMuted === 'function') pdfReaderOrb.setMuted(false);
+        }
+      }
+    } catch (_) {}
+  }
+  window.addEventListener('load', function () { reassert(); syncReadyOrbLit(); setTimeout(function () { reassert(); syncReadyOrbLit(); }, 80); setTimeout(function () { reassert(); syncReadyOrbLit(); }, 500); }, { once: true });
 })();

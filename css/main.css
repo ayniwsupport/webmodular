@@ -11284,3 +11284,147 @@ html:is([data-theme="mono"], [data-theme="light"]) .ayn-remote-md-card {
     opacity: 1;
   }
 }
+/* ==========================================================================
+   Patch v33: De-AI Visual Restraint & Native Desktop Craft (Tri-Skin)
+   ========================================================================== */
+@layer components {
+  /* 1. Unified solid wordmark (no split emerald letters) */
+  .ayuni-ayn-green {
+    color: inherit !important;
+  }
+
+  /* 2. Quiet stage: hide greeting headline, decorative orb rings, and idle status dot (keep Private · Local-First AI footer) */
+  #stageGalleryHeadline,
+  .orb-gallery-ring,
+  .stage-status-wrap.is-idle-quiet {
+    display: none !important;
+  }
+
+  /* 3. Refine secondary controls from bubbly 999px pills to crisp 8-10px desktop radii */
+  .btn-ghost,
+  .btn-primary,
+  .os-chip,
+  .ms-chip,
+  .status-pill,
+  .ms-model-summary-pill {
+    border-radius: 9px !important;
+  }
+
+  /* 4. Dial down heavy glassmorphism & neon shadows on modals/cards for crisp hairline surfaces */
+  #workspaceModal .ws-modal,
+  #workspaceModal .glass-soft,
+  .os-page-space .glass-soft,
+  .os-page-space .glass-panel {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="dark"] #workspaceModal .ws-modal {
+    background: #16181A !important;
+    border-color: rgba(255, 255, 255, 0.10) !important;
+    box-shadow: 0 20px 56px rgba(0, 0, 0, 0.52) !important;
+  }
+  html[data-theme="dark"] #workspaceModal .glass-soft {
+    background: #1C1F22 !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+  }
+  html[data-theme="light"] #workspaceModal .ws-modal,
+  html[data-theme="mono"] #workspaceModal .ws-modal {
+    background: #FFFFFF !important;
+    border-color: rgba(24, 24, 27, 0.10) !important;
+    box-shadow: 0 20px 56px rgba(0, 0, 0, 0.12) !important;
+  }
+  html[data-theme="light"] #workspaceModal .glass-soft,
+  html[data-theme="mono"] #workspaceModal .glass-soft {
+    background: #FAFAFA !important;
+    border-color: rgba(24, 24, 27, 0.08) !important;
+  }
+
+  /* 5. Clean standby composer spacing when directly visible below Orb */
+  body:not(.has-stage-dialogue) .main-stage {
+    gap: 22px !important;
+  }
+}
+/* ==========================================================================
+   Patch v34: Calm Focus Rings, Clean Secondary Modals & Zero Cyber-Glitch
+   ========================================================================== */
+@layer components {
+  /* Calm neutral focus border for dark composer (replaces bright blue ring) */
+  html[data-theme="dark"] .text-session-capsule:focus-within,
+  html[data-theme="dark"] .text-session-capsule.is-single-line-composer:focus-within,
+  html[data-theme="dark"] body.has-stage-dialogue .text-session-capsule:focus-within {
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+  }
+
+  /* Crisp hairline solid surfaces for Onboarding, Confirm, Summary & PDF modals */
+  #onboardingModal .glass-panel,
+  #confirmModal .glass-panel,
+  #sessionSummaryModal .glass-panel,
+  #pdfReaderModal .glass-panel {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html[data-theme="dark"] #onboardingModal .glass-panel,
+  html[data-theme="dark"] #confirmModal .glass-panel,
+  html[data-theme="dark"] #sessionSummaryModal .glass-panel,
+  html[data-theme="dark"] #pdfReaderModal .glass-panel {
+    background: #16181A !important;
+    border: 1px solid rgba(255, 255, 255, 0.10) !important;
+    box-shadow: 0 20px 56px rgba(0, 0, 0, 0.54) !important;
+  }
+  html[data-theme="light"] #onboardingModal .glass-panel,
+  html[data-theme="light"] #confirmModal .glass-panel,
+  html[data-theme="light"] #sessionSummaryModal .glass-panel,
+  html[data-theme="light"] #pdfReaderModal .glass-panel,
+  html[data-theme="mono"] #onboardingModal .glass-panel,
+  html[data-theme="mono"] #confirmModal .glass-panel,
+  html[data-theme="mono"] #sessionSummaryModal .glass-panel,
+  html[data-theme="mono"] #pdfReaderModal .glass-panel {
+    background: #FFFFFF !important;
+    border: 1px solid rgba(24, 24, 27, 0.10) !important;
+    box-shadow: 0 20px 56px rgba(0, 0, 0, 0.12) !important;
+  }
+
+  /* Ensure Welcome Logo stays solid and crisp without cyber drop-shadow */
+  #ayuniWelcomeLogoSlot svg {
+    filter: none !important;
+  }
+}
+/* ==========================================================================
+   Patch v36: Persistent Bottom Dialogue-Data Pill in Active Dialogue Mode
+   ========================================================================== */
+@layer components {
+  body.has-stage-dialogue #stageCurrentDialogBtn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    border-radius: 9px !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="light"] body.has-stage-dialogue #stageCurrentDialogBtn,
+  html[data-theme="mono"] body.has-stage-dialogue #stageCurrentDialogBtn {
+    background: #FFFFFF !important;
+    border: 1px solid rgba(24, 24, 27, 0.11) !important;
+    color: #52525B !important;
+  }
+  html[data-theme="light"] body.has-stage-dialogue #stageCurrentDialogBtn:hover,
+  html[data-theme="mono"] body.has-stage-dialogue #stageCurrentDialogBtn:hover {
+    border-color: rgba(24, 24, 27, 0.22) !important;
+    color: #18181B !important;
+  }
+  html[data-theme="dark"] body.has-stage-dialogue #stageCurrentDialogBtn {
+    background: #1C1E20 !important;
+    border: 1px solid rgba(255, 255, 255, 0.10) !important;
+    color: #A1A1AA !important;
+  }
+  html[data-theme="dark"] body.has-stage-dialogue #stageCurrentDialogBtn:hover {
+    background: #24272A !important;
+    border-color: rgba(255, 255, 255, 0.18) !important;
+    color: #F4F4F5 !important;
+  }
+}

@@ -463,6 +463,74 @@
     return 'en';
   }
 
+  const V40_I18N = {
+    'zh-CN': {
+      today: '今天', yesterday: '昨天',
+      sending: '发送中…', sendFailed: '发送失败', retrySend: '重发',
+      newMsgPill: '↓ {n} 条新消息',
+      searchChatTip: '搜索聊天记录', searchChatPh: '搜索当前对话关键词…', noMatch: '无匹配',
+      decryptHint: '对方可能更换了设备或重置了密钥', refreshKeyBtn: '刷新对方公钥', keyRefreshed: '已同步对方最新公钥，后续消息将正常加密',
+      compressedTag: '已压缩'
+    },
+    'zh-TW': {
+      today: '今天', yesterday: '昨天',
+      sending: '傳送中…', sendFailed: '傳送失敗', retrySend: '重試',
+      newMsgPill: '↓ {n} 則新訊息',
+      searchChatTip: '搜尋聊天記錄', searchChatPh: '搜尋目前對話關鍵字…', noMatch: '無符合',
+      decryptHint: '對方可能更換了裝置或重設了金鑰', refreshKeyBtn: '重新整理對方公鑰', keyRefreshed: '已同步對方最新公鑰，後續訊息將正常加密',
+      compressedTag: '已壓縮'
+    },
+    'en': {
+      today: 'Today', yesterday: 'Yesterday',
+      sending: 'Sending…', sendFailed: 'Failed', retrySend: 'Retry',
+      newMsgPill: '↓ {n} new',
+      searchChatTip: 'Search messages', searchChatPh: 'Search in this chat…', noMatch: 'No matches',
+      decryptHint: 'Peer may have switched devices or reset keys', refreshKeyBtn: 'Refresh key', keyRefreshed: 'Synced latest peer key for future messages',
+      compressedTag: 'Compressed'
+    },
+    'ja': {
+      today: '今日', yesterday: '昨日',
+      sending: '送信中…', sendFailed: '送信失敗', retrySend: '再送',
+      newMsgPill: '↓ 新着 {n} 件',
+      searchChatTip: '履歴を検索', searchChatPh: 'このトーク内を検索…', noMatch: '一致なし',
+      decryptHint: '相手が端末を変更または鍵をリセットした可能性があります', refreshKeyBtn: '公開鍵を更新', keyRefreshed: '相手の最新公開鍵を同期しました',
+      compressedTag: '圧縮済'
+    },
+    'ko': {
+      today: '오늘', yesterday: '어제',
+      sending: '전송 중…', sendFailed: '전송 실패', retrySend: '재전송',
+      newMsgPill: '↓ 새 메시지 {n}개',
+      searchChatTip: '대화 검색', searchChatPh: '현재 대화에서 검색…', noMatch: '결과 없음',
+      decryptHint: '상대방이 기기를 변경했거나 키를 재설정했을 수 있습니다', refreshKeyBtn: '공개 키 새로고침', keyRefreshed: '상대방의 최신 공개 키를 동기화했습니다',
+      compressedTag: '압축됨'
+    },
+    'fr': {
+      today: 'Aujourd’hui', yesterday: 'Hier',
+      sending: 'Envoi…', sendFailed: 'Échec', retrySend: 'Réessayer',
+      newMsgPill: '↓ {n} nouveau(x)',
+      searchChatTip: 'Rechercher', searchChatPh: 'Rechercher dans la discussion…', noMatch: 'Aucun résultat',
+      decryptHint: 'Le contact a peut-être changé d’appareil ou réinitialisé ses clés', refreshKeyBtn: 'Actualiser la clé', keyRefreshed: 'Clé publique synchronisée',
+      compressedTag: 'Compressé'
+    },
+    'es': {
+      today: 'Hoy', yesterday: 'Ayer',
+      sending: 'Enviando…', sendFailed: 'Error', retrySend: 'Reintentar',
+      newMsgPill: '↓ {n} nuevo(s)',
+      searchChatTip: 'Buscar mensajes', searchChatPh: 'Buscar en este chat…', noMatch: 'Sin resultados',
+      decryptHint: 'El contacto pudo haber cambiado de dispositivo o reiniciado sus claves', refreshKeyBtn: 'Actualizar clave', keyRefreshed: 'Clave pública sincronizada',
+      compressedTag: 'Comprimido'
+    }
+  };
+  function tv(key, vars) {
+    const lang = getLang();
+    const pack = V40_I18N[lang] || V40_I18N['en'];
+    let s = (pack && pack[key]) || V40_I18N['en'][key] || key;
+    if (vars && typeof vars === 'object') {
+      Object.keys(vars).forEach((k) => { s = s.replace(new RegExp('\\{' + k + '\\}', 'g'), String(vars[k])); });
+    }
+    return s;
+  }
+
   function t(key, vars) {
     const dict = I18N_MAP[getLang()] || I18N_MAP.en;
     let str = dict[key] !== undefined ? dict[key] : (I18N_MAP.en[key] || key);
@@ -625,7 +693,12 @@
     mutedConvs: {},
     draftsByConv: {},
     storageStats: null,
-    pollTimer: null
+    pollTimer: null,
+    pendingNewInChat: 0,
+    chatSearchOpen: false,
+    chatSearchQuery: '',
+    chatSearchMatches: [],
+    chatSearchIndex: -1
   };
 
   const RECALL_WINDOW_MS = 2 * 60 * 1000;
@@ -723,7 +796,7 @@
     if (!msgObj || !msgObj.msg_id || msgObj.recalled) return;
     let snip = String(msgObj.text || '').trim();
     if (!snip && msgObj.file) {
-      snip = msgObj.file.kind === 'image' ? `[🖼] ${msgObj.file.name || 'Image'}` : `[📄] ${msgObj.file.name || 'Document'}`;
+      snip = msgObj.file.kind === 'image' ? `[Image] ${msgObj.file.name || ''}`.trim() : `[File] ${msgObj.file.name || ''}`.trim();
     }
     if (snip.length > 84) snip = snip.slice(0, 82) + '…';
     state.replyTarget = {
@@ -869,6 +942,140 @@
 
   function renderAvatarHtml(avatar, fallbackText, extraClass = '', uidSeed = '') {
     return `<span class="ayn-soc-avatar ${extraClass}">${renderAvatarInner(avatar, fallbackText, uidSeed)}</span>`;
+  }
+
+  const URL_TOKEN_RE = /(https?:\/\/[^\s<>"'`]+)/gi;
+  function renderSafeTextWithLinks(containerEl, rawText) {
+    const str = String(rawText || '');
+    containerEl.textContent = '';
+    if (!str) return;
+    let lastIdx = 0;
+    URL_TOKEN_RE.lastIndex = 0;
+    let m;
+    while ((m = URL_TOKEN_RE.exec(str)) !== null) {
+      let url = m[1];
+      let trail = '';
+      while (url.length > 8 && /[.,;:!?\)\]\}>"'，。；：！？】》」』]$/.test(url)) {
+        trail = url.slice(-1) + trail;
+        url = url.slice(0, -1);
+      }
+      if (m.index > lastIdx) {
+        containerEl.appendChild(document.createTextNode(str.slice(lastIdx, m.index)));
+      }
+      const a = document.createElement('a');
+      a.className = 'ayn-soc-link';
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = url;
+      a.addEventListener('click', (ev) => ev.stopPropagation());
+      containerEl.appendChild(a);
+      if (trail) containerEl.appendChild(document.createTextNode(trail));
+      lastIdx = m.index + m[0].length;
+    }
+    if (lastIdx < str.length) {
+      containerEl.appendChild(document.createTextNode(str.slice(lastIdx)));
+    }
+  }
+
+  function getLocalDayKey(ts) {
+    const d = new Date(Number(ts || 0));
+    if (Number.isNaN(d.getTime())) return '';
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function formatDateDivider(ts) {
+    const d = new Date(Number(ts || 0));
+    if (Number.isNaN(d.getTime())) return '';
+    const now = new Date();
+    const todayKey = getLocalDayKey(now.getTime());
+    const yest = new Date(now.getTime() - 86400000);
+    const yestKey = getLocalDayKey(yest.getTime());
+    const key = getLocalDayKey(ts);
+    if (key === todayKey) return tv('today');
+    if (key === yestKey) return tv('yesterday');
+    const lang = getLang();
+    const sameYear = d.getFullYear() === now.getFullYear();
+    try {
+      return d.toLocaleDateString(lang === 'en' ? 'en-US' : lang, sameYear
+        ? { month: 'short', day: 'numeric' }
+        : { year: 'numeric', month: 'short', day: 'numeric' });
+    } catch (_) {
+      return key;
+    }
+  }
+
+  function autoResizeSocChatInput() {
+    const el = document.getElementById('socChatInput');
+    if (!el || el.tagName !== 'TEXTAREA') return;
+    el.style.height = 'auto';
+    el.style.height = Math.min(120, Math.max(34, el.scrollHeight)) + 'px';
+  }
+
+  function isChatNearBottom(scrollEl) {
+    if (!scrollEl) return true;
+    return (scrollEl.scrollHeight - scrollEl.scrollTop - scrollEl.clientHeight) < 88;
+  }
+
+  function updateNewMsgPill() {
+    const pill = document.getElementById('socNewMsgPill');
+    if (!pill) return;
+    const n = Number(state.pendingNewInChat || 0);
+    if (n > 0 && state.viewMode === 'chat') {
+      pill.textContent = tv('newMsgPill', { n });
+      pill.classList.remove('ayn-soc-hidden');
+    } else {
+      pill.classList.add('ayn-soc-hidden');
+    }
+  }
+
+  function closeChatSearch() {
+    state.chatSearchOpen = false;
+    state.chatSearchQuery = '';
+    state.chatSearchMatches = [];
+    state.chatSearchIndex = -1;
+    const bar = document.getElementById('socChatSearchBar');
+    if (bar) bar.classList.add('ayn-soc-hidden');
+    const inp = document.getElementById('socChatSearchInput');
+    if (inp) inp.value = '';
+    const cnt = document.getElementById('socChatSearchCount');
+    if (cnt) cnt.textContent = '';
+  }
+
+  function runChatSearch(queryStr) {
+    state.chatSearchQuery = String(queryStr || '').trim();
+    const q = state.chatSearchQuery.toLowerCase();
+    const cntEl = document.getElementById('socChatSearchCount');
+    if (!q) {
+      state.chatSearchMatches = [];
+      state.chatSearchIndex = -1;
+      if (cntEl) cntEl.textContent = '';
+      return;
+    }
+    const matches = [];
+    state.activeMessages.forEach((m) => {
+      if (!m || m.recalled) return;
+      const hay = [m.text || '', m.file?.name || '', m.quote?.text || ''].join(' ').toLowerCase();
+      if (hay.includes(q)) matches.push(m.msg_id);
+    });
+    state.chatSearchMatches = matches;
+    if (!matches.length) {
+      state.chatSearchIndex = -1;
+      if (cntEl) cntEl.textContent = tv('noMatch');
+      return;
+    }
+    state.chatSearchIndex = matches.length - 1;
+    if (cntEl) cntEl.textContent = `${state.chatSearchIndex + 1} / ${matches.length}`;
+    jumpToMessageById(matches[state.chatSearchIndex]);
+  }
+
+  function stepChatSearch(delta) {
+    const matches = state.chatSearchMatches || [];
+    if (!matches.length) return;
+    state.chatSearchIndex = (state.chatSearchIndex + delta + matches.length) % matches.length;
+    const cntEl = document.getElementById('socChatSearchCount');
+    if (cntEl) cntEl.textContent = `${state.chatSearchIndex + 1} / ${matches.length}`;
+    jumpToMessageById(matches[state.chatSearchIndex]);
   }
 
   function fmtTime(ts) {
@@ -1189,6 +1396,9 @@
                 </div>
               </div>
               <div style="display:flex;align-items:center;gap:4px;">
+                <button type="button" class="ayn-soc-icon-btn" id="socChatSearchBtn" title="${esc(tv('searchChatTip'))}" aria-label="${esc(tv('searchChatTip'))}">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><line x1="20" y1="20" x2="16.4" y2="16.4"/></svg>
+                </button>
                 <button type="button" class="ayn-soc-icon-btn ayn-soc-e2ee-btn" id="socE2eeBtn">${ICON_LOCK}</button>
                 <button type="button" class="ayn-soc-icon-btn" id="socOpenDrawerBtn">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1198,11 +1408,21 @@
               </div>
             </header>
 
+            <div id="socChatSearchBar" class="ayn-soc-chat-search-bar ayn-soc-hidden">
+              <input id="socChatSearchInput" type="text" class="ayn-soc-chat-search-input" autocomplete="off" placeholder="${esc(tv('searchChatPh'))}" />
+              <span id="socChatSearchCount" class="ayn-soc-chat-search-count ayn-soc-num"></span>
+              <button type="button" id="socChatSearchPrev" class="ayn-soc-icon-btn is-sm" aria-label="Previous">↑</button>
+              <button type="button" id="socChatSearchNext" class="ayn-soc-icon-btn is-sm" aria-label="Next">↓</button>
+              <button type="button" id="socChatSearchClose" class="ayn-soc-icon-btn is-sm" aria-label="Close">${ICON_CLOSE}</button>
+            </div>
+
             <div id="socChatTopBanner" class="ayn-soc-chat-top-banner ayn-soc-hidden" role="status" aria-live="polite"></div>
 
             <div id="socChatScroll" class="ayn-soc-chat-scroll">
               <div id="socChatStream" class="ayn-soc-stream"></div>
             </div>
+
+            <button type="button" id="socNewMsgPill" class="ayn-soc-new-msg-pill ayn-soc-hidden"></button>
 
             <div id="socChatDock" class="ayn-soc-dock">
               <div id="socReplyBar" class="ayn-soc-reply-bar ayn-soc-hidden"></div>
@@ -1210,7 +1430,7 @@
               <form id="socChatForm" class="ayn-soc-inline-composer">
                 <button type="button" id="socAttachBtn" class="ayn-soc-attach-btn">${ICON_PAPERCLIP}</button>
                 <input id="socFileInput" type="file" accept=".md,.markdown,.txt,.json,.csv,.js,.ts,.py,.css,.html,.xml,.yaml,.yml,text/*,image/*" style="display:none;" />
-                <input id="socChatInput" type="text" autocomplete="off" />
+                <textarea id="socChatInput" rows="1" autocomplete="off"></textarea>
                 <button type="submit" id="socSendBtn" class="ayn-soc-send-circle"></button>
               </form>
             </div>
@@ -2037,8 +2257,14 @@
     state.unreadByConv[convId] = 0;
     updateBadges();
     renderSocialShell();
+    closeChatSearch();
+    state.pendingNewInChat = 0;
+    updateNewMsgPill();
     const inp = document.getElementById('socChatInput');
-    if (inp) inp.value = getConvDraft(convId);
+    if (inp) {
+      inp.value = getConvDraft(convId);
+      autoResizeSocChatInput();
+    }
     state.chatInitialLoading = true;
     renderChatTopBanner();
     try {
@@ -2128,6 +2354,7 @@
                   name: file.name || 'image.jpg',
                   mime: 'image/jpeg',
                   size: Math.round(dataUrl.length * 0.75),
+                  origSize: file.size || 0,
                   width: w,
                   height: h,
                   data_url: dataUrl
@@ -2203,7 +2430,7 @@
           : `<span class="ayn-soc-pending-doc-ico">${ICON_FILE}</span>`}
         <div style="min-width:0;">
           <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(f.name)}</div>
-          <div style="font-size:11.5px;color:var(--soc-ink-3);">${esc(formatBytes(f.size))}${f.kind === 'image' && f.width ? ` · ${f.width}×${f.height}` : ''}</div>
+          <div style="font-size:11.5px;color:var(--soc-ink-3);">${esc(formatBytes(f.size))}${f.kind === 'image' && f.width ? ` · ${f.width}×${f.height}` : ''}${f.kind === 'image' && f.origSize && f.origSize > f.size ? ` · ${esc(tv('compressedTag'))}` : ''}</div>
         </div>
       </div>
       <button type="button" id="socClearPendingFileBtn" class="ayn-soc-icon-btn is-sm" title="${esc(t('cancel'))}">${ICON_CLOSE}</button>
@@ -2255,6 +2482,9 @@
       const inp = document.getElementById('socChatInput');
       if (inp) setConvDraft(state.activeConvId, inp.value);
     }
+    closeChatSearch();
+    state.pendingNewInChat = 0;
+    updateNewMsgPill();
     clearReplyTarget();
     state.viewMode = 'hub';
     state.activeConvId = '';
@@ -2388,7 +2618,18 @@
     const myChatSeed = authUserForChat.uid || authUserForChat.id || authUserForChat.sub || state.actorId || '';
     const peerProfileObj = c.peer || (peerCt && peerCt.profile) || null;
 
+    let lastDayKey = '';
     state.activeMessages.forEach((m) => {
+      if (m.ts) {
+        const dk = getLocalDayKey(m.ts);
+        if (dk && dk !== lastDayKey) {
+          lastDayKey = dk;
+          const divEl = document.createElement('div');
+          divEl.className = 'ayn-soc-date-divider';
+          divEl.innerHTML = `<span>${esc(formatDateDivider(m.ts))}</span>`;
+          stream.appendChild(divEl);
+        }
+      }
       const isMe = m.from_actor === state.actorId;
       if (m.recalled) {
         const recRow = document.createElement('div');
@@ -2400,7 +2641,7 @@
         return;
       }
       const row = document.createElement('div');
-      row.className = 'ayn-soc-msg ' + (isMe ? 'is-me' : 'is-peer');
+      row.className = 'ayn-soc-msg ' + (isMe ? 'is-me' : 'is-peer') + (m._pending ? ' is-pending' : '') + (m._failed ? ' is-failed' : '');
       if (m.msg_id) row.setAttribute('data-msg-id', String(m.msg_id));
 
       // 双方头像
@@ -2447,7 +2688,7 @@
         if (m.text) {
           const cap = document.createElement('div');
           cap.className = 'ayn-soc-msg-caption';
-          cap.textContent = m.text;
+          renderSafeTextWithLinks(cap, m.text);
           b.appendChild(cap);
         }
       } else if (m.file && m.file.kind === 'doc') {
@@ -2476,14 +2717,45 @@
         if (m.text) {
           const cap = document.createElement('div');
           cap.className = 'ayn-soc-msg-caption';
-          cap.textContent = m.text;
+          renderSafeTextWithLinks(cap, m.text);
           b.appendChild(cap);
         }
       } else {
         const txtEl = document.createElement('div');
         txtEl.className = 'ayn-soc-msg-text';
-        txtEl.textContent = m.text || '';
-        b.appendChild(txtEl);
+        if (isDecryptErr) {
+          txtEl.textContent = m.text || '';
+          b.appendChild(txtEl);
+          const hintRow = document.createElement('div');
+          hintRow.className = 'ayn-soc-decrypt-actions';
+          const hintTxt = document.createElement('span');
+          hintTxt.textContent = tv('decryptHint');
+          hintRow.appendChild(hintTxt);
+          if (c.kind === 'dm') {
+            const refBtn = document.createElement('button');
+            refBtn.type = 'button';
+            refBtn.className = 'ayn-soc-decrypt-retry';
+            refBtn.textContent = tv('refreshKeyBtn');
+            refBtn.addEventListener('click', async (ev) => {
+              ev.stopPropagation();
+              refBtn.disabled = true;
+              try {
+                if (c.peer && c.peer.actor_id) delete state.peerKeyCache[c.peer.actor_id];
+                await resolvePeerEncPubKey(state.activeConvId, { forceRefresh: true });
+                toast(tv('keyRefreshed'));
+              } catch (err) {
+                toast(errText(err));
+              } finally {
+                refBtn.disabled = false;
+              }
+            });
+            hintRow.appendChild(refBtn);
+          }
+          b.appendChild(hintRow);
+        } else {
+          renderSafeTextWithLinks(txtEl, m.text || '');
+          b.appendChild(txtEl);
+        }
       }
       if (m.quote) {
         const q = document.createElement('div');
@@ -2498,7 +2770,43 @@
         stream.querySelectorAll('.ayn-soc-msg.is-selected').forEach((el) => el.classList.remove('is-selected'));
         if (!already) row.classList.add('is-selected');
       });
-      bodyCol.appendChild(b);
+
+      const bubbleWrap = document.createElement('div');
+      bubbleWrap.className = 'ayn-soc-bubble-wrap';
+
+      const topActs = document.createElement('div');
+      topActs.className = 'ayn-soc-msg-top-acts';
+      topActs.setAttribute('role', 'toolbar');
+
+      const aiBtn = document.createElement('button');
+      aiBtn.type = 'button';
+      aiBtn.className = 'ayn-soc-msg-ai';
+      aiBtn.title = t('aiAskTip');
+      aiBtn.setAttribute('aria-label', t('aiAskTip'));
+      aiBtn.innerHTML = ICON_BOT;
+      aiBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        row.classList.remove('is-selected');
+        openAiAskModal(m);
+      });
+      topActs.appendChild(aiBtn);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'ayn-soc-msg-act is-danger';
+      delBtn.title = t('deleteMsgTip');
+      delBtn.setAttribute('aria-label', t('deleteMsgTip'));
+      delBtn.innerHTML = ICON_TRASH;
+      delBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        row.classList.remove('is-selected');
+        deleteLocalMessage(m);
+      });
+      topActs.appendChild(delBtn);
+
+      bubbleWrap.appendChild(topActs);
+      bubbleWrap.appendChild(b);
+      bodyCol.appendChild(bubbleWrap);
 
       if (m.reply_to && m.reply_to.snippet) {
         const rq = document.createElement('button');
@@ -2515,7 +2823,26 @@
 
       const foot = document.createElement('div');
       foot.className = 'ayn-soc-msg-foot';
-      if (m.ts) {
+      if (m._pending) {
+        const stEl = document.createElement('span');
+        stEl.className = 'ayn-soc-msg-status is-sending';
+        stEl.textContent = tv('sending');
+        foot.appendChild(stEl);
+      } else if (m._failed) {
+        const stEl = document.createElement('span');
+        stEl.className = 'ayn-soc-msg-status is-failed';
+        stEl.textContent = tv('sendFailed');
+        foot.appendChild(stEl);
+        const retryBtn = document.createElement('button');
+        retryBtn.type = 'button';
+        retryBtn.className = 'ayn-soc-msg-retry-btn';
+        retryBtn.textContent = tv('retrySend');
+        retryBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (globalScope.__aynSocRetryMsg) globalScope.__aynSocRetryMsg(m);
+        });
+        foot.appendChild(retryBtn);
+      } else if (m.ts) {
         const tm = document.createElement('span');
         tm.className = 'ayn-soc-msg-time ayn-soc-num';
         tm.textContent = fmtTime(m.ts);
@@ -2548,17 +2875,6 @@
         } catch (_) {}
       });
       foot.appendChild(copyBtn);
-      const aiBtn = document.createElement('button');
-      aiBtn.type = 'button';
-      aiBtn.className = 'ayn-soc-msg-ai';
-      aiBtn.title = t('aiAskTip');
-      aiBtn.setAttribute('aria-label', t('aiAskTip'));
-      aiBtn.innerHTML = ICON_BOT;
-      aiBtn.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        openAiAskModal(m);
-      });
-      foot.appendChild(aiBtn);
 
       const senderNameForReply = isMe ? myChatName : (c.kind === 'group' ? (m.sender_name || m.from_actor) : title);
       const replyBtn = document.createElement('button');
@@ -2586,18 +2902,6 @@
         });
         foot.appendChild(recallBtn);
       }
-
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'ayn-soc-msg-act is-danger';
-      delBtn.title = t('deleteMsgTip');
-      delBtn.setAttribute('aria-label', t('deleteMsgTip'));
-      delBtn.innerHTML = ICON_TRASH;
-      delBtn.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        deleteLocalMessage(m);
-      });
-      foot.appendChild(delBtn);
 
       bodyCol.appendChild(foot);
       row.appendChild(bodyCol);
@@ -2924,7 +3228,29 @@
 
       updateBadges();
       if (state.viewMode === 'hub') renderDirectory();
-      if (gotNewForActive) await loadActiveConversationPage(true);
+      if (gotNewForActive) {
+        const scrollEl = document.getElementById('socChatScroll');
+        const nearBottom = isChatNearBottom(scrollEl);
+        if (nearBottom) {
+          state.pendingNewInChat = 0;
+          await loadActiveConversationPage(true);
+          updateNewMsgPill();
+        } else {
+          const addedCount = (byConv[state.activeConvId] || []).length;
+          if (addedCount > 0) {
+            const seen = new Set(state.activeMessages.map((x) => x.msg_id));
+            const fresh = byConv[state.activeConvId].filter((x) => !seen.has(x.msg_id));
+            if (fresh.length) {
+              state.activeMessages = state.activeMessages.concat(fresh);
+              state.pendingNewInChat = (state.pendingNewInChat || 0) + fresh.length;
+              renderChat('preserve');
+              updateNewMsgPill();
+            }
+          } else {
+            await loadActiveConversationPage(true);
+          }
+        }
+      }
     } finally {
       state.syncInFlight = false;
     }
@@ -3339,6 +3665,7 @@
       const chatInp = document.getElementById('socChatInput');
       if (chatInp) {
         chatInp.value = aiLastReply;
+        autoResizeSocChatInput();
         chatInp.focus();
       }
       document.getElementById('socAiAskMask')?.classList.remove('is-open');
@@ -3354,6 +3681,7 @@
       e.target.value = '';
     });
     document.getElementById('socChatInput')?.addEventListener('input', (e) => {
+      autoResizeSocChatInput();
       if (!state.activeConvId) return;
       const val = e.target.value;
       const cid = state.activeConvId;
@@ -3402,14 +3730,56 @@
     document.getElementById('socDocPreviewDlBtn')?.addEventListener('click', () => triggerDownloadFile(previewingDoc));
     document.getElementById('socLightboxDlBtn')?.addEventListener('click', () => triggerDownloadFile(previewingImg));
 
-    document.getElementById('socChatForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (state.sendingMsg || !requireSocialReady()) return;
+    async function dispatchOptimisticMessage(convId, tempMsg, payload, previewTxt, isFileCard) {
+      try {
+        const peerEncPubJwk = await resolvePeerEncPubKey(convId);
+        const res = await globalScope.SocialAPI.sendMessage(convId, payload, isFileCard ? 'file_card' : 'text', { peerEncPubJwk, myActorId: state.actorId });
+        const confirmed = { msg_id: res.msg_id, from_actor: state.actorId, ...payload, ts: res.ts };
+        await globalScope.SocialIDB.appendMessage(state.actorId, convId, confirmed);
+        state.convMetas[convId] = { last_text: previewTxt, last_ts: res.ts };
+        if (state.activeConvId === convId) {
+          const idx = state.activeMessages.indexOf(tempMsg);
+          if (idx >= 0) state.activeMessages[idx] = confirmed;
+          else state.activeMessages.push(confirmed);
+          const nearBtm = isChatNearBottom(document.getElementById('socChatScroll'));
+          renderChat(nearBtm ? true : 'preserve');
+        }
+        if (res.delivered_to === 0) toast(t('toastNoPeer'));
+      } catch (err) {
+        tempMsg._pending = false;
+        tempMsg._failed = true;
+        toast(errText(err));
+        if (state.activeConvId === convId) renderChat('preserve');
+      }
+    }
+
+    function retryOptimisticMessage(failedMsg) {
+      if (!failedMsg || !failedMsg._failed || !state.activeConvId || !requireSocialReady()) return;
+      failedMsg._failed = false;
+      failedMsg._pending = true;
+      renderChat('preserve');
+      const payload = {
+        sender_name: failedMsg.sender_name || state.me?.display_name || state.me?.handle || '',
+        text: failedMsg.text || '',
+        reply_to: failedMsg.reply_to || null,
+        file: failedMsg.file || null
+      };
+      const previewTxt = failedMsg.file
+        ? (failedMsg.file.kind === 'image' ? (failedMsg.text ? `[Image] ${failedMsg.text}` : `[Image] ${failedMsg.file.name}`) : `[File] ${failedMsg.file.name}`)
+        : (failedMsg.text || '');
+      dispatchOptimisticMessage(state.activeConvId, failedMsg, payload, previewTxt, !!failedMsg.file);
+    }
+    globalScope.__aynSocRetryMsg = retryOptimisticMessage;
+
+    function submitSocialChatMessage() {
+      if (!requireSocialReady()) return;
       const input = document.getElementById('socChatInput');
-      const sendBtn = document.getElementById('socSendBtn');
+      if (!input) return;
       const text = input.value.trim();
       const fileObj = state.pendingFile;
-      if ((!text && !fileObj) || !state.activeConvId) return;
+      const convId = state.activeConvId;
+      if ((!text && !fileObj) || !convId) return;
+
       const payload = {
         sender_name: state.me?.display_name || state.me?.handle || '',
         text,
@@ -3417,35 +3787,101 @@
         file: fileObj || null
       };
       const previewTxt = fileObj
-        ? (fileObj.kind === 'image' ? (text ? `[🖼] ${text}` : `[🖼] ${fileObj.name}`) : `[📄] ${fileObj.name}`)
+        ? (fileObj.kind === 'image' ? (text ? `[Image] ${text}` : `[Image] ${fileObj.name}`) : `[File] ${fileObj.name}`)
         : text;
-      state.sendingMsg = true;
-      input.disabled = true;
-      sendBtn.disabled = true;
-      sendBtn.innerHTML = '<span class="ayn-soc-spin"></span>';
-      try {
-        const peerEncPubJwk = await resolvePeerEncPubKey(state.activeConvId);
-        const res = await globalScope.SocialAPI.sendMessage(state.activeConvId, payload, fileObj ? 'file_card' : 'text', { peerEncPubJwk, myActorId: state.actorId });
-        const msg = { msg_id: res.msg_id, from_actor: state.actorId, ...payload, ts: res.ts };
-        await globalScope.SocialIDB.appendMessage(state.actorId, state.activeConvId, msg);
-        state.convMetas[state.activeConvId] = { last_text: previewTxt, last_ts: res.ts };
-        state.activeMessages.push(msg);
-        input.value = '';
-        setConvDraft(state.activeConvId, '');
-        clearReplyTarget();
-        clearPendingFile();
-        renderChat(true);
-        if (res.delivered_to === 0) toast(t('toastNoPeer'));
-      } catch (err) {
-        toast(errText(err));
-      } finally {
-        state.sendingMsg = false;
-        input.disabled = false;
-        sendBtn.disabled = false;
-        sendBtn.innerHTML = ICON_SEND;
-        input.focus();
+
+      const tempMsg = {
+        msg_id: 'tmp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        from_actor: state.actorId,
+        ...payload,
+        ts: Date.now(),
+        _pending: true,
+        _failed: false
+      };
+
+      // Optimistic UI: append immediately & keep composer unlocked for consecutive messages
+      state.activeMessages.push(tempMsg);
+      state.pendingNewInChat = 0;
+      input.value = '';
+      autoResizeSocChatInput();
+      setConvDraft(convId, '');
+      clearReplyTarget();
+      clearPendingFile();
+      renderChat(true);
+      updateNewMsgPill();
+      input.focus();
+
+      dispatchOptimisticMessage(convId, tempMsg, payload, previewTxt, !!fileObj);
+    }
+
+    document.getElementById('socChatInput')?.addEventListener('keydown', (e) => {
+      const imeActive = (globalScope.AynImeGuard && typeof globalScope.AynImeGuard.isActiveComposing === 'function')
+        ? globalScope.AynImeGuard.isActiveComposing(e)
+        : (e.isComposing || e.keyCode === 229 || e.which === 229 || e.key === 'Process');
+      if (imeActive) return;
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        if (globalScope.AynImeGuard && typeof globalScope.AynImeGuard.isRecentComposition === 'function' && globalScope.AynImeGuard.isRecentComposition(e.target)) {
+          return;
+        }
+        submitSocialChatMessage();
       }
     });
+
+    document.getElementById('socChatForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      submitSocialChatMessage();
+    });
+
+    document.getElementById('socNewMsgPill')?.addEventListener('click', () => {
+      const sc = document.getElementById('socChatScroll');
+      if (sc) sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' });
+      state.pendingNewInChat = 0;
+      updateNewMsgPill();
+    });
+
+    document.getElementById('socChatScroll')?.addEventListener('scroll', () => {
+      if (state.pendingNewInChat > 0 && isChatNearBottom(document.getElementById('socChatScroll'))) {
+        state.pendingNewInChat = 0;
+        updateNewMsgPill();
+      }
+    });
+
+    document.getElementById('socChatSearchBtn')?.addEventListener('click', async () => {
+      const bar = document.getElementById('socChatSearchBar');
+      if (!bar) return;
+      if (state.chatSearchOpen) {
+        closeChatSearch();
+        return;
+      }
+      state.chatSearchOpen = true;
+      bar.classList.remove('ayn-soc-hidden');
+      const inp = document.getElementById('socChatSearchInput');
+      if (inp) {
+        inp.placeholder = tv('searchChatPh');
+        inp.focus();
+      }
+      // Load older local pages up to 300 messages if available so search covers recent local history
+      if (state.hasMoreMessages && state.actorId && state.activeConvId && globalScope.SocialIDB) {
+        try {
+          const wide = await globalScope.SocialIDB.getMessagesPage(state.actorId, state.activeConvId, 300, null);
+          if (wide && Array.isArray(wide.items) && wide.items.length > state.activeMessages.length) {
+            state.activeMessages = wide.items;
+            state.hasMoreMessages = wide.hasMore;
+            state.oldestTs = state.activeMessages.length ? state.activeMessages[0].ts : null;
+            renderChat('preserve');
+          }
+        } catch (_) {}
+      }
+    });
+    document.getElementById('socChatSearchInput')?.addEventListener('input', (e) => runChatSearch(e.target.value));
+    document.getElementById('socChatSearchInput')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); stepChatSearch(e.shiftKey ? -1 : 1); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeChatSearch(); }
+    });
+    document.getElementById('socChatSearchPrev')?.addEventListener('click', () => stepChatSearch(-1));
+    document.getElementById('socChatSearchNext')?.addEventListener('click', () => stepChatSearch(1));
+    document.getElementById('socChatSearchClose')?.addEventListener('click', closeChatSearch);
 
     document.getElementById('socResetAvatarBtn')?.addEventListener('click', () => {
       state.editAvatarDraft = '';
@@ -3692,6 +4128,12 @@
     syncHealth().then(() => {
       if (isSocialReady()) syncAuthedData({ forceReloadChat: false });
       else renderAll();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && isSocialReady()) {
+        pollInboxOnly();
+      }
     });
 
     resetPollTimer();
