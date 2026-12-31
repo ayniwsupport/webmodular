@@ -928,11 +928,11 @@ function _tbTr(map) {
             const nowTs = Date.now();
             let userTurnLabel = '';
             if (qText && targetText) {
-              userTurnLabel = '[阅读探讨 · ' + docName + '] ' + qText + ' ｜ 选段：' + targetText.slice(0, 300);
+              userTurnLabel = '[' + _tbTr({'zh-CN':'阅读探讨','zh-TW':'閱讀探討','en':'Reading Discussion','ja':'読書ディスカッション','ko':'독서 토론','fr':'Discussion lecture','es':'Debate de lectura'}) + ' · ' + docName + '] ' + qText + ' ｜ ' + _tbTr({'zh-CN':'选段：','zh-TW':'選段：','en':'Excerpt: ','ja':'抜粋：','ko':'발췌: ','fr':'Extrait : ','es':'Extracto: '}) + targetText.slice(0, 300);
             } else if (qText) {
-              userTurnLabel = '[阅读提问 · ' + docName + '] ' + qText;
+              userTurnLabel = '[' + _tbTr({'zh-CN':'阅读提问','zh-TW':'閱讀提問','en':'Reading Question','ja':'読書質問','ko':'독서 질문','fr':'Question lecture','es':'Pregunta de lectura'}) + ' · ' + docName + '] ' + qText;
             } else {
-              userTurnLabel = '[阅读选段解读 · ' + docName + '] ' + targetText.slice(0, 400);
+              userTurnLabel = '[' + _tbTr({'zh-CN':'阅读选段解读','zh-TW':'閱讀選段解讀','en':'Excerpt Explanation','ja':'抜粋の解説','ko':'발췌 해설','fr':'Explication d’extrait','es':'Explicación de extracto'}) + ' · ' + docName + '] ' + targetText.slice(0, 400);
             }
             AppState.turns = (AppState.turns || []).concat([
               { role: 'user', text: userTurnLabel, at: nowTs },
@@ -1136,10 +1136,10 @@ function _tbTr(map) {
                 return;
               }
               fsTextInput.value = '';
-              const docName = (self.currentDoc && self.currentDoc.fileName) ? self.currentDoc.fileName : '当前文档';
+              const docName = (self.currentDoc && self.currentDoc.fileName) ? self.currentDoc.fileName : _tbTr({'zh-CN':'当前文档','zh-TW':'目前文件','en':'Current Document','ja':'現在のドキュメント','ko':'현재 문서','fr':'Document actuel','es':'Documento actual'});
               const selPart = String(self.selectedText || '').trim();
               const docExcerpt = (self.currentDoc && self.currentDoc.text) ? self.currentDoc.text.slice(0, 12000) : '';
-              const taskTitle = ('文档任务 · ' + q).slice(0, 32);
+              const taskTitle = (_tbTr({'zh-CN':'文档任务 · ','zh-TW':'文件任務 · ','en':'Doc Task · ','ja':'文書タスク · ','ko':'문서 작업 · ','fr':'Tâche doc · ','es':'Tarea doc · '}) + q).slice(0, 32);
               const fullQuery = [
                 '当前正在阅读文档：' + docName,
                 selPart ? ('当前选中段落：\n' + selPart) : '',
@@ -1390,9 +1390,11 @@ function _tbTr(map) {
           img.src = url;
           const isTransientBlob = /^blob:/i.test(String(url || ''));
           if (cap) {
+            const _tmpNote = _tbTr({'zh-CN':'（仅内存暂存，刷新后清除）','zh-TW':'（僅記憶體暫存，重新整理後清除）','en':' (Memory only · cleared on refresh)','ja':'（メモリ一時保存・更新で消去）','ko':' (메모리 임시 저장 · 새로고침 시 삭제)','fr':' (Mémoire temporaire · effacé au rechargement)','es':' (Solo en memoria · se borra al recargar)'});
+            const _imgPrev = _tbTr({'zh-CN':'图片预览','zh-TW':'圖片預覽','en':'Image Preview','ja':'画像プレビュー','ko':'이미지 미리보기','fr':'Aperçu de l’image','es':'Vista previa'});
             cap.textContent = caption
-              ? (isTransientBlob ? (caption + '（仅内存暂存，刷新后清除）') : caption)
-              : (isTransientBlob ? '图片预览（仅内存暂存，刷新后清除）' : '图片预览');
+              ? (isTransientBlob ? (caption + _tmpNote) : caption)
+              : (isTransientBlob ? (_imgPrev + _tmpNote) : _imgPrev);
           }
           if (dl) {
             dl.href = url;
@@ -2402,6 +2404,48 @@ function _tbTr(map) {
               }
             }
 
+            if (name === 'linux_exec' || name === 'linux_write_file' || name === 'linux_read_file' || name === 'linux_list_files' || name === 'linux_export_file') {
+              if (typeof LinuxSandboxAPI === 'undefined' || !LinuxSandboxAPI.isConfigured()) {
+                return 'Linux sandbox is not configured.';
+              }
+              try {
+                if (name === 'linux_exec') {
+                  const res = await LinuxSandboxAPI.exec({
+                    command: String(a.command || ''),
+                    cwd: a.cwd || '/workspace',
+                    timeoutMs: a.timeoutMs
+                  });
+                  return '[exitCode=' + res.exitCode + (res.timedOut ? ' TIMED_OUT' : '') + ']\nSTDOUT:\n' + (res.stdout || '(empty)') + (res.stderr ? ('\nSTDERR:\n' + res.stderr) : '');
+                }
+                if (name === 'linux_write_file') {
+                  const res = await LinuxSandboxAPI.writeFile({ path: a.path, content: a.content });
+                  return 'Wrote ' + res.bytes + ' bytes to ' + res.path;
+                }
+                if (name === 'linux_read_file') {
+                  const res = await LinuxSandboxAPI.readFile({ path: a.path, offset: a.offset, maxChars: a.maxChars });
+                  return '[File ' + res.path + ' | chars ' + res.offset + '..' + (res.offset + (res.content || '').length) + '/' + res.totalChars + ']\n' + (res.content || '');
+                }
+                if (name === 'linux_list_files') {
+                  const res = await LinuxSandboxAPI.listFiles({ path: a.path || '/workspace' });
+                  return '[Dir ' + res.path + ']\n' + JSON.stringify(res.entries || []);
+                }
+                if (name === 'linux_export_file') {
+                  const res = await LinuxSandboxAPI.exportFile({ path: a.path, filename: a.filename });
+                  const isImg = /^image\//i.test(String(res.mime || ''));
+                  const _dlLbl = _tbTr({'zh-CN':'下载','zh-TW':'下載','en':'Download','ja':'ダウンロード','ko':'다운로드','fr':'Télécharger','es':'Descargar'});
+                  const mdPreview = isImg
+                    ? ('![' + res.fileName + '](' + res.inlineUrl + ')\n[' + _dlLbl + ' ' + res.fileName + '](' + res.downloadUrl + ')')
+                    : ('[' + _dlLbl + ' ' + res.fileName + ' (' + res.size + ' B)](' + res.downloadUrl + ')');
+                  return 'Exported successfully! Include this exact Markdown in your final answer:\n' + mdPreview;
+                }
+              } catch (sbErr) {
+                if (sbErr && (sbErr.code === 'AUTH_REQUIRED' || sbErr.code === 'USERNAME_REQUIRED')) {
+                  return sbErr.code + ': Linux 沙箱需要登录并注册专属 @username 后才能使用。请提示用户点击右上角完成登录与 @username 注册后再重试。';
+                }
+                return 'Linux sandbox error: ' + (sbErr && sbErr.message ? sbErr.message : String(sbErr));
+              }
+            }
+
             return 'Unknown tool: ' + name;
           } catch (err) {
             const rawErr = err && err.message ? err.message : String(err);
@@ -2484,7 +2528,14 @@ function _tbTr(map) {
         executeWithCurrentModel: async function (task, myToken) {
           const active = Store.getActiveProviderConfig();
           const replyLang = t('llmReplyLang');
-          const maxSteps = Math.max(4, Number(TASK_MAX_RESEARCH_ROUNDS) || 6);
+          const isSandboxTaskNow = Boolean(
+            task && (
+              String(task.category || '').toLowerCase() === 'sandbox' ||
+              (typeof LinuxSandboxAPI !== 'undefined' && LinuxSandboxAPI.isSandboxTask && LinuxSandboxAPI.isSandboxTask(task))
+            )
+          );
+          const baseMaxSteps = Math.max(4, Number(TASK_MAX_RESEARCH_ROUNDS) || 4);
+          const maxSteps = isSandboxTaskNow ? Math.max(6, baseMaxSteps) : baseMaxSteps;
           const collectedSources = [];
           const observations = [];
           task.round = 0;
@@ -2573,6 +2624,71 @@ function _tbTr(map) {
                 }
               }
             ];
+
+            if (typeof LinuxSandboxAPI !== 'undefined' && LinuxSandboxAPI.isConfigured && LinuxSandboxAPI.isConfigured() && (!LinuxSandboxAPI.isSandboxReady || LinuxSandboxAPI.isSandboxReady())) {
+              tools.push(
+                {
+                  name: 'linux_exec',
+                  description: 'Execute a shell/Python command inside the user-isolated Linux sandbox container (preinstalled: python3, pandas, numpy, matplotlib, openpyxl, pillow, pypdf, ffmpeg, pandoc, poppler-utils, fonts-noto-cjk). Use /workspace as working directory.',
+                  parameters: {
+                    type: 'object',
+                    properties: {
+                      command: { type: 'string', description: 'Shell command to execute.' },
+                      cwd: { type: 'string', description: 'Working directory (default /workspace).' },
+                      timeoutMs: { type: 'number', description: 'Timeout in ms (default 60000, max 300000).' }
+                    },
+                    required: ['command']
+                  }
+                },
+                {
+                  name: 'linux_write_file',
+                  description: 'Write a text/code/data file into the Linux sandbox container (default under /workspace).',
+                  parameters: {
+                    type: 'object',
+                    properties: {
+                      path: { type: 'string', description: 'File path (e.g. /workspace/analyze.py or data.csv).' },
+                      content: { type: 'string', description: 'Full text content to write.' }
+                    },
+                    required: ['path', 'content']
+                  }
+                },
+                {
+                  name: 'linux_read_file',
+                  description: 'Read a text file from the Linux sandbox container.',
+                  parameters: {
+                    type: 'object',
+                    properties: {
+                      path: { type: 'string', description: 'File path to read.' },
+                      offset: { type: 'number', description: 'Character offset (default 0).' },
+                      maxChars: { type: 'number', description: 'Max chars to read (default 16000).' }
+                    },
+                    required: ['path']
+                  }
+                },
+                {
+                  name: 'linux_list_files',
+                  description: 'List files and directories inside the Linux sandbox container.',
+                  parameters: {
+                    type: 'object',
+                    properties: {
+                      path: { type: 'string', description: 'Directory path (default /workspace).' }
+                    }
+                  }
+                },
+                {
+                  name: 'linux_export_file',
+                  description: 'Export a generated file (PNG/PDF/CSV/XLSX/DOCX/ZIP) from the Linux sandbox to R2 and return a 24h signed downloadUrl & inlineUrl. ALWAYS include the returned Markdown link/image in your final report.',
+                  parameters: {
+                    type: 'object',
+                    properties: {
+                      path: { type: 'string', description: 'Sandbox file path to export (e.g. /workspace/chart.png).' },
+                      filename: { type: 'string', description: 'Optional clean download filename.' }
+                    },
+                    required: ['path']
+                  }
+                }
+              );
+            }
 
             if (enabledSrvIds.indexOf('web_search') >= 0) {
               tools.push({
@@ -2903,8 +3019,16 @@ function _tbTr(map) {
             const srcLines = collectedSources.slice(0, 12).map(function (s, idx) {
               return (idx + 1) + '. [' + (s.title || s.url) + '](' + s.url + ')';
             }).join('\n');
-            return '本次已完成外部资料采集（共采集 ' + observations.length + ' 份观测记录），但最终报告合成阶段因模型超时或响应异常未能生成完整正文，请点击右上角「重跑」重试，或在调试日志中查看「最终报告合成异常」详情。' +
-              (srcLines ? ('\n\n### 已采集参考来源\n' + srcLines) : '');
+            return _tbTr({
+              'zh-CN': '本次已完成外部资料采集（共 {n} 份记录），但最终报告合成阶段因模型超时或响应异常未能生成完整正文，请点击右上角「重跑」重试。',
+              'zh-TW': '本次已完成外部資料採集（共 {n} 份記錄），但最終報告合成階段因模型逾時或回應異常未能生成完整正文，請點擊右上角「重跑」重試。',
+              'en': 'Collected {n} external observation(s), but final report synthesis timed out or failed. Click "Rerun" in the top-right to retry.',
+              'ja': '外部データ（{n}件）を取得しましたが、最終レポートの生成がタイムアウトまたは失敗しました。右上の「再実行」をお試しください。',
+              'ko': '외부 자료 {n}건을 수집했으나 최종 보고서 생성이 시간 초과되었거나 실패했습니다. 오른쪽 상단의 "다시 실행"을 눌러 재시도하세요.',
+              'fr': '{n} observation(s) collectée(s), mais la synthèse finale a expiré ou échoué. Cliquez sur « Relancer » en haut à droite.',
+              'es': 'Se recopilaron {n} observacion(es), pero la síntesis final falló o agotó el tiempo. Haz clic en «Reintentar» arriba a la derecha.'
+            }).replace('{n}', String(observations.length)) +
+              (srcLines ? ('\n\n### ' + _tbTr({'zh-CN':'已采集参考来源','zh-TW':'已採集參考來源','en':'Collected Sources','ja':'取得済み参照ソース','ko':'수집된 참고 출처','fr':'Sources collectées','es':'Fuentes recopiladas'}) + '\n' + srcLines) : '');
           };
 
           // ==================================================================
@@ -2969,7 +3093,7 @@ function _tbTr(map) {
                     error: callErr && callErr.message ? callErr.message : String(callErr)
                   });
                   if (attempt < 2) {
-                    task.stage = t('taskStageEvaluating', { round: step }) + ' (重试中…)';
+                    task.stage = t('taskStageEvaluating', { round: step }) + ' ' + _tbTr({'zh-CN':'(重试中…)','zh-TW':'(重試中…)','en':'(Retrying…)','ja':'(再試行中…)','ko':'(재시도 중…)','fr':'(Nouvelle tentative…)','es':'(Reintentando…)'});
                     this.persist();
                     this.renderUI();
                     await new Promise(function (resolve) { setTimeout(resolve, 1200); });
@@ -2986,12 +3110,12 @@ function _tbTr(map) {
                 }
                 if (observations.length > 0) {
                   return {
-                    answer: '部分外部请求因网络环境受限未能全部完成，以下为已获取资料汇总：\n\n' + observations.join('\n\n---\n\n').slice(0, 12000),
+                    answer: _tbTr({'zh-CN':'部分外部请求因网络受限未能全部完成，以下为已获取资料汇总：','zh-TW':'部分外部請求因網路受限未能全部完成，以下為已取得資料彙總：','en':'Some external requests could not complete due to network limits. Summary of collected data:','ja':'一部の外部リクエストがネットワーク制限により完了できませんでした。取得済みデータの概要：','ko':'네트워크 제한으로 일부 외부 요청을 완료하지 못했습니다. 수집된 자료 요약:','fr':'Certaines requêtes externes n’ont pas pu aboutir. Résumé des données collectées :','es':'Algunas solicitudes externas no pudieron completarse. Resumen de datos recopilados:'}) + '\n\n' + observations.join('\n\n---\n\n').slice(0, 12000),
                     sources: this.normalizeSources(collectedSources, '')
                   };
                 }
                 return {
-                  answer: '外部实时抓取或模型响应当前受限，暂未拿到最新联网核验结果。你可以先结合本地记忆库/已有上下文继续探讨，或稍后重试、补充具体网址/关键词。',
+                  answer: _tbTr({'zh-CN':'外部实时抓取或模型响应当前受限，暂未拿到最新联网核验结果。请稍后重试或补充具体网址与关键词。','zh-TW':'外部即時抓取或模型回應目前受限，暫未取得最新聯網核驗結果。請稍後重試或補充具體網址與關鍵字。','en':'External fetching or model response is currently limited. Please retry later or provide specific URLs/keywords.','ja':'外部データの取得またはモデル応答が一時的に制限されています。しばらくしてから再試行するか、具体的なURL・キーワードを指定してください。','ko':'외부 실시간 조회 또는 모델 응답이 일시적으로 제한되었습니다. 잠시 후 다시 시도하거나 구체적인 URL/키워드를 입력해 주세요.','fr':'La récupération externe ou la réponse du modèle est actuellement limitée. Veuillez réessayer plus tard ou préciser une URL/des mots-clés.','es':'La consulta externa o la respuesta del modelo está limitada actualmente. Inténtalo más tarde o proporciona URLs/palabras clave específicas.'}),
                   sources: this.normalizeSources(collectedSources, '')
                 };
               }
@@ -3035,7 +3159,7 @@ function _tbTr(map) {
                 }
                 Logger.warn('task', '检测到空正文或原始工具标记泄漏，触发干净纯 Markdown 合成兜底', { id: task.id, step: step, snippet: stepText.slice(0, 100) });
                 const rescued = await runFinalMarkdownSynthesis();
-                const finalOut = rescued || lastNonEmptyText || '最终报告合成失败，请点击右上角重跑重试。';
+                const finalOut = rescued || lastNonEmptyText || _tbTr({'zh-CN':'最终报告合成失败，请点击右上角重跑重试。','zh-TW':'最終報告合成失敗，請點擊右上角重跑重試。','en':'Final report synthesis failed. Please click Rerun to retry.','ja':'最終レポートの生成に失敗しました。右上の再実行をお試しください。','ko':'최종 보고서 생성에 실패했습니다. 오른쪽 상단의 다시 실행을 눌러 재시도하세요.','fr':'Échec de la synthèse du rapport final. Cliquez sur Relancer pour réessayer.','es':'Error al sintetizar el informe final. Haz clic en Reintentar.'});
                 return {
                   answer: finalOut,
                   sources: this.normalizeSources(collectedSources, finalOut)
@@ -3089,7 +3213,7 @@ function _tbTr(map) {
             if (!useLegacyFallback) {
               task.round = maxSteps;
               const finalRescued = await runFinalMarkdownSynthesis();
-              const finalText = finalRescued || lastNonEmptyText || '最终报告合成失败，请点击右上角重跑重试。';
+              const finalText = finalRescued || lastNonEmptyText || _tbTr({'zh-CN':'最终报告合成失败，请点击右上角重跑重试。','zh-TW':'最終報告合成失敗，請點擊右上角重跑重試。','en':'Final report synthesis failed. Please click Rerun to retry.','ja':'最終レポートの生成に失敗しました。右上の再実行をお試しください。','ko':'최종 보고서 생성에 실패했습니다. 오른쪽 상단의 다시 실행을 눌러 재시도하세요.','fr':'Échec de la synthèse du rapport final. Cliquez sur Relancer pour réessayer.','es':'Error al sintetizar el informe final. Haz clic en Reintentar.'});
               return {
                 answer: finalText,
                 sources: this.normalizeSources(collectedSources, finalText)
@@ -3163,7 +3287,7 @@ function _tbTr(map) {
             } catch (callErr) {
               const rescued = await runFinalMarkdownSynthesis();
               return {
-                answer: rescued || observations.join('\n\n').slice(0, 8000) || '外部请求受限，请稍后重试。',
+                answer: rescued || observations.join('\n\n').slice(0, 8000) || _tbTr({'zh-CN':'外部请求受限，请稍后重试。','zh-TW':'外部請求受限，請稍後重試。','en':'External request limited. Please retry later.','ja':'外部リクエストが制限されています。しばらくしてから再試行してください。','ko':'외부 요청이 제한되었습니다. 잠시 후 다시 시도해 주세요.','fr':'Requête externe limitée. Veuillez réessayer plus tard.','es':'Solicitud externa limitada. Inténtalo más tarde.'}),
                 sources: this.normalizeSources(collectedSources, rescued || '')
               };
             }
@@ -3339,7 +3463,7 @@ function _tbTr(map) {
             }
             const generatedImgs = TransientImageStore.get(task.id);
             if (generatedImgs.length > 0) {
-              TransientImageStore.openLightbox(generatedImgs[0].url, task.title || '生成图片');
+              TransientImageStore.openLightbox(generatedImgs[0].url, task.title || _tbTr({'zh-CN':'生成图片','zh-TW':'生成圖片','en':'Generated Image','ja':'生成画像','ko':'생성된 이미지','fr':'Image générée','es':'Imagen generada'}));
             }
 
             if (isLongSummarized) {
@@ -3585,7 +3709,7 @@ function _tbTr(map) {
               queueList.map(function (q, idx) {
                 return '<div class="task-card is-queued" style="padding:8px 12px;">' +
                   '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-                    '<span style="font-size:12.5px;font-weight:500;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (idx + 1) + '. ' + esc(q.title) + '</span>' +
+                    '<span style="font-size:13px;font-weight:500;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (idx + 1) + '. ' + esc(q.title) + '</span>' +
                     '<button type="button" class="os-icon-btn is-danger" data-task-remove="' + esc(q.id) + '" data-tip="' + esc(t('taskActionCancel')) + '" data-tip-align="right" aria-label="' + esc(t('taskActionCancel')) + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' +
                   '</div>' +
                 '</div>';
@@ -3605,7 +3729,7 @@ function _tbTr(map) {
                 return '<div class="task-card ' + (isErr ? 'is-error' : '') + '" data-task-card-id="' + esc(c.id) + '">' +
                   '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
                     '<span data-task-open-doc="' + esc(c.id) + '" style="font-size:13px;font-weight:600;color:var(--text-primary);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">' + esc(c.title) + '</span>' +
-                    '<span style="font-size:10.5px;color:var(--text-muted);flex-shrink:0;">' + esc(dt) + '</span>' +
+                    '<span style="font-size:11px;color:var(--text-muted);flex-shrink:0;font-variant-numeric:tabular-nums;">' + esc(dt) + '</span>' +
                   '</div>' +
                   '<div class="task-card-summary" data-task-open-doc="' + esc(c.id) + '">' + esc(snippet || t('taskSecCompletedPlain')) + '</div>' +
                   '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:4px;border-top:1px solid var(--hairline);">' +
@@ -3730,7 +3854,7 @@ function _tbTr(map) {
           this.activeCustomDoc = null;
           this.activeResultWindowTaskId = hit.id;
           const badgeEl = document.getElementById('taskResBadge');
-          if (badgeEl) badgeEl.textContent = (typeof t === 'function' && t('taskResultBadge') !== 'taskResultBadge') ? t('taskResultBadge') : '任务结果';
+          if (badgeEl) badgeEl.textContent = (typeof t === 'function' && t('taskResultBadge') !== 'taskResultBadge') ? t('taskResultBadge') : _tbTr({'zh-CN':'任务结果','zh-TW':'任務結果','en':'Task Result','ja':'タスク結果','ko':'작업 결과','fr':'Résultat','es':'Resultado'});
           const modal = document.getElementById('taskResultWindowModal');
           const titleEl = document.getElementById('taskResultWinTitle');
           const metaEl = document.getElementById('taskResultWinMeta');
@@ -3846,9 +3970,9 @@ function _tbTr(map) {
               const cards = bMedia.map(function (am) {
                 if (am.kind === 'image') {
                   const safeSrc = esc(am.url);
-                  const safeAlt = esc(am.alt || '关联配图');
+                  const safeAlt = esc(am.alt || _tbTr({'zh-CN':'关联配图','zh-TW':'關聯配圖','en':'Related Image','ja':'関連画像','ko':'관련 이미지','fr':'Image associée','es':'Imagen relacionada'}));
                   const srcBadge = am.sourceUrl
-                    ? '<a class="task-anchor-link-chip" href="' + esc(am.sourceUrl) + '" target="_blank" rel="noopener noreferrer">来源：' + esc(am.sourceTitle || am.sourceUrl.replace(/^https?:\/\//, '').split('/')[0]) + ' ↗</a>'
+                    ? '<a class="task-anchor-link-chip" href="' + esc(am.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(_tbTr({'zh-CN':'来源：','zh-TW':'來源：','en':'Source: ','ja':'出典：','ko':'출처: ','fr':'Source : ','es':'Fuente: '})) + esc(am.sourceTitle || am.sourceUrl.replace(/^https?:\/\//, '').split('/')[0]) + ' ↗</a>'
                     : '';
                   return (
                     '<div class="task-anchored-card" data-media-anchor-id="' + esc(am.id) + '" data-media-url="' + safeSrc + '">' +
@@ -3857,7 +3981,7 @@ function _tbTr(map) {
                         '<span class="chat-media-cap" title="' + safeAlt + '">' + safeAlt + '</span>' +
                         '<span style="display:inline-flex;align-items:center;gap:6px;">' +
                           srcBadge +
-                          '<a class="chat-media-open" href="' + safeSrc + '" target="_blank" rel="noopener noreferrer">原图 ↗</a>' +
+                          '<a class="chat-media-open" href="' + safeSrc + '" target="_blank" rel="noopener noreferrer">' + esc(_tbTr({'zh-CN':'原图 ↗','zh-TW':'原圖 ↗','en':'Original ↗','ja':'元画像 ↗','ko':'원본 ↗','fr':'Original ↗','es':'Original ↗'})) + '</a>' +
                         '</span>' +
                       '</div>' +
                     '</div>'
@@ -3874,7 +3998,7 @@ function _tbTr(map) {
             }
 
             const jumpFromMediaBtn = bMedia.length
-              ? '<span class="task-anchor-link-chip">关联配图 ' + bMedia.length + '</span>'
+              ? '<span class="task-anchor-link-chip">' + esc(_tbTr({'zh-CN':'关联配图 ','zh-TW':'關聯配圖 ','en':'Related Images ','ja':'関連画像 ','ko':'관련 이미지 ','fr':'Images associées ','es':'Imágenes relacionadas '})) + bMedia.length + '</span>'
               : '';
 
             streamParts.push(
@@ -3889,15 +4013,15 @@ function _tbTr(map) {
           if (genImgs.length) {
             streamParts.push(
               '<article id="reader-section-gen-imgs" class="task-reader-block">' +
-                '<div style="font-size:12.5px;font-weight:600;color:var(--text-mint);">生成图片预览（仅内存暂存 · 刷新清除）</div>' +
+                '<div style="font-size:13px;font-weight:600;color:var(--text-primary);">' + esc(_tbTr({'zh-CN':'生成图片（临时预览）','zh-TW':'生成圖片（臨時預覽）','en':'Generated Images (Temporary)','ja':'生成画像（一時プレビュー）','ko':'생성된 이미지 (임시)','fr':'Images générées (Temporaire)','es':'Imágenes generadas (Temporal)'})) + '</div>' +
                 '<div class="task-search-img-grid">' +
                 genImgs.map(function (im, idx) {
                   return (
                     '<div class="task-img-card">' +
                       '<img class="task-img-thumb" style="max-height:260px;" referrerpolicy="no-referrer" src="' + esc(im.url) + '" data-win-lightbox-url="' + esc(im.url) + '" data-win-lightbox-cap="' + esc(hit.title || '') + '" alt="Generated image ' + (idx + 1) + '" />' +
                       '<div class="task-img-bar">' +
-                        '<span>内存暂存</span>' +
-                        '<a href="' + esc(im.url) + '" download="ayn-image-' + esc(hit.id) + '-' + (idx + 1) + '.png" class="btn-ghost" style="padding:2px 9px;font-size:11px;text-decoration:none;">下载原图</a>' +
+                        '<span>' + esc(_tbTr({'zh-CN':'内存暂存','zh-TW':'記憶體暫存','en':'In memory','ja':'メモリ保存','ko':'메모리 저장','fr':'En mémoire','es':'En memoria'})) + '</span>' +
+                        '<a href="' + esc(im.url) + '" download="ayn-image-' + esc(hit.id) + '-' + (idx + 1) + '.png" class="btn-ghost" style="padding:2px 9px;font-size:11px;text-decoration:none;">' + esc(_tbTr({'zh-CN':'下载原图','zh-TW':'下載原圖','en':'Download','ja':'ダウンロード','ko':'다운로드','fr':'Télécharger','es':'Descargar'})) + '</a>' +
                       '</div>' +
                     '</div>'
                   );
@@ -3913,21 +4037,24 @@ function _tbTr(map) {
           if (visualIndexItems.length) {
             sections.push(
               '<div id="reader-section-media" class="task-reader-stream">' +
-                '<div class="glass-soft" style="border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;">' +
-                  '<div style="font-size:12.5px;font-weight:600;color:var(--text-sky);">图文索引与段落定位 (' + visualIndexItems.length + ')</div>' +
+                '<details class="task-media-index-details">' +
+                  '<summary class="task-media-index-summary">' +
+                    '<span>' + esc(_tbTr({'zh-CN':'图片索引','zh-TW':'圖片索引','en':'Image Index','ja':'画像一覧','ko':'이미지 목록','fr':'Index des images','es':'Índice de imágenes'})) + ' (' + visualIndexItems.length + ')</span>' +
+                    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>' +
+                  '</summary>' +
                   '<div class="task-media-index-grid">' +
                   visualIndexItems.map(function (vi, i) {
                     const targetBlockId = 'reader-block-' + vi.blockIndex;
                     return (
-                      '<button type="button" class="task-media-index-item" data-scroll-block="' + esc(targetBlockId) + '" data-lightbox-url="' + esc(vi.url) + '" data-lightbox-cap="' + esc(vi.alt || ('配图 #' + (i + 1))) + '">' +
-                        '<img class="task-media-index-thumb" referrerpolicy="no-referrer" src="' + esc(vi.url) + '" alt="' + esc(vi.alt || '配图') + '" />' +
-                        '<span style="font-size:11.5px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(vi.alt || ('配图 #' + (i + 1))) + '</span>' +
-                        '<span style="font-size:10.5px;color:var(--text-mint);">定位至第 ' + (vi.blockIndex + 1) + ' 段 ↵</span>' +
+                      '<button type="button" class="task-media-index-item" data-scroll-block="' + esc(targetBlockId) + '" data-lightbox-url="' + esc(vi.url) + '" data-lightbox-cap="' + esc(vi.alt || (_tbTr({'zh-CN':'配图 #','zh-TW':'配圖 #','en':'Image #','ja':'画像 #','ko':'이미지 #','fr':'Image #','es':'Imagen #'}) + (i + 1))) + '">' +
+                        '<img class="task-media-index-thumb" referrerpolicy="no-referrer" src="' + esc(vi.url) + '" alt="' + esc(vi.alt || _tbTr({'zh-CN':'配图','zh-TW':'配圖','en':'Image','ja':'画像','ko':'이미지','fr':'Image','es':'Imagen'})) + '" />' +
+                        '<span style="font-size:12px;font-weight:500;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(vi.alt || (_tbTr({'zh-CN':'配图 #','zh-TW':'配圖 #','en':'Image #','ja':'画像 #','ko':'이미지 #','fr':'Image #','es':'Imagen #'}) + (i + 1))) + '</span>' +
+                        '<span style="font-size:11px;color:var(--text-secondary);font-variant-numeric:tabular-nums;">' + esc(_tbTr({'zh-CN':'第 {n} 段','zh-TW':'第 {n} 段','en':'Section {n}','ja':'第 {n} 段落','ko':'{n}번째 문단','fr':'Section {n}','es':'Sección {n}'}).replace('{n}', String(vi.blockIndex + 1))) + '</span>' +
                       '</button>'
                     );
                   }).join('') +
                   '</div>' +
-                '</div>' +
+                '</details>' +
               '</div>'
             );
           }

@@ -268,3 +268,10 @@
   --ayn-page-pill-ink: #52525B;
   --ayn-footer-divider: rgba(24, 24, 27, 0.08);
 }
+
+/* ==================== Unslop Workstation Geometry & Motion Tokens ==================== */
+:root {
+  --radius-control: 8px;
+  --radius-surface: 12px;
+  --motion-fast: 140ms ease-out;
+}

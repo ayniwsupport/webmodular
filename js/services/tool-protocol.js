@@ -6,13 +6,219 @@
  * 意图理解与步骤规划 100% 交由大模型通过原生 Tool Calling 自主完成
  * ============================================================================ */
 (function initToolProtocol(globalScope) {
-  function isEnLang() {
+  function tpLang7() {
     try {
+      if (typeof LinuxSandboxAPI !== 'undefined' && LinuxSandboxAPI.resolveLangBucket) {
+        return LinuxSandboxAPI.resolveLangBucket();
+      }
       const lc = (typeof getLangCode === 'function') ? String(getLangCode() || '') : '';
-      return lc.toLowerCase().indexOf('en') === 0;
+      const s = lc.toLowerCase();
+      if (s.indexOf('zh-tw') === 0 || s.indexOf('zh-hk') === 0 || s.indexOf('zh-hant') === 0) return 'zh-TW';
+      if (s.indexOf('zh') === 0) return 'zh-CN';
+      if (s.indexOf('ja') === 0) return 'ja';
+      if (s.indexOf('ko') === 0) return 'ko';
+      if (s.indexOf('fr') === 0) return 'fr';
+      if (s.indexOf('es') === 0) return 'es';
+      return 'en';
     } catch (_) {
-      return false;
+      return 'en';
     }
+  }
+
+  const TP_I18N = {
+    'zh-CN': {
+      schedUnavail: '日程存储暂不可用。',
+      schedActive: '你当前有 {n} 项待办提醒。',
+      schedNone: '当前没有待办或提醒。',
+      schedDefaultTitle: '新日程',
+      schedDone: '已完成 {n} 项待办。',
+      schedNotFound: '未找到匹配的待办事项。',
+      schedDeleted: '已删除 {n} 项待办。',
+      memoUnavail: '备忘录存储暂不可用。',
+      memoDefaultTag: '备忘',
+      memoFound: '找到 {n} 条备忘记录。',
+      memoNotFound: '没有找到相关备忘录。',
+      memoDeleted: '已删除 {n} 条备忘录。',
+      memoCleared: '已清空 {n} 条备忘录。',
+      bmUnavail: '书签存储暂不可用。',
+      bmSavedMd: '已收藏 **{n}** 条书签：\n',
+      bmSavedSpoken: '已保存 {n} 条书签。',
+      bmNoUrl: '未识别到有效的书签网址。',
+      taskUnavail: '后台任务引擎暂不可用。',
+      taskAppended: '已将补充要求追加到当前后台任务中。',
+      taskStarted: '已在后台启动任务 **{title}**，可在顶部灵动岛查看进度。',
+      nickAck: '好的，以后就叫你 **{nick}**。',
+      toolErr: '工具执行异常：{msg}',
+      gateNeedLogin: '请先登录并注册用户名，即可解锁 Linux 沙箱任务。',
+      gateNeedUsername: '请先注册用户名，即可解锁 Linux 沙箱任务。'
+    },
+    'zh-TW': {
+      schedUnavail: '日程儲存暫不可用。',
+      schedActive: '你目前有 {n} 項待辦提醒。',
+      schedNone: '目前沒有待辦或提醒。',
+      schedDefaultTitle: '新日程',
+      schedDone: '已完成 {n} 項待辦。',
+      schedNotFound: '未找到符合的待辦事項。',
+      schedDeleted: '已刪除 {n} 項待辦。',
+      memoUnavail: '備忘錄儲存暫不可用。',
+      memoDefaultTag: '備忘',
+      memoFound: '找到 {n} 則備忘記錄。',
+      memoNotFound: '沒有找到相關備忘錄。',
+      memoDeleted: '已刪除 {n} 則備忘錄。',
+      memoCleared: '已清空 {n} 則備忘錄。',
+      bmUnavail: '書籤儲存暫不可用。',
+      bmSavedMd: '已收藏 **{n}** 筆書籤：\n',
+      bmSavedSpoken: '已儲存 {n} 筆書籤。',
+      bmNoUrl: '未識別到有效的書籤網址。',
+      taskUnavail: '背景任務引擎暫不可用。',
+      taskAppended: '已將補充要求追加到目前背景任務中。',
+      taskStarted: '已在背景啟動任務 **{title}**，可在頂部靈動島查看進度。',
+      nickAck: '好的，以後就叫你 **{nick}**。',
+      toolErr: '工具執行異常：{msg}',
+      gateNeedLogin: '請先登入並註冊用戶名，即可解鎖 Linux 沙箱任務。',
+      gateNeedUsername: '請先註冊用戶名，即可解鎖 Linux 沙箱任務。'
+    },
+    'en': {
+      schedUnavail: 'Schedule store unavailable.',
+      schedActive: 'You have {n} active schedule items.',
+      schedNone: 'You have no upcoming schedules or reminders.',
+      schedDefaultTitle: 'Reminder',
+      schedDone: 'Marked {n} todo complete.',
+      schedNotFound: 'No matching todo found.',
+      schedDeleted: 'Removed {n} schedule item(s).',
+      memoUnavail: 'Memo store unavailable.',
+      memoDefaultTag: 'Memo',
+      memoFound: 'Found {n} matching memo items.',
+      memoNotFound: 'No matching memos found.',
+      memoDeleted: 'Deleted {n} memo(s).',
+      memoCleared: 'Cleared {n} memos.',
+      bmUnavail: 'Bookmark store unavailable.',
+      bmSavedMd: 'Saved **{n}** bookmark(s):\n',
+      bmSavedSpoken: 'Saved {n} bookmark(s).',
+      bmNoUrl: 'No valid URL found to bookmark.',
+      taskUnavail: 'Background task engine unavailable.',
+      taskAppended: 'Appended your note to the running background task.',
+      taskStarted: 'Started **{title}** in the background. You can track progress in the top Activity Island.',
+      nickAck: "Got it, I'll call you **{nick}**.",
+      toolErr: 'Tool error: {msg}',
+      gateNeedLogin: 'Sign in and register a username to unlock Linux Sandbox tasks.',
+      gateNeedUsername: 'Register a username to unlock Linux Sandbox tasks.'
+    },
+    'ja': {
+      schedUnavail: 'スケジュール保存機能が利用できません。',
+      schedActive: '現在 {n} 件の予定・リマインダーがあります。',
+      schedNone: '予定やリマインダーはありません。',
+      schedDefaultTitle: 'リマインダー',
+      schedDone: '{n} 件のタスクを完了にしました。',
+      schedNotFound: '一致するタスクが見つかりませんでした。',
+      schedDeleted: '{n} 件の予定を削除しました。',
+      memoUnavail: 'メモ保存機能が利用できません。',
+      memoDefaultTag: 'メモ',
+      memoFound: '{n} 件のメモが見つかりました。',
+      memoNotFound: '関連するメモが見つかりませんでした。',
+      memoDeleted: '{n} 件のメモを削除しました。',
+      memoCleared: '{n} 件のメモをすべて削除しました。',
+      bmUnavail: 'ブックマーク保存機能が利用できません。',
+      bmSavedMd: '**{n}** 件のブックマークを保存しました：\n',
+      bmSavedSpoken: '{n} 件のブックマークを保存しました。',
+      bmNoUrl: '有効なブックマークURLが見つかりませんでした。',
+      taskUnavail: 'バックグラウンドタスクエンジンが利用できません。',
+      taskAppended: '実行中のバックグラウンドタスクに補足を追加しました。',
+      taskStarted: 'バックグラウンドで **{title}** を開始しました。上部のアクティビティから進捗を確認できます。',
+      nickAck: '了解しました、これからは **{nick}** と呼びますね。',
+      toolErr: 'ツール実行エラー：{msg}',
+      gateNeedLogin: 'ログインしてユーザー名を登録すると、Linux サンドボックスタスクが利用できます。',
+      gateNeedUsername: 'ユーザー名を登録すると、Linux サンドボックスタスクが利用できます。'
+    },
+    'ko': {
+      schedUnavail: '일정 저장소를 사용할 수 없습니다.',
+      schedActive: '현재 {n}개의 일정/알림이 있습니다.',
+      schedNone: '예정된 일정이나 알림이 없습니다.',
+      schedDefaultTitle: '새 일정',
+      schedDone: '{n}개의 할 일을 완료했습니다.',
+      schedNotFound: '일치하는 할 일을 찾지 못했습니다.',
+      schedDeleted: '{n}개의 일정을 삭제했습니다.',
+      memoUnavail: '메모 저장소를 사용할 수 없습니다.',
+      memoDefaultTag: '메모',
+      memoFound: '{n}개의 메모를 찾았습니다.',
+      memoNotFound: '일치하는 메모를 찾지 못했습니다.',
+      memoDeleted: '{n}개의 메모를 삭제했습니다.',
+      memoCleared: '{n}개의 메모를 모두 비웠습니다.',
+      bmUnavail: '북마크 저장소를 사용할 수 없습니다.',
+      bmSavedMd: '**{n}**개의 북마크를 저장했습니다:\n',
+      bmSavedSpoken: '{n}개의 북마크를 저장했습니다.',
+      bmNoUrl: '유효한 북마크 URL을 찾지 못했습니다.',
+      taskUnavail: '백그라운드 작업 엔진을 사용할 수 없습니다.',
+      taskAppended: '실행 중인 백그라운드 작업에 추가 요청을 반영했습니다.',
+      taskStarted: '백그라운드에서 **{title}** 작업을 시작했습니다. 상단에서 진행 상황을 확인할 수 있습니다.',
+      nickAck: '알겠습니다. 앞으로 **{nick}**님이라고 부를게요.',
+      toolErr: '도구 실행 오류: {msg}',
+      gateNeedLogin: '로그인 후 사용자 이름을 등록하면 Linux 샌드박스 작업을 사용할 수 있습니다.',
+      gateNeedUsername: '사용자 이름을 등록하면 Linux 샌드박스 작업을 사용할 수 있습니다.'
+    },
+    'fr': {
+      schedUnavail: 'Stockage des rappels indisponible.',
+      schedActive: 'Vous avez {n} rappel(s) actif(s).',
+      schedNone: 'Vous n’avez aucun rappel à venir.',
+      schedDefaultTitle: 'Rappel',
+      schedDone: '{n} tâche(s) marquée(s) comme terminée(s).',
+      schedNotFound: 'Aucune tâche correspondante trouvée.',
+      schedDeleted: '{n} rappel(s) supprimé(s).',
+      memoUnavail: 'Stockage des mémos indisponible.',
+      memoDefaultTag: 'Mémo',
+      memoFound: '{n} mémo(s) trouvé(s).',
+      memoNotFound: 'Aucun mémo correspondant trouvé.',
+      memoDeleted: '{n} mémo(s) supprimé(s).',
+      memoCleared: '{n} mémo(s) effacé(s).',
+      bmUnavail: 'Stockage des favoris indisponible.',
+      bmSavedMd: '**{n}** favori(s) enregistré(s) :\n',
+      bmSavedSpoken: '{n} favori(s) enregistré(s).',
+      bmNoUrl: 'Aucune URL valide détectée pour les favoris.',
+      taskUnavail: 'Moteur de tâches en arrière-plan indisponible.',
+      taskAppended: 'Votre note a été ajoutée à la tâche en cours.',
+      taskStarted: 'Tâche **{title}** lancée en arrière-plan. Suivez sa progression en haut.',
+      nickAck: 'Compris, je vous appellerai **{nick}**.',
+      toolErr: 'Erreur d’outil : {msg}',
+      gateNeedLogin: 'Connectez-vous et enregistrez un nom d’utilisateur pour débloquer les tâches du Sandbox Linux.',
+      gateNeedUsername: 'Enregistrez un nom d’utilisateur pour débloquer les tâches du Sandbox Linux.'
+    },
+    'es': {
+      schedUnavail: 'Almacenamiento de agenda no disponible.',
+      schedActive: 'Tienes {n} recordatorio(s) activo(s).',
+      schedNone: 'No tienes recordatorios próximos.',
+      schedDefaultTitle: 'Recordatorio',
+      schedDone: '{n} tarea(s) marcada(s) como completada(s).',
+      schedNotFound: 'No se encontró ninguna tarea coincidente.',
+      schedDeleted: '{n} elemento(s) de agenda eliminado(s).',
+      memoUnavail: 'Almacenamiento de notas no disponible.',
+      memoDefaultTag: 'Nota',
+      memoFound: 'Se encontraron {n} nota(s).',
+      memoNotFound: 'No se encontraron notas coincidentes.',
+      memoDeleted: '{n} nota(s) eliminada(s).',
+      memoCleared: 'Se borraron {n} nota(s).',
+      bmUnavail: 'Almacenamiento de marcadores no disponible.',
+      bmSavedMd: 'Se guardaron **{n}** marcador(es):\n',
+      bmSavedSpoken: 'Se guardaron {n} marcador(es).',
+      bmNoUrl: 'No se encontró ninguna URL válida para guardar.',
+      taskUnavail: 'Motor de tareas en segundo plano no disponible.',
+      taskAppended: 'Se añadió tu nota a la tarea en ejecución.',
+      taskStarted: 'Se inició **{title}** en segundo plano. Puedes seguir el progreso en la parte superior.',
+      nickAck: 'Entendido, te llamaré **{nick}**.',
+      toolErr: 'Error de herramienta: {msg}',
+      gateNeedLogin: 'Inicia sesión y registra un nombre de usuario para desbloquear las tareas de Linux Sandbox.',
+      gateNeedUsername: 'Registra un nombre de usuario para desbloquear las tareas de Linux Sandbox.'
+    }
+  };
+
+  function tpTr(key, vars) {
+    const pack = TP_I18N[tpLang7()] || TP_I18N.en;
+    let out = (pack && pack[key] !== undefined) ? pack[key] : ((TP_I18N.en && TP_I18N.en[key]) || key);
+    if (vars && typeof vars === 'object') {
+      Object.keys(vars).forEach(function (k) {
+        out = out.replace(new RegExp('\\{' + k + '\\}', 'g'), String(vars[k]));
+      });
+    }
+    return out;
   }
 
   function safeStr(v, maxLen) {
@@ -114,7 +320,7 @@
       },
       execute: async function (args, ctx) {
         if (typeof ScheduleStore === 'undefined') {
-          return { ok: false, mutated: false, text: isEnLang() ? 'Schedule store unavailable.' : '日程存储暂不可用。' };
+          return { ok: false, mutated: false, text: tpTr('schedUnavail') };
         }
         const a = args && typeof args === 'object' ? args : {};
         const op = safeStr(a.op).toLowerCase();
@@ -127,8 +333,8 @@
             ? IntentRouter.formatScheduleBubbleMd(activeScheds)
             : (activeScheds.length ? ('Active schedules: ' + activeScheds.length) : 'No active schedules.');
           const spoken = activeScheds.length
-            ? (isEnLang() ? ('You have ' + activeScheds.length + ' active schedule items.') : ('你当前有 ' + activeScheds.length + ' 项待办提醒。'))
-            : (isEnLang() ? 'You have no upcoming schedules or reminders.' : '当前没有待办或提醒。');
+            ? (tpTr('schedActive', { n: activeScheds.length }))
+            : (tpTr('schedNone'));
           return { ok: true, mutated: false, text: md, spoken: spoken };
         }
 
@@ -139,7 +345,7 @@
             if (!isNaN(ts)) dueAt = ts;
           }
           const isCron = a.kind === 'cron' || !!(a.recurrence && String(a.recurrence).trim() !== '');
-          const title = safeStr(a.title || userText, 60) || (isEnLang() ? 'Reminder' : '新日程');
+          const title = safeStr(a.title || userText, 60) || tpTr('schedDefaultTitle');
           const savedSched = ScheduleStore.add({
             kind: isCron ? 'cron' : 'todo',
             title: title,
@@ -182,15 +388,15 @@
           }
           const md = (typeof IntentRouter !== 'undefined' && IntentRouter.formatScheduleCompleteBubbleMd)
             ? IntentRouter.formatScheduleCompleteBubbleMd(completedItems, queryDesc)
-            : (completedItems.length ? ('已完成 ' + completedItems.length + ' 项待办。') : '未找到匹配的待办事项。');
+            : (completedItems.length ? tpTr('schedDone', { n: completedItems.length }) : tpTr('schedNotFound'));
           if (typeof UI !== 'undefined' && UI.renderScheduleTab) UI.renderScheduleTab();
           return {
             ok: true,
             mutated: completedItems.length > 0,
             text: md,
             spoken: completedItems.length
-              ? (isEnLang() ? ('Marked ' + completedItems.length + ' todo complete.') : ('已完成 ' + completedItems.length + ' 项待办。'))
-              : (isEnLang() ? 'No matching todo found.' : '未找到匹配的待办事项。'),
+              ? (tpTr('schedDone', { n: completedItems.length }))
+              : (tpTr('schedNotFound')),
             islandCategory: 'schedule',
             islandTitle: (typeof t === 'function' ? t('taskTitleCompleteTodo') : 'Complete Todo')
           };
@@ -209,15 +415,15 @@
           }
           const md = (typeof IntentRouter !== 'undefined' && IntentRouter.formatScheduleDeleteBubbleMd)
             ? IntentRouter.formatScheduleDeleteBubbleMd(deletedScheds, queryDesc)
-            : (deletedScheds.length ? ('已删除 ' + deletedScheds.length + ' 项待办。') : '未找到匹配的待办事项。');
+            : (deletedScheds.length ? tpTr('schedDeleted', { n: deletedScheds.length }) : tpTr('schedNotFound'));
           if (typeof UI !== 'undefined' && UI.renderScheduleTab) UI.renderScheduleTab();
           return {
             ok: true,
             mutated: deletedScheds.length > 0,
             text: md,
             spoken: deletedScheds.length
-              ? (isEnLang() ? ('Removed ' + deletedScheds.length + ' schedule item.') : ('已删除 ' + deletedScheds.length + ' 项待办。'))
-              : (isEnLang() ? 'No matching schedule item found.' : '未找到匹配的待办事项。'),
+              ? (tpTr('schedDeleted', { n: deletedScheds.length }))
+              : (tpTr('schedNotFound')),
             islandCategory: 'schedule',
             islandTitle: (typeof t === 'function' ? t('taskTitleDeleteTodo') : 'Delete Todo')
           };
@@ -267,7 +473,7 @@
       },
       execute: async function (args, ctx) {
         if (typeof MemoStore === 'undefined') {
-          return { ok: false, mutated: false, text: isEnLang() ? 'Memo store unavailable.' : '备忘录存储暂不可用。' };
+          return { ok: false, mutated: false, text: tpTr('memoUnavail') };
         }
         const a = args && typeof args === 'object' ? args : {};
         const op = safeStr(a.op).toLowerCase();
@@ -275,7 +481,7 @@
 
         if (op === 'add') {
           const content = safeStr(a.content || userText);
-          const tag = safeStr(a.tag) || (isEnLang() ? 'Memo' : '备忘');
+          const tag = safeStr(a.tag) || tpTr('memoDefaultTag');
           const savedMemo = MemoStore.add(content, tag);
           const ack = (typeof t === 'function')
             ? t('memoSavedAck', {
@@ -300,8 +506,8 @@
             ? IntentRouter.formatMemoBubbleMd(matched, kw)
             : (matched.length ? ('Found ' + matched.length + ' memo(s).') : 'No memos found.');
           const spoken = matched.length
-            ? (isEnLang() ? ('Found ' + matched.length + ' matching memo items.') : ('找到 ' + matched.length + ' 条备忘记录。'))
-            : (isEnLang() ? 'No matching memos found.' : '没有找到相关备忘录。');
+            ? (tpTr('memoFound', { n: matched.length }))
+            : (tpTr('memoNotFound'));
           return { ok: true, mutated: false, text: md, spoken: spoken };
         }
 
@@ -318,14 +524,14 @@
           }
           const md = (typeof IntentRouter !== 'undefined' && IntentRouter.formatMemoDeleteBubbleMd)
             ? IntentRouter.formatMemoDeleteBubbleMd(deleted, queryDesc)
-            : (deleted.length ? ('已删除 ' + deleted.length + ' 条备忘录。') : '未找到匹配的备忘录。');
+            : (deleted.length ? tpTr('memoDeleted', { n: deleted.length }) : tpTr('memoNotFound'));
           return {
             ok: true,
             mutated: deleted.length > 0,
             text: md,
             spoken: deleted.length
-              ? (isEnLang() ? ('Deleted ' + deleted.length + ' memo.') : ('已删除 ' + deleted.length + ' 条备忘录。'))
-              : (isEnLang() ? 'No matching memo found.' : '未找到匹配的备忘录。'),
+              ? (tpTr('memoDeleted', { n: deleted.length }))
+              : (tpTr('memoNotFound')),
             islandCategory: 'memo',
             islandTitle: (typeof t === 'function' ? t('taskTitleDeleteMemo') : 'Delete Memo')
           };
@@ -335,12 +541,12 @@
           const count = MemoStore.clear ? MemoStore.clear() : 0;
           const md = (typeof IntentRouter !== 'undefined' && IntentRouter.formatMemoClearBubbleMd)
             ? IntentRouter.formatMemoClearBubbleMd(count)
-            : ('已清空 ' + count + ' 条备忘录。');
+            : tpTr('memoCleared', { n: count });
           return {
             ok: true,
             mutated: count > 0,
             text: md,
-            spoken: isEnLang() ? ('Cleared ' + count + ' memos.') : ('已清空 ' + count + ' 条备忘录。'),
+            spoken: tpTr('memoCleared', { n: count }),
             islandCategory: 'memo',
             islandTitle: (typeof t === 'function' ? t('taskTitleClearMemos') : 'Clear Memos')
           };
@@ -389,7 +595,7 @@
       },
       execute: async function (args, ctx) {
         if (typeof BookmarkStore === 'undefined') {
-          return { ok: false, mutated: false, text: isEnLang() ? 'Bookmark store unavailable.' : '书签存储暂不可用。' };
+          return { ok: false, mutated: false, text: tpTr('bmUnavail') };
         }
         const a = args && typeof args === 'object' ? args : {};
         const rawUrls = Array.isArray(a.urls) ? a.urls : (a.url ? [a.url] : []);
@@ -401,13 +607,13 @@
         if (urls.length > 1 && typeof IntentRouter !== 'undefined' && IntentRouter.handleBookmarkCommand) {
           const addedBms = await IntentRouter.handleBookmarkCommand(urls.join(' ') + (a.tag ? (' #' + a.tag) : ''));
           if (addedBms && addedBms.length) {
-            const ack = (isEnLang() ? ('Saved **' + addedBms.length + '** bookmark(s):\n') : ('已收藏 **' + addedBms.length + '** 条书签：\n')) +
+            const ack = tpTr('bmSavedMd', { n: addedBms.length }) +
               addedBms.map(function (b) { return '- [' + b.title + '](' + b.url + ') `#' + b.tag + '`'; }).join('\n');
             return {
               ok: true,
               mutated: true,
               text: ack,
-              spoken: isEnLang() ? ('Saved ' + addedBms.length + ' bookmarks.') : ('已保存 ' + addedBms.length + ' 条书签。'),
+              spoken: tpTr('bmSavedSpoken', { n: addedBms.length }),
               islandCategory: 'bookmark',
               islandTitle: 'Bookmark (' + addedBms.length + ')'
             };
@@ -440,16 +646,16 @@
         }
 
         if (!added.length) {
-          return { ok: false, mutated: false, text: isEnLang() ? 'No valid URL found to bookmark.' : '未识别到有效的书签网址。' };
+          return { ok: false, mutated: false, text: tpTr('bmNoUrl') };
         }
         if (typeof UI !== 'undefined' && UI.renderBookmarksTab) UI.renderBookmarksTab();
-        const md = (isEnLang() ? ('Saved **' + added.length + '** bookmark(s):\n') : ('已收藏 **' + added.length + '** 条书签：\n')) +
+        const md = tpTr('bmSavedMd', { n: added.length }) +
           added.map(function (b) { return '- [' + b.title + '](' + b.url + ') `#' + b.tag + '`'; }).join('\n');
         return {
           ok: true,
           mutated: true,
           text: md,
-          spoken: isEnLang() ? ('Saved ' + added.length + ' bookmark.') : ('已保存 ' + added.length + ' 条书签。'),
+          spoken: tpTr('bmSavedSpoken', { n: added.length }),
           islandCategory: 'bookmark',
           islandTitle: added.length === 1 ? added[0].title : ('Bookmark (' + added.length + ')')
         };
@@ -592,7 +798,7 @@
           : ' Image generation is NOT supported on the current provider (only OpenAI GPT and Gemini support it): if asked to generate/draw an image, do NOT call dispatch_task—politely explain to switch to GPT or Gemini in Workspace -> Model & Keys.';
         return {
           name: 'dispatch_task',
-          description: 'Dispatch a multi-step, long-running, or heavy background task to TaskBrain (such as competitor research, deep industry analysis, multi-source news digest, webpage reading, or structured report writing). Use action="new" for a new task, or action="append" if a background task is currently running and the user is adding a supplement to it. Combine prior conversation context into a self-contained "query".' + imgNote,
+          description: 'Dispatch a multi-step, long-running, or heavy background task to TaskBrain (such as competitor research, deep industry analysis, multi-source news digest, webpage reading, structured report writing, OR Linux sandbox Python/pandas data analysis, CSV/Excel/PDF processing, chart plotting, and file export). Use action="new" for a new task, or action="append" if a background task is currently running and the user is adding a supplement to it. Combine prior conversation context into a self-contained "query".' + imgNote,
           parameters: {
             type: 'object',
             properties: {
@@ -603,7 +809,7 @@
               },
               category: {
                 type: 'string',
-                enum: ['research', 'news', 'analysis', 'writing', 'image', 'general'],
+                enum: ['research', 'news', 'analysis', 'writing', 'image', 'sandbox', 'general'],
                 description: 'Task category.'
               },
               title: {
@@ -625,7 +831,7 @@
       },
       execute: async function (args, ctx) {
         if (typeof TaskBrain === 'undefined' || !TaskBrain.enqueueOrAppend) {
-          return { ok: false, mutated: false, text: isEnLang() ? 'Background task engine unavailable.' : '后台任务引擎暂不可用。' };
+          return { ok: false, mutated: false, text: tpTr('taskUnavail') };
         }
         const a = args && typeof args === 'object' ? args : {};
         const userText = (ctx && ctx.userText) || '';
@@ -633,6 +839,37 @@
         const title = safeStr(a.title || a.query || userText, 32) || (typeof t === 'function' ? t('taskDefaultTitle') : 'Task');
         const query = safeStr(a.query || userText) || userText;
         const category = safeStr(a.category || 'general');
+
+        const taskPayloadObj = {
+          action: action,
+          category: category,
+          title: title,
+          query: query,
+          note: safeStr(a.note || '')
+        };
+
+        if (
+          typeof LinuxSandboxAPI !== 'undefined' &&
+          LinuxSandboxAPI.isSandboxTask &&
+          LinuxSandboxAPI.isSandboxTask(taskPayloadObj) &&
+          LinuxSandboxAPI.requiresUsernameForSandbox &&
+          LinuxSandboxAPI.requiresUsernameForSandbox() &&
+          !LinuxSandboxAPI.isSandboxReady()
+        ) {
+          LinuxSandboxAPI.stashPendingTask(taskPayloadObj);
+          const accessState = LinuxSandboxAPI.getSandboxAccessState ? LinuxSandboxAPI.getSandboxAccessState() : 'need_login';
+          const needUserOnly = accessState === 'need_username';
+          return {
+            ok: false,
+            mutated: false,
+            authGate: true,
+            authGateReason: accessState,
+            pendingPayload: taskPayloadObj,
+            text: (LinuxSandboxAPI.tr
+              ? LinuxSandboxAPI.tr(needUserOnly ? 'gateNeedUsername' : 'gateNeedLogin')
+              : tpTr(needUserOnly ? 'gateNeedUsername' : 'gateNeedLogin'))
+          };
+        }
 
         TaskBrain.enqueueOrAppend({
           action: action,
@@ -643,10 +880,8 @@
         });
 
         const ack = action === 'append'
-          ? (isEnLang() ? 'Appended your note to the running background task.' : '已将补充要求追加到当前后台任务中。')
-          : (isEnLang()
-              ? ('Started **' + title + '** in the background. You can track progress in the top Activity Island.')
-              : ('已在后台启动任务 **' + title + '**，可在顶部灵动岛查看进度。'));
+          ? (tpTr('taskAppended'))
+          : tpTr('taskStarted', { title: title });
 
         return {
           ok: true,
@@ -699,7 +934,7 @@
             mutated: false,
             silentDirect: true,
             flags: flags,
-            text: nick ? (isEnLang() ? ('Got it, I\'ll call you **' + nick + '**.') : ('好的，以后就叫你 **' + nick + '**。')) : ''
+            text: nick ? (tpTr('nickAck', { nick: nick })) : ''
           };
         }
         if (action === 'hold_result') {
@@ -766,7 +1001,7 @@
         res = {
           ok: false,
           mutated: false,
-          text: isEnLang() ? ('Tool error: ' + msg) : ('工具执行异常：' + msg),
+          text: tpTr('toolErr', { msg: msg }),
           resultForModel: 'Tool error: ' + msg
         };
       }

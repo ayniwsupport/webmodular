@@ -1035,6 +1035,7 @@
           let directBubbleParts = [];
           let directSpokenParts = [];
           let asyncAckParts = [];
+          let authGatePayload = null;
           let controlFlags = { holdResult: false, resumeResult: false, endSession: false };
           let uiBlockEntry = null;
 
@@ -1076,6 +1077,7 @@
                   content: String(r.resultForModel || r.text || r.spokenFallback || '')
                 });
               } else if (r.mode === 'async') {
+                if (r.authGate && r.pendingPayload) authGatePayload = r.pendingPayload;
                 if (r.text) asyncAckParts.push(r.text);
               } else {
                 // direct local tool (schedule / memo / bookmark / session)
@@ -1134,7 +1136,9 @@
 
           // ── 防重复输出策略：本地结构化直出（日程/备忘/书签）优先于模型客套文本 ──
           let finalReply = '';
-          if (directBubbleParts.length > 0) {
+          if (authGatePayload && asyncAckParts.length > 0) {
+            finalReply = asyncAckParts.join('\n\n').trim();
+          } else if (directBubbleParts.length > 0) {
             const combinedParts = directBubbleParts.slice();
             if (asyncAckParts.length > 0) {
               combinedParts.push(asyncAckParts.join('\n\n'));
@@ -1218,6 +1222,14 @@
             ok = await loopP;
             sess.finished = true;
             if (ok) this.afterSpeakDone();
+          }
+
+          if (authGatePayload && typeof LinuxSandboxAPI !== 'undefined' && LinuxSandboxAPI.mountGateCard) {
+            const gatePayloadCopy = authGatePayload;
+            const isEnGate = !!(typeof AppState !== 'undefined' && AppState.settings && /^en/i.test(String(AppState.settings.lang || AppState.settings.language || '')));
+            setTimeout(function () {
+              LinuxSandboxAPI.mountGateCard(gatePayloadCopy, { isEn: isEnGate });
+            }, 80);
           }
 
           if (controlFlags.holdResult && typeof PersonaManager !== 'undefined') {

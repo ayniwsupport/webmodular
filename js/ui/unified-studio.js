@@ -2735,8 +2735,8 @@
         host.innerHTML =
           '<div class="rw-read-scroll us-scroll-anchor" id="usMainScroll">' +
             '<div class="rw-read-prose-wrap" style="align-items:center;text-align:center;padding:72px 16px;">' +
-              '<h3 style="font-size:20px;font-weight:700;color:var(--text-primary);">' + (_wEmptyOn ? 'Minimalist Reading & Writing Studio' : 'Minimalist Reading Studio') + '</h3>' +
-              '<p style="font-size:14.5px;color:var(--text-secondary);max-width:46ch;">Distraction-free canvas. Press <strong>Cmd/Ctrl + /</strong> anytime to talk with Ayuni.</p>' +
+              '<h3 style="font-size:20px;font-weight:600;color:var(--text-primary);">' + (_wEmptyOn ? 'Documents' : 'Reading Workspace') + '</h3>' +
+              '<p style="font-size:14px;color:var(--text-secondary);max-width:46ch;">Press <strong>Cmd/Ctrl + /</strong> anytime to ask Ayuni about this document.</p>' +
               '<div style="display:flex;gap:10px;margin-top:10px;">' +
                 '<button type="button" id="usEmptyAddDocBtn" class="btn-primary">+ Add Document</button>' +
                 (_wEmptyOn ? '<button type="button" id="usEmptyNewDocBtn" class="btn-ghost">+ New Document</button>' : '') +
