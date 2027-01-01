@@ -1862,7 +1862,7 @@ const AynAppearanceStore = (function () {
         return;
       }
 
-      const floatY = this.isMini ? 0 : Math.sin(t * 1.45) * 3.6 * cfg.breathAmp * (1 - w.mute * 0.55) * u;
+      const floatY = 0;
       const cx = size / 2;
       const cy = size / 2 + (this.isMini ? -0.3 : -2.5 * u + floatY);
 
@@ -2134,7 +2134,7 @@ const AynAppearanceStore = (function () {
       const activeInk = this.muted ? mutedRgb : inkRgb;
 
       const breath = 1 + Math.sin(t * 1.8) * 0.024 * cfg.breathAmp * (1 - w.mute * 0.55);
-      const floatY = this.isMini ? 0 : Math.sin(t * 1.65) * 4.0 * cfg.breathAmp * (1 - w.mute * 0.55) * (size / 248);
+      const floatY = 0;
       const cx = size / 2;
       const cy = size / 2 + floatY;
       const scale = this.isMini
@@ -2319,9 +2319,9 @@ const AynAppearanceStore = (function () {
       const grid = 28;
       const visScale = this.isMini ? 1.18 : (1.38 * 0.49);
       const cell = (size / grid) * visScale;
-      const bob = this.isMini ? 0 : Math.round(Math.sin(t * 2.5) * (this.muted ? 0.3 : 0.8));
+      const bob = 0;
       const squish = this.isMini ? 0 : Math.round(this.jellyPos * 1.4);
-      const floatY = this.isMini ? 0 : Math.sin(t * 1.65) * 3.5 * (size / 248) * (1 - w.mute * 0.55);
+      const floatY = 0;
       const originX = size / 2 - (grid * cell) / 2;
       const originY = size / 2 - (grid * cell) / 2 + floatY;
 
@@ -2440,7 +2440,7 @@ const AynAppearanceStore = (function () {
         ? size * 0.42
         : Math.max(20, 62 * scale * (1 + breath + inhale + liveAudio * 0.13 + flash * 0.075));
       const u = baseRadius / 56;
-      const floatY = this.isMini ? 0 : Math.sin(t * 1.45) * 2.6 * scale * cfg.breathAmp * (1 - w.mute * 0.55);
+      const floatY = 0;
 
       ctx.save();
       ctx.translate(size / 2, size / 2 + floatY);

@@ -2271,6 +2271,7 @@
           if (taskSec) taskSec.classList.toggle('hidden', target !== 'tasks');
           if (footerBar) footerBar.classList.toggle('hidden', target === 'reader' || isSocialSpace);
 
+          this._workspaceReturnSpace = '';
           this.syncOsNavActive(target);
 
           if (target === 'reader') {
@@ -3211,7 +3212,7 @@
         },
 
         _msEditingProviderId: null,
-        _workspaceReturnSpace: 'assistant',
+        _workspaceReturnSpace: '',
 
         getProviderAllModels: function (pid) {
           const meta = (typeof PROVIDERS_META !== 'undefined' && PROVIDERS_META && PROVIDERS_META[pid]) || {};
@@ -4824,11 +4825,20 @@
 
         closeWorkspace: function () {
           const ws = document.getElementById('workspaceModal');
+          const wasOpen = !!(ws && !ws.classList.contains('hidden'));
           if (ws) ws.classList.add('hidden');
           // Reset editing cursor so unsaved provider browsing never leaks
           this._msEditingProviderId = AppState.settings.activeProvider || 'gemini';
+          // If workspace modal was already closed (e.g. defensive call from LockScreen.lock),
+          // do NOT touch activeOsSpace, top nav highlight, or main.main-stage visibility.
+          if (!wasOpen) {
+            this._workspaceReturnSpace = '';
+            return;
+          }
           const readerOpen = typeof UnifiedStudio !== 'undefined' && UnifiedStudio.isOpen && UnifiedStudio.isOpen();
-          const returnSpace = readerOpen ? 'reader' : (this._workspaceReturnSpace || this.activeOsSpace || 'assistant');
+          const savedReturn = this._workspaceReturnSpace;
+          this._workspaceReturnSpace = '';
+          const returnSpace = readerOpen ? 'reader' : (savedReturn || this.activeOsSpace || 'assistant');
           if (typeof this.syncOsNavActive === 'function') {
             this.syncOsNavActive(returnSpace);
           }
@@ -6181,10 +6191,10 @@
           const navMsg = document.getElementById('osNavMessages');
           const navPub = document.getElementById('osNavPublic');
           if (navMsg) navMsg.addEventListener('click', function () {
-            self.switchOsSpace(self.activeOsSpace === 'messages' ? 'assistant' : 'messages');
+            self.switchOsSpace('messages');
           });
           if (navPub) navPub.addEventListener('click', function () {
-            self.switchOsSpace(self.activeOsSpace === 'public' ? 'assistant' : 'public');
+            self.switchOsSpace('public');
           });
           window.addEventListener('ayn-social-save-memory', function (ev) {
             try {
