@@ -2912,3 +2912,676 @@ html[data-theme="light"] .ayn-soc-icon-btn:hover:not(:disabled) {
   background: #EEF2F6;
   color: #0F172A;
 }
+
+/* ==========================================================================
+   Patch v45: Inline Private AI Assistant Bubbles (Tri-Skin, Main-Stage Parity)
+   - Local-only AI question & reply bubbles embedded directly in social stream
+   - Main-stage iOS three-dot typing indicator + streaming cursor + Markdown
+   - Dual-mode composer banner (Ask Ayuni vs Normal Friend Chat)
+   ========================================================================== */
+.ayn-soc-avatar.is-ai-av {
+  background: var(--soc-accent-soft);
+  border-color: var(--soc-accent);
+  color: var(--soc-accent);
+}
+html[data-theme="mono"] .ayn-soc-avatar.is-ai-av {
+  background: rgba(24, 24, 27, 0.07);
+  border-color: rgba(24, 24, 27, 0.24);
+  color: #18181B;
+}
+
+/* Private AI Question Bubble (User -> Ayuni) */
+.ayn-soc-msg.is-ai-ask .ayn-soc-bubble {
+  background: var(--soc-surface-solid, #FFFFFF);
+  color: var(--soc-ink);
+  border: 1px dashed var(--soc-accent);
+  box-shadow: none;
+}
+html[data-theme="mono"] .ayn-soc-msg.is-ai-ask .ayn-soc-bubble {
+  border-color: rgba(24, 24, 27, 0.34);
+}
+html[data-theme="dark"] .ayn-soc-msg.is-ai-ask .ayn-soc-bubble {
+  background: #1E232B;
+  border-color: rgba(138, 180, 248, 0.38);
+  color: #E3E3E3;
+}
+.ayn-soc-ai-inline-quote {
+  margin-bottom: 7px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  border-left: 2px solid var(--soc-accent);
+  background: var(--soc-sub);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--soc-ink-2);
+}
+.ayn-soc-ai-inline-quote-who {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--soc-ink-3);
+  margin-bottom: 1px;
+}
+
+/* Private AI Reply Bubble (Ayuni -> User) */
+.ayn-soc-msg.is-ai-reply {
+  max-width: min(88%, 100%);
+}
+.ayn-soc-msg.is-ai-reply .ayn-soc-bubble.is-ai-reply-bubble {
+  background: var(--soc-surface-solid, #FFFFFF);
+  color: var(--soc-ink);
+  border: 1px solid var(--soc-line);
+  border-left: 2.5px solid var(--soc-accent);
+  border-bottom-left-radius: 5px;
+  cursor: text;
+}
+html[data-theme="light"] .ayn-soc-msg.is-ai-reply .ayn-soc-bubble.is-ai-reply-bubble {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.045);
+}
+html[data-theme="mono"] .ayn-soc-msg.is-ai-reply .ayn-soc-bubble.is-ai-reply-bubble {
+  border-left-color: #18181B;
+}
+html[data-theme="dark"] .ayn-soc-msg.is-ai-reply .ayn-soc-bubble.is-ai-reply-bubble {
+  background: #1C1E21;
+  border-color: rgba(255, 255, 255, 0.11);
+  border-left-color: #8AB4F8;
+  color: #E3E3E3;
+}
+
+.ayn-soc-ai-reply-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--soc-line);
+}
+.ayn-soc-ai-reply-brand {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--soc-ink);
+}
+.ayn-soc-private-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--soc-accent-soft);
+  color: var(--soc-accent);
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ayn-soc-private-badge.is-foot {
+  height: 16px;
+  font-size: 10px;
+}
+html[data-theme="mono"] .ayn-soc-private-badge {
+  background: rgba(24, 24, 27, 0.07);
+  color: #3F3F46;
+}
+
+.ayn-soc-ai-reply-content {
+  font-size: 13.5px;
+  line-height: 1.58;
+  white-space: normal;
+}
+.ayn-soc-ai-reply-content p { margin: 0 0 6px; }
+.ayn-soc-ai-reply-content p:last-child { margin-bottom: 0; }
+.ayn-soc-ai-reply-content ul,
+.ayn-soc-ai-reply-content ol { margin: 4px 0 7px; padding-left: 18px; }
+.ayn-soc-ai-reply-content li { margin-bottom: 3px; }
+.ayn-soc-ai-reply-content blockquote {
+  margin: 6px 0;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border-left: 2.5px solid var(--soc-accent);
+  background: var(--soc-sub);
+  color: var(--soc-ink);
+  font-size: 13px;
+}
+.ayn-soc-ai-reply-content code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--soc-sub);
+}
+.ayn-soc-ai-reply-content pre {
+  margin: 6px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--soc-sub);
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+/* Streaming cursor matching main stage */
+.ayn-soc-ai-cursor {
+  display: inline-block;
+  width: 6px;
+  height: 14px;
+  margin-left: 3px;
+  vertical-align: -2px;
+  border-radius: 2px;
+  background: var(--soc-accent);
+  animation: aynSocAiBlink 0.72s steps(2, start) infinite;
+}
+@keyframes aynSocAiBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.14; }
+}
+
+/* Action chips inside completed AI reply bubble */
+.ayn-soc-ai-reply-acts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--soc-line);
+}
+.ayn-soc-ai-chip-btn {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid var(--soc-line);
+  background: var(--soc-sub);
+  color: var(--soc-ink-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
+}
+.ayn-soc-ai-chip-btn:hover {
+  background: var(--soc-hover);
+  color: var(--soc-ink);
+  border-color: var(--soc-line-strong);
+}
+.ayn-soc-ai-chip-btn.is-primary {
+  background: var(--soc-accent-soft);
+  color: var(--soc-accent);
+  border-color: transparent;
+  font-weight: 600;
+}
+html[data-theme="mono"] .ayn-soc-ai-chip-btn.is-primary {
+  background: #18181B;
+  color: #FFFFFF;
+}
+.ayn-soc-ai-chip-btn.is-danger:hover {
+  background: var(--soc-danger-soft);
+  color: var(--soc-danger);
+  border-color: transparent;
+}
+
+/* Inline AI Quote Mode Banner above Composer */
+.ayn-soc-ai-mode-bar {
+  width: min(var(--stage-chat-width, 680px), 100%);
+  margin: 0 auto 8px;
+  padding: 8px 10px 8px 12px;
+  border-radius: 10px;
+  background: var(--soc-accent-soft);
+  border: 1px solid var(--soc-accent);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+html[data-theme="light"] .ayn-soc-ai-mode-bar {
+  background: #F2FAF6;
+  border-color: rgba(11, 127, 88, 0.36);
+}
+html[data-theme="mono"] .ayn-soc-ai-mode-bar {
+  background: #F4F4F5;
+  border-color: rgba(24, 24, 27, 0.28);
+}
+html[data-theme="dark"] .ayn-soc-ai-mode-bar {
+  background: #1E232B;
+  border-color: rgba(138, 180, 248, 0.38);
+}
+.ayn-soc-ai-mode-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ayn-soc-ai-mode-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--soc-accent);
+}
+html[data-theme="mono"] .ayn-soc-ai-mode-title {
+  color: #18181B;
+}
+.ayn-soc-ai-mode-quote {
+  font-size: 12px;
+  color: var(--soc-ink-2);
+  padding-left: 8px;
+  border-left: 2px solid var(--soc-accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ayn-soc-ai-quick-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ayn-soc-ai-quick-btn {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--soc-line);
+  background: var(--soc-surface-solid, #FFFFFF);
+  color: var(--soc-ink-2);
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color 140ms ease-out, color 140ms ease-out;
+}
+.ayn-soc-ai-quick-btn:hover {
+  border-color: var(--soc-accent);
+  color: var(--soc-ink);
+}
+
+/* Composer indicator when in Ask Ayuni mode */
+.ayn-soc-inline-composer.is-ai-mode {
+  border-color: var(--soc-accent) !important;
+}
+.ayn-soc-inline-composer .ayn-soc-attach-btn.is-ai-indicator {
+  color: var(--soc-accent);
+  opacity: 1;
+  cursor: default;
+}
+
+/* ==========================================================================
+   Patch v47: Unified Dashed Private-AI Bubbles & De-AI Native Quote Styling
+   - Symmetric 1.5px dashed borders on BOTH private AI question & reply bubbles
+   - Zero purple/indigo AI-slop, zero colored left stripes, zero tinted header bands
+   - Native IM quote styling (soft neutral surface, no vertical accent stripe)
+   ========================================================================== */
+.ayn-soc-root,
+#space-messages,
+#space-public {
+  --soc-ai-ink: var(--soc-ink, #18181B);
+  --soc-ai-muted: var(--soc-ink-2, #52525B);
+  --soc-ai-surface: #F7F6F3;
+  --soc-ai-border: rgba(24, 24, 27, 0.30);
+  --soc-ai-divider: rgba(24, 24, 27, 0.14);
+  --soc-ai-badge-bg: rgba(24, 24, 27, 0.065);
+  --soc-ai-badge-ink: #3F3F46;
+  --soc-ai-quote-bg: rgba(24, 24, 27, 0.048);
+  --soc-ai-btn-bg: #18181B;
+  --soc-ai-btn-ink: #FFFFFF;
+}
+
+html[data-theme="light"] .ayn-soc-root,
+html[data-theme="light"] #space-messages,
+html[data-theme="light"] #space-public {
+  --soc-ai-ink: #0F172A;
+  --soc-ai-muted: #475569;
+  --soc-ai-surface: #F8FAFC;
+  --soc-ai-border: rgba(15, 23, 42, 0.26);
+  --soc-ai-divider: rgba(15, 23, 42, 0.12);
+  --soc-ai-badge-bg: rgba(15, 23, 42, 0.06);
+  --soc-ai-badge-ink: #475569;
+  --soc-ai-quote-bg: rgba(15, 23, 42, 0.048);
+  --soc-ai-btn-bg: #0F172A;
+  --soc-ai-btn-ink: #FFFFFF;
+}
+
+html[data-theme="dark"] .ayn-soc-root,
+html[data-theme="dark"] #space-messages,
+html[data-theme="dark"] #space-public {
+  --soc-ai-ink: #E3E3E3;
+  --soc-ai-muted: #9AA0A6;
+  --soc-ai-surface: #1B1D20;
+  --soc-ai-border: rgba(255, 255, 255, 0.24);
+  --soc-ai-divider: rgba(255, 255, 255, 0.12);
+  --soc-ai-badge-bg: rgba(255, 255, 255, 0.08);
+  --soc-ai-badge-ink: #B4B8BE;
+  --soc-ai-quote-bg: rgba(255, 255, 255, 0.055);
+  --soc-ai-btn-bg: #E3E3E3;
+  --soc-ai-btn-ink: #131314;
+}
+
+/* Visual breathing room & tight Q->A pairing inside the chat stream */
+.ayn-soc-msg:not(.is-ai-ask):not(.is-ai-reply) + .ayn-soc-msg.is-ai-ask,
+.ayn-soc-msg:not(.is-ai-ask):not(.is-ai-reply) + .ayn-soc-msg.is-ai-reply {
+  margin-top: 6px;
+}
+.ayn-soc-msg.is-ai-ask + .ayn-soc-msg.is-ai-reply {
+  margin-top: -4px;
+}
+.ayn-soc-msg.is-ai-reply + .ayn-soc-msg:not(.is-ai-ask):not(.is-ai-reply) {
+  margin-top: 6px;
+}
+
+/* Neutral Dashed AI Avatar */
+.ayn-soc-avatar.is-ai-av,
+html[data-theme="light"] .ayn-soc-avatar.is-ai-av,
+html[data-theme="mono"] .ayn-soc-avatar.is-ai-av,
+html[data-theme="dark"] .ayn-soc-avatar.is-ai-av {
+  background: var(--soc-ai-surface) !important;
+  border: 1.5px dashed var(--soc-ai-border) !important;
+  color: var(--soc-ai-ink) !important;
+}
+
+/* 1. User's Private AI Question Bubble (1.5px dashed, overrides .is-me solid green/black) */
+.ayn-soc-msg.is-me.is-ai-ask .ayn-soc-bubble,
+html[data-theme="light"] .ayn-soc-msg.is-me.is-ai-ask .ayn-soc-bubble,
+html[data-theme="mono"] .ayn-soc-msg.is-me.is-ai-ask .ayn-soc-bubble,
+html[data-theme="dark"] .ayn-soc-msg.is-me.is-ai-ask .ayn-soc-bubble {
+  background: var(--soc-ai-surface) !important;
+  color: var(--soc-ai-ink) !important;
+  border: 1.5px dashed var(--soc-ai-border) !important;
+  border-radius: 14px !important;
+  border-bottom-right-radius: 5px !important;
+  box-shadow: none !important;
+}
+
+.ayn-soc-ai-ask-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+  padding-bottom: 5px;
+  border-bottom: 1px dashed var(--soc-ai-divider);
+}
+.ayn-soc-ai-ask-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--soc-ai-muted);
+}
+
+/* 2. Ayuni's Private AI Reply Bubble (Symmetric 1.5px dashed, zero colored stripe or tinted header) */
+.ayn-soc-msg.is-peer.is-ai-reply .ayn-soc-bubble.is-ai-reply-bubble,
+html[data-theme="light"] .ayn-soc-msg.is-peer.is-ai-reply .ayn-soc-bubble.is-ai-reply-bubble,
+html[data-theme="mono"] .ayn-soc-msg.is-peer.is-ai-reply .ayn-soc-bubble.is-ai-reply-bubble,
+html[data-theme="dark"] .ayn-soc-msg.is-peer.is-ai-reply .ayn-soc-bubble.is-ai-reply-bubble {
+  padding: 9px 13px !important;
+  background: var(--soc-ai-surface) !important;
+  color: var(--soc-ai-ink) !important;
+  border: 1.5px dashed var(--soc-ai-border) !important;
+  border-radius: 14px !important;
+  border-bottom-left-radius: 5px !important;
+  box-shadow: none !important;
+}
+
+.ayn-soc-ai-reply-head {
+  margin: 0 0 7px 0 !important;
+  padding: 0 0 5px 0 !important;
+  background: transparent !important;
+  border-bottom: 1px dashed var(--soc-ai-divider) !important;
+}
+.ayn-soc-ai-reply-brand {
+  color: var(--soc-ai-muted) !important;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.ayn-soc-ai-reply-content {
+  padding: 0 !important;
+}
+.ayn-soc-ai-reply-content blockquote {
+  margin: 6px 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: none !important;
+  background: var(--soc-ai-quote-bg) !important;
+  color: var(--soc-ai-muted) !important;
+  font-size: 13px;
+}
+.ayn-soc-ai-reply-acts {
+  margin: 8px 0 0 0 !important;
+  padding: 7px 0 0 0 !important;
+  border-top: 1px dashed var(--soc-ai-divider) !important;
+  background: transparent !important;
+}
+
+/* 3. De-AI Native IM Quote Styling (Zero vertical accent stripe, calm neutral block) */
+.ayn-soc-ai-inline-quote {
+  margin-bottom: 7px;
+  padding: 6px 10px !important;
+  border: none !important;
+  border-left: none !important;
+  border-radius: 8px !important;
+  background: var(--soc-ai-quote-bg) !important;
+  color: var(--soc-ai-muted) !important;
+  font-size: 12px;
+  line-height: 1.48;
+  transition: background-color 140ms ease-out;
+}
+.ayn-soc-ai-inline-quote:hover {
+  background: var(--soc-ai-badge-bg) !important;
+}
+.ayn-soc-ai-inline-quote-who {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--soc-ink-3);
+  margin-bottom: 2px;
+}
+
+/* Unified Neutral Private Badge, Cursor & Action Chips */
+.ayn-soc-private-badge,
+html[data-theme="mono"] .ayn-soc-private-badge,
+html[data-theme="light"] .ayn-soc-private-badge,
+html[data-theme="dark"] .ayn-soc-private-badge {
+  background: var(--soc-ai-badge-bg) !important;
+  color: var(--soc-ai-badge-ink) !important;
+}
+.ayn-soc-ai-cursor {
+  background: var(--soc-ai-ink) !important;
+}
+.ayn-soc-ai-chip-btn {
+  background: transparent;
+  border-color: var(--soc-line);
+}
+.ayn-soc-ai-chip-btn.is-primary,
+html[data-theme="mono"] .ayn-soc-ai-chip-btn.is-primary,
+html[data-theme="light"] .ayn-soc-ai-chip-btn.is-primary,
+html[data-theme="dark"] .ayn-soc-ai-chip-btn.is-primary {
+  background: var(--soc-ai-btn-bg) !important;
+  color: var(--soc-ai-btn-ink) !important;
+  border-color: transparent !important;
+}
+
+/* 4. De-AI Composer Quote Banner (Neutral Dashed Card + Native Quote Text) */
+.ayn-soc-ai-mode-bar,
+html[data-theme="light"] .ayn-soc-ai-mode-bar,
+html[data-theme="mono"] .ayn-soc-ai-mode-bar,
+html[data-theme="dark"] .ayn-soc-ai-mode-bar {
+  background: var(--soc-ai-surface) !important;
+  border: 1.5px dashed var(--soc-ai-border) !important;
+  border-radius: 12px;
+}
+.ayn-soc-ai-mode-title,
+html[data-theme="mono"] .ayn-soc-ai-mode-title,
+html[data-theme="light"] .ayn-soc-ai-mode-title,
+html[data-theme="dark"] .ayn-soc-ai-mode-title {
+  color: var(--soc-ai-ink) !important;
+}
+.ayn-soc-ai-mode-quote {
+  padding: 5px 9px !important;
+  border-left: none !important;
+  border-radius: 7px;
+  background: var(--soc-ai-quote-bg) !important;
+  color: var(--soc-ai-muted) !important;
+}
+.ayn-soc-inline-composer.is-ai-mode {
+  border: 1.5px dashed var(--soc-ai-border) !important;
+}
+.ayn-soc-inline-composer .ayn-soc-attach-btn.is-ai-indicator {
+  color: var(--soc-ai-ink) !important;
+}
+
+/* ==========================================================================
+   Patch v48: Single Latest AI Response Controls + Private AI History Modal
+   ========================================================================== */
+.ayn-soc-ai-head-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.ayn-soc-ai-head-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.ayn-soc-ai-head-btn {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--soc-line);
+  background: var(--soc-surface-solid, #FFFFFF);
+  color: var(--soc-ink-2);
+  font-size: 11px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
+}
+.ayn-soc-ai-head-btn:hover {
+  background: var(--soc-hover);
+  color: var(--soc-ink);
+  border-color: var(--soc-line-strong);
+}
+html[data-theme="dark"] .ayn-soc-ai-head-btn {
+  background: #242628;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #B4B8BE;
+}
+html[data-theme="dark"] .ayn-soc-ai-head-btn:hover {
+  background: #2E3135;
+  color: #E3E3E3;
+}
+
+/* Compact hidden-question context strip inside single latest AI response */
+.ayn-soc-ai-prompt-ctx {
+  margin-bottom: 8px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: var(--soc-ai-quote-bg);
+  color: var(--soc-ink-2);
+  font-size: 12px;
+  line-height: 1.46;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ayn-soc-ai-prompt-q {
+  color: var(--soc-ink);
+  font-weight: 500;
+}
+.ayn-soc-ai-prompt-ref {
+  font-size: 11px;
+  color: var(--soc-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Private AI History Modal (Solid Hairline, Tri-Skin) */
+.ayn-soc-ai-hist-modal {
+  width: min(540px, 96vw) !important;
+  max-height: min(620px, 84dvh) !important;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  gap: 0 !important;
+}
+.ayn-soc-ai-hist-head {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--soc-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.ayn-soc-ai-hist-subbar {
+  padding: 8px 16px;
+  background: var(--soc-frame-bg);
+  border-bottom: 1px solid var(--soc-line);
+  font-size: 11.5px;
+  color: var(--soc-ink-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.ayn-soc-ai-hist-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ayn-soc-ai-hist-empty {
+  text-align: center;
+  color: var(--soc-ink-3);
+  padding: 36px 12px;
+  font-size: 12.5px;
+}
+.ayn-soc-ai-hist-card {
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--soc-ai-surface);
+  border: 1.5px dashed var(--soc-ai-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ayn-soc-ai-hist-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--soc-ink-3);
+}
+.ayn-soc-ai-hist-qbox {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--soc-ai-quote-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ayn-soc-ai-hist-ref {
+  font-size: 11px;
+  color: var(--soc-ink-3);
+}
+.ayn-soc-ai-hist-q {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--soc-ink);
+}
+.ayn-soc-ai-hist-acts {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--soc-ai-divider);
+}

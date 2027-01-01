@@ -11445,3 +11445,55 @@ html:is([data-theme="mono"], [data-theme="light"]) .ayn-remote-md-card {
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   Patch: Prevent Horizontal Scrollbar in AI Chat History Modal (#summaryMsgList)
+   ========================================================================== */
+@layer components {
+  #sessionSummaryModal .glass-panel {
+    overflow-x: hidden !important;
+  }
+  #summaryMsgList,
+  #sessionSummaryModal .msg-list {
+    overflow-x: hidden !important;
+    box-sizing: border-box;
+  }
+  #summaryMsgList .summary-chat-row {
+    max-width: min(86%, 100%) !important;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  #summaryMsgList .summary-bubble-col {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+  #summaryMsgList .msg-bubble {
+    max-width: 100% !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    box-sizing: border-box;
+  }
+  #summaryMsgList .msg-bubble pre,
+  #summaryMsgList .md-code-block {
+    max-width: 100% !important;
+    overflow-x: auto;
+    box-sizing: border-box;
+  }
+  #summaryMsgList .msg-bubble table {
+    display: block;
+    max-width: 100% !important;
+    overflow-x: auto;
+  }
+  #summaryMsgList .summary-pdf-tag,
+  #summaryMsgList .chat-task-ref-btn {
+    max-width: 100% !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #summaryMsgList .ayn-blk-turn-slot {
+    max-width: 100% !important;
+    overflow-x: auto;
+    box-sizing: border-box;
+  }
+}

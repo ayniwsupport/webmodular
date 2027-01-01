@@ -470,7 +470,27 @@
       newMsgPill: '↓ {n} 条新消息',
       searchChatTip: '搜索聊天记录', searchChatPh: '搜索当前对话关键词…', noMatch: '无匹配',
       decryptHint: '对方可能更换了设备或重置了密钥', refreshKeyBtn: '刷新对方公钥', keyRefreshed: '已同步对方最新公钥，后续消息将正常加密',
-      compressedTag: '已压缩'
+      compressedTag: '已压缩',
+      aiInlineTitle: '问问 Ayuni · 仅自己可见，不写入主舞台记录',
+      aiInlinePh: '输入你想问 Ayuni 的问题…（仅自己可见）',
+      aiPrivateBadge: '仅自己可见',
+      aiLocalFootBadge: '仅本地社交可见',
+      aiAssistantName: 'Ayuni 助手',
+      aiQuotePrefix: '引用',
+      aiFillReply: '填入回复框',
+      aiFollowUp: '继续追问',
+      aiFilledToast: '已填入输入框，编辑后按 Enter 发送',
+      aiQuick1Lbl: '总结要点', aiQuick1Prompt: '帮我提炼这条消息的核心要点',
+      aiQuick2Lbl: '翻译', aiQuick2Prompt: '帮我把这条消息翻译成自然流畅的中文或英文',
+      aiQuick3Lbl: '拟一条回复', aiQuick3Prompt: '帮我拟一条礼貌、简洁且可直接发送的回复',
+      aiInlineTitleSingle: '问问 Ayuni · 提问自动收纳进记录，流内只保留最新一条回应',
+      aiRespBrand: 'Ayuni 回应', aiHistoryBtn: '记录', aiHideBtn: '隐藏',
+      aiHiddenToast: '已隐藏 Ayuni 回应，再次向助手提问时将重新显示',
+      aiHistoryTitle: '当前会话的 Ayuni 问答记录',
+      aiHistorySub: '仅保存在本机当前好友会话中，不发给对方，也不写入主舞台 AI 记录',
+      aiHistoryEmpty: '暂无本地助手问答记录', aiHistoryClear: '清空记录',
+      aiHistoryCleared: '已清空当前会话的本地助手记录', aiHistoryRounds: '{n} 轮',
+      aiAskLabel: '问：', aiLatestFoot: '最新一条 · 仅本地社交可见'
     },
     'zh-TW': {
       today: '今天', yesterday: '昨天',
@@ -478,7 +498,27 @@
       newMsgPill: '↓ {n} 則新訊息',
       searchChatTip: '搜尋聊天記錄', searchChatPh: '搜尋目前對話關鍵字…', noMatch: '無符合',
       decryptHint: '對方可能更換了裝置或重設了金鑰', refreshKeyBtn: '重新整理對方公鑰', keyRefreshed: '已同步對方最新公鑰，後續訊息將正常加密',
-      compressedTag: '已壓縮'
+      compressedTag: '已壓縮',
+      aiInlineTitle: '問問 Ayuni · 僅自己可見，不寫入主舞台紀錄',
+      aiInlinePh: '輸入你想問 Ayuni 的問題…（僅自己可見）',
+      aiPrivateBadge: '僅自己可見',
+      aiLocalFootBadge: '僅本機社交可見',
+      aiAssistantName: 'Ayuni 助手',
+      aiQuotePrefix: '引用',
+      aiFillReply: '填入回覆框',
+      aiFollowUp: '繼續追問',
+      aiFilledToast: '已填入輸入框，編輯後按 Enter 傳送',
+      aiQuick1Lbl: '總結重點', aiQuick1Prompt: '幫我提煉這則訊息的核心重點',
+      aiQuick2Lbl: '翻譯', aiQuick2Prompt: '幫我把這則訊息翻譯成自然流暢的中文或英文',
+      aiQuick3Lbl: '擬一則回覆', aiQuick3Prompt: '幫我擬一則禮貌、簡潔且可直接傳送的回覆',
+      aiInlineTitleSingle: '問問 Ayuni · 提問自動收納進紀錄，對話流只保留最新一則回應',
+      aiRespBrand: 'Ayuni 回應', aiHistoryBtn: '紀錄', aiHideBtn: '隱藏',
+      aiHiddenToast: '已隱藏 Ayuni 回應，再次向助手提問時將重新顯示',
+      aiHistoryTitle: '目前對話的 Ayuni 問答紀錄',
+      aiHistorySub: '僅儲存在本機目前好友對話中，不傳給對方，也不寫入主舞台 AI 紀錄',
+      aiHistoryEmpty: '尚無本機助手問答紀錄', aiHistoryClear: '清空紀錄',
+      aiHistoryCleared: '已清空目前對話的本機助手紀錄', aiHistoryRounds: '{n} 輪',
+      aiAskLabel: '問：', aiLatestFoot: '最新一則 · 僅本機社交可見'
     },
     'en': {
       today: 'Today', yesterday: 'Yesterday',
@@ -486,7 +526,27 @@
       newMsgPill: '↓ {n} new',
       searchChatTip: 'Search messages', searchChatPh: 'Search in this chat…', noMatch: 'No matches',
       decryptHint: 'Peer may have switched devices or reset keys', refreshKeyBtn: 'Refresh key', keyRefreshed: 'Synced latest peer key for future messages',
-      compressedTag: 'Compressed'
+      compressedTag: 'Compressed',
+      aiInlineTitle: 'Ask Ayuni · Private to you, not saved to main stage',
+      aiInlinePh: 'Ask Ayuni about this message… (private to you)',
+      aiPrivateBadge: 'Only you',
+      aiLocalFootBadge: 'Private · Local only',
+      aiAssistantName: 'Ayuni',
+      aiQuotePrefix: 'Quoting',
+      aiFillReply: 'Use as reply',
+      aiFollowUp: 'Follow up',
+      aiFilledToast: 'Inserted into composer — edit or press Enter to send',
+      aiQuick1Lbl: 'Summarize', aiQuick1Prompt: 'Summarize the key points of this message',
+      aiQuick2Lbl: 'Translate', aiQuick2Prompt: 'Translate this message naturally',
+      aiQuick3Lbl: 'Draft reply', aiQuick3Prompt: 'Draft a concise, polite reply I can send directly',
+      aiInlineTitleSingle: 'Ask Ayuni · Questions stay in History; only latest reply shows in chat',
+      aiRespBrand: 'Ayuni Reply', aiHistoryBtn: 'History', aiHideBtn: 'Hide',
+      aiHiddenToast: 'Ayuni reply hidden — ask again anytime to bring it back',
+      aiHistoryTitle: 'Ayuni Q&A History (This Chat)',
+      aiHistorySub: 'Stored locally in this chat only. Never sent to peer or saved to main stage.',
+      aiHistoryEmpty: 'No local assistant history yet', aiHistoryClear: 'Clear',
+      aiHistoryCleared: 'Cleared local assistant history for this chat', aiHistoryRounds: '{n} turns',
+      aiAskLabel: 'Q: ', aiLatestFoot: 'Latest · Private local only'
     },
     'ja': {
       today: '今日', yesterday: '昨日',
@@ -494,7 +554,27 @@
       newMsgPill: '↓ 新着 {n} 件',
       searchChatTip: '履歴を検索', searchChatPh: 'このトーク内を検索…', noMatch: '一致なし',
       decryptHint: '相手が端末を変更または鍵をリセットした可能性があります', refreshKeyBtn: '公開鍵を更新', keyRefreshed: '相手の最新公開鍵を同期しました',
-      compressedTag: '圧縮済'
+      compressedTag: '圧縮済',
+      aiInlineTitle: 'Ayuni に聞く · 自分のみ表示・メイン履歴に保存しません',
+      aiInlinePh: 'Ayuni に質問を入力…（自分のみ表示）',
+      aiPrivateBadge: '自分のみ',
+      aiLocalFootBadge: 'ローカルのみ表示',
+      aiAssistantName: 'Ayuni',
+      aiQuotePrefix: '引用',
+      aiFillReply: '返信欄に入力',
+      aiFollowUp: '続けて質問',
+      aiFilledToast: '入力欄に挿入しました',
+      aiQuick1Lbl: '要点まとめ', aiQuick1Prompt: 'このメッセージの要点を簡潔にまとめてください',
+      aiQuick2Lbl: '翻訳', aiQuick2Prompt: 'このメッセージを自然な表現に翻訳してください',
+      aiQuick3Lbl: '返信案を作成', aiQuick3Prompt: '丁寧で簡潔な返信案を作成してください',
+      aiInlineTitleSingle: 'Ayuni に聞く · 質問は履歴に収納、最新1件の返信のみ表示',
+      aiRespBrand: 'Ayuni の返信', aiHistoryBtn: '履歴', aiHideBtn: '隠す',
+      aiHiddenToast: 'Ayuni の返信を非表示にしました（再質問で表示）',
+      aiHistoryTitle: 'このトークの Ayuni 質問履歴',
+      aiHistorySub: 'この端末のトーク内のみ保存。相手には送信されずメイン履歴にも残りません',
+      aiHistoryEmpty: 'ローカルの質問履歴はありません', aiHistoryClear: '履歴を消去',
+      aiHistoryCleared: 'このトークのローカル履歴を消去しました', aiHistoryRounds: '{n} 件',
+      aiAskLabel: '質問：', aiLatestFoot: '最新1件 · ローカルのみ表示'
     },
     'ko': {
       today: '오늘', yesterday: '어제',
@@ -502,7 +582,27 @@
       newMsgPill: '↓ 새 메시지 {n}개',
       searchChatTip: '대화 검색', searchChatPh: '현재 대화에서 검색…', noMatch: '결과 없음',
       decryptHint: '상대방이 기기를 변경했거나 키를 재설정했을 수 있습니다', refreshKeyBtn: '공개 키 새로고침', keyRefreshed: '상대방의 최신 공개 키를 동기화했습니다',
-      compressedTag: '압축됨'
+      compressedTag: '압축됨',
+      aiInlineTitle: 'Ayuni에게 묻기 · 나만 보기 · 메인 기록 미저장',
+      aiInlinePh: 'Ayuni에게 질문 입력… (나만 보기)',
+      aiPrivateBadge: '나만 보기',
+      aiLocalFootBadge: '로컬 소셜 전용',
+      aiAssistantName: 'Ayuni',
+      aiQuotePrefix: '인용',
+      aiFillReply: '입력창에 넣기',
+      aiFollowUp: '추가 질문',
+      aiFilledToast: '입력창에 채워 넣었습니다',
+      aiQuick1Lbl: '핵심 요약', aiQuick1Prompt: '이 메시지의 핵심 요점을 정리해 주세요',
+      aiQuick2Lbl: '번역', aiQuick2Prompt: '이 메시지를 자연스럽게 번역해 주세요',
+      aiQuick3Lbl: '답장 초안', aiQuick3Prompt: '정중하고 간결한 답장 초안을 작성해 주세요',
+      aiInlineTitleSingle: 'Ayuni에게 묻기 · 질문은 기록에 보관, 최신 응답 1개만 표시',
+      aiRespBrand: 'Ayuni 응답', aiHistoryBtn: '기록', aiHideBtn: '숨기기',
+      aiHiddenToast: 'Ayuni 응답을 숨겼습니다. 다시 질문하면 표시됩니다',
+      aiHistoryTitle: '이 대화의 Ayuni 질문 기록',
+      aiHistorySub: '현재 기기의 이 대화에만 보관되며 상대방이나 메인 기록에 저장되지 않습니다',
+      aiHistoryEmpty: '로컬 어시스턴트 기록이 없습니다', aiHistoryClear: '기록 지우기',
+      aiHistoryCleared: '이 대화의 로컬 기록을 지웠습니다', aiHistoryRounds: '{n}건',
+      aiAskLabel: '질문: ', aiLatestFoot: '최신 1건 · 로컬 소셜 전용'
     },
     'fr': {
       today: 'Aujourd’hui', yesterday: 'Hier',
@@ -510,7 +610,27 @@
       newMsgPill: '↓ {n} nouveau(x)',
       searchChatTip: 'Rechercher', searchChatPh: 'Rechercher dans la discussion…', noMatch: 'Aucun résultat',
       decryptHint: 'Le contact a peut-être changé d’appareil ou réinitialisé ses clés', refreshKeyBtn: 'Actualiser la clé', keyRefreshed: 'Clé publique synchronisée',
-      compressedTag: 'Compressé'
+      compressedTag: 'Compressé',
+      aiInlineTitle: 'Demander à Ayuni · Privé, hors historique principal',
+      aiInlinePh: 'Poser une question à Ayuni… (visible par vous seul)',
+      aiPrivateBadge: 'Privé',
+      aiLocalFootBadge: 'Privé · Local uniquement',
+      aiAssistantName: 'Ayuni',
+      aiQuotePrefix: 'Citation',
+      aiFillReply: 'Insérer comme réponse',
+      aiFollowUp: 'Poursuivre',
+      aiFilledToast: 'Inséré dans le champ de réponse',
+      aiQuick1Lbl: 'Résumer', aiQuick1Prompt: 'Résume les points clés de ce message',
+      aiQuick2Lbl: 'Traduire', aiQuick2Prompt: 'Traduis ce message naturellement',
+      aiQuick3Lbl: 'Rédiger une réponse', aiQuick3Prompt: 'Rédige une réponse polie et concise',
+      aiInlineTitleSingle: 'Demander à Ayuni · Questions archivées, seule la dernière réponse s’affiche',
+      aiRespBrand: 'Réponse Ayuni', aiHistoryBtn: 'Historique', aiHideBtn: 'Masquer',
+      aiHiddenToast: 'Réponse masquée — posez une nouvelle question pour la réafficher',
+      aiHistoryTitle: 'Historique Ayuni de cette discussion',
+      aiHistorySub: 'Conservé localement ici uniquement, jamais envoyé au contact ni à l’historique principal',
+      aiHistoryEmpty: 'Aucun historique local', aiHistoryClear: 'Effacer',
+      aiHistoryCleared: 'Historique local effacé', aiHistoryRounds: '{n} échange(s)',
+      aiAskLabel: 'Q : ', aiLatestFoot: 'Dernière réponse · Local uniquement'
     },
     'es': {
       today: 'Hoy', yesterday: 'Ayer',
@@ -518,7 +638,27 @@
       newMsgPill: '↓ {n} nuevo(s)',
       searchChatTip: 'Buscar mensajes', searchChatPh: 'Buscar en este chat…', noMatch: 'Sin resultados',
       decryptHint: 'El contacto pudo haber cambiado de dispositivo o reiniciado sus claves', refreshKeyBtn: 'Actualizar clave', keyRefreshed: 'Clave pública sincronizada',
-      compressedTag: 'Comprimido'
+      compressedTag: 'Comprimido',
+      aiInlineTitle: 'Preguntar a Ayuni · Solo para ti, fuera del historial principal',
+      aiInlinePh: 'Pregunta a Ayuni sobre este mensaje… (solo visible para ti)',
+      aiPrivateBadge: 'Solo tú',
+      aiLocalFootBadge: 'Privado · Solo local',
+      aiAssistantName: 'Ayuni',
+      aiQuotePrefix: 'Cita',
+      aiFillReply: 'Usar como respuesta',
+      aiFollowUp: 'Seguir preguntando',
+      aiFilledToast: 'Insertado en el campo de respuesta',
+      aiQuick1Lbl: 'Resumir', aiQuick1Prompt: 'Resume los puntos clave de este mensaje',
+      aiQuick2Lbl: 'Traducir', aiQuick2Prompt: 'Traduce este mensaje de forma natural',
+      aiQuick3Lbl: 'Redactar respuesta', aiQuick3Prompt: 'Redacta una respuesta breve y educada',
+      aiInlineTitleSingle: 'Preguntar a Ayuni · Tus preguntas se guardan en Historial; solo se muestra la última respuesta',
+      aiRespBrand: 'Respuesta Ayuni', aiHistoryBtn: 'Historial', aiHideBtn: 'Ocultar',
+      aiHiddenToast: 'Respuesta ocultada — vuelve a preguntar para mostrarla de nuevo',
+      aiHistoryTitle: 'Historial de Ayuni en este chat',
+      aiHistorySub: 'Guardado solo localmente en este chat; no se envía al contacto ni al historial principal',
+      aiHistoryEmpty: 'Sin historial local aún', aiHistoryClear: 'Limpiar',
+      aiHistoryCleared: 'Historial local borrado', aiHistoryRounds: '{n} turnos',
+      aiAskLabel: 'P: ', aiLatestFoot: 'Última respuesta · Solo local'
     }
   };
   function tv(key, vars) {
@@ -667,6 +807,8 @@
     postsLoading: false,
     sendingMsg: false,
     pendingFile: null,
+    aiAskTarget: null,
+    activeAiJobs: {},
     peerKeyCache: {},
     me: null,
     actorId: null,
@@ -792,8 +934,410 @@
     }
   }
 
+  const PENDING_AI_JOBS_KEY = 'ayn_soc_pending_ai_jobs_v1';
+
+  function getInlineAiKind(m) {
+    if (!m || typeof m !== 'object') return '';
+    if (m.ai_kind === 'ask' || m.ai_kind === 'reply') return m.ai_kind;
+    const mid = String(m.msg_id || '');
+    if (mid.startsWith('ai_q_')) return 'ask';
+    if (mid.startsWith('ai_r_') || m.from_actor === '__ayuni_local_ai__') return 'reply';
+    if (m.quote && m.quote._ai_inline) return 'ask';
+    return '';
+  }
+
+  function getInlineAiQuote(m) {
+    if (!m || typeof m !== 'object') return null;
+    if (m.ai_quote && m.ai_quote.text) return m.ai_quote;
+    if (m.quote && m.quote._ai_inline && m.quote.text) return m.quote;
+    return null;
+  }
+
+  function readPendingAiJobsStorage() {
+    try {
+      const raw = globalScope.sessionStorage ? globalScope.sessionStorage.getItem(PENDING_AI_JOBS_KEY) : '';
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function writePendingAiJobsStorage(list) {
+    try {
+      if (!globalScope.sessionStorage) return;
+      if (!list || !list.length) globalScope.sessionStorage.removeItem(PENDING_AI_JOBS_KEY);
+      else globalScope.sessionStorage.setItem(PENDING_AI_JOBS_KEY, JSON.stringify(list.slice(-12)));
+    } catch (_) {}
+  }
+
+  function savePendingAiJob(job) {
+    if (!job || !job.replyMsgId) return;
+    const list = readPendingAiJobsStorage().filter((x) => x && x.replyMsgId !== job.replyMsgId);
+    list.push(job);
+    writePendingAiJobsStorage(list);
+  }
+
+  function removePendingAiJob(replyMsgId) {
+    if (!replyMsgId) return;
+    const list = readPendingAiJobsStorage().filter((x) => x && x.replyMsgId !== replyMsgId);
+    writePendingAiJobsStorage(list);
+  }
+
+  function registerActiveAiJob(convId, replyMsg) {
+    if (!convId || !replyMsg) return;
+    if (!state.activeAiJobs[convId]) state.activeAiJobs[convId] = [];
+    const arr = state.activeAiJobs[convId];
+    const idx = arr.findIndex((x) => x.msg_id === replyMsg.msg_id);
+    if (idx >= 0) arr[idx] = replyMsg;
+    else arr.push(replyMsg);
+  }
+
+  function unregisterActiveAiJob(convId, msgId) {
+    if (!convId || !state.activeAiJobs[convId]) return;
+    state.activeAiJobs[convId] = state.activeAiJobs[convId].filter((x) => x.msg_id !== msgId);
+    if (!state.activeAiJobs[convId].length) delete state.activeAiJobs[convId];
+  }
+
+  function mergeActiveAiJobs(convId, list) {
+    const jobs = (convId && state.activeAiJobs[convId]) ? state.activeAiJobs[convId] : [];
+    if (!jobs.length) return list;
+    const merged = Array.isArray(list) ? list.slice() : [];
+    jobs.forEach((jobMsg) => {
+      const idx = merged.findIndex((x) => x.msg_id === jobMsg.msg_id);
+      if (idx >= 0) merged[idx] = jobMsg;
+      else merged.push(jobMsg);
+    });
+    merged.sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0));
+    return merged;
+  }
+
+  const AI_HIDDEN_STORAGE_KEY = 'ayn_soc_ai_hidden_v1';
+  const ICON_HISTORY = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+
+  function readAiHiddenMap() {
+    try {
+      const raw = globalScope.localStorage ? globalScope.localStorage.getItem(AI_HIDDEN_STORAGE_KEY) : '';
+      const obj = raw ? JSON.parse(raw) : {};
+      return (obj && typeof obj === 'object') ? obj : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function isAiResponseHidden(convId) {
+    if (!convId || !state.actorId) return false;
+    const map = readAiHiddenMap();
+    return Boolean(map[`${state.actorId}:${convId}`]);
+  }
+
+  function setAiResponseHidden(convId, hidden) {
+    if (!convId || !state.actorId) return;
+    try {
+      if (!globalScope.localStorage) return;
+      const map = readAiHiddenMap();
+      const k = `${state.actorId}:${convId}`;
+      if (hidden) map[k] = 1;
+      else delete map[k];
+      globalScope.localStorage.setItem(AI_HIDDEN_STORAGE_KEY, JSON.stringify(map));
+    } catch (_) {}
+  }
+
+  function buildAiQaPairs(msgList) {
+    const arr = Array.isArray(msgList) ? msgList : [];
+    const askById = {};
+    const asks = [];
+    const replies = [];
+    for (let i = 0; i < arr.length; i++) {
+      const m = arr[i];
+      const kind = getInlineAiKind(m);
+      if (kind === 'ask') {
+        if (m.msg_id) askById[m.msg_id] = m;
+        asks.push(m);
+      } else if (kind === 'reply') {
+        replies.push(m);
+      }
+    }
+    const usedAskIds = new Set();
+    const pairs = [];
+    for (let i = 0; i < replies.length; i++) {
+      const r = replies[i];
+      const rq = (r.quote && r.quote._ai_inline_reply) ? r.quote : null;
+      let matchedAsk = (rq && rq.ask_msg_id && askById[rq.ask_msg_id]) ? askById[rq.ask_msg_id] : null;
+      if (!matchedAsk) {
+        const rTs = Number(r.ts) || 0;
+        for (let j = asks.length - 1; j >= 0; j--) {
+          const a = asks[j];
+          if (usedAskIds.has(a.msg_id)) continue;
+          const aTs = Number(a.ts) || 0;
+          if (!rTs || !aTs || (aTs <= rTs && (rTs - aTs) < 120000)) {
+            matchedAsk = a;
+            break;
+          }
+        }
+      }
+      if (matchedAsk && matchedAsk.msg_id) usedAskIds.add(matchedAsk.msg_id);
+      const aq = matchedAsk ? getInlineAiQuote(matchedAsk) : null;
+      pairs.push({
+        askMsg: matchedAsk || null,
+        replyMsg: r,
+        question: (matchedAsk && matchedAsk.text) || (rq && rq.question) || '',
+        quoteMsgId: (aq && aq.msg_id) || (rq && rq.quote_msg_id) || '',
+        quoteSender: (aq && aq.sender) || (rq && rq.quote_sender) || '',
+        quoteText: (aq && aq.text) || (rq && rq.quote_text) || '',
+        ts: Number(r.ts) || (matchedAsk ? Number(matchedAsk.ts) || 0 : 0)
+      });
+    }
+    pairs.sort((a, b) => a.ts - b.ts);
+    return pairs;
+  }
+
+  async function deleteAiQaPair(pair) {
+    if (!pair || !state.activeConvId || !state.actorId) return;
+    const ids = [];
+    if (pair.askMsg && pair.askMsg.msg_id) ids.push(pair.askMsg.msg_id);
+    if (pair.replyMsg && pair.replyMsg.msg_id) ids.push(pair.replyMsg.msg_id);
+    if (!ids.length) return;
+    if (globalScope.SocialIDB && typeof globalScope.SocialIDB.deleteMessage === 'function') {
+      for (const mid of ids) {
+        await globalScope.SocialIDB.deleteMessage(state.actorId, state.activeConvId, mid).catch(() => {});
+      }
+    }
+    state.activeMessages = state.activeMessages.filter((x) => !ids.includes(x.msg_id));
+    renderChat('preserve');
+  }
+
+  async function clearAllAiHistoryForActiveConv() {
+    const convId = state.activeConvId;
+    if (!convId || !state.actorId) return;
+    let allMsgs = state.activeMessages.slice();
+    if (globalScope.SocialIDB && typeof globalScope.SocialIDB.getMessagesPage === 'function') {
+      try {
+        const wide = await globalScope.SocialIDB.getMessagesPage(state.actorId, convId, 400, null);
+        if (wide && Array.isArray(wide.items)) allMsgs = wide.items;
+      } catch (_) {}
+    }
+    const aiIds = allMsgs.filter((m) => Boolean(getInlineAiKind(m))).map((m) => m.msg_id).filter(Boolean);
+    if (globalScope.SocialIDB && typeof globalScope.SocialIDB.deleteMessage === 'function') {
+      for (const mid of aiIds) {
+        await globalScope.SocialIDB.deleteMessage(state.actorId, convId, mid).catch(() => {});
+      }
+    }
+    state.activeMessages = state.activeMessages.filter((m) => !getInlineAiKind(m));
+    setAiResponseHidden(convId, true);
+    document.getElementById('socAiHistoryMask')?.classList.remove('is-open');
+    renderChat('preserve');
+    toast(tv('aiHistoryCleared'));
+  }
+
+  async function openAiHistoryModal() {
+    const convId = state.activeConvId;
+    if (!convId || !state.actorId) return;
+    const mask = document.getElementById('socAiHistoryMask');
+    const titleEl = document.getElementById('socAiHistoryTitle');
+    const badgeEl = document.getElementById('socAiHistoryBadge');
+    const subEl = document.getElementById('socAiHistorySub');
+    const clearBtn = document.getElementById('socAiHistoryClearBtn');
+    const bodyEl = document.getElementById('socAiHistoryBody');
+    if (!mask || !bodyEl) return;
+
+    let allMsgs = state.activeMessages.slice();
+    if (globalScope.SocialIDB && typeof globalScope.SocialIDB.getMessagesPage === 'function') {
+      try {
+        const wide = await globalScope.SocialIDB.getMessagesPage(state.actorId, convId, 300, null);
+        if (wide && Array.isArray(wide.items)) {
+          allMsgs = mergeActiveAiJobs(convId, wide.items);
+        }
+      } catch (_) {}
+    }
+    const pairs = buildAiQaPairs(allMsgs);
+    if (titleEl) titleEl.textContent = tv('aiHistoryTitle');
+    if (badgeEl) badgeEl.textContent = tv('aiHistoryRounds', { n: pairs.length });
+    if (subEl) subEl.textContent = tv('aiHistorySub');
+    if (clearBtn) {
+      clearBtn.textContent = tv('aiHistoryClear');
+      clearBtn.style.display = pairs.length ? '' : 'none';
+    }
+
+    bodyEl.innerHTML = '';
+    if (!pairs.length) {
+      bodyEl.innerHTML = `<div class="ayn-soc-ai-hist-empty">${esc(tv('aiHistoryEmpty'))}</div>`;
+    } else {
+      const reversed = pairs.slice().reverse();
+      reversed.forEach((pair, idx) => {
+        const card = document.createElement('div');
+        card.className = 'ayn-soc-ai-hist-card';
+        const turnNo = pairs.length - idx;
+        const timeStr = pair.ts ? fmtTime(pair.ts) : '';
+        const quoteHtml = pair.quoteText
+          ? `<div class="ayn-soc-ai-hist-ref">${esc(tv('aiQuotePrefix'))}${pair.quoteSender ? ' ' + esc(pair.quoteSender) : ''}: ${esc(pair.quoteText.slice(0, 84))}${pair.quoteText.length > 84 ? '…' : ''}</div>`
+          : '';
+        const qHtml = pair.question
+          ? `<div class="ayn-soc-ai-hist-q">${esc(tv('aiAskLabel'))}${esc(pair.question)}</div>`
+          : '';
+        const replyTxt = pair.replyMsg ? String(pair.replyMsg.text || '') : '';
+        const aHtml = (pair.replyMsg && pair.replyMsg._aiState === 'thinking')
+          ? '<div class="ios-typing-dots"><span></span><span></span><span></span></div>'
+          : renderAiMarkdownSafe(replyTxt || t('aiFailed'));
+
+        card.innerHTML = `
+          <div class="ayn-soc-ai-hist-meta ayn-soc-num">
+            <span>#${turnNo}${timeStr ? ' · ' + esc(timeStr) : ''}</span>
+            <span class="ayn-soc-private-badge is-foot">${ICON_EYE_OFF}<span>${esc(tv('aiPrivateBadge'))}</span></span>
+          </div>
+          ${(quoteHtml || qHtml) ? `<div class="ayn-soc-ai-hist-qbox">${quoteHtml}${qHtml}</div>` : ''}
+          <div class="ayn-soc-ai-hist-ans ayn-soc-ai-reply-content md-content">${aHtml}</div>
+          <div class="ayn-soc-ai-hist-acts">
+            <button type="button" class="ayn-soc-ai-chip-btn" data-h-act="copy">${esc(t('copyTip'))}</button>
+            <button type="button" class="ayn-soc-ai-chip-btn is-primary" data-h-act="insert">${esc(tv('aiFillReply'))}</button>
+            <button type="button" class="ayn-soc-ai-chip-btn" data-h-act="followup">${esc(tv('aiFollowUp'))}</button>
+            <button type="button" class="ayn-soc-ai-chip-btn is-danger" data-h-act="del">${esc(t('deleteMsgTip'))}</button>
+          </div>
+        `;
+        card.querySelector('[data-h-act="copy"]')?.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(replyTxt); toast(t('toastCopied')); } catch (_) {}
+        });
+        card.querySelector('[data-h-act="insert"]')?.addEventListener('click', () => {
+          mask.classList.remove('is-open');
+          exitAiAskMode();
+          const inp = document.getElementById('socChatInput');
+          if (inp) {
+            inp.value = replyTxt.trim();
+            autoResizeSocChatInput();
+            inp.focus();
+          }
+          toast(tv('aiFilledToast'));
+        });
+        card.querySelector('[data-h-act="followup"]')?.addEventListener('click', () => {
+          mask.classList.remove('is-open');
+          if (pair.replyMsg) enterAiAskMode(pair.replyMsg, tv('aiAssistantName'));
+        });
+        card.querySelector('[data-h-act="del"]')?.addEventListener('click', async () => {
+          await deleteAiQaPair(pair);
+          openAiHistoryModal();
+        });
+        bodyEl.appendChild(card);
+      });
+    }
+    mask.classList.add('is-open');
+  }
+
+    const ICON_EYE_OFF = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
+  function renderAiMarkdownSafe(raw) {
+    const text = String(raw || '');
+    if (globalScope.UI && typeof globalScope.UI.renderMarkdown === 'function') {
+      try {
+        return globalScope.UI.renderMarkdown(text);
+      } catch (_) {}
+    }
+    const lines = esc(text).split('\n');
+    let out = '';
+    let inUl = false;
+    for (let i = 0; i < lines.length; i++) {
+      let ln = lines[i]
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>');
+      if (/^[-*]\s+/.test(ln)) {
+        if (!inUl) { out += '<ul>'; inUl = true; }
+        out += '<li>' + ln.replace(/^[-*]\s+/, '') + '</li>';
+      } else {
+        if (inUl) { out += '</ul>'; inUl = false; }
+        if (/^&gt;\s?/.test(ln)) {
+          out += '<blockquote>' + ln.replace(/^&gt;\s?/, '') + '</blockquote>';
+        } else if (ln.trim()) {
+          out += '<p>' + ln + '</p>';
+        }
+      }
+    }
+    if (inUl) out += '</ul>';
+    return out;
+  }
+
+  function exitAiAskMode() {
+    state.aiAskTarget = null;
+    const bar = document.getElementById('socAiModeBar');
+    if (bar) {
+      bar.classList.add('ayn-soc-hidden');
+      bar.innerHTML = '';
+    }
+    const form = document.getElementById('socChatForm');
+    if (form) form.classList.remove('is-ai-mode');
+    const attachBtn = document.getElementById('socAttachBtn');
+    if (attachBtn) {
+      attachBtn.innerHTML = ICON_PAPERCLIP;
+      attachBtn.classList.remove('is-ai-indicator');
+      attachBtn.disabled = false;
+    }
+    const inp = document.getElementById('socChatInput');
+    if (inp) inp.setAttribute('placeholder', t('msgPh'));
+  }
+
+  function enterAiAskMode(msgObj, senderLabel) {
+    if (!msgObj) return;
+    clearReplyTarget();
+    clearPendingFile();
+    let fullContext = String(msgObj.text || '').trim();
+    if (msgObj.file) {
+      if (msgObj.file.kind === 'doc') {
+        const docContent = String(msgObj.file.content || '').slice(0, 1200);
+        fullContext = `[${msgObj.file.name || 'Document'}]\n${docContent}${fullContext ? '\n\n' + fullContext : ''}`;
+      } else if (msgObj.file.kind === 'image') {
+        fullContext = `[Image: ${msgObj.file.name || 'image'}]${fullContext ? ' ' + fullContext : ''}`;
+      }
+    }
+    const snippet = fullContext.length > 96 ? (fullContext.slice(0, 94) + '…') : fullContext;
+    const sender = String(senderLabel || msgObj.sender_name || '');
+    state.aiAskTarget = {
+      msg_id: String(msgObj.msg_id || ''),
+      sender,
+      snippet,
+      fullContext
+    };
+    const bar = document.getElementById('socAiModeBar');
+    if (bar) {
+      bar.innerHTML = `
+        <div class="ayn-soc-ai-mode-top">
+          <span class="ayn-soc-ai-mode-title">${ICON_BOT}<span>${esc(tv('aiInlineTitleSingle'))}</span></span>
+          <button type="button" class="ayn-soc-reply-bar-close" id="socAiModeCancelBtn" aria-label="Cancel">${ICON_CLOSE}</button>
+        </div>
+        <div class="ayn-soc-ai-mode-quote">${esc((sender ? sender + ': ' : '') + snippet)}</div>
+        <div class="ayn-soc-ai-quick-row">
+          <button type="button" class="ayn-soc-ai-quick-btn" data-ai-quick="1">${esc(tv('aiQuick1Lbl'))}</button>
+          <button type="button" class="ayn-soc-ai-quick-btn" data-ai-quick="2">${esc(tv('aiQuick2Lbl'))}</button>
+          <button type="button" class="ayn-soc-ai-quick-btn" data-ai-quick="3">${esc(tv('aiQuick3Lbl'))}</button>
+        </div>
+      `;
+      bar.classList.remove('ayn-soc-hidden');
+      bar.querySelector('#socAiModeCancelBtn')?.addEventListener('click', exitAiAskMode);
+      bar.querySelectorAll('[data-ai-quick]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = btn.getAttribute('data-ai-quick');
+          const promptTxt = tv('aiQuick' + idx + 'Prompt');
+          if (promptTxt && typeof globalScope.__aynSocSubmitInlineAi === 'function') {
+            globalScope.__aynSocSubmitInlineAi(promptTxt);
+          }
+        });
+      });
+    }
+    const form = document.getElementById('socChatForm');
+    if (form) form.classList.add('is-ai-mode');
+    const attachBtn = document.getElementById('socAttachBtn');
+    if (attachBtn) {
+      attachBtn.innerHTML = ICON_BOT;
+      attachBtn.classList.add('is-ai-indicator');
+      attachBtn.disabled = true;
+    }
+    const inp = document.getElementById('socChatInput');
+    if (inp) {
+      inp.setAttribute('placeholder', tv('aiInlinePh'));
+      inp.focus();
+    }
+  }
+
   function setReplyTarget(msgObj, senderLabel) {
     if (!msgObj || !msgObj.msg_id || msgObj.recalled) return;
+    exitAiAskMode();
     let snip = String(msgObj.text || '').trim();
     if (!snip && msgObj.file) {
       snip = msgObj.file.kind === 'image' ? `[Image] ${msgObj.file.name || ''}`.trim() : `[File] ${msgObj.file.name || ''}`.trim();
@@ -853,6 +1397,7 @@
 
   async function recallOwnMessage(msgObj) {
     if (!msgObj || !msgObj.msg_id || !state.activeConvId || !state.actorId) return;
+    if (msgObj.local_only || getInlineAiKind(msgObj)) return;
     if (Date.now() - Number(msgObj.ts || 0) > RECALL_WINDOW_MS) {
       toast(t('recallExpired'));
       return;
@@ -1425,6 +1970,7 @@
             <button type="button" id="socNewMsgPill" class="ayn-soc-new-msg-pill ayn-soc-hidden"></button>
 
             <div id="socChatDock" class="ayn-soc-dock">
+              <div id="socAiModeBar" class="ayn-soc-ai-mode-bar ayn-soc-hidden"></div>
               <div id="socReplyBar" class="ayn-soc-reply-bar ayn-soc-hidden"></div>
               <div id="socPendingFileBar" class="ayn-soc-pending-bar ayn-soc-hidden"></div>
               <form id="socChatForm" class="ayn-soc-inline-composer">
@@ -1611,6 +2157,25 @@
               <button id="socAiInsertBtn" type="button" class="ayn-soc-btn ayn-soc-btn-primary ayn-soc-btn-sm"></button>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- 当前会话本地 AI 问答记录弹窗（仅自己可见，数据独立） -->
+      <div id="socAiHistoryMask" class="ayn-soc-mask" role="dialog" aria-modal="true" aria-labelledby="socAiHistoryTitle">
+        <div class="ayn-soc-modal ayn-soc-ai-hist-modal" id="socAiHistoryModal">
+          <div class="ayn-soc-ai-hist-head">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <span class="ayn-soc-ai-badge">${ICON_BOT}</span>
+              <h3 id="socAiHistoryTitle" style="margin:0;font-size:14px;font-weight:600;"></h3>
+              <span id="socAiHistoryBadge" class="ayn-soc-private-badge ayn-soc-num"></span>
+            </div>
+            <button type="button" class="ayn-soc-icon-btn is-sm" data-soc-close="socAiHistoryMask" aria-label="Close">${ICON_CLOSE}</button>
+          </div>
+          <div class="ayn-soc-ai-hist-subbar">
+            <span id="socAiHistorySub"></span>
+            <button type="button" id="socAiHistoryClearBtn" class="ayn-soc-ai-head-btn"></button>
+          </div>
+          <div id="socAiHistoryBody" class="ayn-soc-ai-hist-body"></div>
         </div>
       </div>
 
@@ -2485,6 +3050,7 @@
     closeChatSearch();
     state.pendingNewInChat = 0;
     updateNewMsgPill();
+    exitAiAskMode();
     clearReplyTarget();
     state.viewMode = 'hub';
     state.activeConvId = '';
@@ -2506,14 +3072,20 @@
     const beforeTs = reset ? null : state.oldestTs;
     const page = await globalScope.SocialIDB.getMessagesPage(state.actorId, state.activeConvId, getPageSize(), beforeTs);
     if (reset) {
-      state.activeMessages = page.items;
+      state.activeMessages = mergeActiveAiJobs(state.activeConvId, page.items);
     } else {
       const seen = new Set(state.activeMessages.map((m) => m.msg_id));
-      state.activeMessages = page.items.filter((m) => !seen.has(m.msg_id)).concat(state.activeMessages);
+      state.activeMessages = mergeActiveAiJobs(
+        state.activeConvId,
+        page.items.filter((m) => !seen.has(m.msg_id)).concat(state.activeMessages)
+      );
     }
     state.hasMoreMessages = page.hasMore;
     state.oldestTs = state.activeMessages.length ? state.activeMessages[0].ts : null;
     renderChat(reset);
+    if (reset && typeof globalScope.__aynSocResumePendingAi === 'function') {
+      globalScope.__aynSocResumePendingAi(state.activeConvId);
+    }
   }
 
   function renderChat(scrollToBottom = true) {
@@ -2618,20 +3190,37 @@
     const myChatSeed = authUserForChat.uid || authUserForChat.id || authUserForChat.sub || state.actorId || '';
     const peerProfileObj = c.peer || (peerCt && peerCt.profile) || null;
 
+    const aiQaPairs = buildAiQaPairs(state.activeMessages);
     let lastDayKey = '';
+    let prevSender = '';
+    let prevAiKind = '';
+    let prevTs = 0;
+    let prevWasRecalled = true;
     state.activeMessages.forEach((m) => {
+      // Pure friend stream: hide all user AI questions & older AI replies (kept in AI History modal)
+      const aiKind = getInlineAiKind(m);
+      if (aiKind) return;
+
+      let dayChanged = false;
       if (m.ts) {
         const dk = getLocalDayKey(m.ts);
         if (dk && dk !== lastDayKey) {
           lastDayKey = dk;
+          dayChanged = true;
           const divEl = document.createElement('div');
           divEl.className = 'ayn-soc-date-divider';
           divEl.innerHTML = `<span>${esc(formatDateDivider(m.ts))}</span>`;
           stream.appendChild(divEl);
         }
       }
+      const isAiAsk = false;
+      const curAiKind = '';
       const isMe = m.from_actor === state.actorId;
       if (m.recalled) {
+        prevSender = '';
+        prevAiKind = '';
+        prevTs = 0;
+        prevWasRecalled = true;
         const recRow = document.createElement('div');
         recRow.className = 'ayn-soc-recalled-row';
         recRow.setAttribute('data-msg-id', String(m.msg_id || ''));
@@ -2640,28 +3229,47 @@
         stream.appendChild(recRow);
         return;
       }
+
+      const curTs = Number(m.ts || 0);
+      const isGrouped = Boolean(
+        !dayChanged &&
+        !prevWasRecalled &&
+        !isAiAsk &&
+        !prevAiKind &&
+        prevSender &&
+        m.from_actor === prevSender &&
+        curTs && prevTs &&
+        Math.abs(curTs - prevTs) <= 180000
+      );
+      prevSender = m.from_actor || '';
+      prevAiKind = curAiKind;
+      prevTs = curTs;
+      prevWasRecalled = false;
+
       const row = document.createElement('div');
-      row.className = 'ayn-soc-msg ' + (isMe ? 'is-me' : 'is-peer') + (m._pending ? ' is-pending' : '') + (m._failed ? ' is-failed' : '');
+      row.className = 'ayn-soc-msg ' + (isMe ? 'is-me' : 'is-peer') + (isAiAsk ? ' is-ai-ask' : '') + (isGrouped ? ' is-grouped' : '') + (m._pending ? ' is-pending' : '') + (m._failed ? ' is-failed' : '');
       if (m.msg_id) row.setAttribute('data-msg-id', String(m.msg_id));
 
-      // 双方头像
+      // 双方头像（连续消息自动隐藏重复头像以保持清爽节奏）
       const avWrap = document.createElement('div');
       avWrap.className = 'ayn-soc-msg-av';
-      if (isMe) {
-        avWrap.innerHTML = renderAvatarHtml(myChatAvatar, myChatName, 'is-msg', myChatSeed);
-      } else if (c.kind === 'group') {
-        const senderCt = state.contacts.find((x) => x.actor_id === m.from_actor);
-        const sProf = senderCt && senderCt.profile ? senderCt.profile : null;
-        avWrap.innerHTML = renderAvatarHtml(sProf?.avatar, m.sender_name || sProf?.display_name || m.from_actor, 'is-msg', m.from_actor);
-      } else {
-        avWrap.innerHTML = renderAvatarHtml(peerProfileObj?.avatar, title, 'is-msg', peerProfileObj?.actor_id || m.from_actor);
+      if (!isGrouped) {
+        if (isMe) {
+          avWrap.innerHTML = renderAvatarHtml(myChatAvatar, myChatName, 'is-msg', myChatSeed);
+        } else if (c.kind === 'group') {
+          const senderCt = state.contacts.find((x) => x.actor_id === m.from_actor);
+          const sProf = senderCt && senderCt.profile ? senderCt.profile : null;
+          avWrap.innerHTML = renderAvatarHtml(sProf?.avatar, m.sender_name || sProf?.display_name || m.from_actor, 'is-msg', m.from_actor);
+        } else {
+          avWrap.innerHTML = renderAvatarHtml(peerProfileObj?.avatar, title, 'is-msg', peerProfileObj?.actor_id || m.from_actor);
+        }
       }
       row.appendChild(avWrap);
 
       const bodyCol = document.createElement('div');
       bodyCol.className = 'ayn-soc-msg-body';
 
-      if (c.kind === 'group' && !isMe) {
+      if (c.kind === 'group' && !isMe && !isGrouped) {
         const s = document.createElement('div');
         s.className = 'ayn-soc-msg-sender';
         s.textContent = m.sender_name || m.from_actor;
@@ -2675,6 +3283,26 @@
       );
       const b = document.createElement('div');
       b.className = 'ayn-soc-bubble' + (isDecryptErr ? ' is-decrypt-failed' : '');
+      if (isAiAsk) {
+        const askHead = document.createElement('div');
+        askHead.className = 'ayn-soc-ai-ask-head';
+        askHead.innerHTML = `<span class="ayn-soc-ai-ask-label">${ICON_BOT}<span>${esc(t('aiAskTip'))}</span></span><span class="ayn-soc-private-badge">${ICON_EYE_OFF}<span>${esc(tv('aiPrivateBadge'))}</span></span>`;
+        b.appendChild(askHead);
+      }
+      const inlineAiQuote = isAiAsk ? getInlineAiQuote(m) : null;
+      if (inlineAiQuote) {
+        const qBox = document.createElement('div');
+        qBox.className = 'ayn-soc-ai-inline-quote';
+        qBox.innerHTML = `<div class="ayn-soc-ai-inline-quote-who">${esc(tv('aiQuotePrefix'))}${inlineAiQuote.sender ? ' ' + esc(inlineAiQuote.sender) : ''}</div><div>${esc(inlineAiQuote.text)}</div>`;
+        if (inlineAiQuote.msg_id) {
+          qBox.style.cursor = 'pointer';
+          qBox.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            jumpToMessageById(inlineAiQuote.msg_id);
+          });
+        }
+        b.appendChild(qBox);
+      }
       if (m.file && m.file.kind === 'image' && isSafeImageDataUrl(m.file.data_url)) {
         const imgEl = document.createElement('img');
         imgEl.className = 'ayn-soc-msg-img';
@@ -2757,7 +3385,7 @@
           b.appendChild(txtEl);
         }
       }
-      if (m.quote) {
+      if (m.quote && !m.quote._ai_inline) {
         const q = document.createElement('div');
         q.className = 'ayn-soc-quote';
         q.textContent = `${m.quote.author || ''} @${m.quote.handle || ''}：${m.quote.text || ''}`;
@@ -2787,7 +3415,8 @@
       aiBtn.addEventListener('click', (ev) => {
         ev.stopPropagation();
         row.classList.remove('is-selected');
-        openAiAskModal(m);
+        const askSenderName = isMe ? myChatName : (c.kind === 'group' ? (m.sender_name || m.from_actor) : title);
+        enterAiAskMode(m, askSenderName);
       });
       topActs.appendChild(aiBtn);
 
@@ -2843,6 +3472,12 @@
         });
         foot.appendChild(retryBtn);
       } else if (m.ts) {
+        if (isAiAsk) {
+          const pv = document.createElement('span');
+          pv.className = 'ayn-soc-private-badge is-foot';
+          pv.innerHTML = `${ICON_EYE_OFF}<span>${esc(tv('aiLocalFootBadge'))}</span>`;
+          foot.appendChild(pv);
+        }
         const tm = document.createElement('span');
         tm.className = 'ayn-soc-msg-time ayn-soc-num';
         tm.textContent = fmtTime(m.ts);
@@ -2856,7 +3491,7 @@
       copyBtn.innerHTML = ICON_COPY;
       copyBtn.addEventListener('click', async (ev) => {
         ev.stopPropagation();
-        const fullText = m.quote
+        const fullText = (m.quote && !m.quote._ai_inline)
           ? `${m.text || ''}\n> ${m.quote.author || ''} @${m.quote.handle || ''}：${m.quote.text || ''}`
           : (m.text || '');
         try {
@@ -2876,20 +3511,22 @@
       });
       foot.appendChild(copyBtn);
 
-      const senderNameForReply = isMe ? myChatName : (c.kind === 'group' ? (m.sender_name || m.from_actor) : title);
-      const replyBtn = document.createElement('button');
-      replyBtn.type = 'button';
-      replyBtn.className = 'ayn-soc-msg-act';
-      replyBtn.title = t('replyTip');
-      replyBtn.setAttribute('aria-label', t('replyTip'));
-      replyBtn.innerHTML = ICON_REPLY;
-      replyBtn.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        setReplyTarget(m, senderNameForReply);
-      });
-      foot.appendChild(replyBtn);
+      if (!isAiAsk) {
+        const senderNameForReply = isMe ? myChatName : (c.kind === 'group' ? (m.sender_name || m.from_actor) : title);
+        const replyBtn = document.createElement('button');
+        replyBtn.type = 'button';
+        replyBtn.className = 'ayn-soc-msg-act';
+        replyBtn.title = t('replyTip');
+        replyBtn.setAttribute('aria-label', t('replyTip'));
+        replyBtn.innerHTML = ICON_REPLY;
+        replyBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          setReplyTarget(m, senderNameForReply);
+        });
+        foot.appendChild(replyBtn);
+      }
 
-      if (isMe && m.ts && (Date.now() - Number(m.ts) <= RECALL_WINDOW_MS)) {
+      if (isMe && !isAiAsk && m.ts && (Date.now() - Number(m.ts) <= RECALL_WINDOW_MS)) {
         const recallBtn = document.createElement('button');
         recallBtn.type = 'button';
         recallBtn.className = 'ayn-soc-msg-act';
@@ -2907,6 +3544,185 @@
       row.appendChild(bodyCol);
       stream.appendChild(row);
     });
+
+    // Render AT MOST ONE latest private AI response (hidden if user clicked "Hide" until next question)
+    if (!isAiResponseHidden(state.activeConvId) && aiQaPairs.length > 0) {
+      const latestPair = aiQaPairs[aiQaPairs.length - 1];
+      const m = latestPair.replyMsg;
+      const aiState = m._aiState || 'done';
+
+      const row = document.createElement('div');
+      row.className = 'ayn-soc-msg is-peer is-ai-reply';
+      if (m.msg_id) row.setAttribute('data-msg-id', String(m.msg_id));
+
+      const avWrap = document.createElement('div');
+      avWrap.className = 'ayn-soc-msg-av';
+      avWrap.innerHTML = `<span class="ayn-soc-avatar is-msg is-ai-av">${ICON_BOT}</span>`;
+      row.appendChild(avWrap);
+
+      const bodyCol = document.createElement('div');
+      bodyCol.className = 'ayn-soc-msg-body';
+
+      const b = document.createElement('div');
+      b.className = 'ayn-soc-bubble is-ai-reply-bubble';
+
+      const headEl = document.createElement('div');
+      headEl.className = 'ayn-soc-ai-reply-head';
+      headEl.innerHTML = `
+        <div class="ayn-soc-ai-head-left">
+          <span class="ayn-soc-ai-reply-brand">${esc(tv('aiRespBrand'))}</span>
+          <span class="ayn-soc-private-badge">${ICON_EYE_OFF}<span>${esc(tv('aiPrivateBadge'))}</span></span>
+        </div>
+        <div class="ayn-soc-ai-head-acts">
+          <button type="button" class="ayn-soc-ai-head-btn ayn-soc-num" data-ai-head="history">${ICON_HISTORY}<span>${esc(tv('aiHistoryBtn'))} (${aiQaPairs.length})</span></button>
+          <button type="button" class="ayn-soc-ai-head-btn" data-ai-head="hide">${esc(tv('aiHideBtn'))}</button>
+        </div>
+      `;
+      headEl.querySelector('[data-ai-head="history"]')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        openAiHistoryModal();
+      });
+      headEl.querySelector('[data-ai-head="hide"]')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        setAiResponseHidden(state.activeConvId, true);
+        renderChat('preserve');
+        toast(tv('aiHiddenToast'));
+      });
+      b.appendChild(headEl);
+
+      if (latestPair.question || latestPair.quoteText) {
+        const ctxEl = document.createElement('div');
+        ctxEl.className = 'ayn-soc-ai-prompt-ctx';
+        ctxEl.innerHTML =
+          (latestPair.question ? `<div class="ayn-soc-ai-prompt-q">${esc(tv('aiAskLabel'))}${esc(latestPair.question)}</div>` : '') +
+          (latestPair.quoteText ? `<div class="ayn-soc-ai-prompt-ref">${esc(tv('aiQuotePrefix'))}${latestPair.quoteSender ? ' ' + esc(latestPair.quoteSender) : ''}: ${esc(latestPair.quoteText)}</div>` : '');
+        if (latestPair.quoteMsgId) {
+          ctxEl.style.cursor = 'pointer';
+          ctxEl.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            jumpToMessageById(latestPair.quoteMsgId);
+          });
+        }
+        b.appendChild(ctxEl);
+      }
+
+      const contentHost = document.createElement('div');
+      contentHost.className = 'ayn-soc-ai-reply-content md-content';
+      if (aiState === 'thinking') {
+        contentHost.innerHTML = '<div class="ios-typing-dots" aria-label="Thinking"><span></span><span></span><span></span></div>';
+      } else if (aiState === 'streaming') {
+        contentHost.innerHTML = renderAiMarkdownSafe(m.text || '') + '<span class="ayn-soc-ai-cursor"></span>';
+      } else {
+        contentHost.innerHTML = renderAiMarkdownSafe(m.text || t('aiFailed'));
+      }
+      b.appendChild(contentHost);
+
+      if (aiState === 'done' || aiState === 'error') {
+        const acts = document.createElement('div');
+        acts.className = 'ayn-soc-ai-reply-acts';
+
+        if (m.text && aiState === 'done') {
+          const fillBtn = document.createElement('button');
+          fillBtn.type = 'button';
+          fillBtn.className = 'ayn-soc-ai-chip-btn is-primary';
+          fillBtn.textContent = tv('aiFillReply');
+          fillBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            exitAiAskMode();
+            const inp = document.getElementById('socChatInput');
+            if (inp) {
+              inp.value = String(m.text || '').trim();
+              autoResizeSocChatInput();
+              inp.focus();
+            }
+            toast(tv('aiFilledToast'));
+          });
+          acts.appendChild(fillBtn);
+
+          const cpBtn = document.createElement('button');
+          cpBtn.type = 'button';
+          cpBtn.className = 'ayn-soc-ai-chip-btn';
+          cpBtn.textContent = t('copyTip');
+          cpBtn.addEventListener('click', async (ev) => {
+            ev.stopPropagation();
+            try {
+              await navigator.clipboard.writeText(String(m.text || ''));
+              toast(t('toastCopied'));
+            } catch (_) {}
+          });
+          acts.appendChild(cpBtn);
+
+          const fuBtn = document.createElement('button');
+          fuBtn.type = 'button';
+          fuBtn.className = 'ayn-soc-ai-chip-btn';
+          fuBtn.textContent = tv('aiFollowUp');
+          fuBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            enterAiAskMode(m, tv('aiAssistantName'));
+          });
+          acts.appendChild(fuBtn);
+        }
+
+        b.appendChild(acts);
+
+        b.addEventListener('click', (ev) => {
+          if (ev.target && ev.target.closest('button, a')) return;
+          const sel = globalScope.getSelection ? String(globalScope.getSelection()) : '';
+          if (sel.length > 0) return;
+          const already = row.classList.contains('is-selected');
+          stream.querySelectorAll('.ayn-soc-msg.is-selected').forEach((el) => el.classList.remove('is-selected'));
+          if (!already) row.classList.add('is-selected');
+        });
+      }
+
+      const bubbleWrap = document.createElement('div');
+      bubbleWrap.className = 'ayn-soc-bubble-wrap';
+      if (aiState === 'done' || aiState === 'error') {
+        const topActs = document.createElement('div');
+        topActs.className = 'ayn-soc-msg-top-acts';
+        topActs.setAttribute('role', 'toolbar');
+        if (m.text && aiState === 'done') {
+          const aiBtn = document.createElement('button');
+          aiBtn.type = 'button';
+          aiBtn.className = 'ayn-soc-msg-ai';
+          aiBtn.title = tv('aiFollowUp');
+          aiBtn.setAttribute('aria-label', tv('aiFollowUp'));
+          aiBtn.innerHTML = ICON_BOT;
+          aiBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            row.classList.remove('is-selected');
+            enterAiAskMode(m, tv('aiAssistantName'));
+          });
+          topActs.appendChild(aiBtn);
+        }
+        const hideTopBtn = document.createElement('button');
+        hideTopBtn.type = 'button';
+        hideTopBtn.className = 'ayn-soc-msg-act';
+        hideTopBtn.title = tv('aiHideBtn');
+        hideTopBtn.setAttribute('aria-label', tv('aiHideBtn'));
+        hideTopBtn.innerHTML = ICON_EYE_OFF;
+        hideTopBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          row.classList.remove('is-selected');
+          setAiResponseHidden(state.activeConvId, true);
+          renderChat('preserve');
+          toast(tv('aiHiddenToast'));
+        });
+        topActs.appendChild(hideTopBtn);
+        bubbleWrap.appendChild(topActs);
+      }
+      bubbleWrap.appendChild(b);
+      bodyCol.appendChild(bubbleWrap);
+
+      const foot = document.createElement('div');
+      foot.className = 'ayn-soc-msg-foot';
+      foot.innerHTML = `<span class="ayn-soc-private-badge is-foot">${ICON_EYE_OFF}<span>${esc(tv('aiLatestFoot'))}</span></span>` +
+        (m.ts ? `<span class="ayn-soc-msg-time ayn-soc-num">${esc(fmtTime(m.ts))}</span>` : '');
+      bodyCol.appendChild(foot);
+
+      row.appendChild(bodyCol);
+      stream.appendChild(row);
+    }
 
     if (scrollToBottom === 'preserve') {
       scroll.scrollTop = Math.min(prevScrollTop, Math.max(0, scroll.scrollHeight - scroll.clientHeight));
@@ -3589,6 +4405,24 @@
         return;
       }
       if (state.activeSpace === 'messages' && state.viewMode === 'chat') {
+        const searchBar = document.getElementById('socChatSearchBar');
+        if (searchBar && !searchBar.classList.contains('ayn-soc-hidden')) {
+          if (typeof closeChatSearch === 'function') closeChatSearch();
+          return;
+        }
+        const selectedRow = document.querySelector('#socChatStream .ayn-soc-msg.is-selected');
+        if (selectedRow) {
+          selectedRow.classList.remove('is-selected');
+          return;
+        }
+        if (state.aiAskTarget) {
+          exitAiAskMode();
+          return;
+        }
+        if (state.replyTarget) {
+          clearReplyTarget();
+          return;
+        }
         backToHub();
       }
     });
@@ -3650,6 +4484,10 @@
           toast(err && err.message ? err.message : t('aiFailed'));
         }
       });
+    });
+
+    document.getElementById('socAiHistoryClearBtn')?.addEventListener('click', () => {
+      clearAllAiHistoryForActiveConv();
     });
 
     document.getElementById('socAiCopyBtn')?.addEventListener('click', async () => {
@@ -3771,11 +4609,219 @@
     }
     globalScope.__aynSocRetryMsg = retryOptimisticMessage;
 
+    async function runInlineAiReplyJob(job) {
+      if (!job || !job.convId || !job.actorId || !job.replyMsgId || !job.prompt) return;
+      if (typeof Store === 'undefined' || !Store.hasActiveApiKey || !Store.hasActiveApiKey() || typeof LLM === 'undefined' || (typeof LLM.callStream !== 'function' && typeof LLM.call !== 'function')) {
+        removePendingAiJob(job.replyMsgId);
+        return;
+      }
+
+      const convId = job.convId;
+      const actorId = job.actorId;
+      const target = job.target || {};
+      const replyMeta = {
+        _ai_inline_reply: true,
+        ask_msg_id: job.askMsgId || '',
+        question: job.prompt || '',
+        quote_msg_id: target.msg_id || '',
+        quote_sender: target.sender || '',
+        quote_text: target.snippet || ''
+      };
+      const replyMsg = {
+        msg_id: job.replyMsgId,
+        from_actor: '__ayuni_local_ai__',
+        local_only: true,
+        ai_kind: 'reply',
+        quote: replyMeta,
+        text: '',
+        ts: Number(job.replyTs) || Date.now(),
+        _aiState: 'thinking'
+      };
+
+      registerActiveAiJob(convId, replyMsg);
+      savePendingAiJob(job);
+
+      if (state.activeConvId === convId) {
+        state.activeMessages = mergeActiveAiJobs(convId, state.activeMessages);
+        renderChat(true);
+      }
+
+      const active = Store.getActiveProviderConfig();
+      const sysPrompt = 'You are Ayuni, a concise and helpful private assistant embedded inside the user\'s social chat. Answer directly in the user\'s language based on the quoted chat message. Keep formatting clean with Markdown when helpful.';
+      const userPrompt = `Quoted chat message${target.sender ? ' (from ' + target.sender + ')' : ''}:\n---\n${target.fullContext || target.snippet || ''}\n---\n\nUser request: ${job.prompt}`;
+      const llmOpts = {
+        providerId: active.providerId,
+        config: active.config,
+        tier: 'fast',
+        system: sysPrompt,
+        messages: [{ role: 'user', content: userPrompt }],
+        json: false,
+        maxTokens: 1200,
+        timeoutMs: 35000
+      };
+
+      let finalReply = '';
+      let streamRaf = 0;
+      const flushStreamingDom = () => {
+        streamRaf = 0;
+        if (state.activeConvId !== convId || state.activeSpace !== 'messages' || state.viewMode !== 'chat') return;
+        const sc = document.getElementById('socChatScroll');
+        const nearBtm = isChatNearBottom(sc);
+        const rowEl = document.querySelector(`#socChatStream [data-msg-id="${CSS.escape(replyMsg.msg_id)}"]`);
+        const host = rowEl && rowEl.querySelector('.ayn-soc-ai-reply-content');
+        if (host) {
+          host.innerHTML = renderAiMarkdownSafe(replyMsg.text || '') + '<span class="ayn-soc-ai-cursor"></span>';
+          if (nearBtm && sc) sc.scrollTop = sc.scrollHeight;
+        } else {
+          state.activeMessages = mergeActiveAiJobs(convId, state.activeMessages);
+          renderChat(nearBtm ? true : 'preserve');
+        }
+      };
+
+      try {
+        if (typeof LLM.callStream === 'function') {
+          const streamed = await LLM.callStream(llmOpts, (_delta, full) => {
+            replyMsg._aiState = 'streaming';
+            replyMsg.text = String(full || '');
+            if (!streamRaf) streamRaf = requestAnimationFrame(flushStreamingDom);
+          });
+          if (streamRaf) { cancelAnimationFrame(streamRaf); streamRaf = 0; }
+          finalReply = String(streamed || replyMsg.text || '').trim();
+        } else {
+          const res = await LLM.call(llmOpts);
+          finalReply = String(res || '').trim();
+        }
+        replyMsg.text = finalReply || t('aiFailed');
+        replyMsg._aiState = finalReply ? 'done' : 'error';
+      } catch (err) {
+        if (streamRaf) { cancelAnimationFrame(streamRaf); streamRaf = 0; }
+        const msg = (err && err.message) ? err.message : t('aiFailed');
+        replyMsg.text = msg;
+        replyMsg._aiState = 'error';
+        if (state.activeSpace === 'messages' && state.activeConvId === convId) toast(msg);
+      }
+
+      const persistedReply = {
+        msg_id: replyMsg.msg_id,
+        from_actor: '__ayuni_local_ai__',
+        local_only: true,
+        ai_kind: 'reply',
+        quote: replyMeta,
+        text: replyMsg.text,
+        ts: replyMsg.ts
+      };
+      if (globalScope.SocialIDB && typeof globalScope.SocialIDB.appendMessage === 'function') {
+        await globalScope.SocialIDB.appendMessage(actorId, convId, persistedReply).catch(() => {});
+      }
+      removePendingAiJob(replyMsg.msg_id);
+      unregisterActiveAiJob(convId, replyMsg.msg_id);
+
+      if (state.activeConvId === convId) {
+        const idx = state.activeMessages.findIndex((x) => x.msg_id === replyMsg.msg_id);
+        if (idx >= 0) state.activeMessages[idx] = replyMsg;
+        else {
+          state.activeMessages.push(replyMsg);
+          state.activeMessages.sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0));
+        }
+        const sc = document.getElementById('socChatScroll');
+        const nearBtm = isChatNearBottom(sc);
+        renderChat(nearBtm ? true : 'preserve');
+      }
+    }
+
+    function resumePendingAiJobsForConv(convId) {
+      if (!convId || !state.actorId) return;
+      const now = Date.now();
+      const stored = readPendingAiJobsStorage();
+      const fresh = stored.filter((j) => j && (now - (Number(j.createdAt) || 0) < 600000));
+      if (fresh.length !== stored.length) writePendingAiJobsStorage(fresh);
+
+      fresh.forEach((job) => {
+        if (job.convId !== convId || job.actorId !== state.actorId) return;
+        const alreadyInFlight = (state.activeAiJobs[convId] || []).some((x) => x.msg_id === job.replyMsgId);
+        if (alreadyInFlight) return;
+        const alreadyPersisted = state.activeMessages.some((x) => x.msg_id === job.replyMsgId);
+        if (alreadyPersisted) {
+          removePendingAiJob(job.replyMsgId);
+          return;
+        }
+        runInlineAiReplyJob(job);
+      });
+    }
+    globalScope.__aynSocResumePendingAi = resumePendingAiJobsForConv;
+
+    async function submitInlineAiAsk(promptText) {
+      const prompt = String(promptText || '').trim();
+      const target = state.aiAskTarget;
+      const convId = state.activeConvId;
+      const actorId = state.actorId;
+      if (!prompt || !target || !convId || !actorId) return;
+      if (typeof Store === 'undefined' || !Store.hasActiveApiKey || !Store.hasActiveApiKey() || typeof LLM === 'undefined' || (typeof LLM.callStream !== 'function' && typeof LLM.call !== 'function')) {
+        toast(t('aiNoModel'));
+        return;
+      }
+
+      const input = document.getElementById('socChatInput');
+      if (input) {
+        input.value = '';
+        autoResizeSocChatInput();
+      }
+      exitAiAskMode();
+      setAiResponseHidden(convId, false);
+
+      const now = Date.now();
+      const aiQuoteObj = {
+        _ai_inline: true,
+        msg_id: target.msg_id || '',
+        sender: target.sender || '',
+        text: target.snippet || ''
+      };
+      const askMsg = {
+        msg_id: 'ai_q_' + now + '_' + Math.random().toString(36).slice(2, 6),
+        from_actor: actorId,
+        local_only: true,
+        ai_kind: 'ask',
+        ai_quote: aiQuoteObj,
+        quote: aiQuoteObj,
+        text: prompt,
+        ts: now
+      };
+      const replyMsgId = 'ai_r_' + (now + 1) + '_' + Math.random().toString(36).slice(2, 6);
+
+      // Strictly local-only: saved ONLY to SocialIDB for this social conversation.
+      // NEVER sent via SocialAPI, NEVER written to main stage AppState.turns or MemoryVault.
+      state.activeMessages.push(askMsg);
+      if (globalScope.SocialIDB && typeof globalScope.SocialIDB.appendMessage === 'function') {
+        await globalScope.SocialIDB.appendMessage(actorId, convId, askMsg).catch(() => {});
+      }
+
+      runInlineAiReplyJob({
+        convId,
+        actorId,
+        askMsgId: askMsg.msg_id,
+        replyMsgId,
+        replyTs: now + 1,
+        prompt,
+        target: {
+          msg_id: target.msg_id || '',
+          sender: target.sender || '',
+          snippet: target.snippet || '',
+          fullContext: target.fullContext || target.snippet || ''
+        },
+        createdAt: now
+      });
+    }
+    globalScope.__aynSocSubmitInlineAi = submitInlineAiAsk;
+
     function submitSocialChatMessage() {
       if (!requireSocialReady()) return;
       const input = document.getElementById('socChatInput');
       if (!input) return;
       const text = input.value.trim();
+      if (state.aiAskTarget) {
+        if (text) submitInlineAiAsk(text);
+        return;
+      }
       const fileObj = state.pendingFile;
       const convId = state.activeConvId;
       if ((!text && !fileObj) || !convId) return;
