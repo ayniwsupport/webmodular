@@ -2508,3 +2508,407 @@ html[data-theme="light"] .ayn-soc-inline-composer .ayn-soc-send-circle:hover:not
   color: #FFFFFF;
   opacity: 1;
 }
+
+/* ==========================================================================
+   Patch v42: OS-Integrated Visual & Micro-Interaction Polish
+   - Keep exact single-focus centered flow (Hub <-> Chat)
+   - Align Dark / Light / Mono surfaces & tokens 1:1 with Ayuni OS Workstation
+   - Solid Surface + 1px Hairline (remove heavy blur(32px) & blue-tinted dark glass)
+   - Consecutive message grouping, crisp radii, normalized type scale & tabular-nums
+   ========================================================================== */
+.ayn-soc-root,
+#space-messages,
+#space-public {
+  --soc-frame-bg: #FAF9F6;
+  --soc-card-bg: #FFFFFF;
+  --soc-surface-solid: #FFFFFF;
+  --soc-sub: rgba(24, 24, 27, 0.04);
+  --soc-hover: rgba(24, 24, 27, 0.04);
+  --soc-active: rgba(24, 24, 27, 0.075);
+  --soc-line: rgba(24, 24, 27, 0.09);
+  --soc-line-strong: rgba(24, 24, 27, 0.16);
+  --soc-peer-bg: #FFFFFF;
+  --soc-me-bg: #18181B;
+  --soc-me-ink: #FFFFFF;
+  --soc-busy-bg: rgba(250, 249, 246, 0.86);
+  --soc-frame-shadow: 0 8px 28px rgba(24, 24, 27, 0.06);
+  --soc-card-shadow: none;
+  --soc-modal-shadow: 0 18px 48px rgba(24, 24, 27, 0.14);
+}
+
+html[data-theme="light"] .ayn-soc-root,
+html[data-theme="light"] #space-messages,
+html[data-theme="light"] #space-public {
+  --soc-frame-bg: #FFFFFF;
+  --soc-card-bg: #FFFFFF;
+  --soc-sub: #F4F5F7;
+  --soc-hover: #F2F4F7;
+  --soc-active: #E8ECF1;
+  --soc-line: rgba(15, 23, 42, 0.085);
+  --soc-line-strong: rgba(15, 23, 42, 0.16);
+  --soc-peer-bg: #F6F7F9;
+  --soc-me-bg: #0B7F58;
+  --soc-me-ink: #FFFFFF;
+  --soc-busy-bg: rgba(255, 255, 255, 0.86);
+  --soc-frame-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="dark"] .ayn-soc-root,
+html[data-theme="dark"] #space-messages,
+html[data-theme="dark"] #space-public {
+  --soc-frame-bg: #18191B;
+  --soc-card-bg: #1E1F20;
+  --soc-surface-solid: #1E1F20;
+  --soc-sub: #242628;
+  --soc-hover: rgba(255, 255, 255, 0.05);
+  --soc-active: rgba(255, 255, 255, 0.09);
+  --soc-line: rgba(255, 255, 255, 0.085);
+  --soc-line-strong: rgba(255, 255, 255, 0.16);
+  --soc-ink: #E3E3E3;
+  --soc-ink-2: #9AA0A6;
+  --soc-ink-3: #75797F;
+  --soc-accent: #8AB4F8;
+  --soc-accent-soft: rgba(138, 180, 248, 0.14);
+  --soc-accent-ink: #062E6F;
+  --soc-me-bg: #2A2D30;
+  --soc-me-ink: #E3E3E3;
+  --soc-peer-bg: #1E1F20;
+  --soc-busy-bg: rgba(19, 19, 20, 0.82);
+  --soc-frame-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
+  --soc-card-shadow: none;
+  --soc-modal-shadow: 0 20px 56px rgba(0, 0, 0, 0.56);
+}
+
+/* 1. Solid OS-native sheet frame (remove frosted blur & heavy rim glare) */
+.ayn-soc-frame {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-radius: 16px;
+  border: 1px solid var(--soc-line);
+  box-shadow: var(--soc-frame-shadow);
+  animation: aynSocSheetIn 0.15s ease-out;
+}
+.ayn-soc-busy-overlay {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 2. Refined Hub cards & directory list (12px surface, 1px hairline, crisp rows) */
+.ayn-soc-me-card,
+.ayn-soc-hub-panel,
+.ayn-soc-dir-list {
+  border-radius: 12px;
+  border: 1px solid var(--soc-line);
+  box-shadow: none;
+}
+.ayn-soc-me-card {
+  padding: 14px 16px;
+}
+.ayn-soc-dir-row {
+  padding: 11px 16px;
+  transition: background-color 140ms ease-out;
+}
+.ayn-soc-dir-row + .ayn-soc-dir-row::after {
+  left: 68px;
+  right: 16px;
+}
+.ayn-soc-dir-sub {
+  font-size: 12px;
+}
+.ayn-soc-row-acts {
+  opacity: 0.42;
+  transition: opacity 140ms ease-out;
+}
+
+/* 3. Unified 8px controls, calm focus border & crisp 6px chips */
+.ayn-soc-btn {
+  border-radius: 8px !important;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out, opacity 140ms ease-out;
+}
+.ayn-soc-icon-btn {
+  border-radius: 8px;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
+}
+.ayn-soc-input,
+.ayn-soc-textarea {
+  border-radius: 8px;
+  font-size: 13px;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+}
+.ayn-soc-input:focus,
+.ayn-soc-textarea:focus {
+  border-color: var(--soc-line-strong);
+  box-shadow: none;
+}
+.ayn-soc-icon-seg {
+  border-radius: 8px;
+}
+.ayn-soc-icon-seg-btn {
+  border-radius: 6px;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+html[data-theme="dark"] .ayn-soc-icon-seg-btn.is-active {
+  background: #2E3033;
+  color: #E3E3E3;
+}
+.ayn-soc-tag-chip,
+.ayn-soc-blocked-chip {
+  border-radius: 6px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.ayn-soc-unread-pill {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 4. Chat header & message stream rhythm */
+.ayn-soc-chat-bar {
+  height: 54px;
+  background: var(--soc-frame-bg);
+  border-bottom: 1px solid var(--soc-line);
+}
+.ayn-soc-chat-scroll {
+  padding: 18px 22px;
+}
+.ayn-soc-stream {
+  width: min(var(--stage-chat-width, 680px), 100%);
+  gap: 10px;
+}
+.ayn-soc-date-divider {
+  margin: 12px 0 6px;
+}
+.ayn-soc-date-divider span {
+  border-radius: 6px;
+  padding: 2px 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Consecutive message grouping */
+.ayn-soc-msg.is-grouped {
+  margin-top: -6px;
+}
+.ayn-soc-msg.is-grouped .ayn-soc-msg-av {
+  width: 30px;
+  min-width: 30px;
+  visibility: hidden;
+  pointer-events: none;
+}
+.ayn-soc-msg.is-grouped.is-peer .ayn-soc-bubble {
+  border-top-left-radius: 8px;
+}
+.ayn-soc-msg.is-grouped.is-me .ayn-soc-bubble {
+  border-top-right-radius: 8px;
+}
+
+/* Crisp editorial message bubbles */
+.ayn-soc-bubble {
+  padding: 9px 13px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.56;
+  transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
+}
+.ayn-soc-msg.is-peer .ayn-soc-bubble {
+  border-bottom-left-radius: 5px;
+  border: 1px solid var(--soc-line);
+}
+.ayn-soc-msg.is-me .ayn-soc-bubble {
+  border-bottom-right-radius: 5px;
+}
+html[data-theme="dark"] .ayn-soc-msg.is-me .ayn-soc-bubble {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ayn-soc-msg-time,
+.ayn-soc-msg-status,
+.ayn-soc-chat-search-count {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.ayn-soc-quote {
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+/* Floating top action bar above selected bubble */
+.ayn-soc-msg-top-acts {
+  border-radius: 8px !important;
+  border: 1px solid var(--soc-line-strong) !important;
+  background: var(--soc-surface-solid) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.10) !important;
+}
+html[data-theme="dark"] .ayn-soc-msg-top-acts {
+  background: #242628 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48) !important;
+}
+
+/* Normalize remaining half-pixel typography */
+.ayn-soc-gate h3 { font-size: 16px; }
+.ayn-soc-alert-title { font-size: 15px; }
+.ayn-soc-post-body { font-size: 14px; }
+.ayn-soc-toast { font-size: 12px; border-radius: 8px; }
+.ayn-soc-chat-search-input { font-size: 13px; }
+.ayn-soc-msg-retry-btn { font-size: 11px; }
+.ayn-soc-decrypt-actions { font-size: 12px; }
+.ayn-soc-new-msg-pill {
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+}
+.ayn-soc-new-msg-pill:hover {
+  transform: none;
+}
+
+html[data-theme="dark"] .ayn-soc-chat-search-bar {
+  background: #18191B;
+}
+
+/* ==========================================================================
+   Patch v43: Prevent horizontal scrollbar when clicking/selecting chat messages
+   ========================================================================== */
+.ayn-soc-chat-scroll,
+.ayn-soc-hub-scroll,
+.ayn-soc-pub-scroll {
+  overflow-x: hidden !important;
+}
+.ayn-soc-stream {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.ayn-soc-msg {
+  max-width: min(82%, 100%);
+  box-sizing: border-box;
+}
+.ayn-soc-bubble {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   Patch v44: Light Theme Tonal Hierarchy & Visual Polish
+   - Fix white-on-white flatness by separating Frame (#F6F8FA) vs Cards (#FFFFFF)
+   - Crisp 1px hairline + whisper elevation on Hub cards, Chat bar, Dock & Peer bubbles
+   - Restrained emerald accent depth on Me card & outgoing bubbles (Light only)
+   ========================================================================== */
+html[data-theme="light"] .ayn-soc-root,
+html[data-theme="light"] #space-messages,
+html[data-theme="light"] #space-public {
+  --soc-frame-bg: #F6F8FA;
+  --soc-card-bg: #FFFFFF;
+  --soc-surface-solid: #FFFFFF;
+  --soc-sub: #EEF2F6;
+  --soc-hover: #F3F6F9;
+  --soc-active: #E7EDF3;
+  --soc-line: rgba(15, 23, 42, 0.08);
+  --soc-line-strong: rgba(15, 23, 42, 0.15);
+  --soc-peer-bg: #FFFFFF;
+  --soc-me-bg: #0B7F58;
+  --soc-me-ink: #FFFFFF;
+  --soc-frame-shadow: 0 10px 30px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --soc-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.045);
+}
+
+/* Elevated white cards on soft #F6F8FA canvas */
+html[data-theme="light"] .ayn-soc-hub-panel,
+html[data-theme="light"] .ayn-soc-dir-list {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.085);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.045);
+}
+
+/* Subtle identity highlight for personal profile card */
+html[data-theme="light"] .ayn-soc-me-card {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F9FCFB 100%);
+  border-color: rgba(11, 127, 88, 0.16);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.045);
+}
+
+/* Clean search input & segmented controls */
+html[data-theme="light"] .ayn-soc-input,
+html[data-theme="light"] .ayn-soc-textarea {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.10);
+}
+html[data-theme="light"] .ayn-soc-input:focus,
+html[data-theme="light"] .ayn-soc-textarea:focus {
+  border-color: rgba(11, 127, 88, 0.42);
+  box-shadow: 0 0 0 3px rgba(11, 127, 88, 0.08);
+}
+html[data-theme="light"] .ayn-soc-icon-seg {
+  background: #EAEFF4;
+  border-color: rgba(15, 23, 42, 0.07);
+}
+html[data-theme="light"] .ayn-soc-icon-seg-btn.is-active {
+  background: #FFFFFF;
+  color: #0F172A;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+/* Crisp avatar surface contrast */
+html[data-theme="light"] .ayn-soc-avatar {
+  background: #EDF2F7;
+  border-color: rgba(15, 23, 42, 0.08);
+}
+html[data-theme="light"] .ayn-soc-avatar.is-group {
+  background: rgba(11, 127, 88, 0.11);
+  color: #0B7F58;
+}
+
+/* Chat view: pure white header & dock framing the soft #F6F8FA stream */
+html[data-theme="light"] .ayn-soc-chat-bar {
+  background: #FFFFFF;
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+html[data-theme="light"] .ayn-soc-chat-scroll {
+  background: #F6F8FA;
+}
+html[data-theme="light"] .ayn-soc-dock {
+  background: #FFFFFF;
+  border-top: 1px solid rgba(15, 23, 42, 0.075);
+  padding-top: 12px;
+}
+
+/* Date divider pops cleanly on #F6F8FA stream */
+html[data-theme="light"] .ayn-soc-date-divider span {
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  color: #64748B;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+/* Peer & outgoing bubbles with restrained tactile depth */
+html[data-theme="light"] .ayn-soc-msg.is-peer .ayn-soc-bubble {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.085);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+html[data-theme="light"] .ayn-soc-msg.is-me .ayn-soc-bubble {
+  background: linear-gradient(180deg, #0D8A60 0%, #0A7450 100%);
+  box-shadow: 0 1px 2px rgba(11, 127, 88, 0.20);
+}
+
+/* Composer inside white dock */
+html[data-theme="light"] .ayn-soc-inline-composer {
+  background: #F3F6FA;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+html[data-theme="light"] .ayn-soc-inline-composer:focus-within {
+  background: #FFFFFF;
+  border-color: rgba(11, 127, 88, 0.42);
+  box-shadow: 0 0 0 3px rgba(11, 127, 88, 0.08);
+}
+
+/* Hover feedback on directory rows & icon buttons */
+html[data-theme="light"] .ayn-soc-dir-row:hover {
+  background: #F5F8FB;
+}
+html[data-theme="light"] .ayn-soc-icon-btn:hover:not(:disabled) {
+  background: #EEF2F6;
+  color: #0F172A;
+}
