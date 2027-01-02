@@ -1096,14 +1096,15 @@
           }
 
           setText('welcomeSubText', this.tr5({
-            'zh-CN': '本地桌面阅读、写作与对话',
-            'zh-TW': '本機桌面閱讀、寫作與對話',
-            'en': 'Local desktop workspace for reading, writing & chat',
-            'ja': 'ローカルで動く読書・執筆・会話ワークスペース',
-            'ko': '로컬 데스크톱 읽기·쓰기·대화 워크스페이스',
-            'fr': 'Espace local de lecture, d’écriture et de discussion',
-            'es': 'Espacio local de lectura, escritura y conversación'
+            'zh-CN': '非唯良佐，久成故友',
+            'zh-TW': '非唯良佐，久成故友',
+            'en': 'a assistant, the Friend',
+            'ja': 'アシスタント、そして良き友',
+            'ko': '어시스턴트이자, 진정한 친구',
+            'fr': 'Un assistant, l’Ami',
+            'es': 'Un asistente, el Amigo'
           }));
+
           setText('welcomeBackBtnLabel', ayuniTr('welBackBtn'));
           setAttr('topBrandHomeBtn', 'title', this.tr5({
             'zh-CN': '返回欢迎页',
