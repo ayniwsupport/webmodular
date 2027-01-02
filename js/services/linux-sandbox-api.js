@@ -276,7 +276,7 @@
     if (cat === 'sandbox') return true;
     if (cat === 'news' || cat === 'image') return false;
     const text = (String(payload.title || '') + ' ' + String(payload.query || '')).toLowerCase();
-    const sandboxRe = /\b(python|python3|pandas|numpy|matplotlib|openpyxl|pillow|pypdf|pandoc|ffmpeg|bash|shell|linux|sandbox|csv|xlsx|docx|pdf|zip|png|script)\b|沙箱|运行代码|执行代码|写脚本|跑脚本|折线图|柱状图|饼图|散点图|画图|绘图|导出\s*(png|csv|xlsx|excel|docx|word|pdf|zip|文件)|生成\s*(csv|xlsx|excel|docx|word|pdf|zip|图表|海报)|转成\s*(docx|word|pdf|csv|xlsx)/i;
+    const sandboxRe = /\b(python|python3|pandas|numpy|matplotlib|openpyxl|pillow|pypdf|pandoc|ffmpeg|bash|shell|linux|sandbox|csv|xlsx|excel|docx|pdf|zip|png|qrcode|qr\s*code|script)\b|沙箱|运行代码|执行代码|写脚本|跑脚本|折线图|柱状图|饼图|散点图|走势图|趋势图|热力图|统计图|二维码|画图|绘图|导出\s*(png|csv|xlsx|excel|docx|word|pdf|zip|文件|表格)|生成\s*(csv|xlsx|excel|docx|word|pdf|zip|图表|表格|二维码|文件)|转成\s*(docx|word|pdf|csv|xlsx|markdown)|转换格式/i;
     return sandboxRe.test(text);
   }
 
@@ -296,6 +296,7 @@
     const needAuth = o.auth !== false;
     const headers = {};
     if (o.body !== undefined) headers['Content-Type'] = 'application/json';
+    if (o.taskId) headers['X-Task-Id'] = String(o.taskId).trim().slice(0, 96);
 
     if (needAuth) {
       const token = getToken();
@@ -558,11 +559,13 @@
       const p = params || {};
       return request('/exec', {
         method: 'POST',
+        taskId: p.taskId,
         body: {
           command: String(p.command || ''),
           cwd: p.cwd || '/workspace',
           timeoutMs: p.timeoutMs || getConfig().defaultTimeoutMs,
-          maxOutputChars: p.maxOutputChars || 16000
+          maxOutputChars: p.maxOutputChars || 16000,
+          taskId: p.taskId ? String(p.taskId) : undefined
         },
         timeoutMs: (Number(p.timeoutMs) || getConfig().defaultTimeoutMs) + 15000
       });
@@ -571,28 +574,32 @@
       const p = params || {};
       return request('/fs/write', {
         method: 'POST',
-        body: { path: String(p.path || ''), content: String(p.content ?? '') }
+        taskId: p.taskId,
+        body: { path: String(p.path || ''), content: String(p.content ?? ''), taskId: p.taskId ? String(p.taskId) : undefined }
       });
     },
     readFile: function (params) {
       const p = params || {};
       return request('/fs/read', {
         method: 'POST',
-        body: { path: String(p.path || ''), offset: Number(p.offset) || 0, maxChars: Number(p.maxChars) || 16000 }
+        taskId: p.taskId,
+        body: { path: String(p.path || ''), offset: Number(p.offset) || 0, maxChars: Number(p.maxChars) || 16000, taskId: p.taskId ? String(p.taskId) : undefined }
       });
     },
     listFiles: function (params) {
       const p = params || {};
       return request('/fs/list', {
         method: 'POST',
-        body: { path: String(p.path || '/workspace') }
+        taskId: p.taskId,
+        body: { path: String(p.path || '/workspace'), taskId: p.taskId ? String(p.taskId) : undefined }
       });
     },
     exportFile: function (params) {
       const p = params || {};
       return request('/export', {
         method: 'POST',
-        body: { path: String(p.path || ''), filename: p.filename ? String(p.filename) : undefined }
+        taskId: p.taskId,
+        body: { path: String(p.path || ''), filename: p.filename ? String(p.filename) : undefined, taskId: p.taskId ? String(p.taskId) : undefined }
       });
     },
     reset: function () {

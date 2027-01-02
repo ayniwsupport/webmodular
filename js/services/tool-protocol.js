@@ -793,12 +793,15 @@
       category: 'task',
       getSpec: function () {
         const canImg = supportsImageGeneration();
+        const sandboxRoutingNote = (typeof LinuxSandboxAPI !== 'undefined' && LinuxSandboxAPI.isConfigured && LinuxSandboxAPI.isConfigured())
+          ? ' AUTONOMOUS SANDBOX ROUTING: The user does NOT need to mention "sandbox" or "code". Whenever the user asks for exact calculations/statistics, fetching public APIs/URLs/datasets, data cleaning, plotting data charts (line/bar/pie/trend), generating QR codes, converting document/media formats, or exporting downloadable files (Excel/XLSX, CSV, PDF, DOCX, ZIP, PNG), ALWAYS proactively call dispatch_task with category="sandbox" (works on ALL models, including DeepSeek/Claude/Ollama).'
+          : '';
         const imgNote = canImg
-          ? ' Image generation IS supported on the active provider: when the user asks to generate/draw/create an image (or supplies image details after a clarification), ALWAYS call dispatch_task with category="image" and query="Generate image: <detailed prompt>".'
-          : ' Image generation is NOT supported on the current provider (only OpenAI GPT and Gemini support it): if asked to generate/draw an image, do NOT call dispatch_task—politely explain to switch to GPT or Gemini in Workspace -> Model & Keys.';
+          ? ' AI artwork/photo generation IS supported on the active provider: when the user asks for AI photography or artistic illustrations, call dispatch_task with category="image" and query="Generate image: <detailed prompt>". (For data charts or QR codes, use category="sandbox" instead.)'
+          : ' AI artwork/photo generation is only supported on OpenAI GPT and Gemini: if asked for artistic illustrations or photos, politely suggest switching to GPT or Gemini; however, if asked for data charts, trend plots, QR codes, or downloadable files, ALWAYS use dispatch_task with category="sandbox".';
         return {
           name: 'dispatch_task',
-          description: 'Dispatch a multi-step, long-running, or heavy background task to TaskBrain (such as competitor research, deep industry analysis, multi-source news digest, webpage reading, structured report writing, OR Linux sandbox Python/pandas data analysis, CSV/Excel/PDF processing, chart plotting, and file export). Use action="new" for a new task, or action="append" if a background task is currently running and the user is adding a supplement to it. Combine prior conversation context into a self-contained "query".' + imgNote,
+          description: 'Dispatch a multi-step, long-running, or heavy background task to TaskBrain (such as competitor research, deep industry analysis, multi-source news digest, webpage reading, structured report writing, OR data analysis, API fetching, chart plotting, QR code generation, document conversion, and downloadable file export). Use action="new" for a new task, or action="append" if a background task is currently running and the user is adding a supplement to it. Combine prior conversation context into a self-contained "query".' + sandboxRoutingNote + imgNote,
           parameters: {
             type: 'object',
             properties: {
@@ -900,7 +903,7 @@
       getSpec: function () {
         return {
           name: 'control_session',
-          description: 'Control conversation session state or update the user\'s preferred nickname. Call ONLY when explicitly requested by the user: set_nickname (user asks to change how Ayn addresses them), hold_result (postpone reading a task result), resume_result (read a held task result now), or end_session (user clearly wants to stop/end the entire conversation).',
+          description: 'Control conversation session state or update the user\'s preferred nickname. Call ONLY when explicitly requested by the user: set_nickname (user asks to change how Ayuni addresses them), hold_result (postpone reading a task result), resume_result (read a held task result now), or end_session (user clearly wants to stop/end the entire conversation).',
           parameters: {
             type: 'object',
             properties: {

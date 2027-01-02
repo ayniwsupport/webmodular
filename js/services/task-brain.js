@@ -921,7 +921,7 @@ function _tbTr(map) {
               providerId: active.providerId,
               config: active.config,
               tier: 'fast',
-              system: 'You are Ayn in Reading & Work Mode helping the user understand a document. Respond in ' + t('llmReplyLang') + ' using clear natural language without Markdown or emojis. Document context: ' + docContext,
+              system: 'You are Ayuni in Reading & Work Mode helping the user understand a document. Respond in ' + t('llmReplyLang') + ' using clear natural language without Markdown or emojis. Document context: ' + docContext,
               messages: [{ role: 'user', content: userPrompt }]
             });
             if (resBox) resBox.textContent = reply;
@@ -1749,18 +1749,39 @@ function _tbTr(map) {
         init: function () {
           this.state = Store.getTaskState();
           if (!Array.isArray(this.state.runningList)) this.state.runningList = [];
+          if (!Array.isArray(this.state.queue)) this.state.queue = [];
           if (!Array.isArray(this.state.logs)) this.state.logs = [];
           if (!Array.isArray(this.state.feedPool)) this.state.feedPool = [];
+
+          // Deduplicate legacy `state.running` against `state.runningList` before recovery
           if (this.state.running) {
-            this.state.runningList.push(this.state.running);
+            const legacyId = this.state.running.id;
+            const alreadyInRun = legacyId && this.state.runningList.some(function (x) { return x && x.id === legacyId; });
+            if (!alreadyInRun) {
+              this.state.runningList.push(this.state.running);
+            }
             this.state.running = null;
           }
+
           if (this.state.runningList.length) {
-            const recovered = this.state.runningList.map(function (r) {
-              return Object.assign({}, r, { status: 'queued', stage: 'Recovered' });
+            const seenIds = {};
+            const recovered = [];
+            this.state.runningList.forEach(function (r) {
+              if (!r) return;
+              if (r.id) {
+                if (seenIds[r.id]) return;
+                seenIds[r.id] = true;
+              }
+              recovered.push(Object.assign({}, r, { status: 'queued', stage: 'Recovered' }));
+            });
+            const dedupedQueue = this.state.queue.filter(function (q) {
+              if (!q) return false;
+              if (q.id && seenIds[q.id]) return false;
+              if (q.id) seenIds[q.id] = true;
+              return true;
             });
             this.state.runningList = [];
-            this.state.queue = recovered.concat(this.state.queue || []);
+            this.state.queue = recovered.concat(dedupedQueue);
             this.persist();
           }
           this.renderUI();
@@ -1772,6 +1793,34 @@ function _tbTr(map) {
 
         persist: function () {
           Store.saveTaskState(this.state);
+        },
+
+        getExpectedMaxRounds: function (task) {
+          const baseMax = Math.max(4, Number(typeof TASK_MAX_RESEARCH_ROUNDS !== 'undefined' ? TASK_MAX_RESEARCH_ROUNDS : 4) || 4);
+          const isSb = Boolean(
+            task && (
+              String(task.category || '').toLowerCase() === 'sandbox' ||
+              (typeof LinuxSandboxAPI !== 'undefined' && LinuxSandboxAPI.isSandboxTask && LinuxSandboxAPI.isSandboxTask(task))
+            )
+          );
+          return isSb ? Math.max(6, baseMax) : baseMax;
+        },
+
+        formatRoundProgress: function (task) {
+          if (!task) return '';
+          const maxR = Number(task.maxRounds) > 0 ? Math.floor(Number(task.maxRounds)) : this.getExpectedMaxRounds(task);
+          if (!maxR || maxR <= 0) return '';
+          const rawCur = Number(task.round) || 0;
+          const curR = rawCur > 0 ? Math.min(Math.floor(rawCur), maxR) : 1;
+          return _tbTr({
+            'zh-CN': '第 ' + curR + '/' + maxR + ' 轮',
+            'zh-TW': '第 ' + curR + '/' + maxR + ' 輪',
+            'en': 'Round ' + curR + '/' + maxR,
+            'ja': '第 ' + curR + '/' + maxR + ' ラウンド',
+            'ko': curR + '/' + maxR + ' 라운드',
+            'fr': 'Tour ' + curR + '/' + maxR,
+            'es': 'Ronda ' + curR + '/' + maxR
+          });
         },
 
         enqueueOrAppend: function (cmd) {
@@ -2413,24 +2462,25 @@ function _tbTr(map) {
                   const res = await LinuxSandboxAPI.exec({
                     command: String(a.command || ''),
                     cwd: a.cwd || '/workspace',
-                    timeoutMs: a.timeoutMs
+                    timeoutMs: a.timeoutMs,
+                    taskId: taskId
                   });
                   return '[exitCode=' + res.exitCode + (res.timedOut ? ' TIMED_OUT' : '') + ']\nSTDOUT:\n' + (res.stdout || '(empty)') + (res.stderr ? ('\nSTDERR:\n' + res.stderr) : '');
                 }
                 if (name === 'linux_write_file') {
-                  const res = await LinuxSandboxAPI.writeFile({ path: a.path, content: a.content });
+                  const res = await LinuxSandboxAPI.writeFile({ path: a.path, content: a.content, taskId: taskId });
                   return 'Wrote ' + res.bytes + ' bytes to ' + res.path;
                 }
                 if (name === 'linux_read_file') {
-                  const res = await LinuxSandboxAPI.readFile({ path: a.path, offset: a.offset, maxChars: a.maxChars });
+                  const res = await LinuxSandboxAPI.readFile({ path: a.path, offset: a.offset, maxChars: a.maxChars, taskId: taskId });
                   return '[File ' + res.path + ' | chars ' + res.offset + '..' + (res.offset + (res.content || '').length) + '/' + res.totalChars + ']\n' + (res.content || '');
                 }
                 if (name === 'linux_list_files') {
-                  const res = await LinuxSandboxAPI.listFiles({ path: a.path || '/workspace' });
+                  const res = await LinuxSandboxAPI.listFiles({ path: a.path || '/workspace', taskId: taskId });
                   return '[Dir ' + res.path + ']\n' + JSON.stringify(res.entries || []);
                 }
                 if (name === 'linux_export_file') {
-                  const res = await LinuxSandboxAPI.exportFile({ path: a.path, filename: a.filename });
+                  const res = await LinuxSandboxAPI.exportFile({ path: a.path, filename: a.filename, taskId: taskId });
                   const isImg = /^image\//i.test(String(res.mime || ''));
                   const _dlLbl = _tbTr({'zh-CN':'下载','zh-TW':'下載','en':'Download','ja':'ダウンロード','ko':'다운로드','fr':'Télécharger','es':'Descargar'});
                   const mdPreview = isImg
@@ -2629,7 +2679,7 @@ function _tbTr(map) {
               tools.push(
                 {
                   name: 'linux_exec',
-                  description: 'Execute a shell/Python command inside the user-isolated Linux sandbox container (preinstalled: python3, pandas, numpy, matplotlib, openpyxl, pillow, pypdf, ffmpeg, pandoc, poppler-utils, fonts-noto-cjk). Use /workspace as working directory.',
+                  description: 'Execute a shell/Python command inside the user-isolated, internet-enabled Linux sandbox container (preinstalled: python3, pandas, numpy, matplotlib, openpyxl, pillow, pypdf, ffmpeg, pandoc, poppler-utils, fonts-noto-cjk). Outbound internet IS enabled: you can fetch public APIs/files via curl or Python urllib/requests, and install lightweight packages on demand via `pip install --quiet <pkg>`. Use /workspace as working directory. Proactively use this tool whenever exact computation, API/data fetching, chart plotting, QR codes, or file generation helps fulfill the user request—never wait for the user to mention "sandbox".',
                   parameters: {
                     type: 'object',
                     properties: {
@@ -2794,14 +2844,15 @@ function _tbTr(map) {
               ? 'FINAL REPORT SYNTHESIS: All research rounds are complete. Write the complete, thorough, well-structured Markdown report directly now. Never output tool tags, DSML, or JSON wrappers.'
               : ('Current Research Budget: Round ' + stepNum + ' of ' + maxSteps + ' (' + remainingToolRounds + ' tool-calling round(s) remaining after this one before mandatory final report synthesis). Plan your parallel tool calls so you cover ALL subjects/competitors in the user\'s request cleanly rather than spending every round on only one item.');
             return [
-              'You are Ayn\'s autonomous background research & analysis agent.',
+              'You are Ayuni\'s autonomous background research & analysis agent.',
               'Execute the user\'s task thoroughly, accurately, and factually in ' + replyLang + '.',
               budgetLine,
               'Capabilities & Evidence Guidelines:',
               '- You can invoke up to 6 tools in parallel in a single turn. Batch independent lookups together (for example, fetching multiple official competitor pricing/privacy pages or running complementary queries simultaneously).',
               '- Ground factual claims, numbers, dates, and comparisons in verified tool observations or local vault/doc context; cross-check across sources and explicitly note any items that could not be verified live instead of fabricating facts.',
               '- If external fetches fail or return sparse data, never give up with an empty response—combine all verified observations, local memory/profile context, and clear analytical structure while noting unverified items transparently.',
-              '- If the user asks to generate/draw/create an image and generate_image is available, call generate_image first before concluding.',
+              '- Autonomous Linux Sandbox Execution: When linux_exec / linux_export_file are available, proactively use them WITHOUT waiting for the user to mention "sandbox" or "Python" whenever the task benefits from fetching public APIs/URLs (internet is enabled), exact numerical/statistical computation, generating data charts (matplotlib with Noto Sans CJK SC for Chinese), QR codes (can `pip install --quiet qrcode` on demand), format conversion, or creating downloadable files (XLSX/CSV/PDF/DOCX/ZIP/PNG). Always export generated artifacts via linux_export_file and embed the returned Markdown image/download link verbatim in your final report.',
+              '- If the user asks to generate/draw/create artistic/photorealistic imagery and generate_image is available, call generate_image first before concluding.',
               'Output Formatting & Visual Guidelines:',
               '- Write the final report directly in rich, well-structured Markdown (clear H2/H3 sections, comparison tables, concise bullets, key takeaways, and next steps). Never wrap the report in JSON or code fences.',
               '- Visual Enrichment: Whenever fetched observations include [Extracted Images from Webpage ...] or [Verified Public Images ...], actively select and embed the most relevant 1–4 image links using standard Markdown `![alt](url)` inside the matching sections (never invent or guess image URLs).',
@@ -2882,6 +2933,7 @@ function _tbTr(map) {
           // ── 干净单轮纯 Markdown 成稿引擎（放开推理模型输出上限 + 截断检测/自动续写 + 慢脑→快脑弹性容错） ──
           const runFinalMarkdownSynthesis = async function (extraHint) {
             if (self.isTaskAborted(task, myToken)) return '';
+            task.round = maxSteps;
             task.stage = t('taskStageSummarizing');
             self.persist();
             self.renderUI();
@@ -3050,7 +3102,7 @@ function _tbTr(map) {
                 return { answer: '', sources: [] };
               }
               task.round = step;
-              task.stage = t('taskStageEvaluating', { round: step });
+              task.stage = t('taskStageEvaluating', { round: step + '/' + maxSteps });
               this.persist();
               this.renderUI();
 
@@ -3093,7 +3145,7 @@ function _tbTr(map) {
                     error: callErr && callErr.message ? callErr.message : String(callErr)
                   });
                   if (attempt < 2) {
-                    task.stage = t('taskStageEvaluating', { round: step }) + ' ' + _tbTr({'zh-CN':'(重试中…)','zh-TW':'(重試中…)','en':'(Retrying…)','ja':'(再試行中…)','ko':'(재시도 중…)','fr':'(Nouvelle tentative…)','es':'(Reintentando…)'});
+                    task.stage = t('taskStageEvaluating', { round: step + '/' + maxSteps }) + ' ' + _tbTr({'zh-CN':'(重试中…)','zh-TW':'(重試中…)','en':'(Retrying…)','ja':'(再試行中…)','ko':'(재시도 중…)','fr':'(Nouvelle tentative…)','es':'(Reintentando…)'});
                     this.persist();
                     this.renderUI();
                     await new Promise(function (resolve) { setTimeout(resolve, 1200); });
@@ -3168,7 +3220,7 @@ function _tbTr(map) {
 
               // 并行执行本轮模型请求的全部工具（最多 6 个），同步裁剪 assistantMessage.toolCalls 防止 tool_call_id 数量错位
               const batchCalls = stepCalls.slice(0, 6);
-              task.stage = t('taskStageFetching', { round: step }) + ' [' + batchCalls.map(function (c) { return c.name; }).join(', ') + ']';
+              task.stage = t('taskStageFetching', { round: step + '/' + maxSteps }) + ' [' + batchCalls.map(function (c) { return c.name; }).join(', ') + ']';
               this.persist();
               this.renderUI();
 
@@ -3248,7 +3300,7 @@ function _tbTr(map) {
             if (this.isTaskAborted(task, myToken)) return { answer: '', sources: [] };
             task.round = step;
             const isFinalStep = (step === maxSteps);
-            task.stage = isFinalStep ? t('taskStageSummarizing') : t('taskStageEvaluating', { round: step });
+            task.stage = isFinalStep ? t('taskStageSummarizing') : t('taskStageEvaluating', { round: step + '/' + maxSteps });
             this.persist();
             this.renderUI();
 
@@ -3260,7 +3312,7 @@ function _tbTr(map) {
             }
 
             const system = [
-              'You are Ayn\'s multi-step background Agent Loop executor (Step ' + step + '/' + maxSteps + ').',
+              'You are Ayuni\'s multi-step background Agent Loop executor (Step ' + step + '/' + maxSteps + ').',
               'Execute the user\'s task thoroughly, accurately, and factually in ' + replyLang + '.',
               toolsSpec,
               'Output ONLY valid JSON with this exact schema:',
@@ -3320,7 +3372,7 @@ function _tbTr(map) {
               return { answer: finalAns, sources: this.normalizeSources(collectedSources.concat(modelSources), finalAns) };
             }
 
-            task.stage = t('taskStageFetching', { round: step }) + ' [' + toolName + ']';
+            task.stage = t('taskStageFetching', { round: step + '/' + maxSteps }) + ' [' + toolName + ']';
             this.persist();
             this.renderUI();
             let obs = '';
@@ -3344,7 +3396,7 @@ function _tbTr(map) {
           const active = Store.getActiveProviderConfig();
           const replyLang = t('llmReplyLang');
           const system = [
-            'You are Ayn speaking casually to a friend.',
+            'You are Ayuni speaking casually to a friend.',
             'Summarize the given task result in ' + replyLang + ' so it can be read aloud naturally via TTS.',
             'STRICT RULES:',
             '1. Keep it SHORT: 2 to 4 spoken sentences, roughly 80-160 Chinese characters (or 50-90 English words). Every sentence must be grammatically complete and end with proper punctuation—never cut off mid-sentence.',
@@ -3392,10 +3444,15 @@ function _tbTr(map) {
         _runSingleTask: async function (task) {
           if (!task) return;
           if (!Array.isArray(this.state.runningList)) this.state.runningList = [];
+          if (task.id && this.state.runningList.some(function (x) { return x && x.id === task.id; })) {
+            return;
+          }
           const myToken = ++this.currentRunToken;
           task._token = myToken;
           task.status = 'running';
-          task.stage = 'Running';
+          task.maxRounds = this.getExpectedMaxRounds(task);
+          task.round = 1;
+          task.stage = t('taskStageEvaluating', { round: '1/' + task.maxRounds });
           task.runStartedAt = Date.now();
           this.state.runningList.push(task);
           this.state.running = this.state.runningList[0] || null;
@@ -3588,9 +3645,12 @@ function _tbTr(map) {
 
             if (runCount > 0) {
               const activeTitle = running && running.title ? running.title.slice(0, 16) : 'Running';
+              const runMaxR = running ? (Number(running.maxRounds) || this.getExpectedMaxRounds(running)) : 0;
+              const runCurR = running ? Math.max(1, Math.min(Number(running.round) || 1, runMaxR || 1)) : 0;
+              const roundTag = runMaxR > 0 ? (' · ' + runCurR + '/' + runMaxR) : '…';
               text.textContent = runCount > 1
                 ? (runCount + ' Tasks Active' + (qLen > 0 ? (' · +' + qLen) : ''))
-                : (activeTitle + (qLen > 0 ? (' · +' + qLen) : '…'));
+                : (activeTitle + roundTag + (qLen > 0 ? (' · +' + qLen) : ''));
             } else if (unread > 0) {
               text.textContent = active.meta.shortName + ' · ' + unread + ' Done';
             } else {
@@ -3691,6 +3751,7 @@ function _tbTr(map) {
                   '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--text-secondary);">' +
                     '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(r.stage || t('taskStageRunningPlain')) + '</span>' +
                     '<div style="display:inline-flex;align-items:center;gap:8px;flex-shrink:0;">' +
+                      '<span class="mono" style="font-size:11px;font-weight:600;color:var(--text-primary);">' + esc(self.formatRoundProgress(r)) + '</span>' +
                       '<span>' + esc(fmtDuration(r)) + '</span>' +
                       '<button type="button" class="os-icon-btn is-danger" data-task-cancel-running="' + esc(r.id) + '" data-tip="' + esc(t('taskActionCancel')) + '" data-tip-align="right" aria-label="' + esc(t('taskActionCancel')) + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>' +
                     '</div>' +

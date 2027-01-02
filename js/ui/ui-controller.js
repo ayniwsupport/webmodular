@@ -1084,9 +1084,10 @@
           setText('logCopyBtn', t('logCopyBtn'));
           setText('logClearBtn', t('logClearBtn'));
 
-          setText('summaryModalTitle', t('summaryModalTitle'));
+          if (typeof this.normalizeAllI18nBrand === 'function') this.normalizeAllI18nBrand();
+          setText('summaryModalTitle', this.normalizeBrandAyn(t('summaryModalTitle')));
           setAttr('summaryCloseBtn', 'data-tip', t('summaryCloseBtn')); setAttr('summaryCloseBtn', 'aria-label', t('summaryCloseBtn'));
-          setText('summaryArchiveLabel', t('summaryArchiveLabel'));
+          setText('summaryArchiveLabel', this.normalizeBrandAyn(t('summaryArchiveLabel')));
           const _discTip = this.tr5({ 'zh-CN': '稍后再聊', 'zh-TW': '稍後再聊', 'en': 'Keep Chatting', 'ja': 'あとで続ける', 'ko': '나중에 계속하기', 'fr': 'Continuer plus tard', 'es': 'Seguir luego' });
           setAttr('summaryDiscardBtn', 'data-tip', _discTip);
           setAttr('summaryDiscardBtn', 'aria-label', _discTip);
@@ -1428,9 +1429,11 @@
                 return true;
               }
             }
-            if (seenUrls.has(cleanUrl)) return false;
+            const normUrl = cleanUrl.replace(/([?&])inline=1(?:&|$)/i, function (_m, sep) { return sep === '?' ? '?' : '&'; }).replace(/[?&]$/, '');
+            if (seenUrls.has(cleanUrl) || seenUrls.has(normUrl)) return false;
             if (!self.isSafeMediaUrl(cleanUrl, kind)) return false;
             seenUrls.add(cleanUrl);
+            seenUrls.add(normUrl);
             mediaItems.push({ kind: kind, url: cleanUrl, alt: String(alt || '').trim() });
             return true;
           };
@@ -1493,7 +1496,32 @@
               ev.stopPropagation();
               const src = img.getAttribute('data-bubble-preview-img') || img.getAttribute('src') || '';
               const alt = img.getAttribute('data-bubble-preview-alt') || img.getAttribute('alt') || '';
-              /* click-to-zoom disabled */
+              if (!src) return;
+              const existing = document.getElementById('aynChatImgLightbox');
+              if (existing) existing.remove();
+              const lb = document.createElement('div');
+              lb.id = 'aynChatImgLightbox';
+              lb.className = 'us-img-lightbox';
+              lb.innerHTML =
+                '<button type="button" class="us-img-lightbox-close" aria-label="Close">&times;</button>' +
+                '<div class="us-img-lightbox-stage">' +
+                  '<img src="' + self.escapeHtml(src) + '" alt="' + self.escapeHtml(alt) + '" referrerpolicy="no-referrer" />' +
+                  (alt ? ('<div class="us-img-lightbox-cap">' + self.escapeHtml(alt) + '</div>') : '') +
+                '</div>';
+              const closeLb = function () {
+                lb.remove();
+                document.removeEventListener('keydown', onKey);
+              };
+              const onKey = function (ke) {
+                if (ke.key === 'Escape') closeLb();
+              };
+              lb.addEventListener('click', closeLb);
+              lb.querySelector('.us-img-lightbox-close')?.addEventListener('click', function (ce) {
+                ce.stopPropagation();
+                closeLb();
+              });
+              document.addEventListener('keydown', onKey);
+              document.body.appendChild(lb);
             });
             img.addEventListener('error', function () {
               const card = img.closest('.chat-media-card');
@@ -2377,7 +2405,7 @@
               ? ('<details class="os-mem-raw"><summary>' + esc(L.showRaw + ' (' + trs.length + L.unit + ')') + '</summary>' +
                   '<div class="os-mem-raw-body">' +
                   trs.map(function (tr) {
-                    const who = tr.role === 'user' ? t('roleMe') : t('roleAyn');
+                    const who = tr.role === 'user' ? t('roleMe') : self.normalizeBrandAyn(t('roleAyn'));
                     const taskBtn = tr.taskId
                       ? ('<div><button type="button" class="chat-task-ref-btn" style="margin-left:0;margin-top:4px;" data-os-mem-jump-task="' + esc(tr.taskId) + '" data-os-mem-card-id="' + esc(m.id) + '"><span>↗ ' + esc(t('taskRefLabel', { title: tr.taskTitle || t('taskDefaultTitle') })) + '</span></button></div>')
                       : '';
@@ -2425,7 +2453,7 @@
                 : '';
               const trSection = Array.isArray(hit.transcript) && hit.transcript.length
                 ? ('\n\n## ' + L.tr + '\n\n' + hit.transcript.map(function (tr) {
-                    const who = tr.role === 'user' ? t('roleMe') : t('roleAyn');
+                    const who = tr.role === 'user' ? t('roleMe') : self.normalizeBrandAyn(t('roleAyn'));
                     return '**' + who + '**：' + (tr.text || '');
                   }).join('\n\n'))
                 : '';
@@ -2735,7 +2763,12 @@
                     '<button type="button" class="os-icon-btn is-danger" data-os-task-cancel="' + esc(r.id) + '" data-tip="' + esc(t('taskActionCancel')) + '" data-tip-align="right" aria-label="Cancel"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>' +
                   '</div>' +
                   '<div class="task-progress-bar" style="height:4px;margin-bottom:8px;"><div class="task-progress-indeterminate"></div></div>' +
-                  '<div style="font-size:12px;color:var(--text-muted);">' + esc(r.stage || t('taskStageRunningPlain')) + '</div>' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--text-muted);">' +
+                    '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(r.stage || t('taskStageRunningPlain')) + '</span>' +
+                    (typeof TaskBrain !== 'undefined' && TaskBrain.formatRoundProgress
+                      ? ('<span class="mono" style="flex-shrink:0;font-size:11.5px;font-weight:600;color:var(--text-secondary);">' + esc(TaskBrain.formatRoundProgress(r)) + '</span>')
+                      : '') +
+                  '</div>' +
                 '</div>'
               );
             }).join('');
@@ -5415,7 +5448,7 @@
               : '';
             return (
               '<div style="font-size:12.5px;line-height:1.6;">' +
-              '<span style="font-weight:600;color:' + (tr.role === 'user' ? 'var(--accent)' : 'var(--sky)') + ';">' + self.escapeHtml(tr.role === 'user' ? t('roleMe') : t('roleAyn')) + '：</span>' +
+              '<span style="font-weight:600;color:' + (tr.role === 'user' ? 'var(--accent)' : 'var(--sky)') + ';">' + self.escapeHtml(tr.role === 'user' ? t('roleMe') : self.normalizeBrandAyn(t('roleAyn'))) + '：</span>' +
               (tr.role === 'user' ? ('<span style="color:var(--text-primary);white-space:pre-wrap;">' + self.escapeHtml(tr.text) + '</span>') : ('<div class="md-content" style="color:var(--text-primary);margin-top:2px;">' + self.renderMarkdown(tr.text) + '</div>')) +
               refBadge +
               '</div>'
@@ -5804,6 +5837,39 @@
           }
         },
 
+        /* ---------- 品牌文案统一（将所有独立 ayn / Ayn / AYN 规范为 Ayuni） ---------- */
+        normalizeBrandAyn: function (str) {
+          if (typeof str !== 'string' || !/ayn/i.test(str)) return str;
+          return str.replace(/(^|[^a-zA-Z0-9_.@/-])ayn(?=$|[^a-zA-Z0-9_/-])/gi, function (_m, pre) {
+            return pre + 'Ayuni';
+          });
+        },
+
+        normalizeAllI18nBrand: function () {
+          if (this._i18nBrandNormalized) return;
+          this._i18nBrandNormalized = true;
+          const self = this;
+          try {
+            if (typeof I18N !== 'undefined' && I18N && typeof I18N === 'object') {
+              Object.keys(I18N).forEach(function (langKey) {
+                const dict = I18N[langKey];
+                if (!dict || typeof dict !== 'object') return;
+                Object.keys(dict).forEach(function (k) {
+                  if (typeof dict[k] === 'string') {
+                    dict[k] = self.normalizeBrandAyn(dict[k]);
+                  } else if (dict[k] && typeof dict[k] === 'object' && !Array.isArray(dict[k])) {
+                    Object.keys(dict[k]).forEach(function (sk) {
+                      if (typeof dict[k][sk] === 'string') {
+                        dict[k][sk] = self.normalizeBrandAyn(dict[k][sk]);
+                      }
+                    });
+                  }
+                });
+              });
+            }
+          } catch (_) {}
+        },
+
         /* ---------- 停止对话历史记录弹窗 ---------- */
         syncSummaryActionTips: function () {
           const chk = document.getElementById('summaryArchiveCheckbox');
@@ -5834,8 +5900,13 @@
           }
           const langLocale = getLangConfig().locale;
           const turns = AppState.turns;
+          this.normalizeAllI18nBrand();
           const listEl = document.getElementById('summaryMsgList');
-          document.getElementById('summaryMetaText').textContent = t('summaryMetaText', { n: Math.floor(turns.length / 2) });
+          const sumTitleEl = document.getElementById('summaryModalTitle');
+          if (sumTitleEl) sumTitleEl.textContent = this.normalizeBrandAyn(t('summaryModalTitle'));
+          const sumArchEl = document.getElementById('summaryArchiveLabel');
+          if (sumArchEl) sumArchEl.textContent = this.normalizeBrandAyn(t('summaryArchiveLabel'));
+          document.getElementById('summaryMetaText').textContent = this.normalizeBrandAyn(t('summaryMetaText', { n: Math.floor(turns.length / 2) }));
           const archiveChk = document.getElementById('summaryArchiveCheckbox');
           if (archiveChk) archiveChk.checked = false;
           const hasAnyTurns = Array.isArray(turns) && turns.length > 0;
@@ -5896,7 +5967,7 @@
                   '<div class="msg-bubble md-content selectable">' + self.renderMarkdown(turn.text) + '</div>' +
                   refBadge +
                   '<span class="summary-msg-meta">' +
-                    '<span>' + self.escapeHtml(isUser ? t('roleMe') : t('roleAyn')) + ' · ' + timeStr + '</span>' +
+                    '<span>' + self.escapeHtml(isUser ? t('roleMe') : self.normalizeBrandAyn(t('roleAyn'))) + ' · ' + timeStr + '</span>' +
                     '<button type="button" class="summary-copy-btn" data-summary-copy-idx="' + idx + '" data-tip="' + self.escapeHtml(copyTip) + '" data-tip-pos="top" aria-label="' + self.escapeHtml(copyTip) + '">' +
                       '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
                     '</button>' +
@@ -8691,7 +8762,7 @@ const moreBtn = document.getElementById('topMoreBtn');
                 const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
                 const safeSlug = titleStr.replace(/[\/:*?"<>|]+/g, '_').slice(0, 32) || 'task';
                 a.href = url;
-                a.download = 'Ayn-task-' + safeSlug + '-' + stamp + '.md';
+                a.download = 'Ayuni-task-' + safeSlug + '-' + stamp + '.md';
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
